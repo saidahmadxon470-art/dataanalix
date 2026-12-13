@@ -2,9 +2,10 @@
 
 ```
 Browser --> Next.js (apps/web) --HTTP--> FastAPI (services/api)
+                                              |-- Supabase Postgres (RLS)
                                               |-- AI provider interface (app/ai)
-                                              |-- analysis-engine   (future)
-                                              `-- Supabase Postgres (future)
+                                              `-- analysis-engine   (future)
+Supabase Auth issues tokens; the API verifies them with the public keys.
 ```
 
 ## Decisions
@@ -16,7 +17,12 @@ Browser --> Next.js (apps/web) --HTTP--> FastAPI (services/api)
 | Types generated from OpenAPI | Pydantic models are the single source of truth; a test detects drift. |
 | Analytics in a separate package | Testable without the web server; can move to a worker later. |
 | AI behind a `Protocol` | No vendor SDK outside its adapter. The default provider refuses rather than faking output. |
-| Health check is liveness only | There are no dependencies to probe yet. Add readiness with the database. |
+| `/health` is liveness, `/health/ready` checks the database | A database outage should not restart healthy processes. |
+| Backend talks SQL to Postgres, not the Data API | Real transactions, and testable with the same RLS rules. |
+| RLS applies to the backend | A forgotten filter in code cannot leak another user's rows. |
+| No ORM | The SQL migrations are the only schema definition. |
+| pg8000 driver (pure Python) | Windows Smart App Control blocked psycopg's native library on the development machine. |
+| Routes, services, `db` | Routes handle HTTP, services hold rules, `db` holds SQL. |
 
 ## AI and analytics strategy
 
@@ -36,5 +42,5 @@ Browser --> Next.js (apps/web) --HTTP--> FastAPI (services/api)
 
 ## Deferred on purpose
 
-Authentication, CI, structured logging and request IDs, rate limiting, background jobs,
+Sign-in screens, CI, structured logging and request IDs, rate limiting, background jobs,
 production Dockerfiles.

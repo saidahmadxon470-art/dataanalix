@@ -20,9 +20,11 @@ In scope: monorepo, web and API skeletons, health checks, tests, Docker, documen
 Out of scope: authentication, real AI calls, file uploads, analytics features, production
 deployment, model training, paid GPUs.
 
-## Phase 2 scope
+## Phase 2 scope (done)
 
-Supabase, authentication and CSV upload. Analytics and AI features come after it.
+Database schema, row level security, token verification and CRUD API for workspaces,
+projects and dataset metadata, plus analysis history. Sign-in screens and CSV upload moved
+to the next phase; analytics and AI features come after it.
 
 ## Phase 2 working defaults
 

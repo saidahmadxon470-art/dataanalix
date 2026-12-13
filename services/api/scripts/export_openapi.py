@@ -14,7 +14,15 @@ TARGET = API_DIR.parents[1] / "packages" / "shared-types" / "openapi.json"
 
 
 def render() -> str:
-    app = create_app(Settings(_env_file=None, app_env="development", ai_provider="none"))
+    app = create_app(
+        Settings(
+            _env_file=None,
+            app_env="development",
+            ai_provider="none",
+            database_url=None,
+            supabase_url=None,
+        )
+    )
     return json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n"
 
 

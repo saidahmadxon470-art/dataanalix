@@ -11,6 +11,13 @@ services:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       AI_PROVIDER: ${AI_PROVIDER:-none}
+      # The local Supabase stack runs on the host (`npm run db:start`). These have their own
+      # names because 127.0.0.1 in .env would point at the container itself.
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://dataanalix_api:local-dev-only@host.docker.internal:55322/postgres}
+      SUPABASE_URL: ${DOCKER_SUPABASE_URL:-http://host.docker.internal:55321}
+      SUPABASE_JWT_ISSUER: ${DOCKER_SUPABASE_JWT_ISSUER:-http://127.0.0.1:55321/auth/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     healthcheck:

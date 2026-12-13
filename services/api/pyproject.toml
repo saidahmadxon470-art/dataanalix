@@ -12,6 +12,8 @@ dependencies = [
   "uvicorn[standard]>=0.56,<0.57",
   "pydantic>=2.14,<3",
   "pydantic-settings>=2.16,<3",
+  "pg8000>=1.31,<2",
+  "pyjwt[crypto]>=2.11,<3",
 ]
 
 [project.optional-dependencies]
@@ -22,7 +24,8 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+markers = ["integration: needs the local Supabase stack"]
+pythonpath = [".", "tests"]
 addopts = "-ra"
 filterwarnings = ["error"]
 

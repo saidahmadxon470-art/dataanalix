@@ -4,4 +4,27 @@
  */
 import type { components } from "./api";
 
-export type HealthResponse = components["schemas"]["HealthResponse"];
+type Schemas = components["schemas"];
+
+export type HealthResponse = Schemas["HealthResponse"];
+export type ApiError = Schemas["ErrorResponse"];
+
+export type Workspace = Schemas["Workspace"];
+export type WorkspaceCreate = Schemas["WorkspaceCreate"];
+export type WorkspaceUpdate = Schemas["WorkspaceUpdate"];
+
+export type Project = Schemas["Project"];
+export type ProjectCreate = Schemas["ProjectCreate"];
+export type ProjectUpdate = Schemas["ProjectUpdate"];
+
+export type Dataset = Schemas["Dataset"];
+export type DatasetCreate = Schemas["DatasetCreate"];
+export type DatasetUpdate = Schemas["DatasetUpdate"];
+
+export type AnalysisRun = Schemas["AnalysisRun"];
+
+export interface Page<T> {
+  items: T[];
+  limit: number;
+  offset: number;
+}

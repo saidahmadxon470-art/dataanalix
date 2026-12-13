@@ -1,6 +1,6 @@
 import pytest
-from conftest import make_settings
 from fastapi.testclient import TestClient
+from helpers import make_settings
 from pydantic import ValidationError
 
 from app.main import create_app

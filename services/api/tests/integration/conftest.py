@@ -1,0 +1,122 @@
+"""Fixtures for tests against the local Supabase stack (`npx supabase start`).
+
+They create real users through Supabase Auth and delete them afterwards. They only ever
+connect to this machine.
+"""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from uuid import uuid4
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+from helpers import ADMIN_DB_URL, API_DB_URL, SUPABASE_URL, make_settings
+from pg8000.native import Connection
+
+from app.db.database import connection_arguments
+from app.main import create_app
+
+REPO = Path(__file__).resolve().parents[4]
+
+
+@pytest.fixture(scope="session")
+def publishable_key() -> str:
+    try:
+        httpx2.get(f"{SUPABASE_URL}/auth/v1/health", timeout=5)
+    except httpx2.HTTPError:
+        pytest.skip("Local Supabase is not running (npx supabase start)")
+    npx = shutil.which("npx")
+    output = subprocess.run(
+        [npx, "supabase", "status", "-o", "json"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    ).stdout
+    return json.loads(output[output.index("{") :])["PUBLISHABLE_KEY"]
+
+
+@pytest.fixture(scope="session")
+def admin(publishable_key):
+    connection = Connection(**connection_arguments(ADMIN_DB_URL))
+    yield connection
+    connection.close()
+
+
+class User:
+    def __init__(self, user_id: str, token: str, apikey: str):
+        self.id = user_id
+        self.headers = {"Authorization": f"Bearer {token}"}
+        self.data_api_headers = self.headers | {"apikey": apikey}
+
+
+@pytest.fixture
+def make_user(publishable_key, admin):
+    created: list[str] = []
+
+    def make(**signup_extra) -> User:
+        response = httpx2.post(
+            f"{SUPABASE_URL}/auth/v1/signup",
+            headers={"apikey": publishable_key},
+            json={"email": f"test-{uuid4().hex}@example.test", "password": uuid4().hex}
+            | signup_extra,
+            timeout=20,
+        )
+        response.raise_for_status()
+        body = response.json()
+        created.append(body["user"]["id"])
+        return User(body["user"]["id"], body["access_token"], publishable_key)
+
+    yield make
+
+    for user_id in created:
+        owned = admin.run("select id from public.workspaces where owner_id = :u", u=user_id)
+        admin.run("delete from auth.users where id = :u", u=user_id)
+        admin.run("delete from public.audit_logs where actor_id = :u", u=user_id)
+        for (workspace_id,) in owned:
+            admin.run("delete from public.audit_logs where workspace_id = :w", w=workspace_id)
+
+
+@pytest.fixture
+def api(publishable_key):
+    settings = make_settings(database_url=API_DB_URL, supabase_url=SUPABASE_URL)
+    with TestClient(create_app(settings)) as client:
+        yield client
+
+
+class Tree:
+    """One user's workspace > project > dataset > analysis run."""
+
+    def __init__(self, user, workspace, project, dataset, run):
+        self.user, self.workspace, self.project = user, workspace, project
+        self.dataset, self.run = dataset, run
+
+
+@pytest.fixture
+def make_tree(api, admin, make_user):
+    def make() -> Tree:
+        user = make_user()
+
+        def post(path, body):
+            response = api.post(f"/api/v1{path}", json=body, headers=user.headers)
+            assert response.status_code == 201, response.text
+            return response.json()
+
+        workspace = post("/workspaces", {"name": "Sales"})
+        project = post(f"/workspaces/{workspace['id']}/projects", {"name": "Q4"})
+        dataset = post(f"/projects/{project['id']}/datasets", {"name": "Orders"})
+        # Runs are written by the system, so the test seeds one as the administrator.
+        run_id = admin.run(
+            "insert into public.analysis_runs"
+            " (workspace_id, dataset_id, operation, operation_version, warnings)"
+            " values (:w, :d, 'row_count', '1', '[\"small sample\"]') returning id",
+            w=workspace["id"],
+            d=dataset["id"],
+        )[0][0]
+        return Tree(user, workspace, project, dataset, str(run_id))
+
+    return make

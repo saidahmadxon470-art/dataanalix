@@ -10,7 +10,8 @@ USER node
 COPY --chown=node:node package.json package-lock.json ./
 COPY --chown=node:node apps/web/package.json apps/web/
 COPY --chown=node:node packages/shared-types/package.json packages/shared-types/
-RUN npm ci
+# Only the web app and shared types: root tools such as the Supabase CLI stay out.
+RUN npm ci -w @dataanalix/web -w @dataanalix/shared-types --include-workspace-root=false
 
 COPY --chown=node:node apps/web apps/web
 COPY --chown=node:node packages/shared-types packages/shared-types
