@@ -1,0 +1,15 @@
+{
+  "name": "@dataanalix/shared-types",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "types": "./src/index.ts",
+  "exports": { ".": { "types": "./src/index.ts" } },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit --strict --skipLibCheck src/index.ts"
+  }
+}

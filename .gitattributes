@@ -1,0 +1,4 @@
+# Keep LF line endings so files behave the same on Windows and in Linux containers.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.ico binary

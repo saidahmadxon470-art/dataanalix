@@ -1,0 +1,38 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+next-env.d.ts
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Data files and model weights never belong in Git
+/data/
+*.duckdb
+*.parquet
+*.pt
+*.safetensors
+
+# Tools and OS
+.vercel/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,43 @@
+# Product requirements (draft)
+
+Status: draft for review. It records only what has been decided; open questions are listed
+rather than guessed.
+
+## Product
+
+DATAANALIX is an AI-powered data analytics platform.
+
+## Principles
+
+1. Numbers come from deterministic code. AI helps choose analyses and explain results.
+2. Every result is reproducible and states its caveats.
+3. The AI vendor is replaceable.
+4. Secrets stay on the server.
+
+## Phase 1 (this repository)
+
+In scope: monorepo, web and API skeletons, health checks, tests, Docker, documentation.
+Out of scope: authentication, real AI calls, file uploads, analytics features, production
+deployment, model training, paid GPUs.
+
+## Phase 2 scope
+
+Supabase, authentication and CSV upload. Analytics and AI features come after it.
+
+## Phase 2 working defaults
+
+Chosen by the lead engineer at the owner's request. Change them here if they are wrong.
+
+| Question | Default |
+| --- | --- |
+| Accounts | One user per account; no team workspaces yet |
+| Sign-in | Supabase Auth with email and password |
+| Files | CSV only, up to 50 MB; Excel later |
+| Interface languages | Uzbek first, English second; keep UI text out of components |
+| Privacy | Each user sees only their own data; dataset contents are not sent to any AI provider |
+| Where Phase 2 is developed | Local Supabase first; no hosted project or paid plan without the owner's approval |
+
+## Still open
+
+- Who is the first target user, and which decisions are they trying to make?
+- Are there data residency requirements?
