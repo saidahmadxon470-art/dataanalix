@@ -23,8 +23,14 @@ deployment, model training, paid GPUs.
 ## Phase 2 scope (done)
 
 Database schema, row level security, token verification and CRUD API for workspaces,
-projects and dataset metadata, plus analysis history. Sign-in screens and CSV upload moved
-to the next phase; analytics and AI features come after it.
+projects and dataset metadata, plus analysis history. Sign-in screens moved to Phase 3 and
+CSV upload to a later one; analytics and AI features come after it.
+
+## Phase 3 scope (done)
+
+Registration, email verification, login, logout, password reset, protected pages, profile
+(name, language) and workspace creation, in Uzbek and English. Out of scope: payments,
+subscriptions, social login, file uploads and AI features.
 
 ## Phase 2 working defaults
 

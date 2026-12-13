@@ -22,6 +22,8 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | RLS applies to the backend | A forgotten filter in code cannot leak another user's rows. |
 | No ORM | The SQL migrations are the only schema definition. |
 | pg8000 driver (pure Python) | Windows Smart App Control blocked psycopg's native library on the development machine. |
+| All auth on the Next.js server, `httpOnly` cookies | Scripts in the browser cannot read tokens. See [authentication](auth.md). |
+| No `cacheComponents` / partial prefetching | Every page depends on the signed-in user, so nothing is worth prerendering and private content is never cached. |
 | Routes, services, `db` | Routes handle HTTP, services hold rules, `db` holds SQL. |
 
 ## AI and analytics strategy
@@ -42,5 +44,5 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 
 ## Deferred on purpose
 
-Sign-in screens, CI, structured logging and request IDs, rate limiting, background jobs,
+CI, structured logging and request IDs, rate limiting, background jobs,
 production Dockerfiles.

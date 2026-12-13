@@ -1,0 +1,9 @@
+{{ if eq (printf "%v" .Data.locale) "en" }}
+<h2>Reset your password</h2>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a></p>
+<p>If you did not ask for this, ignore this message. Your password stays the same.</p>
+{{ else }}
+<h2>Parolni tiklash</h2>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Yangi parol o'rnatish</a></p>
+<p>Agar buni siz so'ramagan bo'lsangiz, e'tibor bermang. Parolingiz o'zgarmaydi.</p>
+{{ end }}

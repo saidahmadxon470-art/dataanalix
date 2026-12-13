@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+
+import { getLocale } from "@/lib/i18n/server";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -6,9 +9,9 @@ export const metadata: Metadata = {
   description: "AI-powered data analytics platform",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang={await getLocale()}>
       <body className="min-h-screen bg-white font-sans text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
         {children}
       </body>

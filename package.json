@@ -16,7 +16,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:web": "npm run test -w @dataanalix/web",
     "generate:types": "node scripts/generate-types.mjs",
-    "db:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
+    "setup:env": "node scripts/setup-env.mjs",
+    "test:e2e": "npm run test:e2e -w @dataanalix/web",
+    "db:start": "supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset"
   },

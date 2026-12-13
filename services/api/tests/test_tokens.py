@@ -74,3 +74,8 @@ def test_unreachable_key_server_is_not_reported_as_a_bad_token():
 
     with pytest.raises(ServiceUnavailable):
         TokenVerifier(Down(), ISSUER).verify(token())
+
+
+def test_email_comes_from_the_token():
+    assert verify(token(email="a@example.test")).email == "a@example.test"
+    assert verify(token(email=["not", "text"])).email is None

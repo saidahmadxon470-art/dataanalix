@@ -1,8 +1,8 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 2 (database and backend).**
-There is a Postgres schema with row level security and a CRUD API. There is no sign-in
-screen, file upload, analytics feature or AI integration yet.
+AI-powered data analytics platform. **Current state: Phase 3 (authentication).**
+Users can register, confirm their email, log in, reset a password, edit their profile and
+create workspaces. There is no file upload, analytics feature or AI integration yet.
 
 ## Layout
 
@@ -14,7 +14,7 @@ screen, file upload, analytics feature or AI integration yet.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md) |
+| `docs` | [PRD](docs/PRD.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md) |
 
 ## Requirements (Windows)
 
@@ -54,6 +54,13 @@ The first start applies the migrations.
 npm run db:start
 ```
 
+Then write the web app's local settings (`apps/web/.env.local`; run once, or again after
+the Supabase keys change):
+
+```powershell
+npm run setup:env
+```
+
 Terminal 1, API (http://127.0.0.1:8000, interactive docs at `/docs`):
 
 ```powershell
@@ -77,30 +84,18 @@ npm run db:stop
 With the database started:
 
 ```powershell
-docker compose -f infrastructure/compose.yaml up --build --watch
+docker compose --env-file .env -f infrastructure/compose.yaml up --build --watch
 ```
 
 ```powershell
-docker compose -f infrastructure/compose.yaml down
+docker compose --env-file .env -f infrastructure/compose.yaml down
 ```
 
-## Try the API
+## Try it
 
-There is no sign-in screen yet, so create a test user by hand. Get the local publishable key:
-
-```powershell
-$key = (npx supabase status -o json 2>$null | ConvertFrom-Json).PUBLISHABLE_KEY
-```
-
-```powershell
-$token = (Invoke-RestMethod -Method Post http://127.0.0.1:55321/auth/v1/signup -Headers @{apikey=$key} -ContentType application/json -Body (@{email="me@example.test"; password="local-test-password"} | ConvertTo-Json)).access_token
-```
-
-```powershell
-Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/v1/workspaces -Headers @{Authorization="Bearer $token"} -ContentType application/json -Body '{"name":"Sales"}'
-```
-
-A second signup with the same email fails; use `/auth/v1/token?grant_type=password` to sign in again.
+Open http://localhost:3000/signup. Local emails are not sent anywhere: read them at
+http://127.0.0.1:55324 and open the link from there. How it works:
+[authentication](docs/auth.md).
 
 ## Test
 
@@ -132,6 +127,13 @@ npm run typecheck
 
 ```powershell
 npm run build
+```
+
+End-to-end sign-in tests, with the database, API and web app all running (they create and
+remove their own test users):
+
+```powershell
+npm run test:e2e
 ```
 
 ## Changing the database

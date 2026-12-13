@@ -23,7 +23,7 @@ REPO = Path(__file__).resolve().parents[4]
 
 
 @pytest.fixture(scope="session")
-def publishable_key() -> str:
+def keys() -> dict:
     try:
         httpx2.get(f"{SUPABASE_URL}/auth/v1/health", timeout=5)
     except httpx2.HTTPError:
@@ -37,7 +37,12 @@ def publishable_key() -> str:
         timeout=120,
         check=True,
     ).stdout
-    return json.loads(output[output.index("{") :])["PUBLISHABLE_KEY"]
+    return json.loads(output[output.index("{") :])
+
+
+@pytest.fixture(scope="session")
+def publishable_key(keys) -> str:
+    return keys["PUBLISHABLE_KEY"]
 
 
 @pytest.fixture(scope="session")
@@ -55,21 +60,31 @@ class User:
 
 
 @pytest.fixture
-def make_user(publishable_key, admin):
+def make_user(keys, publishable_key, admin):
     created: list[str] = []
 
-    def make(**signup_extra) -> User:
+    def make(data: dict | None = None) -> User:
+        credentials = {"email": f"test-{uuid4().hex}@example.test", "password": uuid4().hex}
+        secret = keys["SECRET_KEY"]
         response = httpx2.post(
-            f"{SUPABASE_URL}/auth/v1/signup",
+            f"{SUPABASE_URL}/auth/v1/admin/users",
+            headers={"apikey": secret, "Authorization": f"Bearer {secret}"},
+            json=credentials | {"email_confirm": True, "user_metadata": data or {}},
+            timeout=20,
+        )
+        response.raise_for_status()
+        created.append(response.json()["id"])
+        response = httpx2.post(
+            f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
             headers={"apikey": publishable_key},
-            json={"email": f"test-{uuid4().hex}@example.test", "password": uuid4().hex}
-            | signup_extra,
+            json=credentials,
             timeout=20,
         )
         response.raise_for_status()
         body = response.json()
-        created.append(body["user"]["id"])
-        return User(body["user"]["id"], body["access_token"], publishable_key)
+        user = User(body["user"]["id"], body["access_token"], publishable_key)
+        user.email = credentials["email"]
+        return user
 
     yield make
 

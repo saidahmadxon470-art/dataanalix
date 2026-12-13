@@ -1,0 +1,26 @@
+import "server-only"; // the access token is attached here and must never reach the browser
+
+import { getAccessToken } from "@/lib/auth/session";
+import { apiUrl } from "@/lib/env";
+
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number };
+
+type Options = { method?: "GET" | "POST" | "PATCH"; body?: unknown; token?: string };
+
+/** Calls the FastAPI backend as the signed-in user. The API decides whose data that is. */
+export async function api<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
+  const token = options.token ?? (await getAccessToken());
+  try {
+    const response = await fetch(new URL(`/api/v1${path}`, apiUrl()), {
+      method: options.method ?? "GET",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return { ok: false, status: response.status };
+    return { ok: true, data: (await response.json()) as T };
+  } catch {
+    return { ok: false, status: 503 };
+  }
+}

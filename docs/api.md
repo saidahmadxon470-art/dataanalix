@@ -13,6 +13,7 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | --- | --- |
 | GET `/health` | liveness |
 | GET `/health/ready` | database reachable, else 503 |
+| GET, PATCH `/me` | the signed-in user's profile; `full_name` and `locale` (`uz`, `en`) can change |
 | POST, GET `/workspaces` | create, list |
 | GET, PATCH, DELETE `/workspaces/{id}` | one workspace |
 | POST, GET `/workspaces/{id}/projects` | create, list |
@@ -39,7 +40,7 @@ Unknown request fields are refused.
 
 Served by Next.js on port 3000. Liveness of the web server only.
 
-## Contract for the analytics worker (Phase 3)
+## Contract for the analytics worker (later phase)
 
 A run is a row in `analysis_runs`. The worker takes `queued` rows, sets `running`, calls an
 `analysis-engine` operation and stores its `OperationResult`: `operation`, `version` to

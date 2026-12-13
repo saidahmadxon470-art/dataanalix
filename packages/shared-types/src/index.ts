@@ -23,6 +23,9 @@ export type DatasetUpdate = Schemas["DatasetUpdate"];
 
 export type AnalysisRun = Schemas["AnalysisRun"];
 
+export type Profile = Schemas["Profile"];
+export type ProfileUpdate = Schemas["ProfileUpdate"];
+
 export interface Page<T> {
   items: T[];
   limit: number;

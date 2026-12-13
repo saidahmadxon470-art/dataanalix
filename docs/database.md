@@ -23,7 +23,7 @@ RLS is on for all nine tables. `anon` has no access at all. For a signed-in user
 
 | Table | Read | Create | Change | Delete |
 | --- | --- | --- | --- | --- |
-| profiles | yes | by trigger | display_name, locale | with the auth user |
+| profiles | yes | by trigger | full_name, locale | with the auth user |
 | workspaces | yes | name | name | yes |
 | projects | yes | name, description | name, description | yes |
 | datasets | yes | metadata | name, description | yes |
@@ -40,7 +40,7 @@ RLS is on for all nine tables. `anon` has no access at all. For a signed-in user
 - `dataanalix_api`: the backend's login. No privileges of its own; per request it switches to
   `authenticated` and sets the verified user id, so RLS also applies to the backend.
 - The `service_role`/secret key bypasses RLS. Nothing in this repository uses it.
-- Phase 3 needs a separate worker role to write analysis results and dataset status.
+- The analytics worker (a later phase) needs a separate role to write analysis results and dataset status.
 
 ## Hosted project (not set up yet)
 

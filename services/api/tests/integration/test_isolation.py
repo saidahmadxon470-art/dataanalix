@@ -143,7 +143,7 @@ def test_sql_as_another_user_sees_and_changes_nothing(admin, two_users, table):
 @pytest.mark.parametrize(
     "statement",
     [
-        "update public.profiles set display_name = 'x' where id = :u returning 1",
+        "update public.profiles set full_name = 'x' where id = :u returning 1",
         "update public.workspaces set name = 'x' where id = :w returning 1",
         "update public.projects set name = 'x' where workspace_id = :w returning 1",
         "update public.datasets set name = 'x' where workspace_id = :w returning 1",
