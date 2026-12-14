@@ -1,6 +1,9 @@
+import Link from "next/link";
+
 import { ApiStatus } from "@/components/api-status";
+import { buttonClass } from "@/components/button";
 import { LanguageSwitch } from "@/components/language-switch";
-import { TextLink } from "@/components/ui";
+import { Logo } from "@/components/logo";
 import { getUser } from "@/lib/auth/session";
 import { getApiHealth } from "@/lib/api-health";
 import { getDictionary } from "@/lib/i18n/server";
@@ -8,23 +11,31 @@ import { getDictionary } from "@/lib/i18n/server";
 export default async function Home() {
   const [t, user, health] = await Promise.all([getDictionary(), getUser(), getApiHealth()]);
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-24">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold tracking-tight">DATAANALIX</h1>
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:px-8">
+        <Logo />
         <LanguageSwitch />
-      </div>
-      <p className="text-zinc-600 dark:text-zinc-400">{t.tagline}</p>
-      <nav className="flex gap-6">
-        {user ? (
-          <TextLink href="/dashboard">{t.nav.dashboard}</TextLink>
-        ) : (
-          <>
-            <TextLink href="/login">{t.login.title}</TextLink>
-            <TextLink href="/signup">{t.login.signup}</TextLink>
-          </>
-        )}
-      </nav>
-      <ApiStatus health={health} />
-    </main>
+      </header>
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-start justify-center gap-6 px-6 py-16">
+        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t.tagline}</h1>
+        <nav className="flex flex-wrap gap-3">
+          {user ? (
+            <Link href="/dashboard" className={buttonClass()}>
+              {t.nav.dashboard}
+            </Link>
+          ) : (
+            <>
+              <Link href="/signup" className={buttonClass()}>
+                {t.login.signup}
+              </Link>
+              <Link href="/login" className={buttonClass("secondary")}>
+                {t.login.title}
+              </Link>
+            </>
+          )}
+        </nav>
+        <ApiStatus health={health} />
+      </main>
+    </div>
   );
 }

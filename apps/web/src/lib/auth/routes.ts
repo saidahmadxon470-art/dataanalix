@@ -1,6 +1,16 @@
 /** Which pages need a session. Pure functions, so the rules can be tested directly. */
 
-const PROTECTED = ["/dashboard", "/workspaces", "/profile", "/reset-password"];
+const PROTECTED = [
+  "/dashboard",
+  "/projects",
+  "/datasets",
+  "/analyst",
+  "/history",
+  "/settings",
+  "/workspaces",
+  "/profile",
+  "/reset-password",
+];
 const GUEST_ONLY = ["/login", "/signup", "/forgot-password", "/verify-email"];
 const HOME = "/dashboard";
 

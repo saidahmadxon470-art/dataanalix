@@ -118,6 +118,16 @@ export async function forgotPassword(_: FormState, form: FormData): Promise<Form
   return { message: t.forgot.sent };
 }
 
+/** From settings: a signed-in user proves access to their mailbox to change the password. */
+export async function requestPasswordChange(): Promise<FormState> {
+  const user = await requireUser();
+  const t = await getDictionary();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(user.email);
+  if (error) return { error: t.errors[authErrorKey(error)] };
+  return { message: t.settings.passwordSent };
+}
+
 /** Run by a button press, so a mail scanner that only opens the link does not use it up. */
 export async function confirmEmail(_: FormState, form: FormData): Promise<FormState> {
   const t = await getDictionary();

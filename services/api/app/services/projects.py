@@ -18,6 +18,10 @@ def list_in_workspace(db: Session, workspace_id: UUID, limit: int, offset: int) 
     return crud.list_rows(db, TABLE, limit, offset, where=("workspace_id", workspace_id))
 
 
+def list_all(db: Session, limit: int, offset: int) -> list[Row]:
+    return crud.list_rows(db, TABLE, limit, offset)  # RLS keeps this to the caller's rows
+
+
 def get(db: Session, project_id: UUID) -> Row:
     return crud.get(db, TABLE, project_id)
 

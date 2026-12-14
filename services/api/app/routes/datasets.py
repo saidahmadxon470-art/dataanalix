@@ -22,6 +22,13 @@ def list_datasets(project_id: UUID, db: DbSession, page: PageParams):
     return {"items": items, "limit": page.limit, "offset": page.offset}
 
 
+@router.get("/datasets", response_model=PageOf[Dataset], operation_id="listAllDatasets")
+def list_all_datasets(db: DbSession, page: PageParams):
+    """Across every workspace of the signed-in user, newest first."""
+    items = service.list_all(db, page.limit, page.offset)
+    return {"items": items, "limit": page.limit, "offset": page.offset}
+
+
 @router.get("/datasets/{dataset_id}", response_model=Dataset, operation_id="getDataset")
 def get_dataset(dataset_id: UUID, db: DbSession):
     return service.get(db, dataset_id)

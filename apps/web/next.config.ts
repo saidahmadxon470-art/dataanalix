@@ -10,6 +10,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // The dev server would otherwise print form values (names, emails) for every action.
   logging: { serverFunctions: false },
+  // The profile page became part of settings.
+  redirects: async () => [{ source: "/profile", destination: "/settings", permanent: false }],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   turbopack: {
     rules: {

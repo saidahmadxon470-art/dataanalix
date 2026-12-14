@@ -1,5 +1,44 @@
 @import "tailwindcss";
 
+/* DATAANALIX design tokens. Teal is the action colour; the dark ink is used for the sidebar.
+   Text colours keep at least 4.5:1 contrast on the surfaces they are used on. */
+@theme {
+  --color-brand-50: #effcf9;
+  --color-brand-100: #d5f5ee;
+  --color-brand-300: #5eead4;
+  --color-brand-600: #0f766e;
+  --color-brand-700: #115e59;
+
+  --color-ink: #101828;
+  --color-muted: #4b5565;
+  --color-line: #e3e6ec;
+  --color-field: #848d9c;
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-night: #0b1220;
+  --color-night-soft: #172033;
+  --color-night-text: #b6bfd0;
+
+  --radius-card: 0.75rem;
+}
+
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
 }

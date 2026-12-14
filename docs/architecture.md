@@ -26,6 +26,17 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | No `cacheComponents` / partial prefetching | Every page depends on the signed-in user, so nothing is worth prerendering and private content is never cached. |
 | Routes, services, `db` | Routes handle HTTP, services hold rules, `db` holds SQL. |
 
+## Web interface
+
+- Design tokens (colour, radius) are in `apps/web/src/app/globals.css`. Light theme with a
+  dark sidebar.
+- Shared components are in `apps/web/src/components`; the frame around signed-in pages is
+  `components/shell`. Pages are Server Components; client code is limited to forms, the
+  dialog, the menus and the retry button.
+- Menus and the mobile drawer use the browser's `popover`, the dialog uses `<dialog>`, icons
+  are inline SVG. No UI or icon package.
+- Text is in `lib/i18n/dictionaries.ts`, in Uzbek and English.
+
 ## AI and analytics strategy
 
 - **Providers:** add an adapter in `services/api/app/ai/` and register it in `registry.py`.

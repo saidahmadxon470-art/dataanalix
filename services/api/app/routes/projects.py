@@ -22,6 +22,13 @@ def list_projects(workspace_id: UUID, db: DbSession, page: PageParams):
     return {"items": items, "limit": page.limit, "offset": page.offset}
 
 
+@router.get("/projects", response_model=PageOf[Project], operation_id="listAllProjects")
+def list_all_projects(db: DbSession, page: PageParams):
+    """Across every workspace of the signed-in user, newest first."""
+    items = service.list_all(db, page.limit, page.offset)
+    return {"items": items, "limit": page.limit, "offset": page.offset}
+
+
 @router.get("/projects/{project_id}", response_model=Project, operation_id="getProject")
 def get_project(project_id: UUID, db: DbSession):
     return service.get(db, project_id)

@@ -32,6 +32,12 @@ Registration, email verification, login, logout, password reset, protected pages
 (name, language) and workspace creation, in Uzbek and English. Out of scope: payments,
 subscriptions, social login, file uploads and AI features.
 
+## Phase 4 scope (done)
+
+Main interface: sidebar and responsive navigation, dashboard with real counts and recent
+items, projects, datasets, analysis history, settings, and the layout of the analyst
+workspace. Out of scope: file upload, analysis, AI, payments, advanced dashboards.
+
 ## Phase 2 working defaults
 
 Chosen by the lead engineer at the owner's request. Change them here if they are wrong.

@@ -31,3 +31,5 @@ export interface Page<T> {
   limit: number;
   offset: number;
 }
+
+export type Overview = Schemas["Overview"];

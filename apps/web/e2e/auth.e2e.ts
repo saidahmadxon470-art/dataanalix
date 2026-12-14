@@ -75,9 +75,10 @@ describe("authentication", () => {
   const me = new Browser();
   let recoveryForm: [string, string][];
   let workspaceUrl: string;
+  let projectUrl: string;
 
   it("sends guests from protected pages to login without rendering them", async () => {
-    for (const path of ["/dashboard", "/profile", "/workspaces/x", "/reset-password"]) {
+    for (const path of ["/dashboard", "/projects", "/analyst", "/settings", "/reset-password"]) {
       const page = await new Browser().get(path);
       expect(page.status).toBe(307);
       expect(page.location?.startsWith("/login")).toBe(true);
@@ -133,20 +134,47 @@ describe("authentication", () => {
     }
   });
 
-  it("shows the dashboard and creates a workspace", async () => {
-    const before = await me.get("/dashboard");
-    expect(before.status).toBe(200);
-    expect(before.html).toContain("Aziza Karimova");
+  it("shows an empty dashboard with real counts to a new user", async () => {
+    const page = await me.get("/dashboard");
+    expect(page.status).toBe(200);
+    expect(page.html).toContain("Aziza Karimova");
+    expect(page.html).toContain("Hozircha loyiha yo");
+  });
 
-    await me.submit("/dashboard", 'name="name"', { name: "Savdo tahlili" });
-    const after = await me.get("/dashboard");
-    workspaceUrl = /href="(\/workspaces\/[0-9a-f-]{36})"/.exec(after.html)![1];
+  it("creates a first project, and the workspace it needs", async () => {
+    const created = await me.submit("/projects", 'name="projectName"', {
+      projectName: "Savdo tahlili",
+      description: "Choraklik savdo",
+    });
+    expect(created.status).toBe(303);
+    projectUrl = created.location!;
+    expect(projectUrl).toMatch(/^\/projects\/[0-9a-f-]{36}$/);
+    expect((await me.get(projectUrl)).html).toContain("Choraklik savdo");
+    expect((await me.get("/dashboard")).html).toContain("Savdo tahlili");
+
+    const projects = await me.get("/projects");
+    workspaceUrl = /href="(\/workspaces\/[0-9a-f-]{36})"/.exec(projects.html)![1];
     expect((await me.get(workspaceUrl)).html).toContain("Savdo tahlili");
   });
 
+  it("creates a named workspace", async () => {
+    await me.submit("/projects", 'name="workspaceName"', { workspaceName: "Marketing" });
+    expect((await me.get("/projects")).html).toContain("Marketing");
+  });
+
+  it("serves every section of the app", async () => {
+    for (const path of ["/datasets", "/analyst", "/history", "/settings"]) {
+      const page = await me.get(path);
+      expect([path, page.status]).toEqual([path, 200]);
+      expect(page.html).toContain('aria-current="page"');
+    }
+    expect((await me.get("/profile")).location).toBe("/settings");
+    expect((await me.get("/projects/..%2Fworkspaces")).html).not.toContain("Savdo tahlili");
+  });
+
   it("updates the profile and switches language", async () => {
-    await me.submit("/profile", 'name="fullName"', { fullName: "Aziza K.", locale: "en" });
-    const page = await me.get("/profile");
+    await me.submit("/settings", 'name="fullName"', { fullName: "Aziza K.", locale: "en" });
+    const page = await me.get("/settings");
     expect(page.html).toContain('<html lang="en"');
     expect(page.html).toContain("Account created");
     expect(page.html).toContain('value="Aziza K."');
@@ -165,16 +193,26 @@ describe("authentication", () => {
     expect(page.html).not.toContain('name="confirmPassword"');
   });
 
-  it("hides one user's workspace from another", async () => {
+  it("hides one user's projects and workspaces from another", async () => {
     await admin("/users", {
       method: "POST",
       body: JSON.stringify({ email: otherEmail, password, email_confirm: true }),
     });
     const other = new Browser();
-    expect((await logIn(other, otherEmail, password, workspaceUrl)).location).toBe(workspaceUrl);
-    const page = await other.get(workspaceUrl);
-    expect(page.html).not.toContain("Savdo tahlili");
-    expect((await other.get("/dashboard")).html).not.toContain("Savdo tahlili");
+    expect((await logIn(other, otherEmail, password, projectUrl)).location).toBe(projectUrl);
+    for (const path of [projectUrl, workspaceUrl, "/dashboard", "/projects"]) {
+      const page = await other.get(path);
+      expect(page.html).not.toContain("Savdo tahlili");
+      expect(page.html).not.toContain("Marketing");
+    }
+  });
+
+  it("sends a signed-in user a password link from settings", async () => {
+    const page = await me.submit("/settings", "Email me a password link");
+    expect(page.status).toBe(200);
+    expect(page.html).toContain("Check your email for the link.");
+    const link = await emailedLink(email, "recovery");
+    expect((await me.submit(link, 'name="token_hash"')).location).toBe("/reset-password");
   });
 
   it("logs out", async () => {
@@ -199,6 +237,8 @@ describe("authentication", () => {
 
   it("resets a forgotten password and ends other sessions", async () => {
     const elsewhere = await (await grant("password", { email, password })).json();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await fetch(`${MAIL}/messages`, { method: "DELETE" });
     const recovering = new Browser();
     await recovering.submit("/forgot-password", 'name="email"', { email });
 

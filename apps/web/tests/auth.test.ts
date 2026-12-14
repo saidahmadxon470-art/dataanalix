@@ -4,10 +4,11 @@ import { authErrorKey } from "@/lib/auth/errors";
 import { createRecoveryTicket, isRecoveryTicket } from "@/lib/auth/recovery";
 import { redirectFor, safeNext } from "@/lib/auth/routes";
 import { emailProblem, nameProblem, passwordProblem } from "@/lib/auth/validation";
+import { isUuid } from "@/lib/format";
 import { dictionaries } from "@/lib/i18n/dictionaries";
 
 describe("redirectFor", () => {
-  it.each(["/dashboard", "/profile", "/workspaces/abc"])("sends a guest from %s to login", (path) => {
+  it.each(["/dashboard", "/projects/abc", "/datasets", "/analyst", "/history", "/settings"])("sends a guest from %s to login", (path) => {
     expect(redirectFor(path, "", false, false)).toBe(`/login?next=${encodeURIComponent(path)}`);
   });
 
@@ -27,6 +28,15 @@ describe("redirectFor", () => {
     }
     expect(redirectFor("/dashboard", "", true, true)).toBeNull();
     expect(redirectFor("/login", "", false, true)).toBeNull();
+  });
+});
+
+describe("ids from the address or a form", () => {
+  it("accepts only UUIDs, so nothing else becomes part of an API path", () => {
+    expect(isUuid("6f1a2b3c-4d5e-4f60-8a9b-0c1d2e3f4a5b")).toBe(true);
+    for (const value of ["..", "../workspaces", "abc", "", undefined, ["x"]]) {
+      expect(isUuid(value)).toBe(false);
+    }
   });
 });
 

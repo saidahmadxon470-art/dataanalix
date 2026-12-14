@@ -12,7 +12,7 @@ from app.auth.tokens import TokenVerifier
 from app.config import Settings, get_settings
 from app.db.database import Database
 from app.errors import register_error_handlers
-from app.routes import analysis_runs, datasets, health, me, projects, workspaces
+from app.routes import analysis_runs, datasets, health, me, overview, projects, workspaces
 from app.schemas.common import ErrorResponse
 
 API_PREFIX = "/api/v1"
@@ -55,7 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
-    for module in (me, workspaces, projects, datasets, analysis_runs):
+    for module in (me, overview, workspaces, projects, datasets, analysis_runs):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app
 

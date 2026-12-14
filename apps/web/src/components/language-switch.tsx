@@ -12,7 +12,7 @@ export async function LanguageSwitch() {
           name="locale"
           value={locale}
           aria-pressed={locale === current}
-          className="rounded px-2 py-1 uppercase text-zinc-500 aria-pressed:bg-zinc-100 aria-pressed:text-zinc-900 dark:aria-pressed:bg-zinc-800 dark:aria-pressed:text-zinc-100"
+          className="rounded-md px-2 py-1 font-medium uppercase text-muted aria-pressed:bg-brand-50 aria-pressed:text-brand-700"
         >
           {locale}
         </button>

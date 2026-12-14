@@ -1,8 +1,13 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 3 (authentication).**
-Users can register, confirm their email, log in, reset a password, edit their profile and
-create workspaces. There is no file upload, analytics feature or AI integration yet.
+AI-powered data analytics platform. **Current state: Phase 4 (main interface).**
+Users can register and sign in, create workspaces and projects, and browse their datasets
+and analysis history. There is no file upload, analytics feature or AI integration yet; the
+analyst screen is a layout for them.
+
+![Dashboard](docs/screenshots/dashboard.jpg)
+
+Records in the screenshots are test data.
 
 ## Layout
 

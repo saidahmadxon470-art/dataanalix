@@ -4,15 +4,18 @@ import { useActionState } from "react";
 
 import type { FormState } from "@/lib/form-state";
 
+import { buttonClass } from "./button";
+
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "select";
+  type?: "text" | "email" | "password" | "select" | "textarea";
   autoComplete?: string;
   defaultValue?: string;
   minLength?: number;
   maxLength?: number;
   hint?: string;
+  optional?: boolean;
   options?: { value: string; label: string }[];
 };
 
@@ -21,14 +24,20 @@ type Props = {
   fields?: Field[];
   hidden?: Record<string, string>;
   submitLabel: string;
+  variant?: "primary" | "secondary";
 };
 
 const control =
-  "w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-base " +
-  "focus:border-emerald-500 focus:outline-2 focus:outline-emerald-500/40 " +
-  "dark:border-zinc-700 dark:[&>option]:bg-zinc-900";
+  "w-full rounded-lg border border-field bg-surface px-3 py-2 text-base font-normal text-ink " +
+  "focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30";
 
-export function ActionForm({ action, fields = [], hidden = {}, submitLabel }: Props) {
+export function ActionForm({
+  action,
+  fields = [],
+  hidden = {},
+  submitLabel,
+  variant = "primary",
+}: Props) {
   const [state, submit, pending] = useActionState(action, {});
 
   return (
@@ -38,6 +47,13 @@ export function ActionForm({ action, fields = [], hidden = {}, submitLabel }: Pr
       ))}
       {fields.map((f) => {
         const value = state.values?.[f.name] ?? f.defaultValue;
+        const shared = {
+          name: f.name,
+          defaultValue: value,
+          required: !f.optional,
+          maxLength: f.maxLength,
+          className: control,
+        };
         return (
           <label key={f.name} className="flex flex-col gap-1.5 text-sm font-medium">
             {f.label}
@@ -49,37 +65,31 @@ export function ActionForm({ action, fields = [], hidden = {}, submitLabel }: Pr
                   </option>
                 ))}
               </select>
+            ) : f.type === "textarea" ? (
+              <textarea {...shared} rows={3} />
             ) : (
               <input
-                name={f.name}
+                {...shared}
                 type={f.type ?? "text"}
                 autoComplete={f.autoComplete}
-                defaultValue={value}
                 minLength={f.minLength}
-                maxLength={f.maxLength}
-                required
-                className={control}
               />
             )}
-            {f.hint && <span className="font-normal text-zinc-500">{f.hint}</span>}
+            {f.hint && <span className="font-normal text-muted">{f.hint}</span>}
           </label>
         );
       })}
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-red-700">
           {state.error}
         </p>
       )}
       {state.message && (
-        <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+        <p role="status" className="text-sm text-brand-700">
           {state.message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-zinc-900 px-4 py-2.5 font-medium text-white hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-      >
+      <button type="submit" disabled={pending} className={buttonClass(variant)}>
         {submitLabel}
       </button>
     </form>

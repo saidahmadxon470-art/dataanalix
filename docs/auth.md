@@ -29,7 +29,8 @@ All auth calls are made by the Next.js server (Server Actions, Server Components
 
 ## Protected pages
 
-`/dashboard`, `/workspaces/*`, `/profile`, `/reset-password` need a session.
+`/dashboard`, `/projects`, `/datasets`, `/analyst`, `/history`, `/settings`, `/workspaces/*` and
+`/reset-password` need a session.
 `/login`, `/signup`, `/forgot-password`, `/verify-email` redirect signed-in users away.
 
 ## Limits to know

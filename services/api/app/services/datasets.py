@@ -19,6 +19,10 @@ def list_in_project(db: Session, project_id: UUID, limit: int, offset: int) -> l
     return crud.list_rows(db, TABLE, limit, offset, where=("project_id", project_id))
 
 
+def list_all(db: Session, limit: int, offset: int) -> list[Row]:
+    return crud.list_rows(db, TABLE, limit, offset)  # RLS keeps this to the caller's rows
+
+
 def get(db: Session, dataset_id: UUID) -> Row:
     return crud.get(db, TABLE, dataset_id)
 

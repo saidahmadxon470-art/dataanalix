@@ -20,6 +20,15 @@ def list_analysis_runs(dataset_id: UUID, db: DbSession, page: PageParams):
     return {"items": items, "limit": page.limit, "offset": page.offset}
 
 
+@router.get(
+    "/analysis-runs", response_model=PageOf[AnalysisRun], operation_id="listAllAnalysisRuns"
+)
+def list_all_analysis_runs(db: DbSession, page: PageParams):
+    """Across every workspace of the signed-in user, newest first."""
+    items = service.list_all(db, page.limit, page.offset)
+    return {"items": items, "limit": page.limit, "offset": page.offset}
+
+
 @router.get("/analysis-runs/{run_id}", response_model=AnalysisRun, operation_id="getAnalysisRun")
 def get_analysis_run(run_id: UUID, db: DbSession):
     return service.get(db, run_id)

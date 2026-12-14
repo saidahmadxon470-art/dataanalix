@@ -14,6 +14,8 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET `/health` | liveness |
 | GET `/health/ready` | database reachable, else 503 |
 | GET, PATCH `/me` | the signed-in user's profile; `full_name` and `locale` (`uz`, `en`) can change |
+| GET `/overview` | how many workspaces, projects, datasets and analysis runs the user has |
+| GET `/projects`, `/datasets`, `/analysis-runs` | lists across all of the user's workspaces |
 | POST, GET `/workspaces` | create, list |
 | GET, PATCH, DELETE `/workspaces/{id}` | one workspace |
 | POST, GET `/workspaces/{id}/projects` | create, list |
