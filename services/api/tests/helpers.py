@@ -19,5 +19,6 @@ def make_settings(**overrides) -> Settings:
         "supabase_publishable_key": None,
         "max_upload_mb": 50,
         "user_storage_quota_mb": 500,
+        "preview_cache_mb": 1024,
     } | overrides
     return Settings(_env_file=None, **values)

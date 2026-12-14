@@ -35,7 +35,8 @@ RLS is on for all ten tables. `anon` has no access at all. For a signed-in user 
 
 "No" is enforced by missing grants, which is stricter than a policy. Dataset `owner_id`,
 `status`, `storage_path`, `content_sha256`, `uploaded_at`, `column_names`, `row_count` and
-`column_count` are system-written for the same reason. `owner_id` is set by a trigger from the
+`column_count` are system-written for the same reason. The last three are filled when a file
+is first previewed, from its first sheet. `owner_id` is set by a trigger from the
 workspace, so it cannot be chosen by anyone.
 
 ## Roles

@@ -1,0 +1,108 @@
+"""Builds preview indexes in the background and keeps a bounded number of them.
+
+The folder holds copies of users' data, so entries are named by stored file, reachable only after
+the database has confirmed ownership, removed with their file, and dropped when unused.
+The state is per process: several API workers would each build their own copy.
+"""
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
+from pathlib import Path
+from uuid import uuid4
+
+from app.errors import FileRejected
+
+logger = logging.getLogger("dataanalix.api")
+
+MAX_AGE_SECONDS = 24 * 3600
+
+
+class PreviewCache:
+    def __init__(self, folder: Path, max_bytes: int, workers: int = 2):
+        self.folder = folder
+        self._max_bytes = max_bytes
+        self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="preview")
+        self._lock = threading.Lock()
+        self._building: set[str] = set()
+        self._failed: dict[str, str] = {}
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=True, cancel_futures=True)
+
+    def path(self, file_id: str, sha256: str) -> Path:
+        return self.folder / f"{file_id}-{sha256[:16]}.sqlite"
+
+    def get(self, path: Path) -> Path | None:
+        """The index if it is ready; using it keeps it from being dropped."""
+        try:
+            path.touch(exist_ok=True) if path.is_file() else None
+        except OSError:
+            pass
+        return path if path.is_file() else None
+
+    def request(self, path: Path, build: Callable[[Path], None]) -> str | None:
+        """Starts building unless it already is. Returns why the last attempt failed."""
+        key = path.name
+        with self._lock:
+            if key in self._failed:
+                code = self._failed[key]
+                # A file that cannot be read stays so; an outage is worth another try.
+                if code in ("unavailable", "failed"):
+                    del self._failed[key]
+                return code
+            if key not in self._building:
+                self._building.add(key)
+                self._pool.submit(self._run, path, build)
+        return None
+
+    def discard(self, file_id: str) -> None:
+        for path in self.folder.glob(f"{file_id}-*"):
+            _unlink(path)
+
+    def _run(self, path: Path, build: Callable[[Path], None]) -> None:
+        partial = path.with_name(f"{path.name}.{uuid4().hex}.part")
+        try:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            self._sweep()
+            build(partial)
+            partial.replace(path)  # readers only ever see a finished index
+            self._sweep(keep=path)
+        except FileRejected as exc:
+            self._fail(path.name, exc.code)
+        except OSError:
+            logger.exception("A preview could not be prepared")
+            self._fail(path.name, "unavailable")
+        except Exception as exc:
+            logger.exception("A preview could not be prepared")
+            self._fail(path.name, getattr(exc, "preview_code", "failed"))
+        finally:
+            _unlink(partial)
+            with self._lock:
+                self._building.discard(path.name)
+
+    def _fail(self, key: str, code: str) -> None:
+        with self._lock:
+            self._failed[key] = code
+
+    def _sweep(self, keep: Path | None = None) -> None:
+        """Drops what has not been used for a day, then the oldest until within the limit."""
+        entries = []
+        for path in self.folder.glob("*.sqlite"):
+            with suppress(OSError):
+                stat = path.stat()
+                entries.append((stat.st_mtime, stat.st_size, path))
+        total = sum(size for _, size, _ in entries)
+        for used, size, path in sorted(entries):
+            expired = time.time() - used > MAX_AGE_SECONDS
+            if path != keep and (expired or total > self._max_bytes):
+                _unlink(path)
+                total -= size
+
+
+def _unlink(path: Path) -> None:
+    with suppress(OSError):  # on Windows a file being read cannot be removed yet
+        path.unlink(missing_ok=True)

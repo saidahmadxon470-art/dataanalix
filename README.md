@@ -1,13 +1,15 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 6 (file upload).**
+AI-powered data analytics platform. **Current state: Phase 7 (data preview).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
-and view, download or delete their datasets. There is no data preview, analytics feature or AI
-integration yet; the analyst screen is a layout for them.
+browse their rows with search and sorting, and download or delete them. There is no analytics
+feature or AI integration yet; the analyst screen is a layout for them.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
 ![Upload](docs/screenshots/upload-en.jpg)
+
+![Data preview](docs/screenshots/preview-en.jpg)
 
 Records in the screenshots are test data.
 
@@ -117,6 +119,10 @@ http://127.0.0.1:55324 and open the link from there. How it works:
 | `SUPABASE_PUBLISHABLE_KEY` | written by `setup:env` | without it, uploads answer 503 |
 | `MAX_UPLOAD_MB` | 50 | largest file; 50 is also the ceiling |
 | `USER_STORAGE_QUOTA_MB` | 500 | total stored files per user |
+| `PREVIEW_CACHE_DIR` | system temp folder | where paged copies of files are kept; contains user data |
+| `PREVIEW_CACHE_MB` | 1024 | size of that folder; unused copies are also dropped after a day |
+
+After pulling a change to the Python dependencies, run the `pip install` line above again.
 
 ## Test
 

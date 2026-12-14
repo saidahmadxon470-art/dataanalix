@@ -15,6 +15,7 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | npm workspaces, no monorepo build tool | One JS app and one types package do not need one. |
 | Browser talks to Next.js; Next.js server calls the API | No CORS setup, and the API address, tokens and keys stay server-side. Uploads are streamed the same way: the API must see the bytes to check them, and files are at most 50 MB. Revisit (direct, signed uploads plus a checking job) before raising that limit. |
 | Types generated from OpenAPI | Pydantic models are the single source of truth; a test detects drift. |
+| Preview reads a per-file SQLite index, built on first view | Paging, search and sorting without holding a file in memory, using what ships with Python. It is a disposable cache on the API server, so several API servers would each build their own. DuckDB or Polars can replace it behind `app/preview/index.py`. |
 | Analytics in a separate package | Testable without the web server; can move to a worker later. |
 | AI behind a `Protocol` | No vendor SDK outside its adapter. The default provider refuses rather than faking output. |
 | `/health` is liveness, `/health/ready` checks the database | A database outage should not restart healthy processes. |

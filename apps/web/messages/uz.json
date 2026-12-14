@@ -157,7 +157,6 @@
     "show": "Ko'rsatish",
     "noDataset": "Tafsilotlarini ko'rish uchun dataset tanlang.",
     "preview": "Ma'lumotlarni ko'rib chiqish",
-    "previewSoon": "Faylingiz qatorlari keyingi versiyalarda shu yerda ko'rinadi.",
     "conversation": "Tahlil suhbati",
     "conversationSoon": "O'z so'zlaringiz bilan savol berish AI ulanganda ishlaydi.",
     "ask": "Ma'lumotlaringiz haqida savol bering",
@@ -165,7 +164,9 @@
     "results": "Tahlil natijalari",
     "resultsSoon": "Hisoblangan raqamlar va tushuntirishlar shu yerda chiqadi.",
     "chart": "Vizualizatsiya",
-    "chartSoon": "Natijalaringiz diagrammalari shu yerda chiqadi."
+    "chartSoon": "Natijalaringiz diagrammalari shu yerda chiqadi.",
+    "previewNote": "Qatorlar, qidiruv va saralash dataset sahifasida.",
+    "openPreview": "Ma'lumotlarni ko'rish"
   },
   "settings": {
     "title": "Sozlamalar",
@@ -265,5 +266,42 @@
     "oneFile": "Bir vaqtda bitta fayl tanlang.",
     "needProjectTitle": "Avval loyiha yarating",
     "needProject": "Har bir dataset biror loyihaga tegishli bo'ladi."
+  },
+  "preview": {
+    "search": "Qidirish",
+    "searchHint": "Barcha ustunlardan qidirish",
+    "sheet": "Varaq",
+    "pageSize": "Sahifadagi qatorlar",
+    "loading": "Qatorlar yuklanmoqda…",
+    "preparing": "Ko'rinish tayyorlanmoqda. Katta fayl uchun bir daqiqacha vaqt ketishi mumkin.",
+    "unreadable": "Bu faylni o'qib bo'lmadi.",
+    "retry": "Qayta urinish",
+    "table": "Ma'lumotlar jadvali",
+    "shape": "{rows, plural, other {# qator}} · {columns, plural, other {# ustun}}",
+    "matches": "{total} qatordan {count, plural, other {# tasi}} mos keldi",
+    "rowNumber": "Qator",
+    "unnamed": "{number}-ustun",
+    "resize": "{name} ustuni kengligini o'zgartirish",
+    "null": "NULL",
+    "blank": "bo'sh",
+    "noMatches": "Qidiruvga mos qator topilmadi.",
+    "noRows": "Faylda ustun nomlari bor, lekin qator yo'q.",
+    "emptyFile": "Bu varaq bo'sh.",
+    "pagination": "Sahifalar",
+    "page": "{pages} sahifadan {page}-sahifa",
+    "first": "Birinchi",
+    "previous": "Oldingi",
+    "next": "Keyingi",
+    "last": "Oxirgi",
+    "columnList": "Ustunlar va aniqlangan turlar ({count})",
+    "types": {
+      "text": "Matn",
+      "integer": "Butun son",
+      "decimal": "O'nli son",
+      "date": "Sana",
+      "datetime": "Sana va vaqt",
+      "boolean": "Ha/yo'q",
+      "empty": "Qiymat yo'q"
+    }
   }
 }

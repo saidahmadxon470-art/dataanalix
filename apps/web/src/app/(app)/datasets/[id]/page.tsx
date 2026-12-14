@@ -8,6 +8,7 @@ import { Badge } from "@/components/badge";
 import { buttonClass } from "@/components/button";
 import { Card, PageHeader } from "@/components/card";
 import { DATASET_TONE } from "@/components/cards";
+import { DataViewer } from "@/components/data-viewer";
 import { Dialog } from "@/components/dialog";
 import { ErrorState } from "@/components/states";
 import { TextLink } from "@/components/ui";
@@ -87,6 +88,7 @@ export default async function DatasetPage({
         }
       />
       {query.download === "failed" && <ErrorState message={t("datasets.downloadFailed")} />}
+      {hasFile && <DataViewer datasetId={dataset.id} counted={dataset.row_count !== null} />}
 
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

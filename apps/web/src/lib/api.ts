@@ -5,7 +5,7 @@ import { apiUrl } from "@/lib/env";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
 
-type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; token?: string };
+type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; token?: string; timeout?: number };
 
 /** Calls the FastAPI backend as the signed-in user. The API decides whose data that is. */
 export async function api<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
@@ -16,7 +16,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<ApiRe
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(options.timeout ?? 5000),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => null);

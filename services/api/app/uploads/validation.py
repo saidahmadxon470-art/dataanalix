@@ -81,8 +81,7 @@ def _check_csv(path: Path, head: bytes) -> None:
             first = text.readline(MAX_FIELD_CHARS)
             if first.lstrip().lower().startswith(_MARKUP):
                 raise FileRejected("unsupported_type")
-            unquoted = _QUOTED.sub("", first)
-            delimiter = max(",;\t|", key=unquoted.count)
+            delimiter = sniff_delimiter(first)
             text.seek(0)
             rows = csv.reader(_printable(text), delimiter=delimiter, strict=True)
             header = next(rows, None)
@@ -97,6 +96,11 @@ def _check_csv(path: Path, head: bytes) -> None:
         raise FileRejected("not_utf8") from None
     except csv.Error:
         raise FileRejected("malformed_csv") from None
+
+
+def sniff_delimiter(first_line: str) -> str:
+    """The separator used most in the header, ignoring what is inside quotes."""
+    return max(",;\t|", key=_QUOTED.sub("", first_line).count)
 
 
 def _printable(lines):

@@ -7,6 +7,7 @@ No database connection is held while a file is in transit.
 """
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -104,13 +105,18 @@ def _discard(database: Database, principal: Principal, dataset_id: UUID) -> None
 
 
 def remove_deleted_files(
-    database: Database, principal: Principal, token: str, storage: Storage
+    database: Database,
+    principal: Principal,
+    token: str,
+    storage: Storage,
+    forget: Callable[[str], None] = lambda storage_path: None,
 ) -> None:
     """Never raises: whatever cannot be removed now stays queued for the next time."""
     try:
         with database.session(principal) as db, db.writer():
             queued = db.all("select storage_path from public.file_deletions limit 100")
         for item in queued:
+            forget(item["storage_path"])  # its preview, even if storage is down
             storage.remove(token, item["storage_path"])
             with database.session(principal) as db, db.writer():
                 db.all(

@@ -117,3 +117,40 @@ describe("uploading through the web app", () => {
     expect(gone.location).toBe(`/datasets/${dataset}?download=failed`);
   });
 });
+
+describe("previewing through the web app", () => {
+  let id = "";
+  const preview = async (browser: Browser, query = "") => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const result = await browser.get(`/api/datasets/${id}/preview?${query}`);
+      const body = JSON.parse(result.html);
+      if (body.status !== "preparing") return { status: result.status, body };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error("still preparing");
+  };
+
+  beforeAll(async () => {
+    const csv = "city,sales\n" + Array.from({ length: 120 }, (_, i) => `City ${i},${i}\n`).join("");
+    const result = await upload(owner.browser, owner.project, "Preview.csv", csv);
+    id = JSON.parse(result.html).id;
+  });
+
+  it("pages, searches and sorts for the owner", async () => {
+    const first = await preview(owner.browser);
+    expect(first.body.status).toBe("ready");
+    expect([first.body.total_rows, first.body.rows.length]).toEqual([120, 50]);
+    expect((await preview(owner.browser, "page=3")).body.rows[0].values[0]).toBe("City 100");
+    expect((await preview(owner.browser, "sort=1&order=desc")).body.rows[0].values[1]).toBe("119");
+    expect((await preview(owner.browser, "search=city%2011")).body.matched_rows).toBe(11);
+    expect((await owner.browser.get(`/datasets/${id}`)).status).toBe(200);
+  });
+
+  it("refuses bad parameters, guests and other users", async () => {
+    expect((await preview(owner.browser, "limit=100000")).status).toBe(422);
+    const guest = await new Browser().get(`/api/datasets/${id}/preview`);
+    expect(guest.status).toBe(401);
+    const intruder = await preview(other.browser).catch(() => null);
+    expect(intruder?.status).toBe(404);
+  });
+});

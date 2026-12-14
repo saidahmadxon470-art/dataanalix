@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
@@ -82,7 +83,16 @@ export default async function AnalystPage({ searchParams }: PageProps<"/analyst"
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          {panel(t("analyst.preview"), "table", t("analyst.previewSoon"))}
+          <Card className="flex flex-col items-start gap-3">
+            <h2 className="font-semibold">{t("analyst.preview")}</h2>
+            <p className="text-sm text-muted">{t("analyst.previewNote")}</p>
+            {selected && (
+              <Link href={`/datasets/${selected.id}`} className={buttonClass("secondary")}>
+                <Icon name="table" className="size-4" />
+                {t("analyst.openPreview")}
+              </Link>
+            )}
+          </Card>
           <div className="grid gap-4 md:grid-cols-2">
             {panel(t("analyst.results"), "history", t("analyst.resultsSoon"))}
             {panel(t("analyst.chart"), "chart", t("analyst.chartSoon"))}

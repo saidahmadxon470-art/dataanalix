@@ -13,12 +13,14 @@ from app.auth.tokens import TokenVerifier
 from app.config import Settings, get_settings
 from app.db.database import Database
 from app.errors import register_error_handlers
+from app.preview.cache import PreviewCache
 from app.routes import (
     analysis_runs,
     datasets,
     health,
     me,
     overview,
+    preview,
     projects,
     uploads,
     workspaces,
@@ -49,9 +51,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.supabase_url and settings.supabase_publishable_key:
         storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
 
+    previews = PreviewCache(settings.preview_cache_dir, settings.preview_cache_mb * 1024 * 1024)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         yield
+        previews.close()  # before what a build in progress still uses
         if database:
             database.close()
         if storage:
@@ -70,13 +75,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
     app.state.token_verifier = token_verifier
     app.state.storage = storage
+    app.state.previews = previews
     app.state.upload_slots = threading.BoundedSemaphore(MAX_PARALLEL_UPLOADS)
     # Built at startup so that a misconfigured provider fails immediately.
     app.state.ai_provider = create_provider(settings.ai_provider)
 
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
-    for module in (me, overview, workspaces, projects, datasets, uploads, analysis_runs):
+    for module in (me, overview, workspaces, projects, datasets, uploads, preview, analysis_runs):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app
 

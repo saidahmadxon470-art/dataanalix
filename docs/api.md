@@ -24,6 +24,7 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET `/uploads/limits` | `{"max_bytes": 52428800, "formats": ["csv", "xlsx"]}` |
 | POST `/projects/{id}/uploads` | upload one file, returns the new dataset (201) |
 | GET `/datasets/{id}/file` | the original file, unchanged |
+| GET `/datasets/{id}/preview` | one page of rows, with columns and detected types |
 | GET, PATCH, DELETE `/datasets/{id}` | one dataset |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
@@ -64,6 +65,33 @@ The web app sends files through `POST /api/uploads/{projectId}` (same body and h
 session cookie) and downloads through `GET /api/datasets/{id}/file`, so the token stays on the
 Next.js server. There is no malware scan. Originals are stored as sent, so a CSV cell that
 starts with `=` stays that way: anything that later exports data for spreadsheets must escape it.
+
+## Preview
+
+`GET /datasets/{id}/preview?page=1&limit=50&search=&sort=&order=asc&sheet=0`
+
+`limit` is 1-200 (fewer are returned for very wide files), `search` at most 200 characters,
+`sort` a column position from 0. Search ignores case and looks in every column. Empty cells sort
+last. Dataset metadata (name, format, size, dates, counts) comes from `GET /datasets/{id}`.
+
+```json
+{
+  "status": "ready", "sheets": [""], "sheet": 0,
+  "columns": [{ "name": "sales", "type": "integer" }],
+  "rows": [{ "n": 1, "values": ["120"] }],
+  "total_rows": 1, "matched_rows": 1, "page": 1, "limit": 50
+}
+```
+
+The first request for a file answers `{"status": "preparing"}` while it is read; ask again.
+`{"status": "failed", "error_code": "..."}` uses the upload codes, or `unavailable` (storage;
+asking again retries) or `failed`. A value is text as in the file, `""` for an empty field or
+`null` where the line or sheet has nothing. Types: `text`, `integer`, `decimal`, `date`,
+`datetime`, `boolean`, `empty`; a column has a type only if every filled cell fits it. Numbers
+with leading zeros and slashed dates stay text. Excel formulas are not evaluated: the value
+Excel saved is shown.
+
+The web app uses `GET /api/datasets/{id}/preview` with the same parameters.
 
 ## Web: GET /api/health
 

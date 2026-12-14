@@ -1,5 +1,6 @@
 """Environment configuration. Every setting the API reads is declared here."""
 
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -35,6 +36,10 @@ class Settings(BaseSettings):
     # The bucket refuses more than 50 MB, so this can only be lowered.
     max_upload_mb: int = Field(default=50, ge=1, le=50)
     user_storage_quota_mb: int = Field(default=500, ge=1)
+
+    # Where preview indexes are kept (copies of users' data) and how large the folder may grow.
+    preview_cache_dir: Path = Path(tempfile.gettempdir()) / "dataanalix-preview-cache"
+    preview_cache_mb: int = Field(default=1024, ge=1)
 
     @property
     def max_upload_bytes(self) -> int:

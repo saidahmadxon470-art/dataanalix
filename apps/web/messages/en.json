@@ -157,7 +157,6 @@
     "show": "Show",
     "noDataset": "Choose a dataset to see its details here.",
     "preview": "Data preview",
-    "previewSoon": "The rows of your file will be shown here in a later release.",
     "conversation": "Analysis conversation",
     "conversationSoon": "Asking questions in your own words arrives with the AI integration.",
     "ask": "Ask a question about your data",
@@ -165,7 +164,9 @@
     "results": "Analysis results",
     "resultsSoon": "Computed figures and explanations will appear here.",
     "chart": "Visualization",
-    "chartSoon": "Charts of your results will appear here."
+    "chartSoon": "Charts of your results will appear here.",
+    "previewNote": "Rows, search and sorting are on the dataset's own page.",
+    "openPreview": "Open data preview"
   },
   "settings": {
     "title": "Settings",
@@ -265,5 +266,42 @@
     "oneFile": "Choose one file at a time.",
     "needProjectTitle": "Create a project first",
     "needProject": "Every dataset belongs to a project."
+  },
+  "preview": {
+    "search": "Search",
+    "searchHint": "Search in every column",
+    "sheet": "Sheet",
+    "pageSize": "Rows per page",
+    "loading": "Loading rows…",
+    "preparing": "Preparing the preview. A large file can take a minute.",
+    "unreadable": "This file could not be read.",
+    "retry": "Try again",
+    "table": "Data table",
+    "shape": "{rows, plural, one {# row} other {# rows}} · {columns, plural, one {# column} other {# columns}}",
+    "matches": "{count, plural, one {# matching row} other {# matching rows}} of {total}",
+    "rowNumber": "Row",
+    "unnamed": "Column {number}",
+    "resize": "Change the width of {name}",
+    "null": "NULL",
+    "blank": "empty",
+    "noMatches": "No rows match your search.",
+    "noRows": "The file has column names but no rows.",
+    "emptyFile": "This sheet is empty.",
+    "pagination": "Pages",
+    "page": "Page {page} of {pages}",
+    "first": "First",
+    "previous": "Previous",
+    "next": "Next",
+    "last": "Last",
+    "columnList": "Columns and detected types ({count})",
+    "types": {
+      "text": "Text",
+      "integer": "Whole number",
+      "decimal": "Decimal number",
+      "date": "Date",
+      "datetime": "Date and time",
+      "boolean": "True/false",
+      "empty": "No values"
+    }
   }
 }

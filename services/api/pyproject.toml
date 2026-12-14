@@ -15,6 +15,7 @@ dependencies = [
   "pg8000>=1.31,<2",
   "pyjwt[crypto]>=2.11,<3",
   "httpx2>=2.18,<3",
+  "openpyxl>=3.1,<4",
 ]
 
 [project.optional-dependencies]
