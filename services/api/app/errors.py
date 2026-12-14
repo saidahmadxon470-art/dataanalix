@@ -58,6 +58,28 @@ class FileRejected(AppError):
         super().__init__(message)
 
 
+# Why cleaning could not be done. The web app has a message for each code.
+_CLEANING: dict[str, tuple[int, str]] = {
+    "clean_bad_column": (422, "The sheet has no such column."),
+    "clean_wrong_type": (422, "This step does not fit the column's type."),
+    "clean_bad_value": (422, "The value does not fit the column's type."),
+    "clean_no_change": (422, "These steps change nothing."),
+    "clean_empty_result": (422, "These steps would remove every row."),
+    "clean_too_large": (413, "The cleaned file is larger than the allowed size."),
+    "clean_stale": (409, "Preview the changes again before applying them."),
+    "clean_busy": (503, "Too many cleaning jobs are running. Try again shortly."),
+}
+
+
+class CleanRejected(AppError):
+    step: int | None = None  # which step could not be applied, from 0
+
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _CLEANING[code]
+        super().__init__(message)
+
+
 # PostgreSQL error codes (SQLSTATE) that a client can see.
 _CONFLICT = (409, "conflict")
 _INVALID = (422, "invalid_value", "A value is not allowed.")

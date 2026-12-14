@@ -97,6 +97,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/cleaning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Cleaning
+         * @description Saves the previewed result as a new dataset. The source is left as it is.
+         */
+        post: operations["applyCleaning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/cleaning/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Cleaning
+         * @description What the steps would change. Nothing is saved. Ask again while `preparing`.
+         */
+        post: operations["previewCleaning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/file": {
         parameters: {
             query?: never;
@@ -149,6 +189,26 @@ export interface paths {
          * @description What the file holds. Computed once; ask again while the answer says `preparing`.
          */
         get: operations["profileDataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description Cleaned datasets made directly from this one, newest first.
+         */
+        get: operations["listDatasetVersions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -427,6 +487,145 @@ export interface components {
              */
             workspace_id: string;
         };
+        /** BlankPlaceholders */
+        BlankPlaceholders: {
+            /**
+             * Columns
+             * @description Empty means every column
+             * @default []
+             */
+            columns: number[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "blank_placeholders";
+        };
+        /** Case */
+        Case: {
+            /** Columns */
+            columns: number[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "lower" | "upper" | "title";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "case";
+        };
+        /** ChangedCell */
+        ChangedCell: {
+            /** After */
+            after: string | null;
+            /** Before */
+            before: string | null;
+            /** Column */
+            column: number;
+            /** Row */
+            row: number;
+        };
+        /** CleaningApply */
+        CleaningApply: {
+            /** Name */
+            name: string;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Steps
+             * @description Applied in this order
+             */
+            steps: (components["schemas"]["Trim"] | components["schemas"]["Case"] | components["schemas"]["BlankPlaceholders"] | components["schemas"]["Convert"] | components["schemas"]["Fill"] | components["schemas"]["DropMissing"] | components["schemas"]["DropDuplicates"])[];
+            /**
+             * Token
+             * @description From the preview being confirmed
+             */
+            token: string;
+        };
+        /** CleaningPreview */
+        CleaningPreview: {
+            /** Error Code */
+            error_code?: string | null;
+            /** Failed Step */
+            failed_step?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "preparing" | "failed";
+            summary?: components["schemas"]["CleaningSummary"] | null;
+            /** Token */
+            token?: string | null;
+        };
+        /** CleaningRequest */
+        CleaningRequest: {
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Steps
+             * @description Applied in this order
+             */
+            steps: (components["schemas"]["Trim"] | components["schemas"]["Case"] | components["schemas"]["BlankPlaceholders"] | components["schemas"]["Convert"] | components["schemas"]["Fill"] | components["schemas"]["DropMissing"] | components["schemas"]["DropDuplicates"])[];
+        };
+        /** CleaningResult */
+        CleaningResult: {
+            dataset: components["schemas"]["Dataset"];
+            run: components["schemas"]["AnalysisRun"] | null;
+        };
+        /** CleaningSummary */
+        CleaningSummary: {
+            /** Cells Changed */
+            cells_changed: number;
+            /** Changed Examples */
+            changed_examples: components["schemas"]["ChangedCell"][];
+            /** Columns */
+            columns: components["schemas"]["ColumnChange"][];
+            /** Removed Examples */
+            removed_examples: components["schemas"]["RemovedRow"][];
+            /** Rows After */
+            rows_after: number;
+            /** Rows Before */
+            rows_before: number;
+            /** Rows Changed */
+            rows_changed: number;
+            /** Rows Removed */
+            rows_removed: number;
+            /** Steps */
+            steps: components["schemas"]["StepOutcome"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ColumnChange */
+        ColumnChange: {
+            /** Changed */
+            changed: number;
+            /** Index */
+            index: number;
+            /** Missing After */
+            missing_after: number;
+            /** Missing Before */
+            missing_before: number;
+            /** Name */
+            name: string;
+            /**
+             * Type After
+             * @enum {string}
+             */
+            type_after: "text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "empty";
+            /**
+             * Type Before
+             * @enum {string}
+             */
+            type_before: "text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "empty";
+        };
         /** ColumnProfile */
         ColumnProfile: {
             /** Blanks */
@@ -462,6 +661,30 @@ export interface components {
             unchecked: string[];
             /** Unique */
             unique: number;
+        };
+        /** Convert */
+        Convert: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Invalid
+             * @description What happens to a value that cannot be read as the target type
+             * @enum {string}
+             */
+            invalid: "keep" | "empty" | "drop";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "convert";
+            /**
+             * To
+             * @enum {string}
+             */
+            to: "integer" | "decimal" | "date" | "boolean";
         };
         /**
          * DataProfile
@@ -510,6 +733,8 @@ export interface components {
              * Format: uuid
              */
             owner_id: string;
+            /** Parent Id */
+            parent_id?: string | null;
             /**
              * Project Id
              * Format: uuid
@@ -573,6 +798,24 @@ export interface components {
             /** Min */
             min: string;
         };
+        /** DropDuplicates */
+        DropDuplicates: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "drop_duplicates";
+        };
+        /** DropMissing */
+        DropMissing: {
+            /** Columns */
+            columns: number[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "drop_missing";
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -594,6 +837,26 @@ export interface components {
             row: number;
             /** Value */
             value: string;
+        };
+        /** Fill */
+        Fill: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "mean" | "median" | "value";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "fill";
+            /** Value */
+            value?: string | null;
         };
         /**
          * Finding
@@ -850,6 +1113,13 @@ export interface components {
              */
             status: "ready";
         };
+        /** RemovedRow */
+        RemovedRow: {
+            /** Row */
+            row: number;
+            /** Values */
+            values: (string | null)[];
+        };
         /**
          * RunStatus
          * @enum {string}
@@ -879,6 +1149,34 @@ export interface components {
             rows: number;
             /** Text Bytes */
             text_bytes: number;
+        };
+        /** StepOutcome */
+        StepOutcome: {
+            /** Cells Changed */
+            cells_changed: number;
+            /** Op */
+            op: string;
+            /** Rows Removed */
+            rows_removed: number;
+        };
+        /** Trim */
+        Trim: {
+            /**
+             * Collapse Spaces
+             * @default false
+             */
+            collapse_spaces: boolean;
+            /**
+             * Columns
+             * @description Empty means every column
+             * @default []
+             */
+            columns: number[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "trim";
         };
         /** UploadLimits */
         UploadLimits: {
@@ -1346,6 +1644,130 @@ export interface operations {
             };
         };
     };
+    applyCleaning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleaningApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleaningResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    previewCleaning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleaningRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleaningPreview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     downloadDataset: {
         parameters: {
             query?: never;
@@ -1488,6 +1910,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataProfile"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listDatasetVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dataset"][];
                 };
             };
             /** @description Unauthorized */

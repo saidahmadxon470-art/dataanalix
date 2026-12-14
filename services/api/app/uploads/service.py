@@ -40,6 +40,9 @@ def store(
     project_id: UUID,
     file: Received,
     quota_bytes: int,
+    *,
+    name: str | None = None,
+    parent_id: UUID | None = None,
 ) -> Row:
     # The owner's id comes from the verified token, never from the request.
     storage_path = f"{principal.user_id}/{project_id}/{uuid4()}/original.{file.format}"
@@ -65,13 +68,14 @@ def store(
                 {
                     "workspace_id": project["workspace_id"],
                     "project_id": project_id,
-                    "name": Path(file.filename).stem.strip()[:120] or "dataset",
+                    "name": name or Path(file.filename).stem.strip()[:120] or "dataset",
                     "original_filename": file.filename,
                     "size_bytes": file.size,
                     "source_format": file.format,
                     "status": "uploading",
                     "storage_path": storage_path,
                     "content_sha256": file.sha256,
+                    **({"parent_id": parent_id} if parent_id else {}),
                 },
             )
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 
@@ -10,13 +11,14 @@ import { Card, PageHeader } from "@/components/card";
 import { DATASET_TONE } from "@/components/cards";
 import { DataProfile } from "@/components/data-profile";
 import { DataViewer } from "@/components/data-viewer";
+import { DatasetVersions } from "@/components/dataset-versions";
 import { Dialog } from "@/components/dialog";
 import { ErrorState } from "@/components/states";
 import { TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { fileSize, isUuid } from "@/lib/format";
-import type { Dataset, Project } from "@dataanalix/shared-types";
+import type { AnalysisRun, Dataset, Page, Project } from "@dataanalix/shared-types";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("datasets"))("details") };
@@ -40,7 +42,12 @@ export default async function DatasetPage({
     return <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />;
   }
   const dataset = result.data;
-  const project = await api<Project>(`/projects/${dataset.project_id}`);
+  const [project, versions, runs, parent] = await Promise.all([
+    api<Project>(`/projects/${dataset.project_id}`),
+    api<Dataset[]>(`/datasets/${id}/versions`),
+    api<Page<AnalysisRun>>(`/datasets/${id}/analysis-runs?limit=20`),
+    dataset.parent_id ? api<Dataset>(`/datasets/${dataset.parent_id}`) : null,
+  ]);
   const hasFile = dataset.status === "ready" && dataset.uploaded_at !== null;
 
   const date = (value: string | null) => value && format.dateTime(new Date(value), "date");
@@ -65,8 +72,13 @@ export default async function DatasetPage({
         actions={
           <>
             {hasFile && (
+              <Link href={`/datasets/${dataset.id}/clean`} className={buttonClass("primary")}>
+                {t("cleaning.open")}
+              </Link>
+            )}
+            {hasFile && (
               <a href={`/api/datasets/${dataset.id}/file`} download className={buttonClass("secondary")}>
-                {t("datasets.download")}
+                {t(dataset.parent_id ? "datasets.downloadCleaned" : "datasets.download")}
               </a>
             )}
             <Dialog
@@ -77,6 +89,11 @@ export default async function DatasetPage({
             >
               <p className="mb-4 text-sm break-words text-muted">
                 {t("datasets.deleteBody", { name: dataset.name })}
+                {versions.ok && versions.data.length > 0 && (
+                  <strong className="mt-2 block text-red-700">
+                    {t("cleaning.deleteVersions", { count: versions.data.length })}
+                  </strong>
+                )}
               </p>
               <ActionForm
                 action={deleteDataset}
@@ -88,9 +105,20 @@ export default async function DatasetPage({
           </>
         }
       />
+      {parent?.ok && (
+        <p className="text-sm text-muted">
+          {t("cleaning.madeFrom")}{" "}
+          <TextLink href={`/datasets/${parent.data.id}`}>{parent.data.name}</TextLink>
+        </p>
+      )}
       {query.download === "failed" && <ErrorState message={t("datasets.downloadFailed")} />}
       {hasFile && <DataViewer datasetId={dataset.id} counted={dataset.row_count !== null} />}
       {hasFile && <DataProfile datasetId={dataset.id} sizeBytes={dataset.size_bytes} />}
+
+      <DatasetVersions
+        versions={versions.ok ? versions.data : []}
+        runs={runs.ok ? runs.data.items : []}
+      />
 
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

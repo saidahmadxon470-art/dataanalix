@@ -110,6 +110,469 @@
         "title": "AnalysisRun",
         "type": "object"
       },
+      "BlankPlaceholders": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "default": [],
+            "description": "Empty means every column",
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "title": "Columns",
+            "type": "array"
+          },
+          "op": {
+            "const": "blank_placeholders",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "BlankPlaceholders",
+        "type": "object"
+      },
+      "Case": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "lower",
+              "upper",
+              "title"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "op": {
+            "const": "case",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "columns",
+          "mode"
+        ],
+        "title": "Case",
+        "type": "object"
+      },
+      "ChangedCell": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "column": {
+            "title": "Column",
+            "type": "integer"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "column",
+          "before",
+          "after"
+        ],
+        "title": "ChangedCell",
+        "type": "object"
+      },
+      "CleaningApply": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "steps": {
+            "description": "Applied in this order",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "blank_placeholders": "#/components/schemas/BlankPlaceholders",
+                  "case": "#/components/schemas/Case",
+                  "convert": "#/components/schemas/Convert",
+                  "drop_duplicates": "#/components/schemas/DropDuplicates",
+                  "drop_missing": "#/components/schemas/DropMissing",
+                  "fill": "#/components/schemas/Fill",
+                  "trim": "#/components/schemas/Trim"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Trim"
+                },
+                {
+                  "$ref": "#/components/schemas/Case"
+                },
+                {
+                  "$ref": "#/components/schemas/BlankPlaceholders"
+                },
+                {
+                  "$ref": "#/components/schemas/Convert"
+                },
+                {
+                  "$ref": "#/components/schemas/Fill"
+                },
+                {
+                  "$ref": "#/components/schemas/DropMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/DropDuplicates"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          },
+          "token": {
+            "description": "From the preview being confirmed",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "steps",
+          "token",
+          "name"
+        ],
+        "title": "CleaningApply",
+        "type": "object"
+      },
+      "CleaningPreview": {
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "failed_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Step"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "preparing",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CleaningSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CleaningPreview",
+        "type": "object"
+      },
+      "CleaningRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "steps": {
+            "description": "Applied in this order",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "blank_placeholders": "#/components/schemas/BlankPlaceholders",
+                  "case": "#/components/schemas/Case",
+                  "convert": "#/components/schemas/Convert",
+                  "drop_duplicates": "#/components/schemas/DropDuplicates",
+                  "drop_missing": "#/components/schemas/DropMissing",
+                  "fill": "#/components/schemas/Fill",
+                  "trim": "#/components/schemas/Trim"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Trim"
+                },
+                {
+                  "$ref": "#/components/schemas/Case"
+                },
+                {
+                  "$ref": "#/components/schemas/BlankPlaceholders"
+                },
+                {
+                  "$ref": "#/components/schemas/Convert"
+                },
+                {
+                  "$ref": "#/components/schemas/Fill"
+                },
+                {
+                  "$ref": "#/components/schemas/DropMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/DropDuplicates"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "title": "CleaningRequest",
+        "type": "object"
+      },
+      "CleaningResult": {
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/Dataset"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dataset",
+          "run"
+        ],
+        "title": "CleaningResult",
+        "type": "object"
+      },
+      "CleaningSummary": {
+        "properties": {
+          "cells_changed": {
+            "title": "Cells Changed",
+            "type": "integer"
+          },
+          "changed_examples": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedCell"
+            },
+            "title": "Changed Examples",
+            "type": "array"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnChange"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "removed_examples": {
+            "items": {
+              "$ref": "#/components/schemas/RemovedRow"
+            },
+            "title": "Removed Examples",
+            "type": "array"
+          },
+          "rows_after": {
+            "title": "Rows After",
+            "type": "integer"
+          },
+          "rows_before": {
+            "title": "Rows Before",
+            "type": "integer"
+          },
+          "rows_changed": {
+            "title": "Rows Changed",
+            "type": "integer"
+          },
+          "rows_removed": {
+            "title": "Rows Removed",
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepOutcome"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows_before",
+          "rows_after",
+          "rows_removed",
+          "rows_changed",
+          "cells_changed",
+          "steps",
+          "columns",
+          "changed_examples",
+          "removed_examples",
+          "warnings"
+        ],
+        "title": "CleaningSummary",
+        "type": "object"
+      },
+      "ColumnChange": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "missing_after": {
+            "title": "Missing After",
+            "type": "integer"
+          },
+          "missing_before": {
+            "title": "Missing Before",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_after": {
+            "enum": [
+              "text",
+              "integer",
+              "decimal",
+              "date",
+              "datetime",
+              "boolean",
+              "empty"
+            ],
+            "title": "Type After",
+            "type": "string"
+          },
+          "type_before": {
+            "enum": [
+              "text",
+              "integer",
+              "decimal",
+              "date",
+              "datetime",
+              "boolean",
+              "empty"
+            ],
+            "title": "Type Before",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "changed",
+          "type_before",
+          "type_after",
+          "missing_before",
+          "missing_after"
+        ],
+        "title": "ColumnChange",
+        "type": "object"
+      },
       "ColumnProfile": {
         "properties": {
           "blanks": {
@@ -244,6 +707,51 @@
         "title": "ColumnProfile",
         "type": "object"
       },
+      "Convert": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "invalid": {
+            "description": "What happens to a value that cannot be read as the target type",
+            "enum": [
+              "keep",
+              "empty",
+              "drop"
+            ],
+            "title": "Invalid",
+            "type": "string"
+          },
+          "op": {
+            "const": "convert",
+            "title": "Op",
+            "type": "string"
+          },
+          "to": {
+            "enum": [
+              "integer",
+              "decimal",
+              "date",
+              "boolean"
+            ],
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "column",
+          "to",
+          "invalid"
+        ],
+        "title": "Convert",
+        "type": "object"
+      },
       "DataProfile": {
         "description": "While `status` is not `ready`, only it and `error_code` are meaningful.",
         "properties": {
@@ -360,6 +868,18 @@
             "format": "uuid",
             "title": "Owner Id",
             "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           },
           "project_id": {
             "format": "uuid",
@@ -567,6 +1087,49 @@
         "title": "DateStats",
         "type": "object"
       },
+      "DropDuplicates": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "drop_duplicates",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "DropDuplicates",
+        "type": "object"
+      },
+      "DropMissing": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "op": {
+            "const": "drop_missing",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "columns"
+        ],
+        "title": "DropMissing",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -630,6 +1193,51 @@
           "value"
         ],
         "title": "Example",
+        "type": "object"
+      },
+      "Fill": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "mean",
+              "median",
+              "value"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "op": {
+            "const": "fill",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "op",
+          "column",
+          "method"
+        ],
+        "title": "Fill",
         "type": "object"
       },
       "Finding": {
@@ -1266,6 +1874,34 @@
         "title": "ReadinessResponse",
         "type": "object"
       },
+      "RemovedRow": {
+        "properties": {
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "row",
+          "values"
+        ],
+        "title": "RemovedRow",
+        "type": "object"
+      },
       "RunStatus": {
         "enum": [
           "queued",
@@ -1350,6 +1986,62 @@
           "columns"
         ],
         "title": "SheetProfile",
+        "type": "object"
+      },
+      "StepOutcome": {
+        "properties": {
+          "cells_changed": {
+            "title": "Cells Changed",
+            "type": "integer"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string"
+          },
+          "rows_removed": {
+            "title": "Rows Removed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "op",
+          "cells_changed",
+          "rows_removed"
+        ],
+        "title": "StepOutcome",
+        "type": "object"
+      },
+      "Trim": {
+        "additionalProperties": false,
+        "properties": {
+          "collapse_spaces": {
+            "default": false,
+            "title": "Collapse Spaces",
+            "type": "boolean"
+          },
+          "columns": {
+            "default": [],
+            "description": "Empty means every column",
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "title": "Columns",
+            "type": "array"
+          },
+          "op": {
+            "const": "trim",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "Trim",
         "type": "object"
       },
       "UploadLimits": {
@@ -2072,6 +2764,184 @@
         ]
       }
     },
+    "/api/v1/datasets/{dataset_id}/cleaning": {
+      "post": {
+        "description": "Saves the previewed result as a new dataset. The source is left as it is.",
+        "operationId": "applyCleaning",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apply Cleaning",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/cleaning/preview": {
+      "post": {
+        "description": "What the steps would change. Nothing is saved. Ask again while `preparing`.",
+        "operationId": "previewCleaning",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Cleaning",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
     "/api/v1/datasets/{dataset_id}/file": {
       "get": {
         "description": "The original file, unchanged.",
@@ -2383,6 +3253,89 @@
         "summary": "Profile Dataset",
         "tags": [
           "profiling"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/versions": {
+      "get": {
+        "description": "Cleaned datasets made directly from this one, newest first.",
+        "operationId": "listDatasetVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Dataset"
+                  },
+                  "title": "Response Listdatasetversions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Versions",
+        "tags": [
+          "cleaning"
         ]
       }
     },

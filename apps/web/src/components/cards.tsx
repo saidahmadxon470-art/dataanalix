@@ -96,7 +96,10 @@ export function DatasetCard({
           <Icon name="datasets" className="size-4 text-brand-600" />
           <span className="truncate font-semibold">{dataset.name}</span>
         </span>
-        <Badge tone={DATASET_TONE[dataset.status]}>{t(`status.${dataset.status}`)}</Badge>
+        <span className="flex gap-1">
+          {dataset.parent_id && <Badge tone="brand">{t("cleaned")}</Badge>}
+          <Badge tone={DATASET_TONE[dataset.status]}>{t(`status.${dataset.status}`)}</Badge>
+        </span>
       </span>
       <span className="mt-auto text-xs text-muted">{facts.join(" · ")}</span>
     </Link>
@@ -119,6 +122,7 @@ export function AnalysisList({
 }) {
   const t = useTranslations("history");
   const format = useFormatter();
+  const label = (operation: string) => (operation === "clean" ? t("cleaning") : operation);
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-line">
@@ -126,7 +130,12 @@ export function AnalysisList({
           <li key={run.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
             <Icon name="chart" className="size-4 text-brand-600" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{run.operation}</span>
+              <Link
+                href={`/datasets/${run.dataset_id}`}
+                className="block truncate font-medium hover:underline"
+              >
+                {label(run.operation)}
+              </Link>
               <span className="block truncate text-xs text-muted">
                 {[datasets.get(run.dataset_id), format.dateTime(new Date(run.created_at), "date")]
                   .filter(Boolean)

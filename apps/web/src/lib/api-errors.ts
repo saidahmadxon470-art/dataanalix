@@ -25,6 +25,14 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   too_many_columns: "tooManyColumns",
   quota_exceeded: "quotaExceeded",
   upload_busy: "uploadBusy",
+  clean_bad_column: "cleanBadColumn",
+  clean_wrong_type: "cleanWrongType",
+  clean_bad_value: "cleanBadValue",
+  clean_no_change: "cleanNoChange",
+  clean_empty_result: "cleanEmptyResult",
+  clean_too_large: "cleanTooLarge",
+  clean_stale: "cleanStale",
+  clean_busy: "cleanBusy",
 };
 
 /** The API's own English text is never shown; its code picks a translated message. */

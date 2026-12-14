@@ -182,3 +182,64 @@ describe("profiling through the web app", () => {
     expect((await profile(other.browser)).status).toBe(404);
   });
 });
+
+describe("cleaning through the web app", () => {
+  let id = "";
+  const csv = "city,sales\n Buxoro ,10\n Buxoro ,10\nNamangan,\n";
+  const steps = [{ op: "trim", columns: [] }, { op: "drop_duplicates" }];
+  const send = (browser: Browser, path: string, body: object, headers = {}) =>
+    browser.request(`/api/datasets/${id}/cleaning${path}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json", ...headers },
+    });
+  const preview = async (browser: Browser) => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const result = await send(browser, "/preview", { sheet: 0, steps });
+      const body = JSON.parse(result.html);
+      if (body.status !== "preparing") return { status: result.status, body };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error("still preparing");
+  };
+
+  beforeAll(async () => {
+    const result = await upload(owner.browser, owner.project, "Clean.csv", csv);
+    id = JSON.parse(result.html).id;
+  });
+
+  it("previews, saves a linked copy and keeps the original", async () => {
+    expect((await owner.browser.get(`/datasets/${id}/clean`)).status).toBe(200);
+    const { body } = await preview(owner.browser);
+    expect([body.summary.rows_before, body.summary.rows_after]).toEqual([3, 2]);
+
+    const saved = await send(owner.browser, "", {
+      sheet: 0,
+      steps,
+      token: body.token,
+      name: "Clean (cleaned)",
+    });
+    expect(saved.status, saved.html).toBe(201);
+    const version = JSON.parse(saved.html).dataset;
+    expect(version.parent_id).toBe(id);
+
+    expect((await owner.browser.get(`/api/datasets/${id}/file`)).html).toBe(csv);
+    const copy = await owner.browser.get(`/api/datasets/${version.id}/file`);
+    expect(copy.html.replace(/^﻿/, "")).toBe("city,sales\nBuxoro,10\nNamangan,\n");
+
+    const original = (await owner.browser.get(`/datasets/${id}`)).html;
+    expect(original).toContain("Cleaned versions");
+    expect(original).toContain("Clean (cleaned)");
+    expect((await owner.browser.get(`/datasets/${version.id}`)).html).toContain("Cleaned from");
+    expect((await owner.browser.get("/history")).html).toContain("Data cleaning");
+  });
+
+  it("refuses guests, other sites and other users", async () => {
+    const body = { sheet: 0, steps };
+    expect((await send(new Browser(), "/preview", body)).status).toBe(401);
+    const forged = await send(owner.browser, "/preview", body, { "sec-fetch-site": "cross-site" });
+    expect(forged.status).toBe(403);
+    expect((await send(other.browser, "/preview", body)).status).toBe(404);
+    expect((await other.browser.get(`/datasets/${id}/clean`)).html).not.toContain("Clean.csv");
+  });
+});

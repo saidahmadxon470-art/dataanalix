@@ -8,6 +8,7 @@ Supabase PostgreSQL 17. Schema: [`supabase/migrations`](../supabase/migrations).
 auth.users 1-1 profiles 1-* workspaces 1-* projects 1-* datasets 1-* analysis_runs
                                               projects 1-* conversations 1-* messages
 datasets 1-0..1 dataset_profiles
+datasets 1-* datasets   (parent_id: cleaned versions, same workspace)
 profiles 1-* usage_events        audit_logs (no foreign keys, append-only)
 ```
 
@@ -31,12 +32,12 @@ RLS is on for all ten tables. `anon` has no access at all. For a signed-in user 
 | file_deletions | no | no | no | no |
 | conversations | yes | title | title | yes |
 | messages | yes | role `user` only | no | yes |
-| analysis_runs | yes | no | no | with the dataset |
+| analysis_runs | yes | no (API writer only) | no | with the dataset |
 | usage_events, audit_logs | yes | no | no | no |
 
 "No" is enforced by missing grants, which is stricter than a policy. Dataset `owner_id`,
 `status`, `storage_path`, `content_sha256`, `uploaded_at`, `column_names`, `row_count` and
-`column_count` are system-written for the same reason. The last three are filled when a file
+`column_count` are system-written for the same reason, as is `parent_id`. The last three are filled when a file
 is first previewed, from its first sheet. `owner_id` is set by a trigger from the
 workspace, so it cannot be chosen by anyone.
 
@@ -92,3 +93,12 @@ background job planned under production foundations.
 `dataset_profiles` holds what profiling found, with the rules' version and the file's checksum.
 Owners can read it; only the API's writer role can write it. It quotes some values from the
 file and is removed with the dataset.
+
+## Cleaned versions
+
+A cleaned version is an ordinary `datasets` row with its own file, plus `parent_id`, so preview,
+profile, download, quota and deletion work the same way. Deleting a dataset deletes the versions
+made from it (and theirs); their files are queued for removal like any other. The history is in
+`analysis_runs`: the steps in `parameters`, the counts and new dataset in `result`. It belongs to
+the source dataset and is removed with it. `dataanalix_writer` may insert runs for the user's own
+workspaces; users can only read them.

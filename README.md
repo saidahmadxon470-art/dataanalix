@@ -1,10 +1,11 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 8 (data profiling).**
+AI-powered data analytics platform. **Current state: Phase 9 (data cleaning).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
-rows, column statistics, quality findings), and download or delete them. There are no charts,
-cleaning or AI features yet; the analyst screen is a layout for them.
+rows, column statistics, quality findings), clean them into new versions (the original is never
+changed), and download or delete them. There are no charts or AI features yet; the analyst screen
+is a layout for them.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
@@ -14,6 +15,8 @@ cleaning or AI features yet; the analyst screen is a layout for them.
 
 ![Data profile](docs/screenshots/profile-en.jpg)
 
+![Cleaning preview](docs/screenshots/cleaning-preview-en.jpg)
+
 Records in the screenshots are test data.
 
 ## Layout
@@ -22,7 +25,7 @@ Records in the screenshots are test data.
 | --- | --- |
 | `apps/web` | Next.js, React, TypeScript, Tailwind CSS |
 | `services/api` | FastAPI backend and the AI provider interface |
-| `analysis-engine` | Deterministic analytics (data profiling so far); the API depends on it |
+| `analysis-engine` | Deterministic analytics (profiling and cleaning rules); the API depends on it |
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
@@ -159,7 +162,7 @@ npm run typecheck
 npm run build
 ```
 
-End-to-end sign-in, language and upload tests, with the database, API and web app all running (they create and
+End-to-end sign-in, language, upload, preview, profile and cleaning tests, with the database, API and web app all running (they create and
 remove their own test users):
 
 ```powershell

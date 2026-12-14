@@ -16,6 +16,7 @@ from app.errors import register_error_handlers
 from app.preview.cache import PreviewCache
 from app.routes import (
     analysis_runs,
+    cleaning,
     datasets,
     health,
     me,
@@ -92,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         uploads,
         preview,
         profiling,
+        cleaning,
         analysis_runs,
     ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)

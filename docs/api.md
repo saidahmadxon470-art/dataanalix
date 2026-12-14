@@ -26,6 +26,9 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET `/datasets/{id}/file` | the original file, unchanged |
 | GET `/datasets/{id}/preview` | one page of rows, with columns and detected types |
 | GET `/datasets/{id}/profile` | missing values, duplicates, column statistics, quality findings |
+| POST `/datasets/{id}/cleaning/preview` | what cleaning steps would change; saves nothing |
+| POST `/datasets/{id}/cleaning` | apply previewed steps: a new dataset (201) |
+| GET `/datasets/{id}/versions` | cleaned datasets made from this one |
 | GET, PATCH, DELETE `/datasets/{id}` | one dataset |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
@@ -116,6 +119,35 @@ Rules, so that nothing is called wrong without a stated reason:
 
 Slashed dates such as `03/04/2026` are left as text, because the day and month cannot be told
 apart. The web app uses `GET /api/datasets/{id}/profile`.
+
+## Cleaning
+
+Both calls take `{"sheet": 0, "steps": [...]}`, up to 20 steps, run in order. A `column` is its
+position from 0; an empty `columns` means all, where allowed.
+
+| `op` | Fields | Rule |
+|---|---|---|
+| `trim` | `columns`, `collapse_spaces` | spaces at the ends; with `collapse_spaces`, runs inside too |
+| `case` | `columns`, `mode` (`lower`, `upper`, `title`) | text columns only |
+| `blank_placeholders` | `columns` | the stand-ins listed under Profile become empty |
+| `convert` | `column`, `to` (`integer`, `decimal`, `date`, `boolean`), `invalid` (`keep`, `empty`, `drop`) | ambiguous values (`03/04/2026`, `1,200`) and numbers with leading zeros are not converted |
+| `fill` | `column`, `method` (`mean`, `median`, `value`), `value` | missing cells; mean and median for number columns; the value must fit the column's type |
+| `drop_missing` | `columns` | rows missing any of them |
+| `drop_duplicates` | | keeps the first of identical rows |
+
+`preview` answers `preparing` (ask again), `failed` with `error_code` and `failed_step` (from 0),
+or `ready` with a `summary` (row and cell counts, per step and per column, up to 20 changed and 10
+removed examples) and a `token`.
+
+Applying takes the same body plus that `token` and a `name`. The token ties the confirmation to
+the file and steps shown; anything else answers 409 `clean_stale`. The result is a new CSV dataset
+(UTF-8 with a byte order mark, the original's delimiter) whose `parent_id` is the source. Rows in
+which nothing is left are not saved. Refused with `clean_no_change`, `clean_empty_result` or
+`clean_too_large`. A successful or failed save is recorded as an `analysis_runs` row with
+`operation = "clean"`; previews are not recorded.
+
+The web app uses `POST /api/datasets/{id}/cleaning/preview` and `POST /api/datasets/{id}/cleaning`
+(same-origin only).
 
 ## Web: GET /api/health
 

@@ -135,19 +135,22 @@
     "delete": "Delete dataset",
     "deleteTitle": "Delete this dataset?",
     "deleteBody": "“{name}”, its file and its analyses will be permanently deleted. This cannot be undone.",
-    "deleteConfirm": "Delete permanently"
+    "deleteConfirm": "Delete permanently",
+    "cleaned": "Cleaned",
+    "downloadCleaned": "Download cleaned file"
   },
   "history": {
     "title": "Analysis History",
     "intro": "Every analysis run on your datasets.",
     "emptyTitle": "No analyses yet",
-    "emptyBody": "Running analyses arrives in a later release. Finished runs will be listed here.",
+    "emptyBody": "Cleaning runs and, later, analyses are listed here.",
     "status": {
       "queued": "Queued",
       "running": "Running",
       "succeeded": "Succeeded",
       "failed": "Failed"
-    }
+    },
+    "cleaning": "Data cleaning"
   },
   "analyst": {
     "title": "AI Data Analyst",
@@ -247,7 +250,15 @@
     "archiveTooLarge": "The workbook expands to too much data.",
     "tooManyColumns": "The file has too many columns (at most 1,000).",
     "quotaExceeded": "Your storage is full. Delete datasets you no longer need.",
-    "uploadBusy": "Too many uploads are in progress. Try again shortly."
+    "uploadBusy": "Too many uploads are in progress. Try again shortly.",
+    "cleanBadColumn": "The sheet has no such column.",
+    "cleanWrongType": "This step does not fit the column's type.",
+    "cleanBadValue": "The value does not fit the column's type.",
+    "cleanNoChange": "These steps change nothing.",
+    "cleanEmptyResult": "These steps would remove every row.",
+    "cleanTooLarge": "The cleaned file is larger than the allowed size.",
+    "cleanStale": "Preview the changes again before applying them.",
+    "cleanBusy": "Too many cleaning jobs are running. Try again shortly."
   },
   "upload": {
     "drop": "Drag a file here",
@@ -359,5 +370,133 @@
       "surrounding_space": "{count, plural, one {# cell starts or ends} other {# cells start or end}} with a space ({percent}).",
       "inconsistent_spelling": "{count, plural, one {# cell differs} other {# cells differ}} only in capitals or spacing from a more common value ({percent})."
     }
+  },
+  "cleaning": {
+    "title": "Clean data",
+    "open": "Clean data",
+    "intro": "Choose the steps, look at what they would change, then confirm. Your original is never changed: the result is saved as a new dataset.",
+    "reading": "Reading the file…",
+    "retry": "Try again",
+    "sheet": "Sheet",
+    "emptySheet": "This sheet is empty.",
+    "columnsTitle": "Columns",
+    "overview": "{rows, plural, one {# row} other {# rows}} · {duplicates, plural, =0 {no duplicate rows} one {# duplicate row} other {# duplicate rows}}",
+    "column": "Column",
+    "type": "Type",
+    "missing": "Missing",
+    "notes": "Worth a look",
+    "finding": {
+      "constant": "one value",
+      "mixed_type": "{count} of another type",
+      "invalid_date": "{count, plural, one {# impossible date} other {# impossible dates}}",
+      "mixed_date_formats": "mixed date formats",
+      "outlier": "{count, plural, one {# unusual value} other {# unusual values}}",
+      "not_finite": "{count} too large",
+      "placeholder": "{count, plural, one {# stand-in (N/A, -)} other {# stand-ins (N/A, -)}}",
+      "surrounding_space": "{count} with extra spaces",
+      "inconsistent_spelling": "{count} spelled differently",
+      "high_missing": "many missing",
+      "all_missing": "no values"
+    },
+    "stepsTitle": "Cleaning steps",
+    "stepsNote": "Steps run in the order listed, each on the result of the one before.",
+    "operation": "Operation",
+    "addStep": "Add step",
+    "removeStep": "Remove",
+    "removeStepNumber": "Remove step {number}",
+    "ops": {
+      "trim": "Trim spaces",
+      "blank_placeholders": "Empty the stand-ins",
+      "case": "Change capitals",
+      "convert": "Convert type",
+      "fill": "Fill missing values",
+      "drop_missing": "Remove rows with missing values",
+      "drop_duplicates": "Remove duplicate rows"
+    },
+    "help": {
+      "trim": "Removes spaces at the start and end. Nothing ticked means every column.",
+      "blank_placeholders": "Cells holding N/A, null, -, ? or an Excel error become empty, so they can be filled or removed.",
+      "case": "Only for text columns.",
+      "convert": "Writes values the standard way (dates as YYYY-MM-DD). A value with two possible readings, such as 03/04/2026, counts as unreadable.",
+      "fill": "Fills empty, NULL and spaces-only cells. Mean and median are offered for number columns.",
+      "drop_missing": "A row is removed if any ticked column is missing.",
+      "drop_duplicates": "Keeps the first of rows that are identical in every column."
+    },
+    "columnsOptional": "Columns (none ticked = all)",
+    "columnsChoose": "Choose columns",
+    "allColumns": "all columns",
+    "collapse": "Also turn several spaces in a row into one",
+    "mode": "Capitals",
+    "modes": {
+      "title": "First Letter Of Each Word",
+      "lower": "all lower case",
+      "upper": "ALL CAPITALS"
+    },
+    "target": "Convert to",
+    "invalidLabel": "Unreadable values",
+    "invalid": {
+      "keep": "keep as they are",
+      "empty": "make empty",
+      "drop": "remove the row"
+    },
+    "method": "Fill with",
+    "methods": {
+      "value": "a value",
+      "mean": "the mean",
+      "median": "the median"
+    },
+    "value": "Value",
+    "describe": {
+      "trim": "Trim spaces in {columns}{collapse, select, yes { and inside text} other {}}",
+      "case": "Set {columns} to {mode}",
+      "blank_placeholders": "Empty the stand-ins in {columns}",
+      "convert": "Convert {column} to {type}; unreadable: {invalid}",
+      "fill": "Fill {column} with {method}",
+      "fillValue": "Fill {column} with “{value}”",
+      "drop_missing": "Remove rows missing {columns}",
+      "drop_duplicates": "Remove duplicate rows"
+    },
+    "previewButton": "Preview changes",
+    "previewing": "Working out the changes…",
+    "stepFailed": "Step {number}: {message}",
+    "impactTitle": "What would change",
+    "rowsResult": "Rows",
+    "rowsRemoved": "Rows removed",
+    "rowsChanged": "Rows changed",
+    "cellsChanged": "Cells changed",
+    "byStep": "Step by step",
+    "stepResult": "{cells, plural, one {# cell} other {# cells}} changed, {rows, plural, one {# row} other {# rows}} removed",
+    "warnings": {
+      "becomes_decimal": "A whole-number column gets a fraction and becomes a decimal column.",
+      "empty_rows_left_out": "Rows left with nothing in them are not saved.",
+      "invalid_kept": "Some values could not be read and are kept, so the column stays text."
+    },
+    "byColumn": "Changed columns",
+    "changedCells": "Cells changed",
+    "examples": "Before and after (examples)",
+    "row": "Row",
+    "before": "Before",
+    "after": "After",
+    "removedExamples": "Rows that would be removed (examples)",
+    "name": "Name of the cleaned dataset",
+    "defaultName": "{name} (cleaned)",
+    "safeNote": "A new CSV file is saved and linked to this dataset. This one stays exactly as it is.",
+    "nothingChanges": "These steps change nothing.",
+    "apply": "Apply changes",
+    "confirmTitle": "Create the cleaned dataset?",
+    "confirmBody": "{cells, plural, one {# cell changes} other {# cells change}} and {rows, plural, one {# row is removed} other {# rows are removed}} in the new copy.",
+    "confirm": "Create cleaned dataset",
+    "applying": "Saving…",
+    "close": "Close",
+    "versions": "Cleaned versions",
+    "history": "Cleaning history",
+    "outcome": {
+      "succeeded": "Done",
+      "failed": "Failed"
+    },
+    "versionDeleted": "its version has been deleted",
+    "runResult": "Rows {before} → {after} · {cells, plural, one {# cell} other {# cells}} changed",
+    "madeFrom": "Cleaned from:",
+    "deleteVersions": "{count, plural, one {Its cleaned version and anything made from it is deleted too.} other {Its # cleaned versions and anything made from them are deleted too.}}"
   }
 }

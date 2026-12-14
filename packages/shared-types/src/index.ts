@@ -23,6 +23,8 @@ export type DatasetUpdate = Schemas["DatasetUpdate"];
 export type UploadLimits = Schemas["UploadLimits"];
 export type Preview = Schemas["Preview"];
 export type DataProfile = Schemas["DataProfile"];
+export type CleaningPreview = Schemas["CleaningPreview"];
+export type CleaningStep = Schemas["CleaningRequest"]["steps"][number];
 
 export type AnalysisRun = Schemas["AnalysisRun"];
 

@@ -135,19 +135,22 @@
     "delete": "Datasetni o'chirish",
     "deleteTitle": "Dataset o'chirilsinmi?",
     "deleteBody": "“{name}”, uning fayli va tahlillari butunlay o'chiriladi. Buni qaytarib bo'lmaydi.",
-    "deleteConfirm": "Butunlay o'chirish"
+    "deleteConfirm": "Butunlay o'chirish",
+    "cleaned": "Tozalangan",
+    "downloadCleaned": "Tozalangan faylni yuklab olish"
   },
   "history": {
     "title": "Tahlillar tarixi",
     "intro": "Datasetlaringiz ustida bajarilgan barcha tahlillar.",
     "emptyTitle": "Hozircha tahlil yo'q",
-    "emptyBody": "Tahlil ishga tushirish keyingi versiyada qo'shiladi. Natijalar shu yerda ko'rinadi.",
+    "emptyBody": "Tozalash ishlari, keyinchalik tahlillar ham, shu yerda ko'rinadi.",
     "status": {
       "queued": "Navbatda",
       "running": "Bajarilmoqda",
       "succeeded": "Bajarildi",
       "failed": "Xatolik"
-    }
+    },
+    "cleaning": "Ma'lumotlarni tozalash"
   },
   "analyst": {
     "title": "AI tahlilchi",
@@ -247,7 +250,15 @@
     "archiveTooLarge": "Excel fayli ochilganda juda katta hajmga yetadi.",
     "tooManyColumns": "Faylda ustunlar juda ko'p (ko'pi bilan 1000 ta).",
     "quotaExceeded": "Saqlash joyingiz to'ldi. Keraksiz datasetlarni o'chiring.",
-    "uploadBusy": "Hozir yuklashlar juda ko'p. Birozdan so'ng qayta urinib ko'ring."
+    "uploadBusy": "Hozir yuklashlar juda ko'p. Birozdan so'ng qayta urinib ko'ring.",
+    "cleanBadColumn": "Varaqda bunday ustun yo'q.",
+    "cleanWrongType": "Bu qadam ustun turiga mos kelmaydi.",
+    "cleanBadValue": "Qiymat ustun turiga mos kelmaydi.",
+    "cleanNoChange": "Bu qadamlar hech narsani o'zgartirmaydi.",
+    "cleanEmptyResult": "Bu qadamlar barcha qatorlarni o'chirib yuboradi.",
+    "cleanTooLarge": "Tozalangan fayl ruxsat etilgan hajmdan katta.",
+    "cleanStale": "Qo'llashdan oldin o'zgarishlarni qayta ko'ring.",
+    "cleanBusy": "Tozalash ishlari juda ko'p. Birozdan keyin urinib ko'ring."
   },
   "upload": {
     "drop": "Faylni shu yerga torting",
@@ -359,5 +370,133 @@
       "surrounding_space": "{count, plural, other {# ta katak}} probel bilan boshlanadi yoki tugaydi ({percent}).",
       "inconsistent_spelling": "{count, plural, other {# ta katak}} ko'proq uchraydigan qiymatdan faqat katta-kichik harf yoki probel bilan farq qiladi ({percent})."
     }
+  },
+  "cleaning": {
+    "title": "Ma'lumotlarni tozalash",
+    "open": "Tozalash",
+    "intro": "Qadamlarni tanlang, nima o'zgarishini ko'ring va tasdiqlang. Asl fayl hech qachon o'zgartirilmaydi: natija yangi dataset sifatida saqlanadi.",
+    "reading": "Fayl o'qilmoqda…",
+    "retry": "Qayta urinish",
+    "sheet": "Varaq",
+    "emptySheet": "Bu varaq bo'sh.",
+    "columnsTitle": "Ustunlar",
+    "overview": "{rows, plural, other {# qator}} · {duplicates, plural, =0 {takroriy qator yo'q} other {# ta takroriy qator}}",
+    "column": "Ustun",
+    "type": "Tur",
+    "missing": "Yetishmaydi",
+    "notes": "E'tibor bering",
+    "finding": {
+      "constant": "bitta qiymat",
+      "mixed_type": "{count} ta boshqa turda",
+      "invalid_date": "{count} ta mavjud bo'lmagan sana",
+      "mixed_date_formats": "sana formatlari aralash",
+      "outlier": "{count} ta g'ayrioddiy qiymat",
+      "not_finite": "{count} ta juda katta",
+      "placeholder": "{count} ta o'rinbosar (N/A, -)",
+      "surrounding_space": "{count} tasida ortiqcha probel",
+      "inconsistent_spelling": "{count} tasi boshqacha yozilgan",
+      "high_missing": "ko'p yetishmaydi",
+      "all_missing": "qiymat yo'q"
+    },
+    "stepsTitle": "Tozalash qadamlari",
+    "stepsNote": "Qadamlar ro'yxatdagi tartibda, har biri oldingisining natijasi ustida bajariladi.",
+    "operation": "Amal",
+    "addStep": "Qadam qo'shish",
+    "removeStep": "Olib tashlash",
+    "removeStepNumber": "{number}-qadamni olib tashlash",
+    "ops": {
+      "trim": "Probellarni tozalash",
+      "blank_placeholders": "O'rinbosarlarni bo'shatish",
+      "case": "Harf registrini o'zgartirish",
+      "convert": "Turga o'girish",
+      "fill": "Yetishmayotganlarni to'ldirish",
+      "drop_missing": "Qiymati yo'q qatorlarni o'chirish",
+      "drop_duplicates": "Takroriy qatorlarni o'chirish"
+    },
+    "help": {
+      "trim": "Boshi va oxiridagi probellarni olib tashlaydi. Hech biri belgilanmasa, barcha ustunlar.",
+      "blank_placeholders": "N/A, null, -, ? yoki Excel xatosi turgan kataklar bo'shatiladi, keyin ularni to'ldirish yoki o'chirish mumkin.",
+      "case": "Faqat matn ustunlari uchun.",
+      "convert": "Qiymatlarni standart ko'rinishda yozadi (sana YYYY-MM-DD). 03/04/2026 kabi ikki xil o'qiladigan qiymat o'qib bo'lmaydigan hisoblanadi.",
+      "fill": "Bo'sh, NULL va faqat probelli kataklarni to'ldiradi. O'rtacha va mediana son ustunlari uchun.",
+      "drop_missing": "Belgilangan ustunlardan birortasi bo'sh bo'lsa, qator o'chiriladi.",
+      "drop_duplicates": "Barcha ustunlari bir xil qatorlardan birinchisi qoladi."
+    },
+    "columnsOptional": "Ustunlar (hech biri belgilanmasa — hammasi)",
+    "columnsChoose": "Ustunlarni tanlang",
+    "allColumns": "barcha ustunlar",
+    "collapse": "Ketma-ket kelgan probellarni ham bittaga keltirish",
+    "mode": "Registr",
+    "modes": {
+      "title": "Har So'z Bosh Harfi Katta",
+      "lower": "hammasi kichik",
+      "upper": "HAMMASI KATTA"
+    },
+    "target": "Qaysi turga",
+    "invalidLabel": "O'qib bo'lmaydigan qiymatlar",
+    "invalid": {
+      "keep": "o'z holicha qoldirish",
+      "empty": "bo'shatish",
+      "drop": "qatorni o'chirish"
+    },
+    "method": "Nima bilan",
+    "methods": {
+      "value": "qiymat bilan",
+      "mean": "o'rtacha bilan",
+      "median": "mediana bilan"
+    },
+    "value": "Qiymat",
+    "describe": {
+      "trim": "Probellarni tozalash: {columns}{collapse, select, yes { (matn ichida ham)} other {}}",
+      "case": "Registr: {columns} → {mode}",
+      "blank_placeholders": "O'rinbosarlarni bo'shatish: {columns}",
+      "convert": "{column} → {type}; o'qib bo'lmasa: {invalid}",
+      "fill": "{column} ustunini {method} to'ldirish",
+      "fillValue": "{column} ustunini “{value}” bilan to'ldirish",
+      "drop_missing": "Qiymati yo'q qatorlarni o'chirish: {columns}",
+      "drop_duplicates": "Takroriy qatorlarni o'chirish"
+    },
+    "previewButton": "O'zgarishlarni ko'rish",
+    "previewing": "O'zgarishlar hisoblanmoqda…",
+    "stepFailed": "{number}-qadam: {message}",
+    "impactTitle": "Nima o'zgaradi",
+    "rowsResult": "Qatorlar",
+    "rowsRemoved": "O'chiriladigan qatorlar",
+    "rowsChanged": "O'zgaradigan qatorlar",
+    "cellsChanged": "O'zgaradigan kataklar",
+    "byStep": "Qadamma-qadam",
+    "stepResult": "{cells, plural, other {# ta katak}} o'zgaradi, {rows, plural, other {# ta qator}} o'chadi",
+    "warnings": {
+      "becomes_decimal": "Butun sonli ustunga kasr qiymat tushadi va u o'nli sonli ustunga aylanadi.",
+      "empty_rows_left_out": "Ichida hech narsa qolmagan qatorlar saqlanmaydi.",
+      "invalid_kept": "Ayrim qiymatlarni o'qib bo'lmadi va ular qoldirildi, shuning uchun ustun matn bo'lib qoladi."
+    },
+    "byColumn": "O'zgaradigan ustunlar",
+    "changedCells": "O'zgargan kataklar",
+    "examples": "Oldin va keyin (namunalar)",
+    "row": "Qator",
+    "before": "Oldin",
+    "after": "Keyin",
+    "removedExamples": "O'chiriladigan qatorlar (namunalar)",
+    "name": "Tozalangan dataset nomi",
+    "defaultName": "{name} (tozalangan)",
+    "safeNote": "Yangi CSV fayl saqlanadi va shu datasetga bog'lanadi. Bu dataset o'z holicha qoladi.",
+    "nothingChanges": "Bu qadamlar hech narsani o'zgartirmaydi.",
+    "apply": "O'zgarishlarni qo'llash",
+    "confirmTitle": "Tozalangan dataset yaratilsinmi?",
+    "confirmBody": "Yangi nusxada {cells, plural, other {# ta katak}} o'zgaradi va {rows, plural, other {# ta qator}} o'chiriladi.",
+    "confirm": "Tozalangan dataset yaratish",
+    "applying": "Saqlanmoqda…",
+    "close": "Yopish",
+    "versions": "Tozalangan versiyalar",
+    "history": "Tozalash tarixi",
+    "outcome": {
+      "succeeded": "Bajarildi",
+      "failed": "Bajarilmadi"
+    },
+    "versionDeleted": "versiyasi o'chirilgan",
+    "runResult": "Qatorlar {before} → {after} · {cells, plural, other {# ta katak}} o'zgardi",
+    "madeFrom": "Manbasi:",
+    "deleteVersions": "{count, plural, other {Uning # ta tozalangan versiyasi va ulardan yaratilganlar ham o'chadi.}}"
   }
 }

@@ -32,6 +32,7 @@ class Dataset(BaseModel):
     name: str
     description: str | None
     owner_id: UUID
+    parent_id: UUID | None = None  # set for a cleaned version
     source_format: Literal["csv", "xlsx"]
     original_filename: str | None
     size_bytes: int | None

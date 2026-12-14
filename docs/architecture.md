@@ -4,7 +4,7 @@
 Browser --> Next.js (apps/web) --HTTP--> FastAPI (services/api)
                                               |-- Supabase Postgres (RLS)
                                               |-- AI provider interface (app/ai)
-                                              `-- analysis-engine   (profiling)
+                                              `-- analysis-engine   (profiling, cleaning rules)
 Supabase Auth issues tokens; the API verifies them with the public keys.
 ```
 
@@ -17,6 +17,8 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | Types generated from OpenAPI | Pydantic models are the single source of truth; a test detects drift. |
 | Preview reads a per-file SQLite index, built on first view | Paging, search and sorting without holding a file in memory, using what ships with Python. It is a disposable cache on the API server, so several API servers would each build their own. DuckDB or Polars can replace it behind `app/preview/index.py`. |
 | Profiling runs on the preview index and is stored per dataset | One column's distinct values at a time, so memory follows the largest column rather than the file. Pandas would hold the whole file in memory and adds compiled libraries, which Windows Smart App Control can block. |
+| Cleaning rewrites a throwaway copy of the preview index | Preview and apply run the same code, so what was confirmed is what is saved. The original file and its index are only read. No Pandas, for the reasons above; the cell rules are in `analysis-engine`. |
+| A cleaned version is a new dataset, saved as CSV | Every existing feature and rule applies to it at once. Excel formatting and other sheets are not carried over. |
 | Analytics in a separate package | Testable without the web server; can move to a worker later. |
 | AI behind a `Protocol` | No vendor SDK outside its adapter. The default provider refuses rather than faking output. |
 | `/health` is liveness, `/health/ready` checks the database | A database outage should not restart healthy processes. |

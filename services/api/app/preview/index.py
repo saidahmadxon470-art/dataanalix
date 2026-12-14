@@ -83,7 +83,10 @@ def _load(db: sqlite3.Connection, number: int, sheet: Sheet) -> dict:
         {"name": name, "type": detector.result}
         for name, detector in zip(names, detectors, strict=True)
     ]
-    return {"name": sheet.name, "rows": count, "columns": columns, "comma": comma}
+    info = {"name": sheet.name, "rows": count, "columns": columns, "comma": comma}
+    if sheet.delimiter:  # CSV only: a cleaned copy is written the same way
+        info["delimiter"] = sheet.delimiter
+    return info
 
 
 def read_meta(path: Path) -> list[dict]:
