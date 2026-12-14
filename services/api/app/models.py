@@ -15,6 +15,7 @@ class Principal:
 
 class DatasetStatus(StrEnum):
     PENDING = "pending"
+    UPLOADING = "uploading"
     READY = "ready"
     FAILED = "failed"
 

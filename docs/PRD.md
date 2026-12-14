@@ -52,7 +52,7 @@ Chosen by the lead engineer at the owner's request. Change them here if they are
 | --- | --- |
 | Accounts | One user per account; no team workspaces yet |
 | Sign-in | Supabase Auth with email and password |
-| Files | CSV only, up to 50 MB; Excel later |
+| Files | CSV and Excel (.xlsx), up to 50 MB each, 500 MB per user |
 | Interface languages | English (default) and Uzbek since Phase 5 (first planned as Uzbek first); keep UI text out of components |
 | Privacy | Each user sees only their own data; dataset contents are not sent to any AI provider |
 | Where Phase 2 is developed | Local Supabase first; no hosted project or paid plan without the owner's approval |

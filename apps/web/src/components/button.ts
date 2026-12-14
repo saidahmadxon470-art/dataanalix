@@ -6,6 +6,7 @@ const BASE =
 const VARIANTS = {
   primary: "bg-brand-600 text-white enabled:hover:bg-brand-700 [a&]:hover:bg-brand-700",
   secondary: "border border-line bg-surface text-ink enabled:hover:bg-canvas [a&]:hover:bg-canvas",
+  danger: "bg-red-700 text-white enabled:hover:bg-red-800",
   ghost: "text-muted enabled:hover:bg-canvas enabled:hover:text-ink",
 };
 

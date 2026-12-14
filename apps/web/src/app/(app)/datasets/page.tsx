@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-import { buttonClass } from "@/components/button";
-import { PageHeader } from "@/components/card";
+import { PageHeader, Section } from "@/components/card";
 import { DatasetCard } from "@/components/cards";
-import { Icon } from "@/components/icons";
 import { EmptyState, ErrorState } from "@/components/states";
+import { UploadPanel } from "@/components/upload-panel";
 import { requireUser } from "@/lib/auth/session";
 import { getDatasets, getProjects } from "@/lib/data";
 
@@ -24,17 +23,14 @@ export default async function DatasetsPage() {
 
   return (
     <>
-      <PageHeader
-        title={t("datasets.title")}
-        description={t("datasets.intro")}
-        actions={
-          <button disabled className={buttonClass("secondary")}>
-            <Icon name="upload" className="size-4" />
-            {t("dashboard.upload")}
-            <span className="text-xs font-normal">({t("common.soon")})</span>
-          </button>
-        }
-      />
+      <PageHeader title={t("datasets.title")} description={t("datasets.intro")} />
+      <Section title={t("dashboard.upload")}>
+        {projects.ok ? (
+          <UploadPanel projects={projects.data.items} />
+        ) : (
+          <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
+        )}
+      </Section>
       {!datasets.ok ? (
         <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
       ) : datasets.data.items.length === 0 ? (

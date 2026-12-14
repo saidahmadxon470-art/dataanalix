@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     # Only when tokens name a different issuer than SUPABASE_URL (for example inside Docker).
     supabase_jwt_issuer: str | None = None
 
+    # The project's public key, needed to talk to Storage. Never a secret/service_role key.
+    supabase_publishable_key: str | None = None
+    # The bucket refuses more than 50 MB, so this can only be lowered.
+    max_upload_mb: int = Field(default=50, ge=1, le=50)
+    user_storage_quota_mb: int = Field(default=500, ge=1)
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
     @property
     def jwks_url(self) -> str | None:
         if not self.supabase_url:

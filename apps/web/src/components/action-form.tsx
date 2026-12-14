@@ -27,7 +27,7 @@ type Props = {
   fields?: Field[];
   hidden?: Record<string, string>;
   submitLabel: string;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
 };
 
 const control =

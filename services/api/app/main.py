@@ -1,6 +1,7 @@
 """Application factory."""
 
 import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -12,10 +13,22 @@ from app.auth.tokens import TokenVerifier
 from app.config import Settings, get_settings
 from app.db.database import Database
 from app.errors import register_error_handlers
-from app.routes import analysis_runs, datasets, health, me, overview, projects, workspaces
+from app.routes import (
+    analysis_runs,
+    datasets,
+    health,
+    me,
+    overview,
+    projects,
+    uploads,
+    workspaces,
+)
 from app.schemas.common import ErrorResponse
+from app.uploads.storage import Storage
 
 API_PREFIX = "/api/v1"
+# Each holds up to MAX_UPLOAD_MB of temporary disk while it is checked.
+MAX_PARALLEL_UPLOADS = 4
 ERROR_RESPONSES = {code: {"model": ErrorResponse} for code in (401, 404, 422, 503)}
 
 
@@ -32,11 +45,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         keys = PyJWKClient(settings.jwks_url, timeout=5)
         token_verifier = TokenVerifier(keys, settings.jwt_issuer)
 
+    storage = None
+    if settings.supabase_url and settings.supabase_publishable_key:
+        storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         yield
         if database:
             database.close()
+        if storage:
+            storage.close()
 
     expose_docs = settings.app_env != "production"
     app = FastAPI(
@@ -50,12 +69,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.token_verifier = token_verifier
+    app.state.storage = storage
+    app.state.upload_slots = threading.BoundedSemaphore(MAX_PARALLEL_UPLOADS)
     # Built at startup so that a misconfigured provider fails immediately.
     app.state.ai_provider = create_provider(settings.ai_provider)
 
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
-    for module in (me, overview, workspaces, projects, datasets, analysis_runs):
+    for module in (me, overview, workspaces, projects, datasets, uploads, analysis_runs):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app
 

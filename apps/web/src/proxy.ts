@@ -44,5 +44,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health).*)"],
+  // Uploads stay out: the proxy would buffer the whole file and cut it off at 10 MB.
+  // That route checks the session itself.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health|api/uploads).*)"],
 };

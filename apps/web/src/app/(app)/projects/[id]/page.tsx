@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader, Section } from "@/components/card";
 import { DatasetCard } from "@/components/cards";
 import { EmptyState, ErrorState } from "@/components/states";
+import { UploadPanel } from "@/components/upload-panel";
 import { TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
@@ -34,6 +35,9 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
     <>
       <TextLink href="/projects">← {t("projects.title")}</TextLink>
       <PageHeader title={project.data.name} description={project.data.description ?? undefined} />
+      <Section title={t("dashboard.upload")}>
+        <UploadPanel projects={[project.data]} />
+      </Section>
       <Section title={t("projects.datasetsIn")}>
         {!datasets.ok ? (
           <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />

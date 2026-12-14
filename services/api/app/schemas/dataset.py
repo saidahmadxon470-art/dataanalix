@@ -12,7 +12,7 @@ Filename = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 
 
 class DatasetCreate(Input):
-    """Metadata only. File upload arrives in a later phase."""
+    """A record without a file. Files are sent to /projects/{id}/uploads."""
 
     name: Name
     description: Description | None = None
@@ -31,11 +31,20 @@ class Dataset(BaseModel):
     project_id: UUID
     name: str
     description: str | None
-    source_format: Literal["csv"]
+    owner_id: UUID
+    source_format: Literal["csv", "xlsx"]
     original_filename: str | None
     size_bytes: int | None
     status: DatasetStatus
     row_count: int | None
     column_count: int | None
+    column_names: list[str] | None
+    content_sha256: str | None
+    uploaded_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+class UploadLimits(BaseModel):
+    max_bytes: int
+    formats: list[str]

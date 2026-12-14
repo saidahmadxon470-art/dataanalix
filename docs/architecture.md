@@ -13,7 +13,7 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | Decision | Reason |
 | --- | --- |
 | npm workspaces, no monorepo build tool | One JS app and one types package do not need one. |
-| Browser talks to Next.js; Next.js server calls the API | No CORS setup, and the API address and future keys stay server-side. Revisit for large uploads, which should go straight to storage. |
+| Browser talks to Next.js; Next.js server calls the API | No CORS setup, and the API address, tokens and keys stay server-side. Uploads are streamed the same way: the API must see the bytes to check them, and files are at most 50 MB. Revisit (direct, signed uploads plus a checking job) before raising that limit. |
 | Types generated from OpenAPI | Pydantic models are the single source of truth; a test detects drift. |
 | Analytics in a separate package | Testable without the web server; can move to a worker later. |
 | AI behind a `Protocol` | No vendor SDK outside its adapter. The default provider refuses rather than faking output. |

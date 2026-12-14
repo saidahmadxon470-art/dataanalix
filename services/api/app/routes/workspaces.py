@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Response
 
 from app.dependencies import DbSession, PageParams
+from app.file_cleanup import CleansUpFiles
 from app.schemas.common import PageOf
 from app.schemas.workspace import Workspace, WorkspaceCreate, WorkspaceUpdate
 from app.services import workspaces as service
@@ -31,7 +32,9 @@ def update_workspace(workspace_id: UUID, data: WorkspaceUpdate, db: DbSession):
     return service.update(db, workspace_id, data)
 
 
-@router.delete("/{workspace_id}", status_code=204, operation_id="deleteWorkspace")
+@router.delete(
+    "/{workspace_id}", status_code=204, operation_id="deleteWorkspace", dependencies=[CleansUpFiles]
+)
 def delete_workspace(workspace_id: UUID, db: DbSession):
     service.delete(db, workspace_id)
     return Response(status_code=204)

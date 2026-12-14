@@ -1,11 +1,13 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 5 (English and Uzbek).**
-Users can register and sign in, create workspaces and projects, and browse their datasets
-and analysis history. There is no file upload, analytics feature or AI integration yet; the
-analyst screen is a layout for them.
+AI-powered data analytics platform. **Current state: Phase 6 (file upload).**
+Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
+and view, download or delete their datasets. There is no data preview, analytics feature or AI
+integration yet; the analyst screen is a layout for them.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
+
+![Upload](docs/screenshots/upload-en.jpg)
 
 Records in the screenshots are test data.
 
@@ -52,15 +54,21 @@ Calling the virtual environment's `python.exe` directly means you never need to 
 
 ## Run
 
-Start the database (ports 55321 and 55322; other Supabase projects are not affected).
-The first start applies the migrations.
+Start the database and file storage (ports 55321 and 55322; other Supabase projects are not
+affected). The first start applies the migrations.
 
 ```powershell
 npm run db:start
 ```
 
-Then write the web app's local settings (`apps/web/.env.local`; run once, or again after
-the Supabase keys change):
+If the database already existed, apply new migrations without losing data:
+
+```powershell
+npx supabase migration up --local
+```
+
+Then write the local settings: `apps/web/.env.local`, and the publishable key in `.env`, which
+the API needs for uploads (run once, or again after the Supabase keys change):
 
 ```powershell
 npm run setup:env
@@ -102,6 +110,14 @@ Open http://localhost:3000/signup. Local emails are not sent anywhere: read them
 http://127.0.0.1:55324 and open the link from there. How it works:
 [authentication](docs/auth.md).
 
+## Upload settings
+
+| Variable (`.env`) | Default | Meaning |
+| --- | --- | --- |
+| `SUPABASE_PUBLISHABLE_KEY` | written by `setup:env` | without it, uploads answer 503 |
+| `MAX_UPLOAD_MB` | 50 | largest file; 50 is also the ceiling |
+| `USER_STORAGE_QUOTA_MB` | 500 | total stored files per user |
+
 ## Test
 
 With the database started (without it, the database tests are **skipped**):
@@ -134,7 +150,7 @@ npm run typecheck
 npm run build
 ```
 
-End-to-end sign-in tests, with the database, API and web app all running (they create and
+End-to-end sign-in, language and upload tests, with the database, API and web app all running (they create and
 remove their own test users):
 
 ```powershell

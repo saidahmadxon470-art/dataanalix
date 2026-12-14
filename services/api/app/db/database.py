@@ -58,6 +58,14 @@ class Session:
         names = [column["name"] for column in self._connection.columns or []]
         return [dict(zip(names, row, strict=True)) for row in rows or []]
 
+    @contextmanager
+    def writer(self) -> Iterator[None]:
+        """For the statements that record files: the same user, plus system columns."""
+        self._connection.run("set local role dataanalix_writer")
+        yield
+        # Not reached after an error: the whole transaction is rolled back then.
+        self._connection.run("set local role authenticated")
+
     def one(self, query: str, **params: Any) -> Row | None:
         rows = self.all(query, **params)
         return rows[0] if rows else None

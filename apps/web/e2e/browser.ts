@@ -21,7 +21,8 @@ export class Browser {
   /** `language` is sent as Accept-Language, as a real browser does. */
   constructor(private language?: string) {}
 
-  private async request(url: string, init: RequestInit = {}): Promise<PageResult> {
+  /** Any request, with this browser's cookies. */
+  async request(url: string, init: RequestInit = {}): Promise<PageResult> {
     const cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
     const response = await fetch(new URL(url, APP), {
       ...init,

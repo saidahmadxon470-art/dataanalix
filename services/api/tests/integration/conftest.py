@@ -88,17 +88,36 @@ def make_user(keys, publishable_key, admin):
 
     yield make
 
+    secret = keys["SECRET_KEY"]
     for user_id in created:
+        # Test cleanup only: the application never uses the secret key.
+        files = admin.run(
+            "select name from storage.objects where bucket_id = 'datasets' and name like :p",
+            p=f"{user_id}/%",
+        )
+        if files:
+            httpx2.request(
+                "DELETE",
+                f"{SUPABASE_URL}/storage/v1/object/datasets",
+                headers={"apikey": secret, "Authorization": f"Bearer {secret}"},
+                json={"prefixes": [name for (name,) in files]},
+                timeout=20,
+            ).raise_for_status()
         owned = admin.run("select id from public.workspaces where owner_id = :u", u=user_id)
         admin.run("delete from auth.users where id = :u", u=user_id)
         admin.run("delete from public.audit_logs where actor_id = :u", u=user_id)
+        admin.run("delete from public.file_deletions where owner_id = :u", u=user_id)
         for (workspace_id,) in owned:
             admin.run("delete from public.audit_logs where workspace_id = :w", w=workspace_id)
 
 
 @pytest.fixture
 def api(publishable_key):
-    settings = make_settings(database_url=API_DB_URL, supabase_url=SUPABASE_URL)
+    settings = make_settings(
+        database_url=API_DB_URL,
+        supabase_url=SUPABASE_URL,
+        supabase_publishable_key=publishable_key,
+    )
     with TestClient(create_app(settings)) as client:
         yield client
 

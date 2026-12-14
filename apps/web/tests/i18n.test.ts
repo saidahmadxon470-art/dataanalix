@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_LOCALE, LOCALE_NAMES, LOCALES, negotiateLocale } from "@/i18n/config";
 import { formats, TIME_ZONE } from "@/i18n/formats";
 import { API_ERRORS, apiErrorKey } from "@/lib/api-errors";
-import { byteSize } from "@/lib/format";
+import { fileSize } from "@/lib/format";
 
 import en from "../messages/en.json";
 import uz from "../messages/uz.json";
@@ -23,7 +23,7 @@ const flatten = (value: object, prefix = ""): [string, string][] =>
 const placeholders = (message: string) =>
   [...new Set([...message.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
 
-const VALUES = { name: "Aziza", date: "1", count: 2, min: 8, max: 120, version: "1", status: "503", reason: "x" };
+const VALUES = { name: "Aziza", date: "1", count: 2, min: 8, max: 120, version: "1", status: "503", reason: "x", size: "1", percent: "1%" };
 
 describe("message files", () => {
   const english = flatten(en);
@@ -92,10 +92,11 @@ describe("formatting", () => {
     expect(format("uz").dateTime(late, "date")).toContain("14");
   });
 
-  it("picks a unit for file sizes", () => {
-    expect(byteSize(512)).toEqual({ value: 512, unit: "byte" });
-    expect(byteSize(3072)).toEqual({ value: 3, unit: "kilobyte" });
-    expect(byteSize(5 * 1024 * 1024)).toEqual({ value: 5, unit: "megabyte" });
+  it.each(LOCALES)("%s writes file sizes with Latin units", (locale) => {
+    const format = createFormatter({ locale, formats, timeZone: TIME_ZONE });
+    expect(fileSize(format, 512)).toBe("512 B");
+    expect(fileSize(format, 3072)).toBe("3 KB");
+    expect(fileSize(format, 5 * 1024 * 1024)).toBe("5 MB");
   });
 });
 
@@ -124,6 +125,7 @@ describe("API errors", () => {
       ...backend.matchAll(/(?:status_code, code, message = \d+, |\(\d{3}, |else )"([a-z_]+)"/g),
       ...backend.matchAll(/code = "([a-z_]+)"(?: if)?/g),
       ...backend.matchAll(/error_body\("([a-z_]+)"/g),
+      ...backend.matchAll(/"([a-z_]+)": \(\d{3}, /g),
     ].map((m) => m[1]);
     expect(codes).toEqual(expect.arrayContaining(["not_found", "conflict", "validation_error"]));
     for (const code of codes) expect(Object.keys(API_ERRORS), code).toContain(code);

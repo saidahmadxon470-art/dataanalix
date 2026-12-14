@@ -18,7 +18,7 @@
     "generate:types": "node scripts/generate-types.mjs",
     "setup:env": "node scripts/setup-env.mjs",
     "test:e2e": "npm run test:e2e -w @dataanalix/web",
-    "db:start": "supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
+    "db:start": "supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset"
   },

@@ -1,8 +1,12 @@
-/** Dates and numbers are formatted by next-intl (useFormatter); this only picks the unit. */
-export function byteSize(bytes: number): { value: number; unit: "byte" | "kilobyte" | "megabyte" } {
-  if (bytes < 1024) return { value: bytes, unit: "byte" };
-  if (bytes < 1024 * 1024) return { value: bytes / 1024, unit: "kilobyte" };
-  return { value: bytes / (1024 * 1024), unit: "megabyte" };
+const UNITS = ["B", "KB", "MB"] as const;
+
+/**
+ * "1.9 MB", with the number written the language's way. The unit is ours: for Uzbek the
+ * browser's own unit names come out in Cyrillic.
+ */
+export function fileSize(format: { number(value: number, options?: object): string }, bytes: number) {
+  const step = bytes < 1024 ? 0 : bytes < 1024 * 1024 ? 1 : 2;
+  return `${format.number(bytes / 1024 ** step, { maximumFractionDigits: 1 })} ${UNITS[step]}`;
 }
 
 /** Ids from a URL or a form are checked before they become part of an API path. */

@@ -1,5 +1,7 @@
 {
-  "brand": { "tagline": "Ma'lumotni qarorga aylantiring." },
+  "brand": {
+    "tagline": "Ma'lumotni qarorga aylantiring."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "projects": "Loyihalar",
@@ -44,14 +46,22 @@
     "expired": "Sessiya tugadi. Iltimos, qaytadan kiring.",
     "signedOut": "Hisobdan chiqdingiz."
   },
-  "signup": { "title": "Hisob yaratish", "submit": "Ro'yxatdan o'tish", "haveAccount": "Hisobingiz bormi?" },
+  "signup": {
+    "title": "Hisob yaratish",
+    "submit": "Ro'yxatdan o'tish",
+    "haveAccount": "Hisobingiz bormi?"
+  },
   "verify": {
     "title": "Emailingizni tekshiring",
     "body": "Agar bu manzilni ro'yxatdan o'tkazish mumkin bo'lsa, unga tasdiqlash havolasi yuborildi.",
     "unconfirmed": "Kirishdan oldin emailingizni tasdiqlang.",
     "resend": "Qayta yuborish"
   },
-  "forgot": { "title": "Parolni tiklash", "submit": "Havola yuborish", "back": "Kirishga qaytish" },
+  "forgot": {
+    "title": "Parolni tiklash",
+    "submit": "Havola yuborish",
+    "back": "Kirishga qaytish"
+  },
   "reset": {
     "title": "Yangi parol o'rnatish",
     "submit": "Parolni saqlash",
@@ -100,17 +110,44 @@
     "title": "Datasetlar",
     "intro": "Tahlil qilinadigan ma'lumotlaringiz.",
     "emptyTitle": "Hozircha dataset yo'q",
-    "emptyBody": "CSV fayl yuklash keyingi versiyada qo'shiladi. Hozircha ular uchun loyiha tayyorlab qo'ying.",
+    "emptyBody": "Bu yerda ko'rinishi uchun loyihaga CSV yoki Excel fayl yuklang.",
     "rows": "{count, plural, other {# qator}}",
     "columns": "{count, plural, other {# ustun}}",
-    "status": { "pending": "Ma'lumot kutilmoqda", "ready": "Tayyor", "failed": "Xatolik" }
+    "status": {
+      "pending": "Ma'lumot kutilmoqda",
+      "ready": "Tayyor",
+      "failed": "Xatolik",
+      "uploading": "Yuklanmoqda"
+    },
+    "details": "Dataset tafsilotlari",
+    "fileName": "Fayl nomi",
+    "format": "Format",
+    "size": "Hajmi",
+    "uploaded": "Yuklangan sana",
+    "added": "Qo'shilgan sana",
+    "rowCount": "Qatorlar",
+    "columnCount": "Ustunlar",
+    "notProfiled": "Hali hisoblanmagan",
+    "project": "Loyiha",
+    "noFile": "Bu yozuv uchun fayl yuklanmagan.",
+    "download": "Asl faylni yuklab olish",
+    "downloadFailed": "Faylni yuklab olib bo'lmadi. Birozdan so'ng qayta urinib ko'ring.",
+    "delete": "Datasetni o'chirish",
+    "deleteTitle": "Dataset o'chirilsinmi?",
+    "deleteBody": "“{name}”, uning fayli va tahlillari butunlay o'chiriladi. Buni qaytarib bo'lmaydi.",
+    "deleteConfirm": "Butunlay o'chirish"
   },
   "history": {
     "title": "Tahlillar tarixi",
     "intro": "Datasetlaringiz ustida bajarilgan barcha tahlillar.",
     "emptyTitle": "Hozircha tahlil yo'q",
     "emptyBody": "Tahlil ishga tushirish keyingi versiyada qo'shiladi. Natijalar shu yerda ko'rinadi.",
-    "status": { "queued": "Navbatda", "running": "Bajarilmoqda", "succeeded": "Bajarildi", "failed": "Xatolik" }
+    "status": {
+      "queued": "Navbatda",
+      "running": "Bajarilmoqda",
+      "succeeded": "Bajarildi",
+      "failed": "Xatolik"
+    }
   },
   "analyst": {
     "title": "AI tahlilchi",
@@ -120,7 +157,7 @@
     "show": "Ko'rsatish",
     "noDataset": "Tafsilotlarini ko'rish uchun dataset tanlang.",
     "preview": "Ma'lumotlarni ko'rib chiqish",
-    "previewSoon": "Fayl yuklash qo'shilgach, faylingiz qatorlari shu yerda ko'rinadi.",
+    "previewSoon": "Faylingiz qatorlari keyingi versiyalarda shu yerda ko'rinadi.",
     "conversation": "Tahlil suhbati",
     "conversationSoon": "O'z so'zlaringiz bilan savol berish AI ulanganda ishlaydi.",
     "ask": "Ma'lumotlaringiz haqida savol bering",
@@ -141,8 +178,15 @@
     "created": "Hisob yaratilgan sana",
     "save": "Saqlash"
   },
-  "workspace": { "back": "Dashboardga qaytish", "created": "Yaratilgan: {date}" },
-  "notFound": { "title": "Sahifa topilmadi", "body": "Bunday sahifa yo'q yoki unga kirishga ruxsatingiz yo'q.", "home": "Bosh sahifaga o'tish" },
+  "workspace": {
+    "back": "Dashboardga qaytish",
+    "created": "Yaratilgan: {date}"
+  },
+  "notFound": {
+    "title": "Sahifa topilmadi",
+    "body": "Bunday sahifa yo'q yoki unga kirishga ruxsatingiz yo'q.",
+    "home": "Bosh sahifaga o'tish"
+  },
   "apiStatus": {
     "online": "API ishlayapti (versiya {version})",
     "offline": "API ishlamayapti: {reason}",
@@ -153,7 +197,10 @@
     }
   },
   "loading": "Yuklanmoqda…",
-  "errorPage": { "message": "Xatolik yuz berdi.", "retry": "Qayta urinish" },
+  "errorPage": {
+    "message": "Xatolik yuz berdi.",
+    "retry": "Qayta urinish"
+  },
   "messages": {
     "saved": "Saqlandi.",
     "verificationResent": "Agar hisob tasdiqlanishini kutayotgan bo'lsa, yangi havola yuborildi.",
@@ -187,6 +234,36 @@
     "notFound": "Bunday yozuv yo'q yoki unga kirishga ruxsatingiz yo'q.",
     "conflict": "Bu mavjud yozuvga zid keladi. Sahifani yangilab, qayta urinib ko'ring.",
     "invalidValue": "Qiymatlardan biri qabul qilinmadi. Formani tekshiring.",
-    "generic": "Xatolik yuz berdi. Qayta urinib ko'ring."
+    "generic": "Xatolik yuz berdi. Qayta urinib ko'ring.",
+    "unsupportedType": "Faqat CSV (.csv) va Excel (.xlsx) fayllar qabul qilinadi.",
+    "fileTooLarge": "Fayl ruxsat etilgan hajmdan katta.",
+    "emptyFile": "Faylda ma'lumot yo'q.",
+    "notUtf8": "Bu CSV fayl UTF-8 kodirovkasida emas. Excel'da “CSV UTF-8” sifatida saqlang.",
+    "malformedCsv": "CSV fayl buzilgan yoki tuzilishi noto'g'ri. Qo'shtirnoq va ustunlarni tekshiring.",
+    "invalidXlsx": "Bu yaroqli Excel fayli emas yoki u buzilgan.",
+    "protectedWorkbook": "Parolli va eski .xls fayllar qabul qilinmaydi. Parolsiz .xlsx sifatida saqlang.",
+    "unsafeWorkbook": "Makrosli yoki ichiga obyekt joylangan fayllar qabul qilinmaydi.",
+    "archiveTooLarge": "Excel fayli ochilganda juda katta hajmga yetadi.",
+    "tooManyColumns": "Faylda ustunlar juda ko'p (ko'pi bilan 1000 ta).",
+    "quotaExceeded": "Saqlash joyingiz to'ldi. Keraksiz datasetlarni o'chiring.",
+    "uploadBusy": "Hozir yuklashlar juda ko'p. Birozdan so'ng qayta urinib ko'ring."
+  },
+  "upload": {
+    "drop": "Faylni shu yerga torting",
+    "hint": "CSV yoki Excel (.xlsx), ko'pi bilan {size}",
+    "choose": "Fayl tanlash",
+    "project": "Loyiha",
+    "send": "Yuklash",
+    "remove": "Olib tashlash",
+    "cancel": "Yuklashni bekor qilish",
+    "progress": "Yuklash jarayoni",
+    "sending": "Yuklanmoqda… {percent}",
+    "checking": "Fayl tekshirilmoqda va saqlanmoqda…",
+    "done": "{name} yuklandi.",
+    "open": "Datasetni ochish",
+    "cancelled": "Yuklash bekor qilindi.",
+    "oneFile": "Bir vaqtda bitta fayl tanlang.",
+    "needProjectTitle": "Avval loyiha yarating",
+    "needProject": "Har bir dataset biror loyihaga tegishli bo'ladi."
   }
 }

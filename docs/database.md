@@ -19,7 +19,7 @@ workspace, and every policy is the same simple test: is this workspace mine?
 
 ## Access rules
 
-RLS is on for all nine tables. `anon` has no access at all. For a signed-in user (own rows only):
+RLS is on for all ten tables. `anon` has no access at all. For a signed-in user (own rows only):
 
 | Table | Read | Create | Change | Delete |
 | --- | --- | --- | --- | --- |
@@ -27,20 +27,46 @@ RLS is on for all nine tables. `anon` has no access at all. For a signed-in user
 | workspaces | yes | name | name | yes |
 | projects | yes | name, description | name, description | yes |
 | datasets | yes | metadata | name, description | yes |
+| file_deletions | no | no | no | no |
 | conversations | yes | title | title | yes |
 | messages | yes | role `user` only | no | yes |
 | analysis_runs | yes | no | no | with the dataset |
 | usage_events, audit_logs | yes | no | no | no |
 
-"No" is enforced by missing grants, which is stricter than a policy. Dataset `status`,
-`storage_path`, `row_count` and `column_count` are system-written for the same reason.
+"No" is enforced by missing grants, which is stricter than a policy. Dataset `owner_id`,
+`status`, `storage_path`, `content_sha256`, `uploaded_at`, `column_names`, `row_count` and
+`column_count` are system-written for the same reason. `owner_id` is set by a trigger from the
+workspace, so it cannot be chosen by anyone.
 
 ## Roles
 
 - `dataanalix_api`: the backend's login. No privileges of its own; per request it switches to
   `authenticated` and sets the verified user id, so RLS also applies to the backend.
+- `dataanalix_writer`: what the backend switches to for the few statements that record an
+  upload. Same row level security as the user, plus the file columns and the deletion queue.
+  Only `dataanalix_api` can assume it; the Data API cannot.
 - The `service_role`/secret key bypasses RLS. Nothing in this repository uses it.
 - The analytics worker (a later phase) needs a separate role to write analysis results and dataset status.
+
+## Files
+
+Originals are kept unchanged in the private Storage bucket `datasets`
+(`<owner>/<project>/<dataset>/original.<csv|xlsx>`), created by the migration.
+
+| Storage action with a user's token | Allowed when |
+| --- | --- |
+| read, sign | the path is in the user's own folder |
+| write | the API has just registered that path (the row is `uploading`) |
+| replace | never (no update policy) |
+| remove | own folder, and no dataset refers to the file |
+
+Deleting a dataset, project or workspace adds its files to `file_deletions` in the same
+transaction. The API then removes them; if Storage is down they stay queued and are retried on
+the user's next deletion.
+
+Not handled yet: files of an account that an administrator deletes stay in the bucket (nobody
+is left to remove them), and so does the queue until a deletion by the same user. Both need the
+background job planned under production foundations.
 
 ## Hosted project (not set up yet)
 
@@ -48,11 +74,13 @@ RLS is on for all nine tables. `anon` has no access at all. For a signed-in user
 2. `alter role dataanalix_api with password '<strong password>';`
 3. Point `DATABASE_URL` at the pooler as `dataanalix_api.<project-ref>` with `?sslmode=require`.
 4. Use asymmetric JWT signing keys; the API does not accept HS256.
-5. In Auth settings keep anonymous sign-ins off and require email confirmation.
+5. Give the API `SUPABASE_PUBLISHABLE_KEY`; check that the `datasets` bucket is private.
+   The upload migration has only been run on the local stack.
+6. In Auth settings keep anonymous sign-ins off and require email confirmation.
 
 ## Notes
 
 - Another local Supabase stack on this machine uses ports 54321/54322; this project uses 553xx.
   Do not run `supabase stop --all`.
-- Uploaded files will live in object storage, not in table rows.
+- Uploaded files live in object storage, not in table rows.
 - DuckDB is for running analysis over files, not for application data.

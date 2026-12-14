@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Response
 
 from app.dependencies import DbSession, PageParams
+from app.file_cleanup import CleansUpFiles
 from app.schemas.common import PageOf
 from app.schemas.dataset import Dataset, DatasetCreate, DatasetUpdate
 from app.services import datasets as service
@@ -39,7 +40,12 @@ def update_dataset(dataset_id: UUID, data: DatasetUpdate, db: DbSession):
     return service.update(db, dataset_id, data)
 
 
-@router.delete("/datasets/{dataset_id}", status_code=204, operation_id="deleteDataset")
+@router.delete(
+    "/datasets/{dataset_id}",
+    status_code=204,
+    operation_id="deleteDataset",
+    dependencies=[CleansUpFiles],
+)
 def delete_dataset(dataset_id: UUID, db: DbSession):
     service.delete(db, dataset_id)
     return Response(status_code=204)

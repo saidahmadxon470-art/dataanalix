@@ -1,5 +1,7 @@
 {
-  "brand": { "tagline": "Turn Data Into Decisions." },
+  "brand": {
+    "tagline": "Turn Data Into Decisions."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "projects": "Projects",
@@ -44,14 +46,22 @@
     "expired": "Your session has ended. Please log in again.",
     "signedOut": "You have logged out."
   },
-  "signup": { "title": "Create account", "submit": "Sign up", "haveAccount": "Already have an account?" },
+  "signup": {
+    "title": "Create account",
+    "submit": "Sign up",
+    "haveAccount": "Already have an account?"
+  },
   "verify": {
     "title": "Check your email",
     "body": "If this address can be registered, we have sent it a confirmation link.",
     "unconfirmed": "Confirm your email before logging in.",
     "resend": "Send again"
   },
-  "forgot": { "title": "Forgot password", "submit": "Send reset link", "back": "Back to login" },
+  "forgot": {
+    "title": "Forgot password",
+    "submit": "Send reset link",
+    "back": "Back to login"
+  },
   "reset": {
     "title": "Set a new password",
     "submit": "Save password",
@@ -100,17 +110,44 @@
     "title": "Datasets",
     "intro": "The data your analyses run on.",
     "emptyTitle": "No datasets yet",
-    "emptyBody": "Uploading CSV files arrives in a later release. Until then, prepare a project for them.",
+    "emptyBody": "Upload a CSV or Excel file to a project to see it here.",
     "rows": "{count, plural, one {# row} other {# rows}}",
     "columns": "{count, plural, one {# column} other {# columns}}",
-    "status": { "pending": "Waiting for data", "ready": "Ready", "failed": "Failed" }
+    "status": {
+      "pending": "Waiting for data",
+      "ready": "Ready",
+      "failed": "Failed",
+      "uploading": "Uploading"
+    },
+    "details": "Dataset details",
+    "fileName": "File name",
+    "format": "Format",
+    "size": "Size",
+    "uploaded": "Uploaded",
+    "added": "Added",
+    "rowCount": "Rows",
+    "columnCount": "Columns",
+    "notProfiled": "Not calculated yet",
+    "project": "Project",
+    "noFile": "No file has been uploaded for this record.",
+    "download": "Download original",
+    "downloadFailed": "The file could not be downloaded. Try again shortly.",
+    "delete": "Delete dataset",
+    "deleteTitle": "Delete this dataset?",
+    "deleteBody": "“{name}”, its file and its analyses will be permanently deleted. This cannot be undone.",
+    "deleteConfirm": "Delete permanently"
   },
   "history": {
     "title": "Analysis History",
     "intro": "Every analysis run on your datasets.",
     "emptyTitle": "No analyses yet",
     "emptyBody": "Running analyses arrives in a later release. Finished runs will be listed here.",
-    "status": { "queued": "Queued", "running": "Running", "succeeded": "Succeeded", "failed": "Failed" }
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed"
+    }
   },
   "analyst": {
     "title": "AI Data Analyst",
@@ -120,7 +157,7 @@
     "show": "Show",
     "noDataset": "Choose a dataset to see its details here.",
     "preview": "Data preview",
-    "previewSoon": "The rows of your file will be shown here once file upload is available.",
+    "previewSoon": "The rows of your file will be shown here in a later release.",
     "conversation": "Analysis conversation",
     "conversationSoon": "Asking questions in your own words arrives with the AI integration.",
     "ask": "Ask a question about your data",
@@ -141,8 +178,15 @@
     "created": "Account created",
     "save": "Save"
   },
-  "workspace": { "back": "Back to dashboard", "created": "Created {date}" },
-  "notFound": { "title": "Page not found", "body": "This page does not exist or you do not have access to it.", "home": "Go to the home page" },
+  "workspace": {
+    "back": "Back to dashboard",
+    "created": "Created {date}"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page does not exist or you do not have access to it.",
+    "home": "Go to the home page"
+  },
   "apiStatus": {
     "online": "API online (version {version})",
     "offline": "API offline: {reason}",
@@ -153,7 +197,10 @@
     }
   },
   "loading": "Loading…",
-  "errorPage": { "message": "Something went wrong.", "retry": "Try again" },
+  "errorPage": {
+    "message": "Something went wrong.",
+    "retry": "Try again"
+  },
   "messages": {
     "saved": "Saved.",
     "verificationResent": "If the account is waiting for confirmation, a new link is on its way.",
@@ -187,6 +234,36 @@
     "notFound": "This item does not exist or you do not have access to it.",
     "conflict": "This conflicts with something that already exists. Refresh the page and try again.",
     "invalidValue": "One of the values is not allowed. Check the form.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "unsupportedType": "Only CSV (.csv) and Excel (.xlsx) files are accepted.",
+    "fileTooLarge": "The file is larger than the allowed size.",
+    "emptyFile": "The file has no data.",
+    "notUtf8": "This CSV file is not UTF-8. In Excel, save it as “CSV UTF-8”.",
+    "malformedCsv": "The CSV file is damaged or not well formed. Check quotes and columns.",
+    "invalidXlsx": "This is not a valid Excel workbook, or it is damaged.",
+    "protectedWorkbook": "Password-protected and old .xls workbooks are not accepted. Save it as .xlsx without a password.",
+    "unsafeWorkbook": "Workbooks with macros or embedded objects are not accepted.",
+    "archiveTooLarge": "The workbook expands to too much data.",
+    "tooManyColumns": "The file has too many columns (at most 1,000).",
+    "quotaExceeded": "Your storage is full. Delete datasets you no longer need.",
+    "uploadBusy": "Too many uploads are in progress. Try again shortly."
+  },
+  "upload": {
+    "drop": "Drag a file here",
+    "hint": "CSV or Excel (.xlsx), up to {size}",
+    "choose": "Choose file",
+    "project": "Project",
+    "send": "Upload",
+    "remove": "Remove",
+    "cancel": "Cancel upload",
+    "progress": "Upload progress",
+    "sending": "Uploading… {percent}",
+    "checking": "Checking and saving the file…",
+    "done": "{name} has been uploaded.",
+    "open": "Open dataset",
+    "cancelled": "Upload cancelled.",
+    "oneFile": "Choose one file at a time.",
+    "needProjectTitle": "Create a project first",
+    "needProject": "Every dataset belongs to a project."
   }
 }

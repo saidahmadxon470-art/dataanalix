@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { byteSize } from "@/lib/format";
+import { fileSize } from "@/lib/format";
 import type { AnalysisRun, Dataset, Project } from "@dataanalix/shared-types";
 
 import { Badge, type Tone } from "./badge";
@@ -65,8 +65,9 @@ export function ProjectCard({ project }: { project: Project }) {
   );
 }
 
-const DATASET_TONE: Record<Dataset["status"], Tone> = {
+export const DATASET_TONE: Record<Dataset["status"], Tone> = {
   pending: "wait",
+  uploading: "wait",
   ready: "good",
   failed: "bad",
 };
@@ -80,19 +81,16 @@ export function DatasetCard({
 }) {
   const t = useTranslations("datasets");
   const format = useFormatter();
-  const size = (bytes: number) => {
-    const { value, unit } = byteSize(bytes);
-    return format.number(value, { style: "unit", unit, maximumFractionDigits: 1 });
-  };
   const facts = [
     project,
     dataset.row_count !== null && t("rows", { count: dataset.row_count }),
     dataset.column_count !== null && t("columns", { count: dataset.column_count }),
-    dataset.size_bytes !== null && size(dataset.size_bytes),
+    dataset.original_filename && dataset.uploaded_at && dataset.source_format.toUpperCase(),
+    dataset.size_bytes !== null && fileSize(format, dataset.size_bytes),
     format.dateTime(new Date(dataset.created_at), "date"),
   ].filter(Boolean);
   return (
-    <Link href={`/analyst?dataset=${dataset.id}`} className={linkCard}>
+    <Link href={`/datasets/${dataset.id}`} className={linkCard}>
       <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           <Icon name="datasets" className="size-4 text-brand-600" />

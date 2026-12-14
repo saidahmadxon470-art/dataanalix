@@ -5,7 +5,7 @@ import { apiUrl } from "@/lib/env";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
 
-type Options = { method?: "GET" | "POST" | "PATCH"; body?: unknown; token?: string };
+type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; token?: string };
 
 /** Calls the FastAPI backend as the signed-in user. The API decides whose data that is. */
 export async function api<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
@@ -22,7 +22,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<ApiRe
       const body = await response.json().catch(() => null);
       return { ok: false, status: response.status, code: String(body?.error?.code ?? "") };
     }
-    return { ok: true, data: (await response.json()) as T };
+    const data = response.status === 204 ? null : await response.json();
+    return { ok: true, data: data as T };
   } catch {
     return { ok: false, status: 503, code: "service_unavailable" };
   }

@@ -24,6 +24,16 @@ def get_principal(
     return request.app.state.token_verifier.verify(credentials.credentials)
 
 
+def get_access_token(
+    _: Annotated[Principal, Depends(get_principal)],  # verified before it is passed on
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> str:
+    return credentials.credentials
+
+
+AccessToken = Annotated[str, Depends(get_access_token)]
+
+
 def get_database(request: Request) -> Database:
     if request.app.state.database is None:
         raise ServiceUnavailable("The database is not configured (DATABASE_URL).")

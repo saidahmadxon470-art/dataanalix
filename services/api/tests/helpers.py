@@ -16,5 +16,8 @@ def make_settings(**overrides) -> Settings:
         "database_url": None,
         "supabase_url": None,
         "supabase_jwt_issuer": None,
+        "supabase_publishable_key": None,
+        "max_upload_mb": 50,
+        "user_storage_quota_mb": 500,
     } | overrides
     return Settings(_env_file=None, **values)

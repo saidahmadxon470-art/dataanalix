@@ -34,6 +34,30 @@ class ServiceUnavailable(AppError):
     status_code, code, message = 503, "service_unavailable", "The service is not available."
 
 
+# Why a file was refused. The web app has a message for each code.
+_REJECTIONS: dict[str, tuple[int, str]] = {
+    "unsupported_type": (415, "Only CSV (.csv) and Excel (.xlsx) files are accepted."),
+    "file_too_large": (413, "The file is larger than the allowed size."),
+    "empty_file": (422, "The file has no data."),
+    "not_utf8": (422, "Save the CSV file with UTF-8 encoding."),
+    "malformed_csv": (422, "The CSV file is not well formed."),
+    "invalid_xlsx": (422, "The file is not a valid Excel workbook."),
+    "protected_workbook": (422, "Password-protected and .xls workbooks are not accepted."),
+    "unsafe_workbook": (422, "Workbooks with macros or embedded objects are not accepted."),
+    "archive_too_large": (422, "The workbook expands to too much data."),
+    "too_many_columns": (422, "The file has too many columns."),
+    "quota_exceeded": (409, "Your storage limit has been reached."),
+    "upload_busy": (503, "Too many uploads are in progress. Try again shortly."),
+}
+
+
+class FileRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _REJECTIONS[code]
+        super().__init__(message)
+
+
 # PostgreSQL error codes (SQLSTATE) that a client can see.
 _CONFLICT = (409, "conflict")
 _INVALID = (422, "invalid_value", "A value is not allowed.")

@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Response
 
 from app.dependencies import DbSession, PageParams
+from app.file_cleanup import CleansUpFiles
 from app.schemas.common import PageOf
 from app.schemas.project import Project, ProjectCreate, ProjectUpdate
 from app.services import projects as service
@@ -39,7 +40,12 @@ def update_project(project_id: UUID, data: ProjectUpdate, db: DbSession):
     return service.update(db, project_id, data)
 
 
-@router.delete("/projects/{project_id}", status_code=204, operation_id="deleteProject")
+@router.delete(
+    "/projects/{project_id}",
+    status_code=204,
+    operation_id="deleteProject",
+    dependencies=[CleansUpFiles],
+)
 def delete_project(project_id: UUID, db: DbSession):
     service.delete(db, project_id)
     return Response(status_code=204)

@@ -48,11 +48,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <Section title={t("dashboard.quickActions")}>
         <div className="flex flex-wrap gap-2">
           <NewProject workspaces={workspaces.ok ? workspaces.data.items : []} />
-          <button disabled className={buttonClass("secondary")}>
+          <Link href="/datasets" className={buttonClass("secondary")}>
             <Icon name="upload" className="size-4" />
             {t("dashboard.upload")}
-            <span className="text-xs font-normal">({t("common.soon")})</span>
-          </button>
+          </Link>
           <button disabled className={buttonClass("secondary")}>
             <Icon name="chart" className="size-4" />
             {t("dashboard.newAnalysis")}

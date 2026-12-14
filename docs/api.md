@@ -21,6 +21,9 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | POST, GET `/workspaces/{id}/projects` | create, list |
 | GET, PATCH, DELETE `/projects/{id}` | one project |
 | POST, GET `/projects/{id}/datasets` | create metadata, list |
+| GET `/uploads/limits` | `{"max_bytes": 52428800, "formats": ["csv", "xlsx"]}` |
+| POST `/projects/{id}/uploads` | upload one file, returns the new dataset (201) |
+| GET `/datasets/{id}/file` | the original file, unchanged |
 | GET, PATCH, DELETE `/datasets/{id}` | one dataset |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
@@ -37,6 +40,30 @@ Lists take `limit` (1-100, default 20) and `offset`, newest first, and return
 401 `unauthorized`, 404 `not_found` (also for other users' records), 409 `conflict`,
 422 `validation_error` or `invalid_value`, 503 `service_unavailable`.
 Unknown request fields are refused.
+
+## Uploading
+
+The body is the file itself (not multipart), with these headers:
+
+```
+Authorization: Bearer <token>
+X-File-Name: <percent-encoded name>
+Content-Type: <what the browser says; checked, not trusted>
+```
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `unsupported_type` | 415 | not `.csv`/`.xlsx`, or the content type contradicts it |
+| `file_too_large` | 413 | over `MAX_UPLOAD_MB` (at most 50) |
+| `quota_exceeded` | 409 | over `USER_STORAGE_QUOTA_MB` (default 500) |
+| `empty_file`, `not_utf8`, `malformed_csv`, `too_many_columns` | 422 | CSV checks; UTF-8 only, at most 1,000 columns, no row longer than the header |
+| `invalid_xlsx`, `protected_workbook`, `unsafe_workbook`, `archive_too_large` | 422 | damaged, encrypted or `.xls`, macros or embedded objects, expands too far |
+| `upload_busy` | 503 | four uploads are already being processed |
+
+The web app sends files through `POST /api/uploads/{projectId}` (same body and headers,
+session cookie) and downloads through `GET /api/datasets/{id}/file`, so the token stays on the
+Next.js server. There is no malware scan. Originals are stored as sent, so a CSV cell that
+starts with `=` stays that way: anything that later exports data for spreadsheets must escape it.
 
 ## Web: GET /api/health
 
