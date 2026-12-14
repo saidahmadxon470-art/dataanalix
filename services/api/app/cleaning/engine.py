@@ -34,6 +34,7 @@ class Workspace:
         for name, function, arguments in (
             ("is_blank", cleaning.is_blank, 1),
             ("is_placeholder", cleaning.is_placeholder, 1),
+            ("is_formula", cleaning.looks_like_formula, 1),
         ):
             db.create_function(name, arguments, function, deterministic=True)
 
@@ -215,7 +216,17 @@ def clean(source: Path, sheet: int, steps: list[dict], folder: Path, output: Pat
         emptied = work.remove(" and ".join(f"ifnull(c{i:d}, '') = ''" for i in range(work.width)))
         if emptied:
             work.warnings.add("empty_rows_left_out")
+        formulas = sum(map(cleaning.looks_like_formula, work.names)) + sum(
+            work.one(
+                f"select count(*) from {work.table}"
+                f" where substr(c{i:d}, 1, 1) in ('=', '+', '-', '@') and is_formula(c{i:d})"
+            )
+            for i in range(work.width)
+        )
+        if formulas:
+            work.warnings.add("formula_text")
         summary = _compare(work, f"original.{table}", info) | {"steps": done}
+        summary["formula_cells"] = formulas
         if output is not None:
             _write(work, output, info)
     return summary

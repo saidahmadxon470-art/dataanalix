@@ -469,7 +469,8 @@
     "warnings": {
       "becomes_decimal": "Butun sonli ustunga kasr qiymat tushadi va u o'nli sonli ustunga aylanadi.",
       "empty_rows_left_out": "Ichida hech narsa qolmagan qatorlar saqlanmaydi.",
-      "invalid_kept": "Ayrim qiymatlarni o'qib bo'lmadi va ular qoldirildi, shuning uchun ustun matn bo'lib qoladi."
+      "invalid_kept": "Ayrim qiymatlarni o'qib bo'lmadi va ular qoldirildi, shuning uchun ustun matn bo'lib qoladi.",
+      "formula_text": "{count} ta katak formulaga o'xshab boshlanadi (=, +, -, @). CSV fayl ochilganda jadval dasturi bunday matnni bajarib yuborishi mumkin. Ular o'z holicha saqlanadi."
     },
     "byColumn": "O'zgaradigan ustunlar",
     "changedCells": "O'zgargan kataklar",
@@ -497,6 +498,13 @@
     "versionDeleted": "versiyasi o'chirilgan",
     "runResult": "Qatorlar {before} → {after} · {cells, plural, other {# ta katak}} o'zgardi",
     "madeFrom": "Manbasi:",
-    "deleteVersions": "{count, plural, other {Uning # ta tozalangan versiyasi va ulardan yaratilganlar ham o'chadi.}}"
+    "deleteVersions": "{count, plural, other {Uning # ta tozalangan versiyasi va ulardan yaratilganlar ham o'chadi.}}",
+    "suggested": "Shu fayl uchun takliflar",
+    "addSuggested": "Taklif qilingan qadamni qo'shish: {step}",
+    "suggestionWhy": {
+      "trim": "{count} ta qiymatda ortiqcha probel bor",
+      "blank_placeholders": "{count} ta katakda N/A kabi o'rinbosar turibdi",
+      "drop_duplicates": "{count} ta qator oldingisini takrorlaydi"
+    }
   }
 }

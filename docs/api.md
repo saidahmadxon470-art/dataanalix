@@ -137,7 +137,8 @@ position from 0; an empty `columns` means all, where allowed.
 
 `preview` answers `preparing` (ask again), `failed` with `error_code` and `failed_step` (from 0),
 or `ready` with a `summary` (row and cell counts, per step and per column, up to 20 changed and 10
-removed examples) and a `token`.
+removed examples) and a `token`. `formula_cells` counts saved text that a spreadsheet might run as a
+formula (warning `formula_text`); it is reported, not rewritten.
 
 Applying takes the same body plus that `token` and a `name`. The token ties the confirmation to
 the file and steps shown; anything else answers 409 `clean_stale`. The result is a new CSV dataset

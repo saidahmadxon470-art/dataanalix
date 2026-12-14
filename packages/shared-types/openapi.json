@@ -459,6 +459,11 @@
             "title": "Columns",
             "type": "array"
           },
+          "formula_cells": {
+            "description": "Saved text a spreadsheet might run as a formula",
+            "title": "Formula Cells",
+            "type": "integer"
+          },
           "removed_examples": {
             "items": {
               "$ref": "#/components/schemas/RemovedRow"
@@ -507,6 +512,7 @@
           "columns",
           "changed_examples",
           "removed_examples",
+          "formula_cells",
           "warnings"
         ],
         "title": "CleaningSummary",

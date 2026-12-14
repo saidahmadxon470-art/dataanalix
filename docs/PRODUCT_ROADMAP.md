@@ -33,6 +33,17 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 18 | MCP server | 16 | The same scopes as the public API; the user approves each client |
 | 19 | Machine learning | 10, 13 | Honest evaluation; limits on compute |
 
+## Recommended, waiting for approval
+
+Not part of any phase until the owner says so. (The three small items recommended for before
+Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
+[DECISIONS.md](DECISIONS.md).
+
+| Idea | When |
+| --- | --- |
+| Background jobs for heavy work | With Phase 10 |
+| Saved cleaning recipes | After Phase 10 |
+
 ## Production foundations (needed before real users, not tied to one feature)
 
 Deferred on purpose so far ([architecture](architecture.md#deferred-on-purpose)): CI,

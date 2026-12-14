@@ -54,3 +54,18 @@ def test_mean_and_median():
     assert cleaning.mean([(1.0, 2), (2.0, 1)]) == "1.333333"
     assert cleaning.mean([(1.0, 2), (2.0, 1)], comma=True) == "1,333333"
     assert cleaning.mean([]) is None and cleaning.median([]) is None
+
+
+@pytest.mark.parametrize(
+    "value", ["=1+1", '=HYPERLINK("x")', "@SUM(A1)", "+cmd|' /C calc'!A0", "-1+A1"]
+)
+def test_text_a_spreadsheet_might_run(value):
+    assert cleaning.looks_like_formula(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, "", "-", "--", "=", "-5", "-1 200,50", "+998 90 123 45 67", "-12%", "a=b", " =1"],
+)
+def test_text_that_is_safe_to_open(value):
+    assert not cleaning.looks_like_formula(value)

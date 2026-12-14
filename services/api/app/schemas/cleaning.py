@@ -108,6 +108,7 @@ class CleaningSummary(BaseModel):
     columns: list[ColumnChange]
     changed_examples: list[ChangedCell]
     removed_examples: list[RemovedRow]
+    formula_cells: int = Field(description="Saved text a spreadsheet might run as a formula")
     warnings: list[str]
 
 

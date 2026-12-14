@@ -469,7 +469,8 @@
     "warnings": {
       "becomes_decimal": "A whole-number column gets a fraction and becomes a decimal column.",
       "empty_rows_left_out": "Rows left with nothing in them are not saved.",
-      "invalid_kept": "Some values could not be read and are kept, so the column stays text."
+      "invalid_kept": "Some values could not be read and are kept, so the column stays text.",
+      "formula_text": "{count, plural, one {# cell starts} other {# cells start}} like a formula (=, +, -, @). A spreadsheet may run such text when the CSV file is opened. It is saved as it is."
     },
     "byColumn": "Changed columns",
     "changedCells": "Cells changed",
@@ -497,6 +498,13 @@
     "versionDeleted": "its version has been deleted",
     "runResult": "Rows {before} → {after} · {cells, plural, one {# cell} other {# cells}} changed",
     "madeFrom": "Cleaned from:",
-    "deleteVersions": "{count, plural, one {Its cleaned version and anything made from it is deleted too.} other {Its # cleaned versions and anything made from them are deleted too.}}"
+    "deleteVersions": "{count, plural, one {Its cleaned version and anything made from it is deleted too.} other {Its # cleaned versions and anything made from them are deleted too.}}",
+    "suggested": "Suggested for this file",
+    "addSuggested": "Add suggested step: {step}",
+    "suggestionWhy": {
+      "trim": "{count, plural, one {# value has} other {# values have}} extra spaces",
+      "blank_placeholders": "{count, plural, one {# cell holds} other {# cells hold}} a stand-in such as N/A",
+      "drop_duplicates": "{count, plural, one {# row repeats} other {# rows repeat}} an earlier one"
+    }
   }
 }

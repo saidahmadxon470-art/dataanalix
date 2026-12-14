@@ -53,6 +53,7 @@ const summary = {
   changed_examples: [],
   removed_examples: [],
   warnings: [],
+  formula_cells: 0,
 };
 
 function show(preview: object) {
@@ -120,6 +121,24 @@ describe("cleaning workspace", () => {
     );
     click("Remove step 1");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("adds a suggested step with one click and still asks for a preview", async () => {
+    const sent = show({
+      status: "ready",
+      token: "t".repeat(64),
+      summary: { ...summary, warnings: ["formula_text"], formula_cells: 2 },
+    });
+    await screen.findByText("Suggested for this file");
+    expect(screen.getByText("1 row repeats an earlier one")).toBeTruthy();
+
+    click("Add suggested step: Remove duplicate rows");
+    expect(screen.queryByText("Suggested for this file")).toBeNull();
+    expect(sent).toEqual([]);
+
+    click("Preview changes");
+    await screen.findByText(/2 cells start like a formula/);
+    expect(sent[0].body.steps).toEqual([{ op: "drop_duplicates" }]);
   });
 
   it("makes the spaces that would be trimmed visible", async () => {

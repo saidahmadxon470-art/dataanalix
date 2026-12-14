@@ -588,6 +588,11 @@ export interface components {
             changed_examples: components["schemas"]["ChangedCell"][];
             /** Columns */
             columns: components["schemas"]["ColumnChange"][];
+            /**
+             * Formula Cells
+             * @description Saved text a spreadsheet might run as a formula
+             */
+            formula_cells: number;
             /** Removed Examples */
             removed_examples: components["schemas"]["RemovedRow"][];
             /** Rows After */

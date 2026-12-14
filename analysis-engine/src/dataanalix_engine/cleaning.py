@@ -35,6 +35,18 @@ def is_blank(value: str | None) -> bool:
     return value is None or not value.strip()
 
 
+_NUMBER_LIKE = re.compile(r"[+-]?[\d\s.,]*%?")
+
+
+def looks_like_formula(value: str | None) -> bool:
+    """Whether a spreadsheet opening a CSV file might run this text as a formula."""
+    if value is None or len(value) < 2 or value[0] not in "=+-@":
+        return False
+    if value[0] in "+-":  # signed numbers, phone numbers and dashes are not
+        return not (_NUMBER_LIKE.fullmatch(value) or set(value) <= set("+- "))
+    return True
+
+
 def is_placeholder(value: str | None) -> bool:
     return value is not None and value.strip().lower() in PLACEHOLDERS
 

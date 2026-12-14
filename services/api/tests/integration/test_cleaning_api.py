@@ -206,3 +206,17 @@ def test_only_the_owner_can_clean_and_history_cannot_be_forged(api, make_tree): 
         json={"parent_id": tree.dataset["id"]},
     )
     assert linked.status_code == 403
+
+
+def test_text_that_looks_like_a_formula_is_warned_about_and_kept(api, make_tree):  # noqa: F811
+    tree = make_tree()
+    dataset = upload(api, tree, b"note,amount\n=1+1,-5\n=1+1,-5\nplain,+7\n")
+    steps = [{"op": "drop_duplicates"}]
+
+    body = look(api, tree.user, dataset["id"], steps)
+    assert body["summary"]["formula_cells"] == 1
+    assert body["summary"]["warnings"] == ["formula_text"]
+
+    created = save(api, tree.user, dataset["id"], body["token"], steps).json()["dataset"]
+    saved = get(api, tree.user, f"/datasets/{created['id']}/file").content
+    assert saved.decode("utf-8-sig").splitlines() == ["note,amount", "=1+1,-5", "plain,+7"]

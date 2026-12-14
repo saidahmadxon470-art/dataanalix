@@ -67,6 +67,44 @@ function typeAfter(column: Column, index: number, steps: CleaningStep[]) {
   return type;
 }
 
+/**
+ * Steps the profile's findings call for. Only ones with a single sensible answer: which
+ * capitals to use, or what to do with an impossible date, is the user's choice to make.
+ */
+function suggestionsFor(sheet: Sheet) {
+  const found = (code: string) => {
+    const columns: number[] = [];
+    let count = 0;
+    sheet.columns.forEach((column, i) => {
+      const finding = column.findings.find((item) => item.code === code);
+      if (finding) {
+        columns.push(i);
+        count += finding.count;
+      }
+    });
+    return { columns, count };
+  };
+  const spaces = found("surrounding_space");
+  const standIns = found("placeholder");
+  const list: { step: CleaningStep; count: number }[] = [];
+  if (spaces.count) {
+    list.push({
+      step: { op: "trim", columns: spaces.columns, collapse_spaces: false },
+      count: spaces.count,
+    });
+  }
+  if (standIns.count) {
+    list.push({
+      step: { op: "blank_placeholders", columns: standIns.columns },
+      count: standIns.count,
+    });
+  }
+  if (sheet.duplicate_rows) {
+    list.push({ step: { op: "drop_duplicates" }, count: sheet.duplicate_rows });
+  }
+  return list;
+}
+
 export function CleaningWorkspace({
   datasetId,
   datasetName,
@@ -253,6 +291,11 @@ function Editor({
     }
   };
 
+  // Offered until a step of that kind is in the list.
+  const suggested = current
+    ? suggestionsFor(current).filter(({ step }) => !steps.some((added) => added.op === step.op))
+    : [];
+
   return (
     <>
       <Section
@@ -330,6 +373,32 @@ function Editor({
         <Section title={t("stepsTitle")}>
           <Card className="flex flex-col gap-4">
             <p className="text-sm text-muted">{t("stepsNote")}</p>
+            {suggested.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
+                <h3 className="font-semibold">{t("suggested")}</h3>
+                <ul className="flex flex-col gap-2">
+                  {suggested.map(({ step, count }) => (
+                    <li key={step.op} className="flex flex-wrap items-center gap-3">
+                      <span className="min-w-0 flex-1 break-words">
+                        {describe(step)}
+                        <span className="block text-xs text-muted">
+                          {t(`suggestionWhy.${step.op as "trim"}`, { count })}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy !== null || steps.length >= 20}
+                        aria-label={t("addSuggested", { step: describe(step) })}
+                        className={buttonClass("secondary")}
+                        onClick={() => edit([...steps, step])}
+                      >
+                        {t("addStep")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <StepForm
               key={sheet}
               columns={columns}
@@ -706,7 +775,9 @@ function Impact({
         </ol>
         {summary.warnings.map((warning) => (
           <p key={warning} className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
-            {t(`warnings.${warning as "becomes_decimal" | "empty_rows_left_out" | "invalid_kept"}`)}
+            {t(`warnings.${warning as "becomes_decimal" | "formula_text"}`, {
+              count: summary.formula_cells,
+            })}
           </p>
         ))}
       </Card>

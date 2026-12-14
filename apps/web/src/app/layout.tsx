@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
+import { BrowserNumbers } from "@/i18n/browser-numbers";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,9 +21,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={locale}>
       <body className="min-h-dvh font-sans antialiased">
         {/* Only the texts that client components need are sent to the browser. */}
-        <NextIntlClientProvider messages={{ errors, messages, validation, errorPage, upload, preview, profile, cleaning }}>
-          {children}
-        </NextIntlClientProvider>
+        <BrowserNumbers>
+          <NextIntlClientProvider messages={{ errors, messages, validation, errorPage, upload, preview, profile, cleaning }}>
+            {children}
+          </NextIntlClientProvider>
+        </BrowserNumbers>
       </body>
     </html>
   );
