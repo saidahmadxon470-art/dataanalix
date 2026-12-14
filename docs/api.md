@@ -29,6 +29,7 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | POST `/datasets/{id}/cleaning/preview` | what cleaning steps would change; saves nothing |
 | POST `/datasets/{id}/cleaning` | apply previewed steps: a new dataset (201) |
 | GET `/datasets/{id}/versions` | cleaned datasets made from this one |
+| POST `/datasets/{id}/analysis` | calculate one analysis operation |
 | GET, PATCH, DELETE `/datasets/{id}` | one dataset |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
@@ -154,9 +155,80 @@ The web app uses `POST /api/datasets/{id}/cleaning/preview` and `POST /api/datas
 
 Served by Next.js on port 3000. Liveness of the web server only.
 
-## Contract for the analytics worker (later phase)
+## Analysis
 
-A run is a row in `analysis_runs`. The worker takes `queued` rows, sets `running`, calls an
-`analysis-engine` operation and stores its `OperationResult`: `operation`, `version` to
-`operation_version`, `values` to `result`, `warnings` to `warnings`; then `succeeded` or
-`failed` with `error_message`. Creating runs through the API is added together with the worker.
+`POST /datasets/{id}/analysis` calculates one operation from the dataset's own file. A cleaned
+version is a dataset of its own, so asking it analyses the cleaned data. Nothing is changed.
+
+```json
+{
+  "operation": "aggregate",
+  "sheet": 0,
+  "filters": [{ "column": 2, "op": "gte", "value": "2026-01-01" }],
+  "group_by": [0],
+  "measures": [{ "fn": "sum", "column": 1 }],
+  "sort_by": 0
+}
+```
+
+A column is its position from 0. There is no field for SQL, code or expressions; unknown fields
+and operations are refused with 422.
+
+### Operations
+
+| `operation` | Settings | Result |
+|---|---|---|
+| `summary` | `columns` (1-20) | per column: count, missing, invalid, unique; numbers: sum, mean, median, min, max, variance, std_dev, q1, q3; dates: range; text: most frequent |
+| `frequency` | `column`, `limit` | values with counts and percentages, and how many are in the rest |
+| `aggregate` | `group_by` (0-3, a column or `{column, period}`), `measures` (1-8), `sort_by`, `order`, `limit` | groups and totals; shares of the total for count and sum |
+| `ratio` | `numerator`, `denominator` (measures), `group_by` | overall and per group |
+| `ranking` | `category`, `measure`, `n` | top and bottom categories, with shares |
+| `compare` | `column`, `first`, `second`, `measure`, `period` | two categories, or two periods: difference, percent change, ratio |
+| `rows` | `columns`, `sort`, `limit` (up to 200) | filtered and sorted rows |
+| `trend` | `column` (date), `period`, `measure` | every period from first to last, with change and percent change |
+| `outliers` | `column`, `method` (`iqr`, `mad`), `threshold` | bounds, count, percent, up to 20 examples |
+| `distribution` | `column`, `bins` | histogram, quantiles, mean, standard deviation, skewness |
+| `correlation` | `columns` (2-20), `method` (`pearson`, `spearman`) | every pair, with the number of rows used |
+| `crosstab` | `rows`, `columns` (up to 50 values each) | counts, row percentages, Cramér's V |
+
+A measure is `{"fn", "column"}` with `fn` one of `count`, `unique`, `sum`, `mean`, `median`,
+`min`, `max`, `variance`, `std_dev`. `count` without a column counts rows. Filters (up to 10,
+all must hold) use `eq`, `ne`, `in`, `contains`, `gt`, `gte`, `lt`, `lte`, `between`,
+`is_missing`, `not_missing`; `value` is text (a list for `in` and `between`).
+
+### Calculation rules
+
+| Matter | Rule |
+|---|---|
+| missing | empty or only spaces; left out and counted (`missing_excluded`). A missing category is its own group, `null` |
+| text used as numbers or dates | at least 90% of filled cells must be readable, else `analysis_wrong_type`; the rest are left out (`invalid_excluded`). Numbers with leading zeros are codes, not numbers |
+| numbers | 64-bit floating point, results rounded to 12 significant digits; `precision_limited` above 2^53; beyond 1e150 a value is left out as unreadable |
+| sum of nothing | `null`, not 0 (in `trend`, a period with no rows at all counts and sums as 0) |
+| variance, std_dev | sample (n - 1); `null` for one value |
+| median, quantiles | linear interpolation |
+| skewness | adjusted Fisher-Pearson; `null` below 3 values or when all are equal |
+| percentages | 4 decimals; of a zero or unknown total: `null` |
+| division by zero | `null` and `division_by_zero` |
+| ratio | each side is calculated on its own, over the rows where it has a value |
+| periods | ISO: weeks start on Monday; the first and last period may be partial |
+| `iqr` outliers | below q1 - k x IQR or above q3 + k x IQR; k = 3 by default, as in profiling (1.5 is the looser usual one) |
+| `mad` outliers | modified z-score 0.6745 x (x - median) / MAD beyond 3.5 |
+| no outlier call | fewer than 4 values (`small_sample`), or IQR or MAD of 0 (`no_spread`) |
+| correlation | rows with both values; `null` below 3 rows or for a constant column; ties get average ranks |
+| categories | exact text; `similar_categories` when some differ only in capitals or spaces |
+
+### Answer
+
+`status` is `preparing` (ask again), `failed` or `succeeded`. Always: `operation`,
+`operation_version`, `parameters`, `filters`, `source` (`dataset_id`, `parent_id`,
+`content_sha256`, `sheet`). When succeeded: `data`, `columns` used, `rows_total`, `rows_used`,
+`warnings` (`{code, column, count}`), `engine` (`pandas` or `duckdb`), `duration_ms`, `run_id`.
+When failed: `error_code`, sometimes `error_column`: `analysis_bad_column`,
+`analysis_wrong_type`, `analysis_bad_filter`, `analysis_bad_parameter`,
+`analysis_too_many_groups`, `analysis_too_large`, `analysis_timeout`, `analysis_failed`, or a
+reason the file could not be read. 503 `analysis_busy`: two analyses are already running.
+
+Every succeeded and failed run is recorded in `analysis_runs` and listed with the history. The
+record of a `rows` analysis keeps what was asked and how many rows matched, not the rows.
+
+The web app has no page for this yet; charts and dashboards are the next phase.

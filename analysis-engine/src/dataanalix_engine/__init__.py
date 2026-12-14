@@ -1,5 +1,1 @@
-"""Deterministic analytics engine. Phase 1 defines contracts only."""
-
-from dataanalix_engine.contracts import Operation, OperationResult
-
-__all__ = ["Operation", "OperationResult"]
+"""Deterministic analytics for DATAANALIX: profiling, cleaning rules and analysis."""

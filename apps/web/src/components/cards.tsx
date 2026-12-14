@@ -7,6 +7,7 @@ import type { AnalysisRun, Dataset, Project } from "@dataanalix/shared-types";
 import { Badge, type Tone } from "./badge";
 import { Card } from "./card";
 import { Icon, type IconName } from "./icons";
+import type en from "../../messages/en.json";
 
 export function StatCard({
   label,
@@ -122,7 +123,12 @@ export function AnalysisList({
 }) {
   const t = useTranslations("history");
   const format = useFormatter();
-  const label = (operation: string) => (operation === "clean" ? t("cleaning") : operation);
+  const label = (operation: string) => {
+    if (operation === "clean") return t("cleaning");
+    // A name this version does not know is shown as it is.
+    const key = `operations.${operation}` as `operations.${keyof typeof en.history.operations}`;
+    return t.has(key) ? t(key) : operation;
+  };
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-line">

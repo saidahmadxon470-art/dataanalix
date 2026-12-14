@@ -150,7 +150,21 @@
       "succeeded": "Succeeded",
       "failed": "Failed"
     },
-    "cleaning": "Data cleaning"
+    "cleaning": "Data cleaning",
+    "operations": {
+      "summary": "Summary statistics",
+      "distribution": "Distribution",
+      "correlation": "Correlation",
+      "crosstab": "Cross-tabulation",
+      "frequency": "Frequency",
+      "aggregate": "Grouped totals",
+      "ratio": "Ratio",
+      "ranking": "Top and bottom",
+      "compare": "Comparison",
+      "rows": "Filtered rows",
+      "trend": "Trend over time",
+      "outliers": "Outliers"
+    }
   },
   "analyst": {
     "title": "AI Data Analyst",
@@ -258,7 +272,16 @@
     "cleanEmptyResult": "These steps would remove every row.",
     "cleanTooLarge": "The cleaned file is larger than the allowed size.",
     "cleanStale": "Preview the changes again before applying them.",
-    "cleanBusy": "Too many cleaning jobs are running. Try again shortly."
+    "cleanBusy": "Too many cleaning jobs are running. Try again shortly.",
+    "analysisBadColumn": "The sheet has no such column.",
+    "analysisWrongType": "This analysis does not fit the column's type.",
+    "analysisBadFilter": "A filter is not valid for its column.",
+    "analysisBadParameter": "A setting of the analysis is not valid.",
+    "analysisTooManyGroups": "The result would have too many groups.",
+    "analysisTooLarge": "The data is too large for this analysis.",
+    "analysisTimeout": "The analysis took too long and was stopped.",
+    "analysisFailed": "The analysis could not be completed.",
+    "analysisBusy": "Too many analyses are running. Try again shortly."
   },
   "upload": {
     "drop": "Drag a file here",

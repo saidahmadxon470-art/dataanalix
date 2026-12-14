@@ -80,6 +80,28 @@ class CleanRejected(AppError):
         super().__init__(message)
 
 
+# Why an analysis could not be run. Most are returned as a failed result, not as an HTTP
+# error. The web app has a message for each code.
+_ANALYSIS: dict[str, tuple[int, str]] = {
+    "analysis_bad_column": (422, "The sheet has no such column."),
+    "analysis_wrong_type": (422, "This analysis does not fit the column's type."),
+    "analysis_bad_filter": (422, "A filter is not valid for its column."),
+    "analysis_bad_parameter": (422, "A setting of the analysis is not valid."),
+    "analysis_too_many_groups": (422, "The result would have too many groups."),
+    "analysis_too_large": (413, "The data is too large for this analysis."),
+    "analysis_timeout": (503, "The analysis took too long and was stopped."),
+    "analysis_failed": (500, "The analysis could not be completed."),
+    "analysis_busy": (503, "Too many analyses are running. Try again shortly."),
+}
+
+
+class AnalysisRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _ANALYSIS[code]
+        super().__init__(message)
+
+
 # PostgreSQL error codes (SQLSTATE) that a client can see.
 _CONFLICT = (409, "conflict")
 _INVALID = (422, "invalid_value", "A value is not allowed.")

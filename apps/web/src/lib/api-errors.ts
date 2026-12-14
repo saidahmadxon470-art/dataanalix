@@ -33,6 +33,15 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   clean_too_large: "cleanTooLarge",
   clean_stale: "cleanStale",
   clean_busy: "cleanBusy",
+  analysis_bad_column: "analysisBadColumn",
+  analysis_wrong_type: "analysisWrongType",
+  analysis_bad_filter: "analysisBadFilter",
+  analysis_bad_parameter: "analysisBadParameter",
+  analysis_too_many_groups: "analysisTooManyGroups",
+  analysis_too_large: "analysisTooLarge",
+  analysis_timeout: "analysisTimeout",
+  analysis_failed: "analysisFailed",
+  analysis_busy: "analysisBusy",
 };
 
 /** The API's own English text is never shown; its code picks a translated message. */

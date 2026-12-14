@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 9 are done. **Phases 10 onward are a proposal**, ordered by what depends on what.
+Phases 1 to 10 are done. **Phases 11 onward are a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -17,13 +17,13 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 7 | Data preview: paged table, search, sorting, detected column types, Excel sheets (verified on the local stack) |
 | 8 | Data profiling: missing values, duplicate rows, column statistics, quality findings (verified on the local stack) |
 | 9 | Data cleaning: previewed, confirmed steps saved as a new version; the original is never changed; cleaning history (verified on the local stack) |
+| 10 | Analytics engine: statistics, grouping, ranking, comparisons, trends, outliers, distribution and correlation, through the API with history (verified on the local stack; no screen yet) |
 
 ## Proposed
 
 | Phase | Scope | Needs | Before it is finished |
 | --- | --- | --- | --- |
-| 10 | Analytics engine and worker: first operations, descriptive statistics | 8 | A worker database role; choose DuckDB, Pandas or Polars per operation; known-answer tests |
-| 11 | Charts and dashboards | 10 | Accessible charts; numbers formatted by language |
+| 11 | Charts and dashboards, and the first screen for running analyses | 10 | Accessible charts; numbers formatted by language; warnings shown with every result |
 | 12 | AI Mode: questions in natural language | 10 (11 for charts) | A provider adapter; an evaluation set; usage limits and cost tracking; the data-sharing decision |
 | 13 | More statistics; automated analytics | 10, 12 | Assumptions and caveats shown with every result |
 | 14 | Code Studio: SQL, then Python | 10 | An isolated sandbox, reviewed before any user code runs |
@@ -41,8 +41,10 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 
 | Idea | When |
 | --- | --- |
-| Background jobs for heavy work | With Phase 10 |
-| Saved cleaning recipes | After Phase 10 |
+| Guided analysis: suggested questions for a dataset, chosen by fixed rules | With Phase 11 |
+| Typed columnar cache, so large files are parsed once | Before or with Phase 11 |
+| Saved cleaning recipes and saved analyses | After Phase 11 |
+| Background jobs for heavy work | With scheduled reports, or before allowing larger files |
 
 ## Production foundations (needed before real users, not tied to one feature)
 
@@ -56,7 +58,7 @@ before Phases 15 to 18.
 
 | Capability | Phase | Already in place |
 | --- | --- | --- |
-| Analytics engine | 10 | Separate `analysis-engine` package with operation contracts; `analysis_runs` table, already used for cleaning history |
+| Analytics engine | 10 (done) | `analysis-engine` operations; API endpoint; history in `analysis_runs` |
 | Visualization and statistics | 11, 13 | Workspace layout; locale-aware formats |
 | AI Mode | 12 | Provider interface with no vendor code; `conversations`, `messages`, `usage_events` tables |
 | Automated analytics | 13 | - |

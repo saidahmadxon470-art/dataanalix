@@ -80,6 +80,26 @@ export interface paths {
         patch: operations["updateDataset"];
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Analysis
+         * @description Calculates one operation from the file itself. Ask again while `preparing`.
+         */
+        post: operations["runAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/analysis-runs": {
         parameters: {
             query?: never;
@@ -442,9 +462,111 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AggregateRequest */
+        AggregateRequest: {
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Group By
+             * @default []
+             */
+            group_by: (number | components["schemas"]["GroupKey"])[];
+            /**
+             * Limit
+             * @default 100
+             */
+            limit: number;
+            /** Measures */
+            measures: components["schemas"]["Measure"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "aggregate";
+            /**
+             * Order
+             * @default desc
+             * @enum {string}
+             */
+            order: "asc" | "desc";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Sort By
+             * @description A position in `measures`
+             */
+            sort_by?: number | null;
+        };
+        /** AnalysisColumn */
+        AnalysisColumn: {
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
+        /** AnalysisResponse */
+        AnalysisResponse: {
+            /**
+             * Columns
+             * @default []
+             */
+            columns: components["schemas"]["AnalysisColumn"][];
+            /**
+             * Data
+             * @description Shape depends on `operation`
+             */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /** Engine */
+            engine?: ("pandas" | "duckdb") | null;
+            /** Error Code */
+            error_code?: string | null;
+            /** Error Column */
+            error_column?: number | null;
+            /** Filters */
+            filters: {
+                [key: string]: unknown;
+            }[];
+            /** Operation */
+            operation: string;
+            /** Operation Version */
+            operation_version: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Rows Total */
+            rows_total?: number | null;
+            /** Rows Used */
+            rows_used?: number | null;
+            /** Run Id */
+            run_id?: string | null;
+            source: components["schemas"]["AnalysisSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed" | "preparing";
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["AnalysisWarning"][];
+        };
         /**
          * AnalysisRun
-         * @description A stored run of a deterministic operation (see analysis-engine's OperationResult).
+         * @description A stored run of a deterministic operation (see the analytics engine).
          */
         AnalysisRun: {
             /**
@@ -486,6 +608,32 @@ export interface components {
              * Format: uuid
              */
             workspace_id: string;
+        };
+        /** AnalysisSource */
+        AnalysisSource: {
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Parent Id
+             * @description The dataset this one was cleaned from
+             */
+            parent_id: string | null;
+            /** Sheet */
+            sheet: number;
+        };
+        /** AnalysisWarning */
+        AnalysisWarning: {
+            /** Code */
+            code: string;
+            /** Column */
+            column: number | null;
+            /** Count */
+            count: number | null;
         };
         /** BlankPlaceholders */
         BlankPlaceholders: {
@@ -667,6 +815,39 @@ export interface components {
             /** Unique */
             unique: number;
         };
+        /** CompareRequest */
+        CompareRequest: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /** First */
+            first: string;
+            measure: components["schemas"]["Measure"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "compare";
+            /**
+             * Period
+             * @description Set to compare two periods
+             */
+            period?: ("day" | "week" | "month" | "quarter" | "year") | null;
+            /** Second */
+            second: string;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
         /** Convert */
         Convert: {
             /**
@@ -690,6 +871,60 @@ export interface components {
              * @enum {string}
              */
             to: "integer" | "decimal" | "date" | "boolean";
+        };
+        /** CorrelationRequest */
+        CorrelationRequest: {
+            /** Columns */
+            columns: number[];
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Method
+             * @default pearson
+             * @enum {string}
+             */
+            method: "pearson" | "spearman";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "correlation";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
+        /** CrosstabRequest */
+        CrosstabRequest: {
+            /**
+             * Columns
+             * @description Column position, from 0
+             */
+            columns: number;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "crosstab";
+            /**
+             * Rows
+             * @description Column position, from 0
+             */
+            rows: number;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
         };
         /**
          * DataProfile
@@ -803,6 +1038,31 @@ export interface components {
             /** Min */
             min: string;
         };
+        /** DistributionRequest */
+        DistributionRequest: {
+            /** Bins */
+            bins?: number | null;
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "distribution";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
         /** DropDuplicates */
         DropDuplicates: {
             /**
@@ -864,6 +1124,27 @@ export interface components {
             value?: string | null;
         };
         /**
+         * Filter
+         * @description All filters must hold. A missing cell matches only `is_missing`.
+         */
+        Filter: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "eq" | "ne" | "in" | "contains" | "gt" | "gte" | "lt" | "lte" | "between" | "is_missing" | "not_missing";
+            /**
+             * Value
+             * @description A list for `in` and `between`
+             */
+            value?: string | string[] | null;
+        };
+        /**
          * Finding
          * @description A rule some cells matched. Not a verdict that they are wrong.
          */
@@ -882,6 +1163,47 @@ export interface components {
             /** Percent */
             percent: number;
         };
+        /** FrequencyRequest */
+        FrequencyRequest: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Limit
+             * @default 20
+             */
+            limit: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "frequency";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
+        /** GroupKey */
+        GroupKey: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Period
+             * @description To group a date column by period
+             */
+            period?: ("day" | "week" | "month" | "quarter" | "year") | null;
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -897,6 +1219,19 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** Measure */
+        Measure: {
+            /**
+             * Column
+             * @description Only `count` can do without
+             */
+            column?: number | null;
+            /**
+             * Fn
+             * @enum {string}
+             */
+            fn: "count" | "unique" | "sum" | "mean" | "median" | "min" | "max" | "variance" | "std_dev";
+        };
         /** NumericStats */
         NumericStats: {
             /** Count */
@@ -911,6 +1246,37 @@ export interface components {
             min: string;
             /** Stddev */
             stddev: number | null;
+        };
+        /** OutliersRequest */
+        OutliersRequest: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Method
+             * @default iqr
+             * @enum {string}
+             */
+            method: "iqr" | "mad";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "outliers";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /** Threshold */
+            threshold?: number | null;
         };
         /**
          * Overview
@@ -1110,6 +1476,62 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** RankingRequest */
+        RankingRequest: {
+            /**
+             * Category
+             * @description Column position, from 0
+             */
+            category: number;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            measure: components["schemas"]["Measure"];
+            /**
+             * N
+             * @default 5
+             */
+            n: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "ranking";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
+        /** RatioRequest */
+        RatioRequest: {
+            denominator: components["schemas"]["Measure"];
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /** Group By */
+            group_by?: number | components["schemas"]["GroupKey"] | null;
+            /**
+             * Limit
+             * @default 100
+             */
+            limit: number;
+            numerator: components["schemas"]["Measure"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "ratio";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
         /** ReadinessResponse */
         ReadinessResponse: {
             /**
@@ -1124,6 +1546,50 @@ export interface components {
             row: number;
             /** Values */
             values: (string | null)[];
+        };
+        /** RowSort */
+        RowSort: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Order
+             * @default asc
+             * @enum {string}
+             */
+            order: "asc" | "desc";
+        };
+        /** RowsRequest */
+        RowsRequest: {
+            /** Columns */
+            columns: number[];
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Limit
+             * @default 50
+             */
+            limit: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "rows";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Sort
+             * @default []
+             */
+            sort: components["schemas"]["RowSort"][];
         };
         /**
          * RunStatus
@@ -1163,6 +1629,61 @@ export interface components {
             op: string;
             /** Rows Removed */
             rows_removed: number;
+        };
+        /** SummaryRequest */
+        SummaryRequest: {
+            /** Columns */
+            columns: number[];
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "summary";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
+        /** TrendRequest */
+        TrendRequest: {
+            /**
+             * Column
+             * @description Column position, from 0
+             */
+            column: number;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * @default {
+             *       "fn": "count"
+             *     }
+             */
+            measure: components["schemas"]["Measure"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "trend";
+            /**
+             * Period
+             * @default month
+             * @enum {string}
+             */
+            period: "day" | "week" | "month" | "quarter" | "year";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
         };
         /** Trim */
         Trim: {
@@ -1548,6 +2069,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dataset"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    runAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryRequest"] | components["schemas"]["DistributionRequest"] | components["schemas"]["CorrelationRequest"] | components["schemas"]["CrosstabRequest"] | components["schemas"]["FrequencyRequest"] | components["schemas"]["AggregateRequest"] | components["schemas"]["RatioRequest"] | components["schemas"]["RankingRequest"] | components["schemas"]["CompareRequest"] | components["schemas"]["RowsRequest"] | components["schemas"]["TrendRequest"] | components["schemas"]["OutliersRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisResponse"];
                 };
             };
             /** @description Unauthorized */

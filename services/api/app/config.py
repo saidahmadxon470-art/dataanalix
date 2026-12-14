@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     preview_cache_dir: Path = Path(tempfile.gettempdir()) / "dataanalix-preview-cache"
     preview_cache_mb: int = Field(default=1024, ge=1)
 
+    # Limits of one analysis. Large tables are worked on disk within this memory.
+    analysis_max_seconds: int = Field(default=60, ge=1, le=600)
+    analysis_memory_mb: int = Field(default=384, ge=128, le=8192)
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024

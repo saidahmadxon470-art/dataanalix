@@ -17,7 +17,7 @@ from app.db.database import Database, Row
 from app.errors import AppError, CleanRejected
 from app.models import Principal
 from app.preview.cache import PreviewCache
-from app.preview.service import file_id
+from app.preview.service import indexed
 from app.uploads import service as uploads
 from app.uploads.storage import Storage
 
@@ -32,14 +32,6 @@ def token(dataset: Row, sheet: int, steps: list[dict]) -> str:
     """Ties a confirmation to the file and steps that were previewed."""
     seen = [cleaning.VERSION, str(dataset["id"]), dataset["content_sha256"], sheet, steps]
     return hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest()
-
-
-def indexed(cache: PreviewCache, build, dataset: Row) -> tuple[Path | None, str | None]:
-    """The preview index if ready; otherwise starts it and says why it failed, if it did."""
-    path = cache.path(file_id(dataset["storage_path"]), dataset["content_sha256"])
-    if cache.get(path) is not None:
-        return path, None
-    return None, cache.request(path, build)
 
 
 @contextmanager

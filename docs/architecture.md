@@ -4,7 +4,7 @@
 Browser --> Next.js (apps/web) --HTTP--> FastAPI (services/api)
                                               |-- Supabase Postgres (RLS)
                                               |-- AI provider interface (app/ai)
-                                              `-- analysis-engine   (profiling, cleaning rules)
+                                              `-- analysis-engine   (profiling, cleaning, analytics)
 Supabase Auth issues tokens; the API verifies them with the public keys.
 ```
 
@@ -16,10 +16,14 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | Browser talks to Next.js; Next.js server calls the API | No CORS setup, and the API address, tokens and keys stay server-side. Uploads are streamed the same way: the API must see the bytes to check them, and files are at most 50 MB. Revisit (direct, signed uploads plus a checking job) before raising that limit. |
 | Types generated from OpenAPI | Pydantic models are the single source of truth; a test detects drift. |
 | Preview reads a per-file SQLite index, built on first view | Paging, search and sorting without holding a file in memory, using what ships with Python. It is a disposable cache on the API server, so several API servers would each build their own. DuckDB or Polars can replace it behind `app/preview/index.py`. |
-| Profiling runs on the preview index and is stored per dataset | One column's distinct values at a time, so memory follows the largest column rather than the file. Pandas would hold the whole file in memory and adds compiled libraries, which Windows Smart App Control can block. |
-| Cleaning rewrites a throwaway copy of the preview index | Preview and apply run the same code, so what was confirmed is what is saved. The original file and its index are only read. No Pandas, for the reasons above; the cell rules are in `analysis-engine`. |
+| Profiling runs on the preview index and is stored per dataset | One column's distinct values at a time, so memory follows the largest column rather than the file. |
+| Cleaning rewrites a throwaway copy of the preview index | Preview and apply run the same code, so what was confirmed is what is saved. The original file and its index are only read. The cell rules are in `analysis-engine`. |
 | A cleaned version is a new dataset, saved as CSV | Every existing feature and rule applies to it at once. Excel formatting and other sheets are not carried over. |
 | Analytics in a separate package | Testable without the web server; can move to a worker later. |
+| Analysis uses Pandas, and DuckDB from 1,000,000 cells (rows x columns read) | Both get the same typed values and give the same answers (tested). Measured on 800,000 rows: similar speed, DuckDB needs less memory and can work on disk. |
+| Analysis parses the preview index on each request | One set of rules for reading values. It is most of the time on large files; a typed columnar cache would remove it. |
+| Analysis runs inside the request, two at a time, 60 s at most | Enough for files up to 50 MB; no worker or job table to maintain yet. |
+| Analysis operations are fixed functions with checked settings | Nothing a user or a model sends is run as code or SQL; DuckDB gets no access to other files and no extensions. |
 | AI behind a `Protocol` | No vendor SDK outside its adapter. The default provider refuses rather than faking output. |
 | `/health` is liveness, `/health/ready` checks the database | A database outage should not restart healthy processes. |
 | Backend talks SQL to Postgres, not the Data API | Real transactions, and testable with the same RLS rules. |
@@ -60,4 +64,4 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 ## Deferred on purpose
 
 CI, structured logging and request IDs, rate limiting, background jobs,
-production Dockerfiles.
+production Dockerfiles, a typed columnar cache for analysis.

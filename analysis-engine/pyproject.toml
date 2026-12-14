@@ -5,9 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dataanalix-engine"
 version = "0.1.0"
-description = "Deterministic analytics engine for DATAANALIX (contracts only for now)"
+description = "Deterministic analytics engine for DATAANALIX"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+  # Used by `analytics` only; profiling and cleaning need the standard library alone.
+  "numpy>=2.5,<3",
+  "pandas>=3.1,<4",
+  "duckdb>=2.0,<3",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

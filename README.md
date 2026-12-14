@@ -1,11 +1,12 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 9 (data cleaning).**
+AI-powered data analytics platform. **Current state: Phase 10 (analytics engine).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
-changed), and download or delete them. There are no charts or AI features yet; the analyst screen
-is a layout for them.
+changed), and download or delete them. The API also calculates analyses of them (statistics,
+grouping, trends, outliers, correlation; see [API](docs/api.md#analysis)). There is no screen
+for those yet, and no charts or AI features; the analyst screen is a layout for them.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
@@ -25,7 +26,7 @@ Records in the screenshots are test data.
 | --- | --- |
 | `apps/web` | Next.js, React, TypeScript, Tailwind CSS |
 | `services/api` | FastAPI backend and the AI provider interface |
-| `analysis-engine` | Deterministic analytics (profiling and cleaning rules); the API depends on it |
+| `analysis-engine` | Deterministic analytics (profiling, cleaning, analysis operations); the API depends on it |
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
@@ -127,6 +128,8 @@ http://127.0.0.1:55324 and open the link from there. How it works:
 | `USER_STORAGE_QUOTA_MB` | 500 | total stored files per user |
 | `PREVIEW_CACHE_DIR` | system temp folder | where paged copies of files are kept; contains user data |
 | `PREVIEW_CACHE_MB` | 1024 | size of that folder; unused copies are also dropped after a day |
+| `ANALYSIS_MAX_SECONDS` | 60 | an analysis running longer is stopped |
+| `ANALYSIS_MEMORY_MB` | 384 | memory DuckDB may use for one analysis |
 
 After pulling a change to the Python dependencies, run the `pip install` line above again.
 

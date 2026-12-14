@@ -1,0 +1,556 @@
+"""Known answers, worked out by hand, checked on both execution backends."""
+
+import math
+import random
+
+import pytest
+
+from dataanalix_engine import analytics
+from dataanalix_engine.analytics import AnalyticsError, Limits, MemorySource
+from dataanalix_engine.analytics.timeseries import next_period
+
+NAMES = ["city", "product", "qty", "price", "sales", "day"]
+CITY, PRODUCT, QTY, PRICE, SALES, DAY = range(6)
+SHOP = [
+    ["Tashkent", "apple", "1", "10", "100", "2026-01-05"],
+    ["Tashkent", "banana", "2", "20", "200", "2026-01-20"],
+    ["Samarkand", "apple", "3", "30", "300", "2026-02-03"],
+    ["Samarkand", "banana", "4", "40", "400", "2026-04-10"],
+    ["Bukhara", "apple", "5", "50", "", "2026-04-11"],
+    ["", "banana", "6", "60", "600", ""],
+]
+SUM = {"fn": "sum", "column": SALES}
+
+
+@pytest.fixture(params=["pandas", "duckdb"])
+def backend(request):
+    return request.param
+
+
+@pytest.fixture
+def run(backend):
+    limits = Limits(duckdb_cells=10**12 if backend == "pandas" else 0)
+
+    def run(operation, parameters, *, source=None, filters=(), **changes):
+        chosen = Limits(**{**limits.__dict__, **changes}) if changes else limits
+        source = source or MemorySource(NAMES, SHOP)
+        result = analytics.run(source, operation, parameters, filters, chosen)
+        assert result["engine"] == backend
+        return result
+
+    return run
+
+
+def one_column(cells, **options):
+    return MemorySource(["x"], [[cell] for cell in cells], **options)
+
+
+def codes(result):
+    return {w["code"]: w["count"] for w in result["warnings"]}
+
+
+def test_summary_of_numbers(run):
+    item = run("summary", {"columns": [SALES]})["data"]["columns"][0]
+    assert item == {
+        "column": SALES,
+        "kind": "number",
+        "count": 5,
+        "missing": 1,
+        "invalid": 0,
+        "unique": 5,
+        "sum": 1600,
+        "mean": 320,
+        "median": 300,
+        "min": 100,
+        "max": 600,
+        # squared distances from 320 add up to 148000; a sample divides by n - 1 = 4
+        "variance": 37000,
+        "std_dev": pytest.approx(math.sqrt(37000)),
+        "q1": 200,
+        "q3": 400,
+    }
+
+
+def test_summary_of_text_and_dates(run):
+    city, day = run("summary", {"columns": [CITY, DAY]})["data"]["columns"]
+    assert (city["kind"], city["count"], city["missing"], city["unique"]) == ("category", 5, 1, 3)
+    assert (city["top"], city["top_count"]) == ("Samarkand", 2)
+    assert (day["kind"], day["min"], day["max"]) == (
+        "time",
+        "2026-01-05T00:00:00",
+        "2026-04-11T00:00:00",
+    )
+
+
+def test_result_describes_the_run(run):
+    result = run("summary", {"columns": [SALES]})
+    assert result["operation"] == "summary" and result["version"] == "1"
+    assert result["status"] == "succeeded"
+    assert result["parameters"] == {"columns": [SALES]}
+    assert result["columns"] == [{"index": SALES, "name": "sales", "type": "integer"}]
+    assert (result["rows_total"], result["rows_used"]) == (6, 6)
+    assert result["duration_ms"] >= 0
+    assert result["warnings"] == [{"code": "missing_excluded", "column": SALES, "count": 1}]
+
+
+def test_frequency_and_percentages(run):
+    data = run("frequency", {"column": CITY})["data"]
+    assert data["distinct"] == 3 and data["counted"] == 5 and data["other_count"] == 0
+    assert data["values"] == [
+        {"value": "Samarkand", "count": 2, "percent": 40},
+        {"value": "Tashkent", "count": 2, "percent": 40},
+        {"value": "Bukhara", "count": 1, "percent": 20},
+    ]
+    top = run("frequency", {"column": CITY, "limit": 1})["data"]
+    assert [v["value"] for v in top["values"]] == ["Samarkand"] and top["other_count"] == 3
+
+
+def test_group_by(run):
+    data = run("aggregate", {"group_by": [CITY], "measures": [SUM, {"fn": "count"}]})["data"]
+    assert data["totals"] == [1600, 6]
+    assert [(g["key"][0], g["values"]) for g in data["groups"]] == [
+        ("Bukhara", [None, 1]),  # nothing to add up is unknown, not zero
+        ("Samarkand", [700, 2]),
+        ("Tashkent", [300, 2]),
+        (None, [600, 1]),
+    ]
+    assert [g["shares"][0] for g in data["groups"]] == [None, 43.75, 18.75, 37.5]
+
+
+def test_group_by_two_keys_sorted_and_limited(run):
+    result = run(
+        "aggregate",
+        {"group_by": [CITY], "measures": [SUM], "sort_by": 0, "order": "desc", "limit": 2},
+    )
+    assert [g["key"][0] for g in result["data"]["groups"]] == ["Samarkand", None]
+    assert result["data"]["group_count"] == 4
+    assert codes(result)["result_truncated"] == 2
+    two = run("aggregate", {"group_by": [PRODUCT, CITY], "measures": [{"fn": "count"}]})
+    assert [tuple(g["key"]) for g in two["data"]["groups"]][:3] == [
+        ("apple", "Bukhara"),
+        ("apple", "Samarkand"),
+        ("apple", "Tashkent"),
+    ]
+
+
+def test_every_aggregation_function(run):
+    measures = [
+        {"fn": fn, "column": QTY}
+        for fn in ("count", "unique", "sum", "mean", "median", "min", "max", "variance")
+    ]
+    # qty is 1..6: mean 3.5, sample variance 17.5 / 5
+    data = run("aggregate", {"measures": measures})["data"]
+    assert data["totals"] == [6, 6, 21, 3.5, 3.5, 1, 6, 3.5]
+
+
+def test_ratio(run):
+    data = run(
+        "ratio",
+        {"numerator": SUM, "denominator": {"fn": "sum", "column": QTY}, "group_by": PRODUCT},
+    )["data"]
+    assert data["overall"]["ratio"] == pytest.approx(1600 / 21)
+    assert [(g["key"], g["ratio"]) for g in data["groups"]] == [
+        ("apple", pytest.approx(400 / 9)),
+        ("banana", 100),
+    ]
+
+
+def test_division_by_zero_gives_no_number(run):
+    source = MemorySource(["a", "b"], [["5", "0"], ["3", "0"]])
+    result = run(
+        "ratio",
+        {"numerator": {"fn": "sum", "column": 0}, "denominator": {"fn": "sum", "column": 1}},
+        source=source,
+    )
+    assert result["data"]["overall"]["ratio"] is None
+    assert codes(result) == {"division_by_zero": 1}
+
+
+def test_top_and_bottom(run):
+    result = run("ranking", {"category": CITY, "measure": SUM, "n": 1})
+    assert result["data"]["top"] == [{"value": "Samarkand", "result": 700, "share": 43.75}]
+    assert result["data"]["bottom"] == [{"value": "Tashkent", "result": 300, "share": 18.75}]
+    assert result["data"]["categories"] == 3
+    assert "top_bottom_overlap" not in codes(result)
+
+
+def test_compare_categories(run):
+    data = run(
+        "compare", {"column": CITY, "measure": SUM, "first": "Tashkent", "second": "Samarkand"}
+    )["data"]
+    assert data["difference"] == 400
+    assert data["percent_change"] == 133.3333
+    assert data["ratio"] == pytest.approx(7 / 3)
+
+
+def test_compare_periods(run):
+    data = run(
+        "compare",
+        {
+            "column": DAY,
+            "period": "month",
+            "measure": SUM,
+            "first": "2026-02",
+            "second": "2026-04-30",
+        },
+    )["data"]
+    assert (data["first"]["result"], data["second"]["result"]) == (300, 400)
+    assert (data["difference"], data["percent_change"]) == (100, 33.3333)
+
+
+def test_compare_with_something_absent(run):
+    result = run("compare", {"column": CITY, "measure": SUM, "first": "Nukus", "second": "Bukhara"})
+    assert result["data"]["difference"] is None
+    assert "no_matching_rows" in codes(result)
+
+
+def test_trend_by_month(run):
+    result = run("trend", {"column": DAY, "period": "month", "measure": SUM})
+    assert [
+        (p["period"], p["result"], p["rows"], p["change"], p["percent_change"])
+        for p in result["data"]["series"]
+    ] == [
+        ("2026-01", 300, 2, None, None),
+        ("2026-02", 300, 1, 0, 0),
+        ("2026-03", 0, 0, -300, -100),
+        ("2026-04", 400, 2, 400, None),  # no percentage of zero
+    ]
+    assert result["data"]["first_date"] == "2026-01-05"
+    assert codes(result)["periods_without_rows"] == 1
+    assert "edge_periods_may_be_partial" in codes(result)
+
+
+def test_trend_by_quarter_counts_rows(run):
+    series = run("trend", {"column": DAY, "period": "quarter"})["data"]["series"]
+    assert [(p["period"], p["result"]) for p in series] == [("2026-Q1", 3), ("2026-Q2", 2)]
+
+
+def test_weeks_follow_iso():
+    assert next_period("2020-W52", "week") == "2020-W53"
+    assert next_period("2020-W53", "week") == "2021-W01"
+    assert next_period("2026-12", "month") == "2027-01"
+    assert next_period("2026-Q4", "quarter") == "2027-Q1"
+    assert next_period("2028-02-28", "day") == "2028-02-29"
+
+
+def test_too_many_periods(run):
+    with pytest.raises(AnalyticsError, match="analysis_too_many_groups"):
+        run(
+            "trend", {"column": 0, "period": "day"}, source=one_column(["1990-01-01", "2026-01-01"])
+        )
+
+
+OUTLIER_CELLS = [str(n) for n in range(10, 19)] + ["100"]
+
+
+def test_outliers_by_quartiles(run):
+    data = run("outliers", {"column": 0}, source=one_column(OUTLIER_CELLS))["data"]
+    # q1 12.25, q3 16.75, so 3 x 4.5 either side of them
+    assert (data["q1"], data["q3"], data["lower"], data["upper"]) == (12.25, 16.75, -1.25, 30.25)
+    assert data["count"] == 1 and data["percent"] == 10
+    assert data["examples"] == [{"row": 10, "value": 100}]
+
+
+def test_outliers_by_median_distance(run):
+    data = run("outliers", {"column": 0, "method": "mad"}, source=one_column(OUTLIER_CELLS))["data"]
+    reach = 3.5 * 2.5 / 0.6744897501960817  # median distance from 14.5 is 2.5
+    assert data["lower"] == pytest.approx(14.5 - reach)
+    assert data["upper"] == pytest.approx(14.5 + reach)
+    assert data["count"] == 1
+
+
+@pytest.mark.parametrize(
+    ("cells", "warning"),
+    [(["1", "2", "3"], "small_sample"), (["5", "5", "5", "5", "9"], "no_spread")],
+)
+def test_outliers_declines_to_guess(run, cells, warning):
+    result = run("outliers", {"column": 0}, source=one_column(cells))
+    assert result["data"]["count"] == 0 and result["data"]["upper"] is None
+    assert warning in codes(result)
+
+
+def test_distribution(run):
+    data = run("distribution", {"column": 0, "bins": 3}, source=one_column(map_str(range(1, 11))))[
+        "data"
+    ]
+    assert [b["count"] for b in data["histogram"]] == [3, 3, 4]
+    assert [(b["from"], b["to"]) for b in data["histogram"]] == [(1, 4), (4, 7), (7, 10)]
+    assert data["mean"] == 5.5 and data["skewness"] == 0
+    assert data["std_dev"] == pytest.approx(math.sqrt(82.5 / 9))
+    assert [q["value"] for q in data["quantiles"]] == [1.45, 3.25, 5.5, 7.75, 9.55]
+
+
+def map_str(numbers):
+    return [str(n) for n in numbers]
+
+
+RELATED = MemorySource(
+    ["x", "double", "down", "square", "flat"],
+    [[str(x), str(2 * x), str(6 - x), str(x * x), "7"] for x in range(1, 6)],
+)
+
+
+def test_pearson(run):
+    result = run("correlation", {"columns": [0, 1, 2, 3, 4]}, source=RELATED)
+    r = {(p["a"], p["b"]): p["r"] for p in result["data"]["pairs"]}
+    assert r[0, 1] == 1 and r[0, 2] == -1
+    assert r[0, 3] == pytest.approx(60 / math.sqrt(10 * 374))
+    assert r[0, 4] is None
+    assert codes(result)["correlation_undefined"] == 4
+    assert "correlation_not_causation" in codes(result)
+
+
+def test_spearman_with_ties(run):
+    source = MemorySource(["a", "b"], [["1", "1"], ["2", "2"], ["2", "3"], ["3", "4"]])
+    data = run("correlation", {"columns": [0, 1], "method": "spearman"}, source=source)["data"]
+    assert data["pairs"][0]["r"] == pytest.approx(4.5 / math.sqrt(4.5 * 5))
+    curve = run("correlation", {"columns": [0, 3], "method": "spearman"}, source=RELATED)["data"]
+    assert curve["pairs"][0]["r"] == 1
+
+
+def test_crosstab(run):
+    tied = MemorySource(["a", "b"], [["m", "x"]] * 10 + [["n", "y"]] * 10)
+    data = run("crosstab", {"rows": 0, "columns": 1}, source=tied)["data"]
+    assert data["counts"] == [[10, 0], [0, 10]]
+    assert data["row_percent"] == [[100, 0], [0, 100]]
+    assert data["cramers_v"] == 1
+    free = MemorySource(["a", "b"], [["m", "x"], ["m", "y"], ["n", "x"], ["n", "y"]] * 5)
+    assert run("crosstab", {"rows": 0, "columns": 1}, source=free)["data"]["cramers_v"] == 0
+
+
+@pytest.mark.parametrize(
+    ("condition", "expected"),
+    [
+        ({"column": CITY, "op": "eq", "value": "Tashkent"}, [1, 2]),
+        ({"column": CITY, "op": "ne", "value": "Tashkent"}, [3, 4, 5]),
+        ({"column": CITY, "op": "in", "value": ["Bukhara", "Tashkent"]}, [1, 2, 5]),
+        ({"column": CITY, "op": "contains", "value": "KAND"}, [3, 4]),
+        ({"column": CITY, "op": "is_missing"}, [6]),
+        ({"column": SALES, "op": "not_missing"}, [1, 2, 3, 4, 6]),
+        ({"column": SALES, "op": "gt", "value": "300"}, [4, 6]),
+        ({"column": SALES, "op": "lte", "value": "200"}, [1, 2]),
+        ({"column": SALES, "op": "between", "value": ["200", "400"]}, [2, 3, 4]),
+        ({"column": DAY, "op": "gte", "value": "01.04.2026"}, [4, 5]),
+    ],
+)
+def test_filters(run, condition, expected):
+    result = run("rows", {"columns": [CITY]}, filters=[condition])
+    assert [row["row"] for row in result["data"]["rows"]] == expected
+    assert result["rows_used"] == len(expected)
+
+
+def test_filtered_rows_are_sorted_as_numbers(run):
+    data = run(
+        "rows",
+        {"columns": [CITY, SALES], "sort": [{"column": SALES, "order": "desc"}], "limit": 3},
+        filters=[{"column": SALES, "op": "gt", "value": "200"}],
+    )["data"]
+    assert data["matched"] == 3
+    assert [r["values"] for r in data["rows"]] == [
+        [None, "600"],
+        ["Samarkand", "400"],
+        ["Samarkand", "300"],
+    ]
+
+
+def test_nothing_matches(run):
+    result = run(
+        "aggregate",
+        {"group_by": [CITY], "measures": [SUM]},
+        filters=[{"column": CITY, "op": "eq", "value": "Nukus"}],
+    )
+    assert result["data"]["groups"] == [] and result["data"]["totals"] == [None]
+    assert "no_matching_rows" in codes(result)
+
+
+def test_a_mostly_numeric_column_is_used_and_the_rest_reported(run):
+    source = one_column(map_str(range(1, 10)) + ["n/a"])
+    result = run("summary", {"columns": [0]}, source=source)
+    item = result["data"]["columns"][0]
+    assert (item["kind"], item["count"], item["invalid"], item["sum"]) == ("number", 9, 1, 45)
+    assert codes(result) == {"invalid_excluded": 1}
+
+
+def test_mixed_and_coded_columns_are_not_numbers(run):
+    for cells in (["1", "two", "3", "four"], ["007", "008", "009"]):
+        with pytest.raises(AnalyticsError, match="analysis_wrong_type"):
+            run("aggregate", {"measures": [{"fn": "sum", "column": 0}]}, source=one_column(cells))
+
+
+def test_decimal_commas(run):
+    source = one_column(["1,5", "2,25"], comma=True)
+    data = run("aggregate", {"measures": [{"fn": "sum", "column": 0}]}, source=source)["data"]
+    assert data["totals"] == [3.75]
+
+
+def test_noise_is_rounded_away(run):
+    source = one_column(["0.1", "0.2"])
+    data = run("aggregate", {"measures": [{"fn": "sum", "column": 0}]}, source=source)["data"]
+    assert data["totals"] == [0.3]
+
+
+def test_huge_numbers_are_flagged(run):
+    result = run("summary", {"columns": [0]}, source=one_column(["9007199254740993", "1"]))
+    assert "precision_limited" in codes(result)
+
+
+def test_near_duplicate_categories_are_counted_apart_and_reported(run):
+    result = run("frequency", {"column": 0}, source=one_column(["Apple", "apple ", "apple"]))
+    assert result["data"]["distinct"] == 3
+    assert codes(result) == {"similar_categories": 2}
+
+
+def test_an_empty_table(run):
+    source = MemorySource(["x"], [])
+    data = run("aggregate", {"measures": [{"fn": "count"}]}, source=source)["data"]
+    assert data["totals"] == [0]
+
+
+@pytest.mark.parametrize(
+    ("operation", "parameters", "code"),
+    [
+        ("drop table", {}, "analysis_bad_parameter"),
+        ("summary", {"columns": [99]}, "analysis_bad_column"),
+        ("summary", {"columns": []}, "analysis_bad_parameter"),
+        ("summary", {"columns": ["0; drop table t"]}, "analysis_bad_column"),
+        ("aggregate", {"measures": [{"fn": "eval", "column": 0}]}, "analysis_bad_parameter"),
+        ("aggregate", {"measures": [{"fn": "sum", "column": CITY}]}, "analysis_wrong_type"),
+        ("aggregate", {"measures": [{"fn": "sum", "column": DAY}]}, "analysis_wrong_type"),
+        ("aggregate", {"measures": [{"fn": "sum"}]}, "analysis_bad_column"),
+        ("trend", {"column": SALES}, "analysis_wrong_type"),
+        ("correlation", {"columns": [QTY]}, "analysis_bad_parameter"),
+        ("outliers", {"column": CITY}, "analysis_wrong_type"),
+        ("crosstab", {"rows": CITY, "columns": CITY}, "analysis_bad_parameter"),
+        ("distribution", {"column": QTY, "bins": 10**6}, "analysis_bad_parameter"),
+    ],
+)
+def test_bad_requests_are_refused(run, operation, parameters, code):
+    with pytest.raises(AnalyticsError) as refused:
+        run(operation, parameters)
+    assert refused.value.code == code
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        {"column": SALES, "op": "gt", "value": "abc"},
+        {"column": SALES, "op": "like", "value": "1"},
+        {"column": SALES, "op": "between", "value": ["1"]},
+        {"column": CITY, "op": "eq", "value": ""},
+    ],
+)
+def test_bad_filters_are_refused(run, condition):
+    with pytest.raises(AnalyticsError, match="analysis_bad_filter"):
+        run("rows", {"columns": [CITY]}, filters=[condition])
+
+
+def test_hostile_text_is_only_ever_a_value(run):
+    hostile = "x'); drop table t; --"
+    source = one_column([hostile, hostile])
+    result = run("frequency", {"column": 0}, source=source)
+    assert result["data"]["values"][0] == {"value": hostile, "count": 2, "percent": 100}
+    kept = run(
+        "rows",
+        {"columns": [0]},
+        source=source,
+        filters=[{"column": 0, "op": "eq", "value": hostile}],
+    )
+    assert kept["rows_used"] == 2
+
+
+def test_time_limit(run):
+    with pytest.raises(AnalyticsError, match="analysis_timeout"):
+        run("summary", {"columns": [SALES]}, seconds=-1)
+
+
+def test_too_many_categories_for_a_crosstab(run):
+    source = MemorySource(["a", "b"], [[f"n{i}", "x"] for i in range(51)])
+    with pytest.raises(AnalyticsError, match="analysis_too_many_groups"):
+        run("crosstab", {"rows": 0, "columns": 1}, source=source)
+
+
+# --- the two backends must agree -------------------------------------------------------------
+
+
+def _random_table(rows=3000):
+    random.seed(7)
+    table = []
+    for _ in range(rows):
+        table.append(
+            [
+                random.choice(["north", "south", "east", "west", "Юг", ""]),
+                random.choice(["a", "b", "c"]),
+                random.choice([str(random.randint(-50, 50)), str(random.randint(0, 5)), ""]),
+                f"{random.lognormvariate(3, 1):.2f}",
+                f"{random.uniform(-1000, 1000):.3f}",
+                random.choice(
+                    [f"2025-{random.randint(1, 12):02d}-{random.randint(1, 28):02d}", ""]
+                ),
+            ]
+        )
+    return MemorySource(NAMES, table)
+
+
+EVERYTHING = [
+    ("summary", {"columns": list(range(6))}),
+    ("frequency", {"column": CITY}),
+    (
+        "aggregate",
+        {"group_by": [CITY, PRODUCT], "measures": [SUM, {"fn": "std_dev", "column": PRICE}]},
+    ),
+    ("aggregate", {"group_by": [{"column": DAY, "period": "week"}], "measures": [SUM]}),
+    (
+        "aggregate",
+        {"group_by": [QTY], "measures": [{"fn": "median", "column": PRICE}], "sort_by": 0},
+    ),
+    ("ratio", {"numerator": SUM, "denominator": {"fn": "sum", "column": PRICE}, "group_by": CITY}),
+    ("ranking", {"category": CITY, "measure": {"fn": "mean", "column": PRICE}, "n": 2}),
+    ("compare", {"column": CITY, "measure": SUM, "first": "north", "second": "south"}),
+    ("rows", {"columns": [CITY, SALES], "sort": [{"column": PRICE, "order": "desc"}], "limit": 20}),
+    ("trend", {"column": DAY, "period": "day", "measure": SUM}),
+    ("outliers", {"column": PRICE}),
+    ("outliers", {"column": PRICE, "method": "mad"}),
+    ("distribution", {"column": PRICE}),
+    ("distribution", {"column": QTY, "bins": 17}),
+    ("correlation", {"columns": [QTY, PRICE, SALES]}),
+    ("correlation", {"columns": [QTY, PRICE, SALES], "method": "spearman"}),
+    ("crosstab", {"rows": CITY, "columns": PRODUCT}),
+]
+
+
+def _same(first, second, where="data"):
+    if isinstance(first, float) or isinstance(second, float):
+        assert first == pytest.approx(second, rel=1e-9, abs=1e-9), where
+    elif isinstance(first, dict):
+        assert first.keys() == second.keys(), where
+        for key in first:
+            _same(first[key], second[key], f"{where}.{key}")
+    elif isinstance(first, list):
+        assert len(first) == len(second), where
+        for at, pair in enumerate(zip(first, second, strict=True)):
+            _same(*pair, f"{where}[{at}]")
+    else:
+        assert first == second, where
+
+
+@pytest.fixture(scope="module")
+def random_table():
+    return _random_table()
+
+
+@pytest.mark.parametrize(("operation", "parameters"), EVERYTHING)
+def test_backends_agree(random_table, operation, parameters):
+    inside = analytics.run(random_table, operation, parameters, limits=Limits(duckdb_cells=10**12))
+    outside = analytics.run(random_table, operation, parameters, limits=Limits(duckdb_cells=0))
+    assert (inside["engine"], outside["engine"]) == ("pandas", "duckdb")
+    _same(inside["data"], outside["data"])
+    assert inside["warnings"] == outside["warnings"]
+    again = analytics.run(random_table, operation, parameters, limits=Limits(duckdb_cells=0))
+    assert again["data"] == outside["data"]
+
+
+def test_absurdly_large_numbers_are_left_out_not_overflowed(run):
+    source = one_column([str(n) for n in range(1, 10)] + ["1e308"])
+    result = run("distribution", {"column": 0}, source=source)
+    assert result["data"]["max"] == 9 and result["data"]["count"] == 9
+    assert codes(result)["invalid_excluded"] == 1

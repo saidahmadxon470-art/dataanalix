@@ -49,7 +49,7 @@ workspace, so it cannot be chosen by anyone.
   upload. Same row level security as the user, plus the file columns and the deletion queue.
   Only `dataanalix_api` can assume it; the Data API cannot.
 - The `service_role`/secret key bypasses RLS. Nothing in this repository uses it.
-- The analytics worker (a later phase) needs a separate role to write analysis results and dataset status.
+- A background worker (not built) would need a role of its own.
 
 ## Files
 
@@ -102,3 +102,11 @@ made from it (and theirs); their files are queued for removal like any other. Th
 `analysis_runs`: the steps in `parameters`, the counts and new dataset in `result`. It belongs to
 the source dataset and is removed with it. `dataanalix_writer` may insert runs for the user's own
 workspaces; users can only read them.
+
+## Analysis runs
+
+Each analysis is stored once it has finished: `operation`, `operation_version`, `parameters`
+(with filters and sheet), `status`, `result` (the data, the columns used and the source file's
+checksum), `warnings` (codes) and `error_message` (a code). Results quote values from the
+file; only the owner can read them, and they are removed with the dataset. Nothing removes old
+runs yet.

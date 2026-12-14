@@ -63,6 +63,14 @@ def _record(database: Database, principal: Principal, dataset_id: UUID, sheet: d
         logger.exception("Could not record a dataset's size")  # the preview still works
 
 
+def indexed(cache: PreviewCache, build, dataset: Row) -> tuple[Path | None, str | None]:
+    """The preview index if ready; otherwise starts it and says why it failed, if it did."""
+    path = cache.path(file_id(dataset["storage_path"]), dataset["content_sha256"])
+    if cache.get(path) is not None:
+        return path, None
+    return None, cache.request(path, build)
+
+
 def page(
     cache: PreviewCache,
     build,

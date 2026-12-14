@@ -15,6 +15,7 @@ from app.db.database import Database
 from app.errors import register_error_handlers
 from app.preview.cache import PreviewCache
 from app.routes import (
+    analysis,
     analysis_runs,
     cleaning,
     datasets,
@@ -94,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         preview,
         profiling,
         cleaning,
+        analysis,
         analysis_runs,
     ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)

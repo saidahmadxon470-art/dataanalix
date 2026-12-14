@@ -1,8 +1,279 @@
 {
   "components": {
     "schemas": {
+      "AggregateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "group_by": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Column position, from 0",
+                  "maximum": 999.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/components/schemas/GroupKey"
+                }
+              ]
+            },
+            "maxItems": 3,
+            "title": "Group By",
+            "type": "array"
+          },
+          "limit": {
+            "default": 100,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Measures",
+            "type": "array"
+          },
+          "operation": {
+            "const": "aggregate",
+            "title": "Operation",
+            "type": "string"
+          },
+          "order": {
+            "default": "desc",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "title": "Order",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "sort_by": {
+            "anyOf": [
+              {
+                "maximum": 7.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A position in `measures`",
+            "title": "Sort By"
+          }
+        },
+        "required": [
+          "operation",
+          "measures"
+        ],
+        "title": "AggregateRequest",
+        "type": "object"
+      },
+      "AnalysisColumn": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "type"
+        ],
+        "title": "AnalysisColumn",
+        "type": "object"
+      },
+      "AnalysisResponse": {
+        "properties": {
+          "columns": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnalysisColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shape depends on `operation`",
+            "title": "Data"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pandas",
+                  "duckdb"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Column"
+          },
+          "filters": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Filters",
+            "type": "array"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "operation_version": {
+            "title": "Operation Version",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "rows_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Total"
+          },
+          "rows_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Used"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AnalysisSource"
+          },
+          "status": {
+            "enum": [
+              "succeeded",
+              "failed",
+              "preparing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnalysisWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "operation",
+          "operation_version",
+          "parameters",
+          "filters",
+          "source"
+        ],
+        "title": "AnalysisResponse",
+        "type": "object"
+      },
       "AnalysisRun": {
-        "description": "A stored run of a deterministic operation (see analysis-engine's OperationResult).",
+        "description": "A stored run of a deterministic operation (see the analytics engine).",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -108,6 +379,81 @@
           "created_at"
         ],
         "title": "AnalysisRun",
+        "type": "object"
+      },
+      "AnalysisSource": {
+        "properties": {
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The dataset this one was cleaned from",
+            "title": "Parent Id"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "parent_id",
+          "content_sha256",
+          "sheet"
+        ],
+        "title": "AnalysisSource",
+        "type": "object"
+      },
+      "AnalysisWarning": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "required": [
+          "code",
+          "column",
+          "count"
+        ],
+        "title": "AnalysisWarning",
         "type": "object"
       },
       "BlankPlaceholders": {
@@ -713,6 +1059,82 @@
         "title": "ColumnProfile",
         "type": "object"
       },
+      "CompareRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "first": {
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "First",
+            "type": "string"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "operation": {
+            "const": "compare",
+            "title": "Operation",
+            "type": "string"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "quarter",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set to compare two periods",
+            "title": "Period"
+          },
+          "second": {
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Second",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "column",
+          "first",
+          "second",
+          "measure"
+        ],
+        "title": "CompareRequest",
+        "type": "object"
+      },
       "Convert": {
         "additionalProperties": false,
         "properties": {
@@ -756,6 +1178,106 @@
           "invalid"
         ],
         "title": "Convert",
+        "type": "object"
+      },
+      "CorrelationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 2,
+            "title": "Columns",
+            "type": "array"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "method": {
+            "default": "pearson",
+            "enum": [
+              "pearson",
+              "spearman"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "operation": {
+            "const": "correlation",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "columns"
+        ],
+        "title": "CorrelationRequest",
+        "type": "object"
+      },
+      "CrosstabRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Columns",
+            "type": "integer"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "operation": {
+            "const": "crosstab",
+            "title": "Operation",
+            "type": "string"
+          },
+          "rows": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Rows",
+            "type": "integer"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "rows",
+          "columns"
+        ],
+        "title": "CrosstabRequest",
         "type": "object"
       },
       "DataProfile": {
@@ -1093,6 +1615,58 @@
         "title": "DateStats",
         "type": "object"
       },
+      "DistributionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bins": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bins"
+          },
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "operation": {
+            "const": "distribution",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "column"
+        ],
+        "title": "DistributionRequest",
+        "type": "object"
+      },
       "DropDuplicates": {
         "additionalProperties": false,
         "properties": {
@@ -1246,6 +1820,65 @@
         "title": "Fill",
         "type": "object"
       },
+      "Filter": {
+        "additionalProperties": false,
+        "description": "All filters must hold. A missing cell matches only `is_missing`.",
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "op": {
+            "enum": [
+              "eq",
+              "ne",
+              "in",
+              "contains",
+              "gt",
+              "gte",
+              "lt",
+              "lte",
+              "between",
+              "is_missing",
+              "not_missing"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 500,
+                  "pattern": "^[^\\x00]*$",
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A list for `in` and `between`",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "column",
+          "op"
+        ],
+        "title": "Filter",
+        "type": "object"
+      },
       "Finding": {
         "description": "A rule some cells matched. Not a verdict that they are wrong.",
         "properties": {
@@ -1311,6 +1944,88 @@
         "title": "Finding",
         "type": "object"
       },
+      "FrequencyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "operation": {
+            "const": "frequency",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "column"
+        ],
+        "title": "FrequencyRequest",
+        "type": "object"
+      },
+      "GroupKey": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "quarter",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "To group a date column by period",
+            "title": "Period"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "GroupKey",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "service": {
@@ -1334,6 +2049,46 @@
           "version"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "Measure": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "description": "Column position, from 0",
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only `count` can do without",
+            "title": "Column"
+          },
+          "fn": {
+            "enum": [
+              "count",
+              "unique",
+              "sum",
+              "mean",
+              "median",
+              "min",
+              "max",
+              "variance",
+              "std_dev"
+            ],
+            "title": "Fn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fn"
+        ],
+        "title": "Measure",
         "type": "object"
       },
       "NumericStats": {
@@ -1393,6 +2148,67 @@
           "stddev"
         ],
         "title": "NumericStats",
+        "type": "object"
+      },
+      "OutliersRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "method": {
+            "default": "iqr",
+            "enum": [
+              "iqr",
+              "mad"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "operation": {
+            "const": "outliers",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "operation",
+          "column"
+        ],
+        "title": "OutliersRequest",
         "type": "object"
       },
       "Overview": {
@@ -1866,6 +2682,119 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "RankingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Category",
+            "type": "integer"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "n": {
+            "default": 5,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "N",
+            "type": "integer"
+          },
+          "operation": {
+            "const": "ranking",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "category",
+          "measure"
+        ],
+        "title": "RankingRequest",
+        "type": "object"
+      },
+      "RatioRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "denominator": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "description": "Column position, from 0",
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "$ref": "#/components/schemas/GroupKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group By"
+          },
+          "limit": {
+            "default": 100,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "numerator": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "operation": {
+            "const": "ratio",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "numerator",
+          "denominator"
+        ],
+        "title": "RatioRequest",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "properties": {
           "status": {
@@ -1906,6 +2835,92 @@
           "values"
         ],
         "title": "RemovedRow",
+        "type": "object"
+      },
+      "RowSort": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "order": {
+            "default": "asc",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "title": "Order",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "RowSort",
+        "type": "object"
+      },
+      "RowsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "operation": {
+            "const": "rows",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "sort": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RowSort"
+            },
+            "maxItems": 3,
+            "title": "Sort",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operation",
+          "columns"
+        ],
+        "title": "RowsRequest",
         "type": "object"
       },
       "RunStatus": {
@@ -2015,6 +3030,107 @@
           "rows_removed"
         ],
         "title": "StepOutcome",
+        "type": "object"
+      },
+      "SummaryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "operation": {
+            "const": "summary",
+            "title": "Operation",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "columns"
+        ],
+        "title": "SummaryRequest",
+        "type": "object"
+      },
+      "TrendRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/Measure",
+            "default": {
+              "fn": "count"
+            }
+          },
+          "operation": {
+            "const": "trend",
+            "title": "Operation",
+            "type": "string"
+          },
+          "period": {
+            "default": "month",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "column"
+        ],
+        "title": "TrendRequest",
         "type": "object"
       },
       "Trim": {
@@ -2665,6 +3781,150 @@
         "summary": "Update Dataset",
         "tags": [
           "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/analysis": {
+      "post": {
+        "description": "Calculates one operation from the file itself. Ask again while `preparing`.",
+        "operationId": "runAnalysis",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "aggregate": "#/components/schemas/AggregateRequest",
+                    "compare": "#/components/schemas/CompareRequest",
+                    "correlation": "#/components/schemas/CorrelationRequest",
+                    "crosstab": "#/components/schemas/CrosstabRequest",
+                    "distribution": "#/components/schemas/DistributionRequest",
+                    "frequency": "#/components/schemas/FrequencyRequest",
+                    "outliers": "#/components/schemas/OutliersRequest",
+                    "ranking": "#/components/schemas/RankingRequest",
+                    "ratio": "#/components/schemas/RatioRequest",
+                    "rows": "#/components/schemas/RowsRequest",
+                    "summary": "#/components/schemas/SummaryRequest",
+                    "trend": "#/components/schemas/TrendRequest"
+                  },
+                  "propertyName": "operation"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SummaryRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DistributionRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CorrelationRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CrosstabRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FrequencyRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AggregateRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RatioRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RankingRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CompareRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RowsRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TrendRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/OutliersRequest"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Analysis",
+        "tags": [
+          "analysis"
         ]
       }
     },

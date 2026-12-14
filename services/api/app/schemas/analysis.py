@@ -8,7 +8,7 @@ from app.models import RunStatus
 
 
 class AnalysisRun(BaseModel):
-    """A stored run of a deterministic operation (see analysis-engine's OperationResult)."""
+    """A stored run of a deterministic operation (see the analytics engine)."""
 
     id: UUID
     workspace_id: UUID

@@ -150,7 +150,21 @@
       "succeeded": "Bajarildi",
       "failed": "Xatolik"
     },
-    "cleaning": "Ma'lumotlarni tozalash"
+    "cleaning": "Ma'lumotlarni tozalash",
+    "operations": {
+      "summary": "Umumiy statistika",
+      "distribution": "Taqsimot",
+      "correlation": "Korrelyatsiya",
+      "crosstab": "Kesishma jadvali",
+      "frequency": "Takrorlanish soni",
+      "aggregate": "Guruhlab hisoblash",
+      "ratio": "Nisbat",
+      "ranking": "Eng yuqori va eng past",
+      "compare": "Taqqoslash",
+      "rows": "Saralangan qatorlar",
+      "trend": "Vaqt bo'yicha o'zgarish",
+      "outliers": "Keskin farqli qiymatlar"
+    }
   },
   "analyst": {
     "title": "AI tahlilchi",
@@ -258,7 +272,16 @@
     "cleanEmptyResult": "Bu qadamlar barcha qatorlarni o'chirib yuboradi.",
     "cleanTooLarge": "Tozalangan fayl ruxsat etilgan hajmdan katta.",
     "cleanStale": "Qo'llashdan oldin o'zgarishlarni qayta ko'ring.",
-    "cleanBusy": "Tozalash ishlari juda ko'p. Birozdan keyin urinib ko'ring."
+    "cleanBusy": "Tozalash ishlari juda ko'p. Birozdan keyin urinib ko'ring.",
+    "analysisBadColumn": "Varaqda bunday ustun yo'q.",
+    "analysisWrongType": "Bu tahlil ustun turiga mos kelmaydi.",
+    "analysisBadFilter": "Filtrlardan biri ustunga mos kelmaydi.",
+    "analysisBadParameter": "Tahlil sozlamalaridan biri noto'g'ri.",
+    "analysisTooManyGroups": "Natijada guruhlar juda ko'p bo'lib ketadi.",
+    "analysisTooLarge": "Ma'lumot bu tahlil uchun juda katta.",
+    "analysisTimeout": "Tahlil juda uzoq davom etgani uchun to'xtatildi.",
+    "analysisFailed": "Tahlilni yakunlab bo'lmadi.",
+    "analysisBusy": "Tahlillar juda ko'p. Birozdan keyin urinib ko'ring."
   },
   "upload": {
     "drop": "Faylni shu yerga torting",
