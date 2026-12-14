@@ -1,15 +1,18 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 7 (data preview).**
+AI-powered data analytics platform. **Current state: Phase 8 (data profiling).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
-browse their rows with search and sorting, and download or delete them. There is no analytics
-feature or AI integration yet; the analyst screen is a layout for them.
+browse their rows with search and sorting, see a profile of each file (missing values, duplicate
+rows, column statistics, quality findings), and download or delete them. There are no charts,
+cleaning or AI features yet; the analyst screen is a layout for them.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
 ![Upload](docs/screenshots/upload-en.jpg)
 
 ![Data preview](docs/screenshots/preview-en.jpg)
+
+![Data profile](docs/screenshots/profile-en.jpg)
 
 Records in the screenshots are test data.
 
@@ -19,7 +22,7 @@ Records in the screenshots are test data.
 | --- | --- |
 | `apps/web` | Next.js, React, TypeScript, Tailwind CSS |
 | `services/api` | FastAPI backend and the AI provider interface |
-| `analysis-engine` | Deterministic analytics (contracts only) |
+| `analysis-engine` | Deterministic analytics (data profiling so far); the API depends on it |
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |

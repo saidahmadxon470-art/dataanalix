@@ -110,6 +110,178 @@
         "title": "AnalysisRun",
         "type": "object"
       },
+      "ColumnProfile": {
+        "properties": {
+          "blanks": {
+            "title": "Blanks",
+            "type": "integer"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "empties": {
+            "title": "Empties",
+            "type": "integer"
+          },
+          "excluded": {
+            "title": "Excluded",
+            "type": "integer"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "missing_percent": {
+            "title": "Missing Percent",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nulls": {
+            "title": "Nulls",
+            "type": "integer"
+          },
+          "numeric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumericStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_as": {
+            "anyOf": [
+              {
+                "enum": [
+                  "text",
+                  "integer",
+                  "decimal",
+                  "date",
+                  "datetime",
+                  "boolean",
+                  "empty"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read As"
+          },
+          "text_bytes": {
+            "title": "Text Bytes",
+            "type": "integer"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/ValueCount"
+            },
+            "title": "Top",
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "integer",
+              "decimal",
+              "date",
+              "datetime",
+              "boolean",
+              "empty"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "unchecked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchecked",
+            "type": "array"
+          },
+          "unique": {
+            "title": "Unique",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "read_as",
+          "missing",
+          "missing_percent",
+          "nulls",
+          "empties",
+          "blanks",
+          "unique",
+          "top",
+          "numeric",
+          "date",
+          "excluded",
+          "findings",
+          "unchecked",
+          "text_bytes"
+        ],
+        "title": "ColumnProfile",
+        "type": "object"
+      },
+      "DataProfile": {
+        "description": "While `status` is not `ready`, only it and `error_code` are meaningful.",
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "sheets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SheetProfile"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "preparing",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "DataProfile",
+        "type": "object"
+      },
       "Dataset": {
         "properties": {
           "column_count": {
@@ -369,6 +541,32 @@
         "title": "DatasetUpdate",
         "type": "object"
       },
+      "DateStats": {
+        "properties": {
+          "formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Formats",
+            "type": "array"
+          },
+          "max": {
+            "title": "Max",
+            "type": "string"
+          },
+          "min": {
+            "title": "Min",
+            "type": "string"
+          }
+        },
+        "required": [
+          "formats",
+          "min",
+          "max"
+        ],
+        "title": "DateStats",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -416,6 +614,89 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "Example": {
+        "properties": {
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "value"
+        ],
+        "title": "Example",
+        "type": "object"
+      },
+      "Finding": {
+        "description": "A rule some cells matched. Not a verdict that they are wrong.",
+        "properties": {
+          "code": {
+            "enum": [
+              "all_missing",
+              "high_missing",
+              "constant",
+              "mixed_type",
+              "invalid_date",
+              "mixed_date_formats",
+              "outlier",
+              "not_finite",
+              "placeholder",
+              "surrounding_space",
+              "inconsistent_spelling"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/Example"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "enum": [
+                  "text",
+                  "integer",
+                  "decimal",
+                  "date",
+                  "datetime",
+                  "boolean",
+                  "empty"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "count",
+          "percent",
+          "examples"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "service": {
@@ -439,6 +720,65 @@
           "version"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "NumericStats": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "max": {
+            "title": "Max",
+            "type": "string"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "min": {
+            "title": "Min",
+            "type": "string"
+          },
+          "stddev": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stddev"
+          }
+        },
+        "required": [
+          "count",
+          "min",
+          "max",
+          "mean",
+          "median",
+          "stddev"
+        ],
+        "title": "NumericStats",
         "type": "object"
       },
       "Overview": {
@@ -936,6 +1276,82 @@
         "title": "RunStatus",
         "type": "string"
       },
+      "SheetProfile": {
+        "properties": {
+          "cells": {
+            "title": "Cells",
+            "type": "integer"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnProfile"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "complete_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete Percent"
+          },
+          "duplicate_examples": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Duplicate Examples",
+            "type": "array"
+          },
+          "duplicate_percent": {
+            "title": "Duplicate Percent",
+            "type": "number"
+          },
+          "duplicate_rows": {
+            "title": "Duplicate Rows",
+            "type": "integer"
+          },
+          "duplicate_sets": {
+            "title": "Duplicate Sets",
+            "type": "integer"
+          },
+          "missing_cells": {
+            "title": "Missing Cells",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "text_bytes": {
+            "title": "Text Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "rows",
+          "cells",
+          "text_bytes",
+          "missing_cells",
+          "complete_percent",
+          "duplicate_rows",
+          "duplicate_percent",
+          "duplicate_sets",
+          "duplicate_examples",
+          "columns"
+        ],
+        "title": "SheetProfile",
+        "type": "object"
+      },
       "UploadLimits": {
         "properties": {
           "formats": {
@@ -955,6 +1371,24 @@
           "formats"
         ],
         "title": "UploadLimits",
+        "type": "object"
+      },
+      "ValueCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ],
+        "title": "ValueCount",
         "type": "object"
       },
       "Workspace": {
@@ -1870,6 +2304,85 @@
         "summary": "Preview Dataset",
         "tags": [
           "preview"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/profile": {
+      "get": {
+        "description": "What the file holds. Computed once; ask again while the answer says `preparing`.",
+        "operationId": "profileDataset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Profile Dataset",
+        "tags": [
+          "profiling"
         ]
       }
     },

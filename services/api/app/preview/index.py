@@ -10,8 +10,9 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from dataanalix_engine import values as types
+
 from app.errors import FileRejected
-from app.preview import types
 from app.preview.readers import Sheet, open_sheets
 from app.uploads import validation
 
@@ -86,7 +87,7 @@ def _load(db: sqlite3.Connection, number: int, sheet: Sheet) -> dict:
 
 
 def read_meta(path: Path) -> list[dict]:
-    with closing(_open(path)) as db:
+    with closing(open_readonly(path)) as db:
         return json.loads(db.execute("select sheets from meta").fetchone()[0])
 
 
@@ -109,7 +110,7 @@ def read_page(
         where, values = "where instr(search, ?) > 0", [search.casefold()]
 
     order = "n"
-    with closing(_open(path)) as db:
+    with closing(open_readonly(path)) as db:
         if sort is not None:
             key = _sort_expression(f"c{sort:d}", info["columns"][sort]["type"], info["comma"])
             db.create_function("casefold", 1, types.text_key, deterministic=True)
@@ -151,5 +152,5 @@ def _sort_expression(column: str, kind: str, comma: bool) -> str:
     return f"casefold({column})"
 
 
-def _open(path: Path) -> sqlite3.Connection:
+def open_readonly(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)

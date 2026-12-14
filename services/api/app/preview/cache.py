@@ -46,7 +46,10 @@ class PreviewCache:
 
     def request(self, path: Path, build: Callable[[Path], None]) -> str | None:
         """Starts building unless it already is. Returns why the last attempt failed."""
-        key = path.name
+        return self.submit(path.name, lambda: self._build(path, build))
+
+    def submit(self, key: str, work: Callable[[], None]) -> str | None:
+        """Runs `work` in the background, once at a time per key, like `request`."""
         with self._lock:
             if key in self._failed:
                 code = self._failed[key]
@@ -56,14 +59,29 @@ class PreviewCache:
                 return code
             if key not in self._building:
                 self._building.add(key)
-                self._pool.submit(self._run, path, build)
+                self._pool.submit(self._run, key, work)
         return None
 
     def discard(self, file_id: str) -> None:
         for path in self.folder.glob(f"{file_id}-*"):
             _unlink(path)
 
-    def _run(self, path: Path, build: Callable[[Path], None]) -> None:
+    def _run(self, key: str, work: Callable[[], None]) -> None:
+        try:
+            work()
+        except FileRejected as exc:
+            self._fail(key, exc.code)
+        except OSError:
+            logger.exception("Background work on a file failed")
+            self._fail(key, "unavailable")
+        except Exception as exc:
+            logger.exception("Background work on a file failed")
+            self._fail(key, getattr(exc, "preview_code", "failed"))
+        finally:
+            with self._lock:
+                self._building.discard(key)
+
+    def _build(self, path: Path, build: Callable[[Path], None]) -> None:
         partial = path.with_name(f"{path.name}.{uuid4().hex}.part")
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
@@ -71,18 +89,8 @@ class PreviewCache:
             build(partial)
             partial.replace(path)  # readers only ever see a finished index
             self._sweep(keep=path)
-        except FileRejected as exc:
-            self._fail(path.name, exc.code)
-        except OSError:
-            logger.exception("A preview could not be prepared")
-            self._fail(path.name, "unavailable")
-        except Exception as exc:
-            logger.exception("A preview could not be prepared")
-            self._fail(path.name, getattr(exc, "preview_code", "failed"))
         finally:
             _unlink(partial)
-            with self._lock:
-                self._building.discard(path.name)
 
     def _fail(self, key: str, code: str) -> None:
         with self._lock:

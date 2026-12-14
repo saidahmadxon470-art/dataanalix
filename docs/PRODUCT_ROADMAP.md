@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 7 are done. **Phases 8 onward are a proposal**, ordered by what depends on what.
+Phases 1 to 8 are done. **Phases 9 onward are a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -15,12 +15,12 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 5 | English and Uzbek |
 | 6 | CSV and Excel upload: private storage, validation, dataset list, details, download and deletion (verified on the local stack; no hosted deployment yet) |
 | 7 | Data preview: paged table, search, sorting, detected column types, Excel sheets (verified on the local stack) |
+| 8 | Data profiling: missing values, duplicate rows, column statistics, quality findings (verified on the local stack) |
 
 ## Proposed
 
 | Phase | Scope | Needs | Before it is finished |
 | --- | --- | --- | --- |
-| 8 | Data profiling: statistics per column; stored types | 7 | Known-answer tests; row and column counts and names are already recorded by the preview |
 | 9 | Analytics engine and worker: first operations, descriptive statistics, run history | 8 | A worker database role; choose DuckDB, Pandas or Polars per operation; known-answer tests |
 | 10 | Charts and dashboards | 9 | Accessible charts; numbers formatted by language |
 | 11 | AI Mode: questions in natural language | 9 (10 for charts) | A provider adapter; an evaluation set; usage limits and cost tracking; the data-sharing decision |

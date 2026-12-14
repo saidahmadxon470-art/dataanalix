@@ -22,6 +22,7 @@ export type DatasetCreate = Schemas["DatasetCreate"];
 export type DatasetUpdate = Schemas["DatasetUpdate"];
 export type UploadLimits = Schemas["UploadLimits"];
 export type Preview = Schemas["Preview"];
+export type DataProfile = Schemas["DataProfile"];
 
 export type AnalysisRun = Schemas["AnalysisRun"];
 

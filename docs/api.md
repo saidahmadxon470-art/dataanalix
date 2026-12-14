@@ -25,6 +25,7 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | POST `/projects/{id}/uploads` | upload one file, returns the new dataset (201) |
 | GET `/datasets/{id}/file` | the original file, unchanged |
 | GET `/datasets/{id}/preview` | one page of rows, with columns and detected types |
+| GET `/datasets/{id}/profile` | missing values, duplicates, column statistics, quality findings |
 | GET, PATCH, DELETE `/datasets/{id}` | one dataset |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
@@ -92,6 +93,29 @@ with leading zeros and slashed dates stay text. Excel formulas are not evaluated
 Excel saved is shown.
 
 The web app uses `GET /api/datasets/{id}/preview` with the same parameters.
+
+## Profile
+
+`GET /datasets/{id}/profile` answers like the preview: `preparing` (ask again), `failed` with an
+`error_code`, or `ready` with one entry in `sheets` per sheet. It is computed on first request,
+stored, and not computed again unless the rules change.
+
+Rules, so that nothing is called wrong without a stated reason:
+
+| Term | Rule |
+|---|---|
+| missing | no cell at all, an empty field, or only spaces |
+| duplicate row | every cell equals an earlier row's (no cell and empty field are equal) |
+| `high_missing` | 20% or more of a column is missing |
+| `read_as`, `mixed_type` | a text column where at least 90% of filled cells (stand-ins aside) are numbers or dates; statistics use those and say how many were left out |
+| `invalid_date` | written like a date that does not exist, e.g. `2026-02-30` |
+| `outlier` | more than 3 x the interquartile range below the first or above the third quartile |
+| `placeholder` | `na`, `n/a`, `null`, `none`, `nan`, `-`, `--`, `?` or an Excel error such as `#DIV/0!` |
+| `inconsistent_spelling` | differs from a more common value only in capitals or spacing; not checked above 100,000 different values |
+| `stddev` | sample standard deviation (n - 1) |
+
+Slashed dates such as `03/04/2026` are left as text, because the day and month cannot be told
+apart. The web app uses `GET /api/datasets/{id}/profile`.
 
 ## Web: GET /api/health
 

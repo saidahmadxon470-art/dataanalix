@@ -21,6 +21,7 @@ from app.routes import (
     me,
     overview,
     preview,
+    profiling,
     projects,
     uploads,
     workspaces,
@@ -82,7 +83,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
-    for module in (me, overview, workspaces, projects, datasets, uploads, preview, analysis_runs):
+    for module in (
+        me,
+        overview,
+        workspaces,
+        projects,
+        datasets,
+        uploads,
+        preview,
+        profiling,
+        analysis_runs,
+    ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app
 

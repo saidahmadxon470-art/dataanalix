@@ -6,7 +6,8 @@ WORKDIR /srv/services/api
 
 COPY services/api/pyproject.toml services/api/constraints.txt ./
 COPY services/api/app ./app
-RUN pip install --no-cache-dir -c constraints.txt -e .
+COPY analysis-engine /srv/analysis-engine
+RUN pip install --no-cache-dir -c constraints.txt -e /srv/analysis-engine -e .
 
 # `docker compose watch` needs the container user to own the synced files.
 RUN useradd --create-home app && chown -R app:app app

@@ -154,3 +154,31 @@ describe("previewing through the web app", () => {
     expect(intruder?.status).toBe(404);
   });
 });
+
+describe("profiling through the web app", () => {
+  let id = "";
+  const profile = async (browser: Browser) => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const result = await browser.get(`/api/datasets/${id}/profile`);
+      const body = JSON.parse(result.html);
+      if (body.status !== "preparing") return { status: result.status, body };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error("still preparing");
+  };
+
+  beforeAll(async () => {
+    const csv = "city,sales\nBuxoro,10\nBuxoro,10\nNamangan,\n";
+    const result = await upload(owner.browser, owner.project, "Profile.csv", csv);
+    id = JSON.parse(result.html).id;
+  });
+
+  it("profiles the file for its owner only", async () => {
+    const { body } = await profile(owner.browser);
+    expect(body.status).toBe("ready");
+    expect([body.sheets[0].rows, body.sheets[0].duplicate_rows]).toEqual([3, 1]);
+    expect(body.sheets[0].columns[1].missing).toBe(1);
+    expect((await new Browser().get(`/api/datasets/${id}/profile`)).status).toBe(401);
+    expect((await profile(other.browser)).status).toBe(404);
+  });
+});

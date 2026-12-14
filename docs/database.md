@@ -7,6 +7,7 @@ Supabase PostgreSQL 17. Schema: [`supabase/migrations`](../supabase/migrations).
 ```
 auth.users 1-1 profiles 1-* workspaces 1-* projects 1-* datasets 1-* analysis_runs
                                               projects 1-* conversations 1-* messages
+datasets 1-0..1 dataset_profiles
 profiles 1-* usage_events        audit_logs (no foreign keys, append-only)
 ```
 
@@ -85,3 +86,9 @@ background job planned under production foundations.
   Do not run `supabase stop --all`.
 - Uploaded files live in object storage, not in table rows.
 - DuckDB is for running analysis over files, not for application data.
+
+## Dataset profiles
+
+`dataset_profiles` holds what profiling found, with the rules' version and the file's checksum.
+Owners can read it; only the API's writer role can write it. It quotes some values from the
+file and is removed with the dataset.

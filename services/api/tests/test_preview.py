@@ -7,10 +7,11 @@ import time
 import tracemalloc
 
 import pytest
+from dataanalix_engine import values as types
 from openpyxl import Workbook
 
 from app.errors import FileRejected
-from app.preview import index, service, types
+from app.preview import index, service
 from app.preview.cache import PreviewCache
 
 

@@ -41,6 +41,9 @@ services:
           target: /srv/services/api/app
         - action: rebuild
           path: ../services/api/pyproject.toml
+        - action: sync
+          path: ../analysis-engine/src
+          target: /srv/analysis-engine/src
 
   web:
     build:

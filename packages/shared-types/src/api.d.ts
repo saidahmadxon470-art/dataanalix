@@ -137,6 +137,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profile Dataset
+         * @description What the file holds. Computed once; ask again while the answer says `preparing`.
+         */
+        get: operations["profileDataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -407,6 +427,60 @@ export interface components {
              */
             workspace_id: string;
         };
+        /** ColumnProfile */
+        ColumnProfile: {
+            /** Blanks */
+            blanks: number;
+            date: components["schemas"]["DateStats"] | null;
+            /** Empties */
+            empties: number;
+            /** Excluded */
+            excluded: number;
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Missing */
+            missing: number;
+            /** Missing Percent */
+            missing_percent: number;
+            /** Name */
+            name: string;
+            /** Nulls */
+            nulls: number;
+            numeric: components["schemas"]["NumericStats"] | null;
+            /** Read As */
+            read_as: ("text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "empty") | null;
+            /** Text Bytes */
+            text_bytes: number;
+            /** Top */
+            top: components["schemas"]["ValueCount"][];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "empty";
+            /** Unchecked */
+            unchecked: string[];
+            /** Unique */
+            unique: number;
+        };
+        /**
+         * DataProfile
+         * @description While `status` is not `ready`, only it and `error_code` are meaningful.
+         */
+        DataProfile: {
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Sheets
+             * @default []
+             */
+            sheets: components["schemas"]["SheetProfile"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "preparing" | "failed";
+        };
         /** Dataset */
         Dataset: {
             /** Column Count */
@@ -490,6 +564,15 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** DateStats */
+        DateStats: {
+            /** Formats */
+            formats: string[];
+            /** Max */
+            max: string;
+            /** Min */
+            min: string;
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -505,6 +588,32 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
         };
+        /** Example */
+        Example: {
+            /** Row */
+            row: number;
+            /** Value */
+            value: string;
+        };
+        /**
+         * Finding
+         * @description A rule some cells matched. Not a verdict that they are wrong.
+         */
+        Finding: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "all_missing" | "high_missing" | "constant" | "mixed_type" | "invalid_date" | "mixed_date_formats" | "outlier" | "not_finite" | "placeholder" | "surrounding_space" | "inconsistent_spelling";
+            /** Count */
+            count: number;
+            /** Examples */
+            examples: components["schemas"]["Example"][];
+            /** Expected */
+            expected?: ("text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "empty") | null;
+            /** Percent */
+            percent: number;
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -519,6 +628,21 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /** NumericStats */
+        NumericStats: {
+            /** Count */
+            count: number;
+            /** Max */
+            max: string;
+            /** Mean */
+            mean: number | null;
+            /** Median */
+            median: number | null;
+            /** Min */
+            min: string;
+            /** Stddev */
+            stddev: number | null;
         };
         /**
          * Overview
@@ -731,12 +855,44 @@ export interface components {
          * @enum {string}
          */
         RunStatus: "queued" | "running" | "succeeded" | "failed";
+        /** SheetProfile */
+        SheetProfile: {
+            /** Cells */
+            cells: number;
+            /** Columns */
+            columns: components["schemas"]["ColumnProfile"][];
+            /** Complete Percent */
+            complete_percent: number | null;
+            /** Duplicate Examples */
+            duplicate_examples: number[];
+            /** Duplicate Percent */
+            duplicate_percent: number;
+            /** Duplicate Rows */
+            duplicate_rows: number;
+            /** Duplicate Sets */
+            duplicate_sets: number;
+            /** Missing Cells */
+            missing_cells: number;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Text Bytes */
+            text_bytes: number;
+        };
         /** UploadLimits */
         UploadLimits: {
             /** Formats */
             formats: string[];
             /** Max Bytes */
             max_bytes: number;
+        };
+        /** ValueCount */
+        ValueCount: {
+            /** Count */
+            count: number;
+            /** Value */
+            value: string;
         };
         /** Workspace */
         Workspace: {
@@ -1274,6 +1430,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    profileDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataProfile"];
                 };
             };
             /** @description Unauthorized */

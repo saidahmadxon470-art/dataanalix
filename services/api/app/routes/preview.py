@@ -18,6 +18,19 @@ class InvalidValue(AppError):
     status_code, code, message = 422, "invalid_value", "The file has no such sheet or column."
 
 
+def indexed_file(request: Request, principal: Principal, token: str, dataset_id: UUID):
+    """The caller's own uploaded dataset, and how to index its file. 404 for anyone else's."""
+    database: Database = get_database(request)
+    with database.session(principal) as db:
+        dataset = datasets.get(db, dataset_id)
+    if dataset["status"] != "ready" or not dataset["storage_path"]:
+        raise NotFound()
+    storage = request.app.state.storage
+    if storage is None:
+        raise ServiceUnavailable("File storage is not configured (SUPABASE_PUBLISHABLE_KEY).")
+    return database, dataset, service.builder(database, principal, token, storage, dataset)
+
+
 @router.get("/datasets/{dataset_id}/preview", response_model=Preview, operation_id="previewDataset")
 def preview_dataset(
     dataset_id: UUID,
@@ -32,18 +45,10 @@ def preview_dataset(
     sheet: Annotated[int, Query(ge=0, le=49)] = 0,
 ):
     """One page of the file. Ask again while the answer says `preparing`."""
-    database: Database = get_database(request)
-    with database.session(principal) as db:
-        dataset = datasets.get(db, dataset_id)  # 404 for anyone else's
-    if dataset["status"] != "ready" or not dataset["storage_path"]:
-        raise NotFound()
-    state = request.app.state
-    if state.storage is None:
-        raise ServiceUnavailable("File storage is not configured (SUPABASE_PUBLISHABLE_KEY).")
-    build = service.builder(database, principal, token, state.storage, dataset)
+    _, dataset, build = indexed_file(request, principal, token, dataset_id)
     try:
         return service.page(
-            state.previews,
+            request.app.state.previews,
             build,
             dataset,
             sheet=sheet,
