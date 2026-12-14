@@ -5,7 +5,8 @@ rather than guessed.
 
 ## Product
 
-DATAANALIX is an AI-powered data analytics platform.
+DATAANALIX is an AI-powered data analytics platform. Where it is going:
+[PRODUCT_VISION.md](PRODUCT_VISION.md) and [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md).
 
 ## Principles
 
@@ -52,7 +53,7 @@ Chosen by the lead engineer at the owner's request. Change them here if they are
 | Accounts | One user per account; no team workspaces yet |
 | Sign-in | Supabase Auth with email and password |
 | Files | CSV only, up to 50 MB; Excel later |
-| Interface languages | Uzbek first, English second; keep UI text out of components |
+| Interface languages | English (default) and Uzbek since Phase 5 (first planned as Uzbek first); keep UI text out of components |
 | Privacy | Each user sees only their own data; dataset contents are not sent to any AI provider |
 | Where Phase 2 is developed | Local Supabase first; no hosted project or paid plan without the owner's approval |
 

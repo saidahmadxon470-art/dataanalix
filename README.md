@@ -19,7 +19,7 @@ Records in the screenshots are test data.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md) |
 
 ## Requirements (Windows)
 
@@ -157,9 +157,3 @@ npm run generate:types
 ```
 
 A backend test fails if you forget.
-
-## Note on OneDrive
-
-This folder is inside OneDrive, which syncs `node_modules`, `.venv` and `.next`. That can make
-installs and first runs very slow and can lock files. A folder outside OneDrive, such as
-`C:\dev\dataanalix`, with Git as the backup, avoids this.
