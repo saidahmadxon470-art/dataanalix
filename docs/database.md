@@ -21,7 +21,7 @@ workspace, and every policy is the same simple test: is this workspace mine?
 
 ## Access rules
 
-RLS is on for all ten tables. `anon` has no access at all. For a signed-in user (own rows only):
+RLS is on for all eleven tables. `anon` has no access at all. For a signed-in user (own rows only):
 
 | Table | Read | Create | Change | Delete |
 | --- | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ RLS is on for all ten tables. `anon` has no access at all. For a signed-in user 
 | conversations | yes | title | title | yes |
 | messages | yes | role `user` only | no | yes |
 | analysis_runs | yes | no (API writer only) | no | with the dataset |
+| charts | yes | name, config | name, config | yes, and with the dataset |
 | usage_events, audit_logs | yes | no | no | no |
 
 "No" is enforced by missing grants, which is stricter than a policy. Dataset `owner_id`,
@@ -110,3 +111,9 @@ Each analysis is stored once it has finished: `operation`, `operation_version`, 
 checksum), `warnings` (codes) and `error_message` (a code). Results quote values from the
 file; only the owner can read them, and they are removed with the dataset. Nothing removes old
 runs yet.
+
+## Charts
+
+`charts` holds a name and a `config` (JSON, at most 64 KB) for one dataset, never values. Its
+project is the dataset's. The composite key `(dataset_id, workspace_id)` stops a chart from
+pointing at another workspace's dataset. Changes are recorded in `audit_logs`.

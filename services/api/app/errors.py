@@ -102,6 +102,24 @@ class AnalysisRejected(AppError):
         super().__init__(message)
 
 
+# Why a chart cannot be drawn or saved. The web app has a message for each code.
+_CHART: dict[str, tuple[int, str]] = {
+    "chart_needs_order": (422, "A line needs dates or numbers along the bottom."),
+    "chart_needs_split": (422, "A stacked chart needs a column to stack by."),
+    "chart_not_additive": (422, "Only counts and sums add up to a whole."),
+    "chart_negative_values": (422, "Parts of a whole cannot be negative."),
+    "chart_not_ready": (409, "The file is still being read. Try again shortly."),
+    "chart_unreadable_file": (422, "The file could not be read."),
+}
+
+
+class ChartRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _CHART[code]
+        super().__init__(message)
+
+
 # PostgreSQL error codes (SQLSTATE) that a client can see.
 _CONFLICT = (409, "conflict")
 _INVALID = (422, "invalid_value", "A value is not allowed.")

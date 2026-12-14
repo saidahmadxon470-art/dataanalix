@@ -8,6 +8,48 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-15, after Phase 11 (charts)
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Suggested charts: three or four ready charts on a dataset page ("sum by city", "monthly trend"), chosen by fixed rules from column types | High: a chart without knowing what an axis is | Low: the builder and engine exist; rules only | High: value in the first minute | Now: the next small step (replaces "guided analysis") | proposed |
+| Typed columnar cache built with the preview | High on large files: 3.5 to 5 s per chart becomes a fraction | Medium: a second cache, invalidated with the first | Medium: needed for dashboards | Later: before dashboards | proposed |
+| Dashboards: saved charts on one page with shared filters | High for people who report regularly | Medium to high: layout, shared filters, many calculations at once | High: the reason to come back | Later: after the cache | proposed |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Every draw reads and calculates again, including on opening a saved chart | 3.5 to 5 s on a 50 MB file (measured, one user) | The typed cache | proposed |
+| Charts share the two analysis places of a server | A third chart at the same moment is refused as busy | Production foundations; needed before dashboards | proposed |
+| A chart belongs to one file; a cleaned version does not inherit it | The user builds it again for the new version | Later: "open on another version", matching columns by name | proposed |
+| Zoom by touch and screen readers were not tried on real devices; only the built-in browser was used | Unknown behaviour on phones and other browsers | Check before real users | proposed |
+| Downloads are made in the browser | No scheduled or server-side reports yet | With reports (Phase 15) | proposed |
+| Lists show the newest 100 charts, without search | Older charts are hard to reach | Later: paging, search | proposed |
+| Pie and donut over dates order slices by size, not by date | Reads oddly; a line or bar suits dates better | Keep; the builder's hints steer | proposed |
+| Light theme only | No dark charts | With a dark theme, with its own validated colours | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Letting users pass raw chart library options | A way to inject content, and unstable across versions | proposed |
+| Dual axes | Invites false comparisons | proposed |
+| 3D charts | Harder to read than the same data flat | proposed |
+| Storing calculated values with a chart | A second copy of private data that goes stale | proposed |
+
+### Decisions taken in Phase 11
+
+- Apache ECharts, used directly (no React wrapper); reasons in [charts.md](charts.md).
+- A saved chart is a description; values are recalculated from the file.
+- Chart previews are not written to the analysis history: it would fill with every change in
+  the builder.
+- Charts are drawn on request ("Show chart"), not on every change, to spare the two places.
+- Dashboards and the analysis-table screen, proposed for Phase 11 earlier, were outside the
+  phase's scope and were not built.
+
 ## 2026-12-15, after Phase 10 (analytics engine)
 
 ### Opportunities

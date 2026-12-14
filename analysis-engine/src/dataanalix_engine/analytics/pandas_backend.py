@@ -88,6 +88,38 @@ class PandasBackend:
         first = found.sort_values(ROW).head(examples)
         return len(found), list(zip(first[ROW].tolist(), first[field].tolist(), strict=True))
 
+    def sample(self, fields, filled, limit):
+        """Rows with every `filled` value: how many, and an even selection of at most `limit`
+        in row order, to which the rows holding each smallest and largest value are added."""
+        frame = self.frame.dropna(subset=list(filled)).sort_values(ROW, kind="stable")
+        total = len(frame)
+        step = -(-total // limit) if total else 1
+        keep = set(range(0, total, step))
+        if step > 1:
+            for name in filled:
+                cells = frame[name].to_numpy()
+                keep |= {int(cells.argmin()), int(cells.argmax())}  # the first of equals
+        chosen = frame.iloc[sorted(keep)][list(fields)]
+        return total, [
+            tuple(None if pd.isna(v) else v for v in row)
+            for row in chosen.itertuples(index=False, name=None)
+        ]
+
+    def whiskers(self, field, by, key, low, high, examples):
+        frame = self.frame.dropna(subset=[field])
+        if by is not None:
+            frame = frame[frame[by].isna() if key is None else frame[by] == key]
+        cells = frame[field]
+        inside = cells[(cells >= low) & (cells <= high)]
+        beyond = frame[(cells < low) | (cells > high)].sort_values(ROW)
+        first = beyond.head(examples)
+        return (
+            inside.min(),
+            inside.max(),
+            len(beyond),
+            list(zip(first[ROW].tolist(), first[field].tolist(), strict=True)),
+        )
+
     def correlation(self, first, second, method):
         pair = self.frame[[first, second]].dropna()
         if method == "spearman":

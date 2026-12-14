@@ -3,7 +3,7 @@ an operation is a fixed function, and its parameters are checked values."""
 
 import time
 
-from dataanalix_engine.analytics import aggregation, outliers, statistics, timeseries
+from dataanalix_engine.analytics import aggregation, outliers, shapes, statistics, timeseries
 from dataanalix_engine.analytics.context import Context, Limits
 from dataanalix_engine.analytics.errors import AnalyticsError
 from dataanalix_engine.analytics.loading import compile_filters
@@ -25,6 +25,9 @@ OPERATIONS = {
     "rows": aggregation.rows,
     "trend": timeseries.trend,
     "outliers": outliers.outliers,
+    "series": shapes.series,
+    "points": shapes.points,
+    "boxplot": shapes.boxplot,
 }
 
 

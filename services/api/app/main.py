@@ -17,6 +17,7 @@ from app.preview.cache import PreviewCache
 from app.routes import (
     analysis,
     analysis_runs,
+    charts,
     cleaning,
     datasets,
     health,
@@ -97,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cleaning,
         analysis,
         analysis_runs,
+        charts,
     ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app

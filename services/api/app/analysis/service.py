@@ -52,6 +52,13 @@ def run(
         return answer | {"status": "failed", "error_code": failure}
     if path is None:
         return answer | {"status": "preparing"}
+    answer |= execute(path, sheet, operation, parameters, filters, limits)
+    answer["run_id"] = _record(database, principal, dataset, answer)
+    return answer
+
+
+def execute(path, sheet, operation, parameters, filters, limits) -> dict:
+    """One guarded run: a free slot, a structured outcome and no data in the log."""
     if not _slots.acquire(blocking=False):
         raise AnalysisRejected("analysis_busy")
     started = time.perf_counter()
@@ -76,10 +83,7 @@ def run(
     finally:
         _slots.release()
     outcome["duration_ms"] = round((time.perf_counter() - started) * 1000)
-
-    answer |= outcome
-    answer["run_id"] = _record(database, principal, dataset, answer)
-    return answer
+    return outcome
 
 
 def _execute(path, sheet, operation, parameters, filters, limits) -> dict:

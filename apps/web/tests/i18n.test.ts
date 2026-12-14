@@ -136,3 +136,19 @@ describe("API errors", () => {
     expect(apiErrorKey("something_new")).toBe("generic");
   });
 });
+
+it("sends the browser every text its components ask for", () => {
+  const source = new URL("../src/", import.meta.url);
+  const read = (file: string) => readFileSync(new URL(file, source), "utf8");
+  const sent = /messages=\{\{([^}]*)\}\}/.exec(read("app/layout.tsx"))![1].split(/[,\s]+/);
+  const missing = (readdirSync(source, { recursive: true }) as string[])
+    .filter((file) => file.endsWith(".tsx"))
+    .flatMap((file) => {
+      const text = read(file.replaceAll("\\", "/"));
+      if (!text.startsWith('"use client"')) return [];
+      return [...text.matchAll(/useTranslations\("(\w+)/g)]
+        .filter(([, namespace]) => !sent.includes(namespace))
+        .map(([, namespace]) => `${file}: ${namespace}`);
+    });
+  expect(missing).toEqual([]);
+});

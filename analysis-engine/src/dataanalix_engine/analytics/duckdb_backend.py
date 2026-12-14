@@ -137,6 +137,42 @@ class DuckBackend:
         )
         return count, first
 
+    def sample(self, fields, filled, limit):
+        where = " and ".join(f"{name} is not null" for name in filled)
+        total = self._run(f"select count(*) from t where {where}")[0][0]
+        step = -(-total // limit) if total else 1
+        chosen = f"(nth - 1) % {step:d} = 0"
+        extremes = ""
+        if step > 1:
+            extremes = "".join(
+                f" or {ROW} = (select {ROW} from t where {where}"
+                f" order by {name} {direction}, {ROW} limit 1)"
+                for name in filled
+                for direction in ("asc", "desc")
+            )
+        numbered = f"select *, row_number() over (order by {ROW}) nth from t where {where}"
+        return total, self._run(
+            f"select {', '.join(fields)} from ({numbered}) where {chosen}{extremes} order by {ROW}"
+        )
+
+    def whiskers(self, field, by, key, low, high, examples):
+        where, parameters = f"{field} is not null", []
+        if by is not None:
+            where += f" and {by} is not distinct from ?"
+            parameters.append(key)
+        inside = f"{field} between ? and ?"
+        start, end = self._run(
+            f"select min({field}), max({field}) from t where {where} and {inside}",
+            [*parameters, low, high],
+        )[0]
+        beyond = f"from t where {where} and not ({inside})"
+        count = self._run(f"select count(*) {beyond}", [*parameters, low, high])[0][0]
+        first = self._run(
+            f"select {ROW}, {field} {beyond} order by {ROW} limit {examples:d}",
+            [*parameters, low, high],
+        )
+        return start, end, count, first
+
     def correlation(self, first, second, method):
         pairs = (
             f"select {first} a, {second} b from t"

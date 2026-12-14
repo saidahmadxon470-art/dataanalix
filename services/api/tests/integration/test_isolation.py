@@ -21,6 +21,7 @@ TABLES = [
     "projects",
     "datasets",
     "analysis_runs",
+    "charts",
     "conversations",
     "messages",
     "usage_events",
@@ -50,6 +51,12 @@ def two_users(make_tree, admin):
         " values (:u, :w, 'test')",
         u=ids["u"],
         w=ids["w"],
+    )
+    admin.run(
+        "insert into public.charts (workspace_id, dataset_id, name, config)"
+        " values (:w, :d, 'private', '{}'::jsonb)",
+        w=ids["w"],
+        d=alice.dataset["id"],
     )
     alice.conversation = str(conversation)
     return alice, bob
@@ -148,6 +155,7 @@ def test_sql_as_another_user_sees_and_changes_nothing(admin, two_users, table):
         "update public.projects set name = 'x' where workspace_id = :w returning 1",
         "update public.datasets set name = 'x' where workspace_id = :w returning 1",
         "update public.conversations set title = 'x' where workspace_id = :w returning 1",
+        "update public.charts set name = 'x' where workspace_id = :w returning 1",
     ],
 )
 def test_sql_update_of_another_users_row_matches_nothing(admin, two_users, statement):
@@ -175,6 +183,14 @@ def test_sql_cannot_plant_rows_in_another_users_workspace(admin, two_users):
         assert error_code(admin, dataset, w=b_w, p=a_p) == "23503"
     with acting_as(admin, bob.user.id):
         assert error_code(admin, message, w=a_w, c=alice.conversation) == "42501"
+    chart = (
+        "insert into public.charts (workspace_id, dataset_id, name, config)"
+        " values (:w, :d, 'x', '{}'::jsonb)"
+    )
+    with acting_as(admin, bob.user.id):
+        assert error_code(admin, chart, w=a_w, d=alice.dataset["id"]) == "42501"
+    with acting_as(admin, bob.user.id):
+        assert error_code(admin, chart, w=b_w, d=alice.dataset["id"]) == "23503"
 
 
 @pytest.mark.parametrize(

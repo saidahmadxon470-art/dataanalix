@@ -484,6 +484,91 @@
         "title": "BlankPlaceholders",
         "type": "object"
       },
+      "BoxChart": {
+        "additionalProperties": false,
+        "properties": {
+          "data_labels": {
+            "default": false,
+            "title": "Data Labels",
+            "type": "boolean"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^[^\\x00]*$",
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "box",
+            "title": "Type",
+            "type": "string"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "description": "Column position, from 0",
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A box per category of this column",
+            "title": "X"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "y"
+        ],
+        "title": "BoxChart",
+        "type": "object"
+      },
       "Case": {
         "additionalProperties": false,
         "properties": {
@@ -520,6 +605,141 @@
           "mode"
         ],
         "title": "Case",
+        "type": "object"
+      },
+      "CategoryChart": {
+        "additionalProperties": false,
+        "description": "One measure over categories, dates or numbers.",
+        "properties": {
+          "data_labels": {
+            "default": false,
+            "title": "Data Labels",
+            "type": "boolean"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "limit": {
+            "default": 20,
+            "description": "How many categories of a bar chart",
+            "maximum": 50.0,
+            "minimum": 2.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "order": {
+            "default": "value",
+            "description": "Bars only; lines and dates always run in order",
+            "enum": [
+              "value",
+              "category"
+            ],
+            "title": "Order",
+            "type": "string"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "quarter",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a date axis; month if unset",
+            "title": "Period"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "description": "Column position, from 0",
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A series per value of this column",
+            "title": "Split"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^[^\\x00]*$",
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "bar",
+              "hbar",
+              "line",
+              "area",
+              "stacked"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "x": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "$ref": "#/components/schemas/Measure",
+            "default": {
+              "fn": "count"
+            }
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "x"
+        ],
+        "title": "CategoryChart",
         "type": "object"
       },
       "ChangedCell": {
@@ -562,6 +782,382 @@
           "after"
         ],
         "title": "ChangedCell",
+        "type": "object"
+      },
+      "Chart": {
+        "properties": {
+          "config": {
+            "discriminator": {
+              "mapping": {
+                "area": "#/components/schemas/CategoryChart",
+                "bar": "#/components/schemas/CategoryChart",
+                "box": "#/components/schemas/BoxChart",
+                "donut": "#/components/schemas/ShareChart",
+                "hbar": "#/components/schemas/CategoryChart",
+                "heatmap": "#/components/schemas/HeatmapChart",
+                "histogram": "#/components/schemas/HistogramChart",
+                "line": "#/components/schemas/CategoryChart",
+                "pie": "#/components/schemas/ShareChart",
+                "scatter": "#/components/schemas/ScatterChart",
+                "stacked": "#/components/schemas/CategoryChart"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CategoryChart"
+              },
+              {
+                "$ref": "#/components/schemas/ShareChart"
+              },
+              {
+                "$ref": "#/components/schemas/ScatterChart"
+              },
+              {
+                "$ref": "#/components/schemas/HistogramChart"
+              },
+              {
+                "$ref": "#/components/schemas/BoxChart"
+              },
+              {
+                "$ref": "#/components/schemas/HeatmapChart"
+              }
+            ],
+            "title": "Config"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "dataset_id",
+          "name",
+          "config",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Chart",
+        "type": "object"
+      },
+      "ChartCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "discriminator": {
+              "mapping": {
+                "area": "#/components/schemas/CategoryChart",
+                "bar": "#/components/schemas/CategoryChart",
+                "box": "#/components/schemas/BoxChart",
+                "donut": "#/components/schemas/ShareChart",
+                "hbar": "#/components/schemas/CategoryChart",
+                "heatmap": "#/components/schemas/HeatmapChart",
+                "histogram": "#/components/schemas/HistogramChart",
+                "line": "#/components/schemas/CategoryChart",
+                "pie": "#/components/schemas/ShareChart",
+                "scatter": "#/components/schemas/ScatterChart",
+                "stacked": "#/components/schemas/CategoryChart"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CategoryChart"
+              },
+              {
+                "$ref": "#/components/schemas/ShareChart"
+              },
+              {
+                "$ref": "#/components/schemas/ScatterChart"
+              },
+              {
+                "$ref": "#/components/schemas/HistogramChart"
+              },
+              {
+                "$ref": "#/components/schemas/BoxChart"
+              },
+              {
+                "$ref": "#/components/schemas/HeatmapChart"
+              }
+            ],
+            "title": "Config"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "config"
+        ],
+        "title": "ChartCreate",
+        "type": "object"
+      },
+      "ChartData": {
+        "description": "The calculated values of a chart, or why there are none.",
+        "properties": {
+          "columns": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnalysisColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shape depends on the chart type",
+            "title": "Data"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pandas",
+                  "duckdb"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Column"
+          },
+          "rows_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Total"
+          },
+          "rows_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Used"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AnalysisSource"
+          },
+          "status": {
+            "enum": [
+              "succeeded",
+              "failed",
+              "preparing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnalysisWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "source"
+        ],
+        "title": "ChartData",
+        "type": "object"
+      },
+      "ChartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "discriminator": {
+              "mapping": {
+                "area": "#/components/schemas/CategoryChart",
+                "bar": "#/components/schemas/CategoryChart",
+                "box": "#/components/schemas/BoxChart",
+                "donut": "#/components/schemas/ShareChart",
+                "hbar": "#/components/schemas/CategoryChart",
+                "heatmap": "#/components/schemas/HeatmapChart",
+                "histogram": "#/components/schemas/HistogramChart",
+                "line": "#/components/schemas/CategoryChart",
+                "pie": "#/components/schemas/ShareChart",
+                "scatter": "#/components/schemas/ScatterChart",
+                "stacked": "#/components/schemas/CategoryChart"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CategoryChart"
+              },
+              {
+                "$ref": "#/components/schemas/ShareChart"
+              },
+              {
+                "$ref": "#/components/schemas/ScatterChart"
+              },
+              {
+                "$ref": "#/components/schemas/HistogramChart"
+              },
+              {
+                "$ref": "#/components/schemas/BoxChart"
+              },
+              {
+                "$ref": "#/components/schemas/HeatmapChart"
+              }
+            ],
+            "title": "Config"
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "title": "ChartRequest",
+        "type": "object"
+      },
+      "ChartUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "area": "#/components/schemas/CategoryChart",
+                    "bar": "#/components/schemas/CategoryChart",
+                    "box": "#/components/schemas/BoxChart",
+                    "donut": "#/components/schemas/ShareChart",
+                    "hbar": "#/components/schemas/CategoryChart",
+                    "heatmap": "#/components/schemas/HeatmapChart",
+                    "histogram": "#/components/schemas/HistogramChart",
+                    "line": "#/components/schemas/CategoryChart",
+                    "pie": "#/components/schemas/ShareChart",
+                    "scatter": "#/components/schemas/ScatterChart",
+                    "stacked": "#/components/schemas/CategoryChart"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CategoryChart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ShareChart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScatterChart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/HistogramChart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BoxChart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/HeatmapChart"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "ChartUpdate",
         "type": "object"
       },
       "CleaningApply": {
@@ -2051,6 +2647,174 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "HeatmapChart": {
+        "additionalProperties": false,
+        "description": "Correlation between number columns.",
+        "properties": {
+          "columns": {
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Columns",
+            "type": "array"
+          },
+          "data_labels": {
+            "default": false,
+            "title": "Data Labels",
+            "type": "boolean"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "method": {
+            "default": "pearson",
+            "enum": [
+              "pearson",
+              "spearman"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^[^\\x00]*$",
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "heatmap",
+            "title": "Type",
+            "type": "string"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "X Label",
+            "type": "string"
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "columns"
+        ],
+        "title": "HeatmapChart",
+        "type": "object"
+      },
+      "HistogramChart": {
+        "additionalProperties": false,
+        "properties": {
+          "bins": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bins"
+          },
+          "data_labels": {
+            "default": false,
+            "title": "Data Labels",
+            "type": "boolean"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^[^\\x00]*$",
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "histogram",
+            "title": "Type",
+            "type": "string"
+          },
+          "x": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "X Label",
+            "type": "string"
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "x"
+        ],
+        "title": "HistogramChart",
+        "type": "object"
+      },
       "Measure": {
         "additionalProperties": false,
         "properties": {
@@ -2264,6 +3028,32 @@
           "offset"
         ],
         "title": "PageOf[AnalysisRun]",
+        "type": "object"
+      },
+      "PageOf_Chart_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Chart"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "PageOf[Chart]",
         "type": "object"
       },
       "PageOf_Dataset_": {
@@ -2933,6 +3723,204 @@
         "title": "RunStatus",
         "type": "string"
       },
+      "ScatterChart": {
+        "additionalProperties": false,
+        "properties": {
+          "data_labels": {
+            "default": false,
+            "title": "Data Labels",
+            "type": "boolean"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "description": "Column position, from 0",
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^[^\\x00]*$",
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "scatter",
+            "title": "Type",
+            "type": "string"
+          },
+          "x": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "x",
+          "y"
+        ],
+        "title": "ScatterChart",
+        "type": "object"
+      },
+      "ShareChart": {
+        "additionalProperties": false,
+        "description": "Parts of a whole: only counts and sums of values that are not negative.",
+        "properties": {
+          "data_labels": {
+            "default": false,
+            "title": "Data Labels",
+            "type": "boolean"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "maxItems": 10,
+            "title": "Filters",
+            "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "limit": {
+            "default": 6,
+            "description": "The rest are added into one slice",
+            "maximum": 7.0,
+            "minimum": 2.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "quarter",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "sheet": {
+            "default": 0,
+            "maximum": 49.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^[^\\x00]*$",
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "pie",
+              "donut"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "x": {
+            "description": "Column position, from 0",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "$ref": "#/components/schemas/Measure",
+            "default": {
+              "fn": "count"
+            }
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[^\\x00]*$",
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "x"
+        ],
+        "title": "ShareChart",
+        "type": "object"
+      },
       "SheetProfile": {
         "properties": {
           "cells": {
@@ -3455,6 +4443,332 @@
         "summary": "Get Analysis Run",
         "tags": [
           "analysis"
+        ]
+      }
+    },
+    "/api/v1/charts": {
+      "get": {
+        "description": "Across every workspace of the signed-in user, newest first.",
+        "operationId": "listAllCharts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOf_Chart_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List All Charts",
+        "tags": [
+          "charts"
+        ]
+      }
+    },
+    "/api/v1/charts/{chart_id}": {
+      "delete": {
+        "operationId": "deleteChart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chart Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Chart",
+        "tags": [
+          "charts"
+        ]
+      },
+      "get": {
+        "operationId": "getChart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chart Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Chart",
+        "tags": [
+          "charts"
+        ]
+      },
+      "patch": {
+        "operationId": "updateChart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chart_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chart Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Chart",
+        "tags": [
+          "charts"
         ]
       }
     },
@@ -4027,6 +5341,283 @@
         "summary": "List Analysis Runs",
         "tags": [
           "analysis"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/charts": {
+      "get": {
+        "operationId": "listCharts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOf_Chart_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Charts",
+        "tags": [
+          "charts"
+        ]
+      },
+      "post": {
+        "operationId": "createChart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Chart",
+        "tags": [
+          "charts"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/charts/data": {
+      "post": {
+        "description": "The values a chart shows, calculated now. Ask again while `preparing`.",
+        "operationId": "chartData",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Chart Data",
+        "tags": [
+          "charts"
         ]
       }
     },

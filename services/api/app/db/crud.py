@@ -50,6 +50,11 @@ def update(db: Session, table: str, row_id: UUID, values: dict[str, Any]) -> Row
     return _found(db.one(query, id=row_id, **params))
 
 
+def found(row: Row | None) -> Row:
+    """404 when a statement of our own touched nothing the caller may see."""
+    return _found(row)
+
+
 def delete(db: Session, table: str, row_id: UUID) -> None:
     query = f"delete from public.{identifier(table)} where id = :id returning id"
     _found(db.one(query, id=row_id))

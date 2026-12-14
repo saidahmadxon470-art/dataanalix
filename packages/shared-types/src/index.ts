@@ -27,6 +27,9 @@ export type CleaningPreview = Schemas["CleaningPreview"];
 export type CleaningStep = Schemas["CleaningRequest"]["steps"][number];
 
 export type AnalysisRun = Schemas["AnalysisRun"];
+export type Chart = Schemas["Chart"];
+export type ChartConfig = Schemas["ChartRequest"]["config"];
+export type ChartData = Schemas["ChartData"];
 
 export type Profile = Schemas["Profile"];
 export type ProfileUpdate = Schemas["ProfileUpdate"];

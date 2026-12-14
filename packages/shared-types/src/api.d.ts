@@ -41,6 +41,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List All Charts
+         * @description Across every workspace of the signed-in user, newest first.
+         */
+        get: operations["listAllCharts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/charts/{chart_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Chart */
+        get: operations["getChart"];
+        put?: never;
+        post?: never;
+        /** Delete Chart */
+        delete: operations["deleteChart"];
+        options?: never;
+        head?: never;
+        /** Update Chart */
+        patch: operations["updateChart"];
+        trace?: never;
+    };
     "/api/v1/datasets": {
         parameters: {
             query?: never;
@@ -111,6 +150,44 @@ export interface paths {
         get: operations["listAnalysisRuns"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Charts */
+        get: operations["listCharts"];
+        put?: never;
+        /** Create Chart */
+        post: operations["createChart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/charts/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chart Data
+         * @description The values a chart shows, calculated now. Ask again while `preparing`.
+         */
+        post: operations["chartData"];
         delete?: never;
         options?: never;
         head?: never;
@@ -649,6 +726,59 @@ export interface components {
              */
             op: "blank_placeholders";
         };
+        /** BoxChart */
+        BoxChart: {
+            /**
+             * Data Labels
+             * @default false
+             */
+            data_labels: boolean;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Legend
+             * @default true
+             */
+            legend: boolean;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "box";
+            /**
+             * X
+             * @description A box per category of this column
+             */
+            x?: number | null;
+            /**
+             * X Label
+             * @default
+             */
+            x_label: string;
+            /**
+             * Y
+             * @description Column position, from 0
+             */
+            y: number;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label: string;
+        };
         /** Case */
         Case: {
             /** Columns */
@@ -664,6 +794,86 @@ export interface components {
              */
             op: "case";
         };
+        /**
+         * CategoryChart
+         * @description One measure over categories, dates or numbers.
+         */
+        CategoryChart: {
+            /**
+             * Data Labels
+             * @default false
+             */
+            data_labels: boolean;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Legend
+             * @default true
+             */
+            legend: boolean;
+            /**
+             * Limit
+             * @description How many categories of a bar chart
+             * @default 20
+             */
+            limit: number;
+            /**
+             * Order
+             * @description Bars only; lines and dates always run in order
+             * @default value
+             * @enum {string}
+             */
+            order: "value" | "category";
+            /**
+             * Period
+             * @description For a date axis; month if unset
+             */
+            period?: ("day" | "week" | "month" | "quarter" | "year") | null;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Split
+             * @description A series per value of this column
+             */
+            split?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "area" | "bar" | "hbar" | "line" | "stacked";
+            /**
+             * X
+             * @description Column position, from 0
+             */
+            x: number;
+            /**
+             * X Label
+             * @default
+             */
+            x_label: string;
+            /**
+             * @default {
+             *       "fn": "count"
+             *     }
+             */
+            y: components["schemas"]["Measure"];
+            /**
+             * Y Label
+             * @default
+             */
+            y_label: string;
+        };
         /** ChangedCell */
         ChangedCell: {
             /** After */
@@ -674,6 +884,98 @@ export interface components {
             column: number;
             /** Row */
             row: number;
+        };
+        /** Chart */
+        Chart: {
+            /** Config */
+            config: components["schemas"]["CategoryChart"] | components["schemas"]["ShareChart"] | components["schemas"]["ScatterChart"] | components["schemas"]["HistogramChart"] | components["schemas"]["BoxChart"] | components["schemas"]["HeatmapChart"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** ChartCreate */
+        ChartCreate: {
+            /** Config */
+            config: components["schemas"]["CategoryChart"] | components["schemas"]["ShareChart"] | components["schemas"]["ScatterChart"] | components["schemas"]["HistogramChart"] | components["schemas"]["BoxChart"] | components["schemas"]["HeatmapChart"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * ChartData
+         * @description The calculated values of a chart, or why there are none.
+         */
+        ChartData: {
+            /**
+             * Columns
+             * @default []
+             */
+            columns: components["schemas"]["AnalysisColumn"][];
+            /**
+             * Data
+             * @description Shape depends on the chart type
+             */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /** Engine */
+            engine?: ("pandas" | "duckdb") | null;
+            /** Error Code */
+            error_code?: string | null;
+            /** Error Column */
+            error_column?: number | null;
+            /** Rows Total */
+            rows_total?: number | null;
+            /** Rows Used */
+            rows_used?: number | null;
+            source: components["schemas"]["AnalysisSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed" | "preparing";
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["AnalysisWarning"][];
+        };
+        /** ChartRequest */
+        ChartRequest: {
+            /** Config */
+            config: components["schemas"]["CategoryChart"] | components["schemas"]["ShareChart"] | components["schemas"]["ScatterChart"] | components["schemas"]["HistogramChart"] | components["schemas"]["BoxChart"] | components["schemas"]["HeatmapChart"];
+        };
+        /** ChartUpdate */
+        ChartUpdate: {
+            /** Config */
+            config?: (components["schemas"]["CategoryChart"] | components["schemas"]["ShareChart"] | components["schemas"]["ScatterChart"] | components["schemas"]["HistogramChart"] | components["schemas"]["BoxChart"] | components["schemas"]["HeatmapChart"]) | null;
+            /** Name */
+            name?: string | null;
         };
         /** CleaningApply */
         CleaningApply: {
@@ -1219,6 +1521,110 @@ export interface components {
             /** Version */
             version: string;
         };
+        /**
+         * HeatmapChart
+         * @description Correlation between number columns.
+         */
+        HeatmapChart: {
+            /** Columns */
+            columns: number[];
+            /**
+             * Data Labels
+             * @default false
+             */
+            data_labels: boolean;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Legend
+             * @default true
+             */
+            legend: boolean;
+            /**
+             * Method
+             * @default pearson
+             * @enum {string}
+             */
+            method: "pearson" | "spearman";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "heatmap";
+            /**
+             * X Label
+             * @default
+             */
+            x_label: string;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label: string;
+        };
+        /** HistogramChart */
+        HistogramChart: {
+            /** Bins */
+            bins?: number | null;
+            /**
+             * Data Labels
+             * @default false
+             */
+            data_labels: boolean;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Legend
+             * @default true
+             */
+            legend: boolean;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "histogram";
+            /**
+             * X
+             * @description Column position, from 0
+             */
+            x: number;
+            /**
+             * X Label
+             * @default
+             */
+            x_label: string;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label: string;
+        };
         /** Measure */
         Measure: {
             /**
@@ -1296,6 +1702,15 @@ export interface components {
         PageOf_AnalysisRun_: {
             /** Items */
             items: components["schemas"]["AnalysisRun"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PageOf[Chart] */
+        PageOf_Chart_: {
+            /** Items */
+            items: components["schemas"]["Chart"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -1596,6 +2011,126 @@ export interface components {
          * @enum {string}
          */
         RunStatus: "queued" | "running" | "succeeded" | "failed";
+        /** ScatterChart */
+        ScatterChart: {
+            /**
+             * Data Labels
+             * @default false
+             */
+            data_labels: boolean;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Legend
+             * @default true
+             */
+            legend: boolean;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /** Split */
+            split?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "scatter";
+            /**
+             * X
+             * @description Column position, from 0
+             */
+            x: number;
+            /**
+             * X Label
+             * @default
+             */
+            x_label: string;
+            /**
+             * Y
+             * @description Column position, from 0
+             */
+            y: number;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label: string;
+        };
+        /**
+         * ShareChart
+         * @description Parts of a whole: only counts and sums of values that are not negative.
+         */
+        ShareChart: {
+            /**
+             * Data Labels
+             * @default false
+             */
+            data_labels: boolean;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["Filter"][];
+            /**
+             * Legend
+             * @default true
+             */
+            legend: boolean;
+            /**
+             * Limit
+             * @description The rest are added into one slice
+             * @default 6
+             */
+            limit: number;
+            /** Period */
+            period?: ("day" | "week" | "month" | "quarter" | "year") | null;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "donut" | "pie";
+            /**
+             * X
+             * @description Column position, from 0
+             */
+            x: number;
+            /**
+             * X Label
+             * @default
+             */
+            x_label: string;
+            /**
+             * @default {
+             *       "fn": "count"
+             *     }
+             */
+            y: components["schemas"]["Measure"];
+            /**
+             * Y Label
+             * @default
+             */
+            y_label: string;
+        };
         /** SheetProfile */
         SheetProfile: {
             /** Cells */
@@ -1834,6 +2369,241 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisRun"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listAllCharts: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOf_Chart_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChartUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
                 };
             };
             /** @description Unauthorized */
@@ -2192,6 +2962,191 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageOf_AnalysisRun_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listCharts: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOf_Chart_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChartCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chartData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartData"];
                 };
             };
             /** @description Unauthorized */

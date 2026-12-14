@@ -1,12 +1,14 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 10 (analytics engine).**
+AI-powered data analytics platform. **Current state: Phase 11 (charts).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
-changed), and download or delete them. The API also calculates analyses of them (statistics,
-grouping, trends, outliers, correlation; see [API](docs/api.md#analysis)). There is no screen
-for those yet, and no charts or AI features; the analyst screen is a layout for them.
+changed), and download or delete them. They can draw charts from them (bar, line, area, pie,
+scatter, histogram, box plot, correlation and more), save those and export them as PNG or SVG
+([charts](docs/charts.md)). The API also calculates analyses (statistics, grouping, trends,
+outliers, correlation; see [API](docs/api.md#analysis)); tables of those have no screen yet.
+There are no dashboards or AI features; the analyst screen is a layout for them.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 

@@ -45,6 +45,9 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   are inline SVG. No UI or icon package.
 - Text is in `apps/web/messages`, in English and Uzbek ([i18n.md](i18n.md)).
 
+- Charts are drawn with Apache ECharts from values the API calculated; a saved chart stores
+  only its description ([charts.md](charts.md)).
+
 ## AI and analytics strategy
 
 - **Providers:** add an adapter in `services/api/app/ai/` and register it in `registry.py`.

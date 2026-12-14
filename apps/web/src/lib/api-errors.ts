@@ -42,6 +42,12 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   analysis_timeout: "analysisTimeout",
   analysis_failed: "analysisFailed",
   analysis_busy: "analysisBusy",
+  chart_needs_order: "chartNeedsOrder",
+  chart_needs_split: "chartNeedsSplit",
+  chart_not_additive: "chartNotAdditive",
+  chart_negative_values: "chartNegativeValues",
+  chart_not_ready: "chartNotReady",
+  chart_unreadable_file: "chartUnreadableFile",
 };
 
 /** The API's own English text is never shown; its code picks a translated message. */

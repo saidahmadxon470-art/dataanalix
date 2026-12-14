@@ -72,7 +72,15 @@ export default async function DatasetPage({
         actions={
           <>
             {hasFile && (
-              <Link href={`/datasets/${dataset.id}/clean`} className={buttonClass("primary")}>
+              <Link
+                href={`/datasets/${dataset.id}/charts/new`}
+                className={buttonClass("primary")}
+              >
+                {t("charts.new")}
+              </Link>
+            )}
+            {hasFile && (
+              <Link href={`/datasets/${dataset.id}/clean`} className={buttonClass("secondary")}>
                 {t("cleaning.open")}
               </Link>
             )}

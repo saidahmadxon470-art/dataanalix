@@ -554,3 +554,134 @@ def test_absurdly_large_numbers_are_left_out_not_overflowed(run):
     result = run("distribution", {"column": 0}, source=source)
     assert result["data"]["max"] == 9 and result["data"]["count"] == 9
     assert codes(result)["invalid_excluded"] == 1
+
+
+# --- shapes for drawing -----------------------------------------------------------------------
+
+
+def series_of(result):
+    return [(s["name"], s["values"]) for s in result["data"]["series"]]
+
+
+def test_series_keeps_the_largest_and_adds_up_the_rest(run):
+    result = run("series", {"x": CITY, "measure": SUM, "limit": 2})
+    data = result["data"]
+    assert data["categories"] == ["Samarkand", None]
+    assert series_of(result) == [(None, [700, 600])]
+    assert (data["other"], data["total"], data["total_categories"]) == (300, 1600, 4)
+    assert codes(result)["result_truncated"] == 2
+
+
+def test_series_of_means_has_no_rest_to_add_up(run):
+    data = run("series", {"x": CITY, "measure": {"fn": "mean", "column": SALES}, "limit": 1})[
+        "data"
+    ]
+    assert data["categories"] == [None] and data["other"] is None
+
+
+def test_series_over_months_fills_the_gap(run):
+    result = run(
+        "series",
+        {
+            "x": {"column": DAY, "period": "month"},
+            "measure": SUM,
+            "order": "category",
+            "limit": 100,
+        },
+    )
+    assert result["data"]["categories"] == ["2026-01", "2026-02", "2026-03", "2026-04"]
+    assert series_of(result) == [(None, [300, 300, 0, 400])]
+    assert codes(result)["periods_without_rows"] == 1
+
+
+def test_series_split(run):
+    result = run("series", {"x": PRODUCT, "split": CITY, "measure": SUM, "order": "category"})
+    assert result["data"]["categories"] == ["apple", "banana"]
+    assert series_of(result) == [
+        ("Bukhara", [None, 0]),  # an apple row without sales: unknown, not zero
+        ("Samarkand", [300, 400]),
+        ("Tashkent", [100, 200]),
+        (None, [0, 600]),
+    ]
+
+
+def test_series_over_numbers_runs_in_number_order(run):
+    source = one_column(["10", "9", "100", "9"])
+    data = run("series", {"x": 0, "order": "category"}, source=source)["data"]
+    assert data["categories"] == ["9", "10", "100"]
+    assert data["series"][0]["values"] == [2, 1, 1]
+
+
+@pytest.mark.parametrize(
+    ("parameters", "code"),
+    [
+        ({"x": DAY}, "analysis_wrong_type"),  # a date axis needs a period
+        ({"x": CITY, "split": CITY}, "analysis_bad_parameter"),
+        (
+            {"x": CITY, "split": DAY, "measure": {"fn": "sum", "column": CITY}},
+            "analysis_wrong_type",
+        ),
+        ({"x": QTY, "order": "category", "limit": 2}, "analysis_too_many_groups"),
+    ],
+)
+def test_series_refuses(run, parameters, code):
+    with pytest.raises(AnalyticsError) as refused:
+        run("series", parameters)
+    assert refused.value.code == code
+
+
+def test_points_are_every_pair(run):
+    result = run("points", {"x": QTY, "y": SALES, "split": PRODUCT})
+    data = result["data"]
+    assert data["total"] == 5  # the row without sales has no point
+    assert data["points"][0] == {"row": 1, "x": 1, "y": 100, "group": "apple"}
+    assert [p["row"] for p in data["points"]] == [1, 2, 3, 4, 6]
+
+
+def test_many_points_are_thinned_evenly_and_keep_the_extremes(run):
+    cells = [[str(i), str(i % 7)] for i in range(1000)]
+    cells[501] = ["501", "999"]  # not on the even step
+    source = MemorySource(["a", "b"], cells)
+    result = run("points", {"x": 0, "y": 1, "limit": 100}, source=source)
+    found = result["data"]["points"]
+    xs = [p["x"] for p in found]
+    assert result["data"]["total"] == 1000 and 100 <= len(found) <= 104
+    assert min(xs) == 0 and max(xs) == 999 and max(p["y"] for p in found) == 999
+    assert codes(result)["points_sampled"] == 1000 - len(found)
+
+
+def test_boxplot(run):
+    result = run("boxplot", {"column": 0}, source=one_column(OUTLIER_CELLS))
+    [box] = result["data"]["boxes"]
+    # q1 12.25 and q3 16.75: whiskers may reach 5.5 to 23.5
+    assert (box["q1"], box["median"], box["q3"]) == (12.25, 14.5, 16.75)
+    assert (box["whisker_low"], box["whisker_high"], box["max"]) == (10, 18, 100)
+    assert box["outliers"] == 1 and box["examples"] == [{"row": 10, "value": 100}]
+
+
+def test_boxplot_per_category(run):
+    boxes = run("boxplot", {"column": SALES, "by": CITY})["data"]["boxes"]
+    assert [(b["group"], b["count"], b["median"]) for b in boxes] == [
+        ("Samarkand", 2, 350),
+        ("Tashkent", 2, 150),
+        (None, 1, 600),
+    ]
+
+
+SHAPES = [
+    ("series", {"x": CITY, "measure": SUM, "limit": 2}),
+    ("series", {"x": CITY, "split": PRODUCT, "measure": {"fn": "mean", "column": PRICE}}),
+    ("series", {"x": {"column": DAY, "period": "week"}, "order": "category", "limit": 500}),
+    ("series", {"x": QTY, "measure": {"fn": "median", "column": PRICE}, "limit": 50}),
+    ("points", {"x": QTY, "y": PRICE, "split": PRODUCT, "limit": 200}),
+    ("boxplot", {"column": PRICE, "by": CITY}),
+    ("boxplot", {"column": QTY}),
+]
+
+
+@pytest.mark.parametrize(("operation", "parameters"), SHAPES)
+def test_shapes_agree_on_both_backends(random_table, operation, parameters):
+    inside = analytics.run(random_table, operation, parameters, limits=Limits(duckdb_cells=10**12))
+    outside = analytics.run(random_table, operation, parameters, limits=Limits(duckdb_cells=0))
+    _same(inside["data"], outside["data"])
+    assert inside["warnings"] == outside["warnings"]

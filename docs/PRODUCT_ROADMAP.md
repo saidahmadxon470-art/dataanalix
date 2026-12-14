@@ -18,13 +18,13 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 8 | Data profiling: missing values, duplicate rows, column statistics, quality findings (verified on the local stack) |
 | 9 | Data cleaning: previewed, confirmed steps saved as a new version; the original is never changed; cleaning history (verified on the local stack) |
 | 10 | Analytics engine: statistics, grouping, ranking, comparisons, trends, outliers, distribution and correlation, through the API with history (verified on the local stack; no screen yet) |
+| 11 | Charts: eleven types, a builder with filters and preview, saved charts, PNG and SVG export (verified on the local stack, in one browser) |
 
 ## Proposed
 
 | Phase | Scope | Needs | Before it is finished |
 | --- | --- | --- | --- |
-| 11 | Charts and dashboards, and the first screen for running analyses | 10 | Accessible charts; numbers formatted by language; warnings shown with every result |
-| 12 | AI Mode: questions in natural language | 10 (11 for charts) | A provider adapter; an evaluation set; usage limits and cost tracking; the data-sharing decision |
+| 12 | AI Mode: questions in natural language | 10, 11 | A provider adapter; an evaluation set; usage limits and cost tracking; the data-sharing decision |
 | 13 | More statistics; automated analytics | 10, 12 | Assumptions and caveats shown with every result |
 | 14 | Code Studio: SQL, then Python | 10 | An isolated sandbox, reviewed before any user code runs |
 | 15 | Scheduled reports and alerts | 10, production foundations | Background jobs; retries; unsubscribe |
@@ -41,9 +41,11 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 
 | Idea | When |
 | --- | --- |
-| Guided analysis: suggested questions for a dataset, chosen by fixed rules | With Phase 11 |
-| Typed columnar cache, so large files are parsed once | Before or with Phase 11 |
-| Saved cleaning recipes and saved analyses | After Phase 11 |
+| Suggested charts: a few ready charts per dataset, chosen by fixed rules | Next |
+| Typed columnar cache, so large files are parsed once | Before dashboards |
+| Dashboards: saved charts together, with shared filters (planned for 11, not in its scope) | After the cache |
+| A screen for analysis tables (planned for 11, not in its scope) | With dashboards |
+| Saved cleaning recipes and saved analyses | After dashboards |
 | Background jobs for heavy work | With scheduled reports, or before allowing larger files |
 
 ## Production foundations (needed before real users, not tied to one feature)
@@ -59,7 +61,7 @@ before Phases 15 to 18.
 | Capability | Phase | Already in place |
 | --- | --- | --- |
 | Analytics engine | 10 (done) | `analysis-engine` operations; API endpoint; history in `analysis_runs` |
-| Visualization and statistics | 11, 13 | Workspace layout; locale-aware formats |
+| Visualization and statistics | 11 (charts done), 13 | Chart builder and saved charts; analytics engine |
 | AI Mode | 12 | Provider interface with no vendor code; `conversations`, `messages`, `usage_events` tables |
 | Automated analytics | 13 | - |
 | Code Studio | 14 | - |

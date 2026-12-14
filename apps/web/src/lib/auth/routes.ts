@@ -4,6 +4,7 @@ const PROTECTED = [
   "/dashboard",
   "/projects",
   "/datasets",
+  "/charts",
   "/analyst",
   "/history",
   "/settings",

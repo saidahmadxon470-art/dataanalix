@@ -31,6 +31,10 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET `/datasets/{id}/versions` | cleaned datasets made from this one |
 | POST `/datasets/{id}/analysis` | calculate one analysis operation |
 | GET, PATCH, DELETE `/datasets/{id}` | one dataset |
+| POST `/datasets/{id}/charts/data` | the values of a chart; saves nothing |
+| POST, GET `/datasets/{id}/charts` | save a chart (201), list a dataset's charts |
+| GET `/charts` | all of the user's charts |
+| GET, PATCH, DELETE `/charts/{id}` | one saved chart |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
 
@@ -232,3 +236,19 @@ Every succeeded and failed run is recorded in `analysis_runs` and listed with th
 record of a `rows` analysis keeps what was asked and how many rows matched, not the rows.
 
 The web app has no page for this yet; charts and dashboards are the next phase.
+
+## Charts
+
+What each type needs and why one is refused: [charts](charts.md).
+
+```json
+POST /datasets/{id}/charts/data
+{ "config": { "type": "stacked", "x": 2, "period": "month", "split": 0,
+              "y": { "fn": "sum", "column": 1 }, "filters": [], "title": "" } }
+```
+
+Columns are positions, as in analyses. The answer has `status` (`succeeded`, `failed`,
+`preparing`: ask again), `data` shaped by the type, `warnings`, `rows_used` and `rows_total`.
+Saving (`{"name", "config"}`) calculates first: a chart that cannot be drawn is not saved
+(422 with the reason, 409 `chart_not_ready` while the file is being read). Saved charts and
+previews are not added to the analysis history. Another user's dataset or chart is 404.
