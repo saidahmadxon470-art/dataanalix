@@ -1,26 +1,27 @@
+import { getTranslations } from "next-intl/server";
+
 import { signUp } from "@/actions/auth";
 import { ActionForm } from "@/components/action-form";
 import { AuthCard, TextLink } from "@/components/ui";
 import { MIN_PASSWORD } from "@/lib/auth/validation";
-import { getDictionary } from "@/lib/i18n/server";
 
 export default async function SignupPage() {
-  const t = await getDictionary();
+  const t = await getTranslations();
   const password = { type: "password", autoComplete: "new-password", minLength: MIN_PASSWORD } as const;
   return (
-    <AuthCard title={t.signup.title}>
+    <AuthCard title={t("signup.title")}>
       <ActionForm
         action={signUp}
-        submitLabel={t.signup.submit}
+        submitLabel={t("signup.submit")}
         fields={[
-          { name: "fullName", label: t.fields.fullName, autoComplete: "name", maxLength: 120 },
-          { name: "email", label: t.fields.email, type: "email", autoComplete: "email" },
-          { name: "password", label: t.fields.password, hint: t.passwordHint, ...password },
-          { name: "confirmPassword", label: t.fields.confirmPassword, ...password },
+          { name: "fullName", label: t("fields.fullName"), autoComplete: "name", maxLength: 120 },
+          { name: "email", label: t("fields.email"), type: "email", autoComplete: "email" },
+          { name: "password", label: t("fields.password"), hint: t("passwordHint", { min: MIN_PASSWORD }), ...password },
+          { name: "confirmPassword", label: t("fields.confirmPassword"), ...password },
         ]}
       />
       <p className="text-sm">
-        {t.signup.haveAccount} <TextLink href="/login">{t.login.title}</TextLink>
+        {t("signup.haveAccount")} <TextLink href="/login">{t("login.title")}</TextLink>
       </p>
     </AuthCard>
   );

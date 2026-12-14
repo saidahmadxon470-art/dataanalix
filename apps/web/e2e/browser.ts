@@ -18,12 +18,19 @@ export class Browser {
   cookies = new Map<string, string>();
   setCookieHeaders: string[] = [];
 
+  /** `language` is sent as Accept-Language, as a real browser does. */
+  constructor(private language?: string) {}
+
   private async request(url: string, init: RequestInit = {}): Promise<PageResult> {
     const cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
     const response = await fetch(new URL(url, APP), {
       ...init,
       redirect: "manual",
-      headers: { ...init.headers, ...(cookie && { cookie }) },
+      headers: {
+        ...init.headers,
+        ...(cookie && { cookie }),
+        ...(this.language && { "accept-language": this.language }),
+      },
     });
     for (const header of response.headers.getSetCookie()) {
       this.setCookieHeaders.push(header);

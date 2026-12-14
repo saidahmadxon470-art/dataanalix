@@ -1,0 +1,192 @@
+{
+  "brand": { "tagline": "Turn Data Into Decisions." },
+  "nav": {
+    "dashboard": "Dashboard",
+    "projects": "Projects",
+    "datasets": "Datasets",
+    "analyst": "AI Data Analyst",
+    "history": "Analysis History",
+    "settings": "Settings",
+    "profile": "Profile and settings",
+    "logout": "Log out",
+    "language": "Language",
+    "main": "Main",
+    "openMenu": "Open menu",
+    "userMenu": "User menu"
+  },
+  "common": {
+    "soon": "Coming soon",
+    "soonShort": "Soon",
+    "close": "Close",
+    "retry": "Try again",
+    "viewAll": "View all",
+    "skipToContent": "Skip to content"
+  },
+  "fields": {
+    "fullName": "Full name",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat password",
+    "preferredLanguage": "Preferred language",
+    "workspaceName": "Workspace name",
+    "projectName": "Project name",
+    "description": "Description (optional)",
+    "workspace": "Workspace"
+  },
+  "passwordHint": "At least {min, plural, one {# character} other {# characters}}.",
+  "login": {
+    "title": "Log in",
+    "submit": "Log in",
+    "forgot": "Forgot password?",
+    "noAccount": "No account yet?",
+    "signup": "Sign up",
+    "expired": "Your session has ended. Please log in again.",
+    "signedOut": "You have logged out."
+  },
+  "signup": { "title": "Create account", "submit": "Sign up", "haveAccount": "Already have an account?" },
+  "verify": {
+    "title": "Check your email",
+    "body": "If this address can be registered, we have sent it a confirmation link.",
+    "unconfirmed": "Confirm your email before logging in.",
+    "resend": "Send again"
+  },
+  "forgot": { "title": "Forgot password", "submit": "Send reset link", "back": "Back to login" },
+  "reset": {
+    "title": "Set a new password",
+    "submit": "Save password",
+    "needLink": "To change your password, open a fresh reset link from your email.",
+    "done": "Your password has been changed."
+  },
+  "confirm": {
+    "emailTitle": "Confirm your email",
+    "recoveryTitle": "Reset your password",
+    "button": "Continue"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "greeting": "Welcome",
+    "greetingName": "Welcome, {name}",
+    "intro": "Your projects, data and analyses in one place.",
+    "quickActions": "Quick actions",
+    "upload": "Upload dataset",
+    "newAnalysis": "New analysis",
+    "openAnalyst": "Open the analyst workspace",
+    "usage": "Usage overview",
+    "usageNote": "Counted from your own data.",
+    "analyses": "Analyses",
+    "aiUsage": "AI usage",
+    "notTracked": "Not tracked yet",
+    "recentProjects": "Recent projects",
+    "recentDatasets": "Recent datasets",
+    "recentAnalyses": "Recent analyses"
+  },
+  "projects": {
+    "title": "Projects",
+    "intro": "A project groups the datasets that answer one question.",
+    "new": "New project",
+    "create": "Create project",
+    "emptyTitle": "No projects yet",
+    "emptyBody": "Create your first project. Datasets and analyses will live inside it.",
+    "workspaces": "Workspaces",
+    "workspacesNote": "Projects are kept in workspaces. One is made for you when needed.",
+    "createWorkspace": "Create workspace",
+    "defaultWorkspace": "My workspace",
+    "datasetsIn": "Datasets in this project",
+    "projectsIn": "Projects in this workspace",
+    "updated": "Updated {date}"
+  },
+  "datasets": {
+    "title": "Datasets",
+    "intro": "The data your analyses run on.",
+    "emptyTitle": "No datasets yet",
+    "emptyBody": "Uploading CSV files arrives in a later release. Until then, prepare a project for them.",
+    "rows": "{count, plural, one {# row} other {# rows}}",
+    "columns": "{count, plural, one {# column} other {# columns}}",
+    "status": { "pending": "Waiting for data", "ready": "Ready", "failed": "Failed" }
+  },
+  "history": {
+    "title": "Analysis History",
+    "intro": "Every analysis run on your datasets.",
+    "emptyTitle": "No analyses yet",
+    "emptyBody": "Running analyses arrives in a later release. Finished runs will be listed here.",
+    "status": { "queued": "Queued", "running": "Running", "succeeded": "Succeeded", "failed": "Failed" }
+  },
+  "analyst": {
+    "title": "AI Data Analyst",
+    "intro": "The workspace where you will question your data. Its tools are not active yet.",
+    "dataset": "Dataset",
+    "choose": "Choose a dataset",
+    "show": "Show",
+    "noDataset": "Choose a dataset to see its details here.",
+    "preview": "Data preview",
+    "previewSoon": "The rows of your file will be shown here once file upload is available.",
+    "conversation": "Analysis conversation",
+    "conversationSoon": "Asking questions in your own words arrives with the AI integration.",
+    "ask": "Ask a question about your data",
+    "send": "Send",
+    "results": "Analysis results",
+    "resultsSoon": "Computed figures and explanations will appear here.",
+    "chart": "Visualization",
+    "chartSoon": "Charts of your results will appear here."
+  },
+  "settings": {
+    "title": "Settings",
+    "intro": "Your profile, language and account security.",
+    "profile": "Profile",
+    "account": "Account",
+    "security": "Security",
+    "passwordHint": "We email you a link; open it to set a new password.",
+    "changePassword": "Email me a password link",
+    "created": "Account created",
+    "save": "Save"
+  },
+  "workspace": { "back": "Back to dashboard", "created": "Created {date}" },
+  "notFound": { "title": "Page not found", "body": "This page does not exist or you do not have access to it.", "home": "Go to the home page" },
+  "apiStatus": {
+    "online": "API online (version {version})",
+    "offline": "API offline: {reason}",
+    "reason": {
+      "http": "the API responded with HTTP {status}",
+      "unexpected": "the API returned an unexpected response",
+      "unreachable": "the API could not be reached"
+    }
+  },
+  "loading": "Loading…",
+  "errorPage": { "message": "Something went wrong.", "retry": "Try again" },
+  "messages": {
+    "saved": "Saved.",
+    "verificationResent": "If the account is waiting for confirmation, a new link is on its way.",
+    "resetSent": "If an account exists for this address, a reset link is on its way.",
+    "passwordLinkSent": "Check your email for the link."
+  },
+  "validation": {
+    "required": "Fill in this field.",
+    "select": "Choose an option.",
+    "email": "Enter a valid email address.",
+    "tooShort": "Use at least {min, plural, one {# character} other {# characters}}.",
+    "invalid": "Check this value."
+  },
+  "errors": {
+    "invalidCredentials": "Email or password is incorrect.",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidName": "Enter your name (up to {max} characters).",
+    "invalidTitle": "Enter a name (up to {max} characters).",
+    "passwordShort": "The password must be at least {min, plural, one {# character} other {# characters}}.",
+    "passwordLong": "The password is too long.",
+    "passwordMismatch": "The passwords do not match.",
+    "weakPassword": "Choose a stronger password.",
+    "samePassword": "Choose a password you have not been using.",
+    "rateLimit": "Too many attempts. Wait a few minutes and try again.",
+    "linkInvalid": "This link is invalid or has expired. Request a new one.",
+    "needResetLink": "To change your password, open a fresh reset link from your email.",
+    "signupDisabled": "Sign-up is currently closed.",
+    "unavailable": "The service is not available right now. Try again shortly.",
+    "sessionExpired": "Your session has ended. Please log in again.",
+    "forbidden": "You are not allowed to do this.",
+    "notFound": "This item does not exist or you do not have access to it.",
+    "conflict": "This conflicts with something that already exists. Refresh the page and try again.",
+    "invalidValue": "One of the values is not allowed. Check the form.",
+    "generic": "Something went wrong. Try again."
+  }
+}

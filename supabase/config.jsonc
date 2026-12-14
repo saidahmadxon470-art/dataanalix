@@ -284,11 +284,11 @@
 
       "template": {
         "confirmation": {
-          "subject": "DATAANALIX: email tasdiqlash / confirm your email",
+          "subject": "{{ if eq (printf \"%v\" .Data.locale) \"uz\" }}DATAANALIX: emailingizni tasdiqlang{{ else }}DATAANALIX: confirm your email{{ end }}",
           "content_path": "./supabase/templates/confirmation.html"
         },
         "recovery": {
-          "subject": "DATAANALIX: parolni tiklash / reset your password",
+          "subject": "{{ if eq (printf \"%v\" .Data.locale) \"uz\" }}DATAANALIX: parolni tiklash{{ else }}DATAANALIX: reset your password{{ end }}",
           "content_path": "./supabase/templates/recovery.html"
         }
       },

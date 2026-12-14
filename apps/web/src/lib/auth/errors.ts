@@ -1,6 +1,4 @@
-import type { Dictionary } from "@/lib/i18n/dictionaries";
-
-type ErrorKey = keyof Dictionary["errors"];
+import type { ErrorKey } from "@/lib/api-errors";
 
 const BY_CODE: Record<string, ErrorKey> = {
   invalid_credentials: "invalidCredentials",

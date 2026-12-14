@@ -1,78 +1,20 @@
-import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { APP, Browser } from "./browser";
-
-const SUPABASE = "http://127.0.0.1:55321";
-const MAIL = "http://127.0.0.1:55324/api/v1";
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+import { Browser } from "./browser";
+import { admin, deleteUsers, emailedLink, grant, keys, loadKeys, logIn, MAIL, SUPABASE } from "./support";
 
 const email = `e2e-${randomUUID()}@example.test`;
 const otherEmail = `e2e-${randomUUID()}@example.test`;
 const password = randomUUID();
 const newPassword = randomUUID();
 
-let keys: { PUBLISHABLE_KEY: string; SECRET_KEY: string };
-
-const admin = (path: string, init: RequestInit = {}) =>
-  fetch(`${SUPABASE}/auth/v1/admin${path}`, {
-    ...init,
-    headers: {
-      apikey: keys.SECRET_KEY,
-      Authorization: `Bearer ${keys.SECRET_KEY}`,
-      "Content-Type": "application/json",
-    },
-  });
-
-const grant = async (type: string, body: object) =>
-  fetch(`${SUPABASE}/auth/v1/token?grant_type=${type}`, {
-    method: "POST",
-    headers: { apikey: keys.PUBLISHABLE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-/** The confirmation link from the newest email sent to `to`. */
-async function emailedLink(to: string, type: "email" | "recovery"): Promise<string> {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const search = await (await fetch(`${MAIL}/search?query=to:${to}`)).json();
-    for (const { ID } of search.messages) {
-      const { HTML } = await (await fetch(`${MAIL}/message/${ID}`)).json();
-      const link = /href="([^"]*auth\/confirm[^"]*)"/.exec(HTML)?.[1]?.replace(/&amp;/g, "&");
-      if (link?.endsWith(`type=${type}`)) {
-        expect(link.startsWith(APP)).toBe(true);
-        return link.slice(APP.length);
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`No ${type} email for the test address`);
-}
-
-const logIn = (browser: Browser, address: string, secret: string, next = "/dashboard") =>
-  browser.submit(`/login?next=${encodeURIComponent(next)}`, 'name="password"', {
-    email: address,
-    password: secret,
-  });
-
-beforeAll(async () => {
-  const output = execSync("npx supabase status -o json", { cwd: root, encoding: "utf8" });
-  keys = JSON.parse(output.slice(output.indexOf("{")));
-});
-
-afterAll(async () => {
-  const { users } = await (await admin("/users?per_page=1000")).json();
-  for (const user of users) {
-    if ([email, otherEmail].includes(user.email)) {
-      await admin(`/users/${user.id}`, { method: "DELETE" });
-    }
-  }
-});
+beforeAll(loadKeys);
+afterAll(() => deleteUsers([email, otherEmail]));
 
 describe("authentication", () => {
-  const me = new Browser();
+  const me = new Browser("uz-UZ,uz;q=0.9");
   let recoveryForm: [string, string][];
   let workspaceUrl: string;
   let projectUrl: string;

@@ -1,0 +1,136 @@
+// @vitest-environment node
+import { readdirSync, readFileSync } from "node:fs";
+
+import { createFormatter, createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_LOCALE, LOCALE_NAMES, LOCALES, negotiateLocale } from "@/i18n/config";
+import { formats, TIME_ZONE } from "@/i18n/formats";
+import { API_ERRORS, apiErrorKey } from "@/lib/api-errors";
+import { byteSize } from "@/lib/format";
+
+import en from "../messages/en.json";
+import uz from "../messages/uz.json";
+
+const catalogues = { en, uz };
+
+const flatten = (value: object, prefix = ""): [string, string][] =>
+  Object.entries(value).flatMap(([key, v]) =>
+    typeof v === "string" ? [[prefix + key, v]] : flatten(v, `${prefix}${key}.`),
+  );
+
+/** The names a message expects: {name} and {count, plural, ...}. */
+const placeholders = (message: string) =>
+  [...new Set([...message.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
+
+const VALUES = { name: "Aziza", date: "1", count: 2, min: 8, max: 120, version: "1", status: "503", reason: "x" };
+
+describe("message files", () => {
+  const english = flatten(en);
+
+  it("has one file for every language, and nothing else", () => {
+    const files = readdirSync(new URL("../messages", import.meta.url)).sort();
+    expect(files).toEqual(LOCALES.map((l) => `${l}.json`).sort());
+    expect(Object.keys(LOCALE_NAMES).sort()).toEqual([...LOCALES].sort());
+  });
+
+  it.each(LOCALES)("%s has the same keys and placeholders as English, none empty", (locale) => {
+    const messages = flatten(catalogues[locale]);
+    expect(messages.map(([key]) => key).sort()).toEqual(english.map(([key]) => key).sort());
+    const byKey = new Map(messages);
+    for (const [key, text] of english) {
+      expect(byKey.get(key)!.trim(), key).not.toBe("");
+      expect(placeholders(byKey.get(key)!), key).toEqual(placeholders(text));
+    }
+  });
+
+  it.each(LOCALES)("%s formats every message without an error", (locale) => {
+    const t = createTranslator({
+      locale,
+      messages: catalogues[locale],
+      onError: (error) => {
+        throw error;
+      },
+    }) as (key: string, values: object) => string;
+    for (const [key] of english) {
+      expect(t(key, VALUES), key).not.toMatch(/[{}]/);
+    }
+  });
+});
+
+describe("plurals", () => {
+  const rows = (locale: "en" | "uz", count: number) =>
+    createTranslator({ locale, messages: catalogues[locale] })("datasets.rows", { count });
+
+  it("follows each language's rules", () => {
+    expect(rows("en", 1)).toBe("1 row");
+    expect(rows("en", 1234)).toBe("1,234 rows");
+    expect(rows("uz", 1)).toBe("1 qator");
+    expect(rows("uz", 5)).toBe("5 qator");
+  });
+});
+
+describe("formatting", () => {
+  const format = (locale: "en" | "uz") => createFormatter({ locale, formats, timeZone: TIME_ZONE });
+  const plain = (text: string) => text.replace(/\s/g, " "); // Intl uses no-break spaces
+
+  it("uses each language's separators", () => {
+    expect(format("en").number(1234567.891, "decimal")).toBe("1,234,567.89");
+    expect(plain(format("uz").number(1234567.891, "decimal"))).toBe("1 234 567,89");
+  });
+
+  it("formats percentages and money", () => {
+    expect(format("en").number(0.256, "percent")).toBe("25.6%");
+    expect(format("uz").number(0.256, "percent")).toBe("25,6%");
+    expect(format("en").number(9.5, "usd")).toBe("$9.50");
+    expect(plain(format("uz").number(1500000, "uzs"))).toContain("1 500 000");
+  });
+
+  it("shows dates in Tashkent time", () => {
+    const late = new Date("2026-12-13T20:00:00Z"); // already the 14th in Tashkent
+    expect(format("en").dateTime(late, "date")).toContain("14");
+    expect(format("uz").dateTime(late, "date")).toContain("14");
+  });
+
+  it("picks a unit for file sizes", () => {
+    expect(byteSize(512)).toEqual({ value: 512, unit: "byte" });
+    expect(byteSize(3072)).toEqual({ value: 3, unit: "kilobyte" });
+    expect(byteSize(5 * 1024 * 1024)).toEqual({ value: 5, unit: "megabyte" });
+  });
+});
+
+describe("negotiateLocale", () => {
+  it.each([
+    ["uz-UZ,uz;q=0.9,ru;q=0.8,en;q=0.7", "uz"],
+    ["en-US,en;q=0.9", "en"],
+    ["ru-RU,ru;q=0.9,uz;q=0.5", "uz"],
+    ["en;q=0.3,uz;q=0.9", "uz"],
+    ["uz;q=0,en", "en"],
+    ["fr-FR", DEFAULT_LOCALE],
+    ["*", DEFAULT_LOCALE],
+    [null, DEFAULT_LOCALE],
+  ])("%s -> %s", (header, expected) => {
+    expect(negotiateLocale(header)).toBe(expected);
+  });
+});
+
+describe("API errors", () => {
+  it("has a message for every code the backend sends", () => {
+    const backend = readFileSync(
+      new URL("../../../services/api/app/errors.py", import.meta.url),
+      "utf8",
+    );
+    const codes = [
+      ...backend.matchAll(/(?:status_code, code, message = \d+, |\(\d{3}, |else )"([a-z_]+)"/g),
+      ...backend.matchAll(/code = "([a-z_]+)"(?: if)?/g),
+      ...backend.matchAll(/error_body\("([a-z_]+)"/g),
+    ].map((m) => m[1]);
+    expect(codes).toEqual(expect.arrayContaining(["not_found", "conflict", "validation_error"]));
+    for (const code of codes) expect(Object.keys(API_ERRORS), code).toContain(code);
+    for (const key of Object.values(API_ERRORS)) expect(Object.keys(en.errors)).toContain(key);
+  });
+
+  it("falls back to a general message", () => {
+    expect(apiErrorKey("something_new")).toBe("generic");
+  });
+});

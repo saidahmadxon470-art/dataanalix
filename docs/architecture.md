@@ -35,7 +35,7 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   dialog, the menus and the retry button.
 - Menus and the mobile drawer use the browser's `popover`, the dialog uses `<dialog>`, icons
   are inline SVG. No UI or icon package.
-- Text is in `lib/i18n/dictionaries.ts`, in Uzbek and English.
+- Text is in `apps/web/messages`, in English and Uzbek ([i18n.md](i18n.md)).
 
 ## AI and analytics strategy
 

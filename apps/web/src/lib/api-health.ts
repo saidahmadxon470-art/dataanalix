@@ -4,7 +4,8 @@ import type { HealthResponse } from "@dataanalix/shared-types";
 
 export type ApiHealth =
   | { reachable: true; version: string }
-  | { reachable: false; reason: string };
+  | { reachable: false; reason: "unexpected" | "unreachable" }
+  | { reachable: false; reason: "http"; status: number };
 
 const DEFAULT_API_URL = "http://127.0.0.1:8000";
 const TIMEOUT_MS = 2000;
@@ -17,16 +18,16 @@ export async function getApiHealth(): Promise<ApiHealth> {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {
-      return { reachable: false, reason: `API responded with HTTP ${response.status}` };
+      return { reachable: false, reason: "http", status: response.status };
     }
 
     const body = (await response.json()) as Partial<HealthResponse>;
     if (body.status !== "ok" || typeof body.version !== "string") {
-      return { reachable: false, reason: "API returned an unexpected response" };
+      return { reachable: false, reason: "unexpected" };
     }
     return { reachable: true, version: body.version };
   } catch {
     // The underlying error can contain internal host names, so it is not shown.
-    return { reachable: false, reason: "API could not be reached" };
+    return { reachable: false, reason: "unreachable" };
   }
 }

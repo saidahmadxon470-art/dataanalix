@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { logOut } from "@/actions/auth";
@@ -6,33 +7,31 @@ import { buttonClass } from "@/components/button";
 import { Icon } from "@/components/icons";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo, LogoMark } from "@/components/logo";
-import type { Dictionary } from "@/lib/i18n/dictionaries";
-
 import { MenuLink } from "./menu-link";
 import { Nav, type NavItem } from "./nav";
 
 type Props = {
-  t: Dictionary;
   email: string;
   name: string | null;
   children: ReactNode;
 };
 
-export function AppShell({ t, email, name, children }: Props) {
+export function AppShell({ email, name, children }: Props) {
+  const t = useTranslations();
   const items: NavItem[] = [
-    { href: "/dashboard", label: t.nav.dashboard, icon: "dashboard" },
-    { href: "/projects", label: t.nav.projects, icon: "projects", also: "/workspaces" },
-    { href: "/datasets", label: t.nav.datasets, icon: "datasets" },
-    { href: "/analyst", label: t.nav.analyst, icon: "analyst", soon: t.common.soonShort },
-    { href: "/history", label: t.nav.history, icon: "history" },
-    { href: "/settings", label: t.nav.settings, icon: "settings" },
+    { href: "/dashboard", label: t("nav.dashboard"), icon: "dashboard" },
+    { href: "/projects", label: t("nav.projects"), icon: "projects", also: "/workspaces" },
+    { href: "/datasets", label: t("nav.datasets"), icon: "datasets" },
+    { href: "/analyst", label: t("nav.analyst"), icon: "analyst", soon: t("common.soonShort") },
+    { href: "/history", label: t("nav.history"), icon: "history" },
+    { href: "/settings", label: t("nav.settings"), icon: "settings" },
   ];
   const sidebar = (
     <div className="flex h-full flex-col gap-6 overflow-y-auto bg-night p-4">
       <Link href="/dashboard" className="px-2 pt-1 text-white focus-visible:outline-brand-300">
-        <Logo tagline={t.brandTagline} />
+        <Logo tagline={t("brand.tagline")} />
       </Link>
-      <Nav items={items} label={t.nav.main} />
+      <Nav items={items} label={t("nav.main")} />
     </div>
   );
   const initial = (name || email).trim().charAt(0).toUpperCase();
@@ -43,7 +42,7 @@ export function AppShell({ t, email, name, children }: Props) {
         href="#content"
         className="sr-only rounded-lg bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-20"
       >
-        {t.common.skipToContent}
+        {t("common.skipToContent")}
       </a>
 
       <aside className="fixed inset-y-0 left-0 hidden w-64 lg:block">{sidebar}</aside>
@@ -57,7 +56,7 @@ export function AppShell({ t, email, name, children }: Props) {
         <button
           popoverTarget="drawer"
           popoverTargetAction="hide"
-          aria-label={t.common.close}
+          aria-label={t("common.close")}
           className="absolute top-4 right-3 rounded-md p-1.5 text-night-text"
         >
           <Icon name="close" />
@@ -69,7 +68,7 @@ export function AppShell({ t, email, name, children }: Props) {
         <div className="flex items-center gap-3 lg:invisible">
           <button
             popoverTarget="drawer"
-            aria-label={t.nav.openMenu}
+            aria-label={t("nav.openMenu")}
             className={buttonClass("secondary", "!px-2.5")}
           >
             <Icon name="menu" />
@@ -79,6 +78,9 @@ export function AppShell({ t, email, name, children }: Props) {
           </Link>
         </div>
 
+        <div className="ml-auto">
+          <LanguageSwitch />
+        </div>
         <button
           popoverTarget="user-menu"
           className="flex items-center gap-2 rounded-lg p-1.5 text-sm font-medium hover:bg-canvas"
@@ -88,7 +90,7 @@ export function AppShell({ t, email, name, children }: Props) {
           </span>
           <span className="hidden max-w-48 truncate sm:inline">{name || email}</span>
           <Icon name="chevron" className="size-4 text-muted" />
-          <span className="sr-only">{t.nav.userMenu}</span>
+          <span className="sr-only">{t("nav.userMenu")}</span>
         </button>
       </header>
 
@@ -106,16 +108,12 @@ export function AppShell({ t, email, name, children }: Props) {
           className="mt-1 flex items-center gap-2 rounded-md px-2 py-2 hover:bg-canvas"
         >
           <Icon name="user" className="size-4" />
-          {t.nav.profile}
+          {t("nav.profile")}
         </MenuLink>
-        <div className="flex items-center justify-between gap-2 px-2 py-1">
-          <span>{t.nav.language}</span>
-          <LanguageSwitch />
-        </div>
         <form action={logOut} className="border-t border-line pt-1">
           <button className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-canvas">
             <Icon name="logout" className="size-4" />
-            {t.nav.logout}
+            {t("nav.logout")}
           </button>
         </form>
       </div>

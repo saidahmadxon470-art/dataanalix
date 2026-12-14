@@ -1,8 +1,7 @@
-import type { Dictionary } from "@/lib/i18n/dictionaries";
-
-type ErrorKey = keyof Dictionary["errors"];
+import type { ErrorKey } from "@/lib/api-errors";
 
 export const MIN_PASSWORD = 8;
+export const MAX_NAME = 120;
 
 export const field = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -20,4 +19,4 @@ export function passwordProblem(password: string, confirmation: string): ErrorKe
 }
 
 export const nameProblem = (name: string): ErrorKey | null =>
-  name.length >= 1 && name.length <= 120 ? null : "invalidName";
+  name.length >= 1 && name.length <= MAX_NAME ? null : "invalidName";

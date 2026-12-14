@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { createWorkspace } from "@/actions/account";
 import { ActionForm } from "@/components/action-form";
@@ -9,17 +10,15 @@ import { EmptyState, ErrorState } from "@/components/states";
 import { TextLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { getProjects, getWorkspaces } from "@/lib/data";
-import { getDictionary, getLocale } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getDictionary()).projects.title };
+  return { title: (await getTranslations("projects"))("title") };
 }
 
 export default async function ProjectsPage() {
   await requireUser();
-  const [t, locale, projects, workspaces] = await Promise.all([
-    getDictionary(),
-    getLocale(),
+  const [t, projects, workspaces] = await Promise.all([
+    getTranslations(),
     getProjects(),
     getWorkspaces(),
   ]);
@@ -28,24 +27,24 @@ export default async function ProjectsPage() {
   return (
     <>
       <PageHeader
-        title={t.projects.title}
-        description={t.projects.intro}
-        actions={<NewProject t={t} workspaces={spaces} />}
+        title={t("projects.title")}
+        description={t("projects.intro")}
+        actions={<NewProject workspaces={spaces} />}
       />
       {!projects.ok ? (
-        <ErrorState message={t.errors.unavailable} retry={t.common.retry} />
+        <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
       ) : projects.data.items.length === 0 ? (
-        <EmptyState icon="projects" title={t.projects.emptyTitle} body={t.projects.emptyBody} />
+        <EmptyState icon="projects" title={t("projects.emptyTitle")} body={t("projects.emptyBody")} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {projects.data.items.map((project) => (
-            <ProjectCard key={project.id} project={project} t={t} locale={locale} />
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       )}
 
-      <Section title={t.projects.workspaces}>
-        <p className="text-sm text-muted">{t.projects.workspacesNote}</p>
+      <Section title={t("projects.workspaces")}>
+        <p className="text-sm text-muted">{t("projects.workspacesNote")}</p>
         <Card className="flex max-w-md flex-col gap-4">
           {spaces.length > 0 && (
             <ul className="flex flex-col gap-2 text-sm">
@@ -59,8 +58,8 @@ export default async function ProjectsPage() {
           <ActionForm
             action={createWorkspace}
             variant="secondary"
-            submitLabel={t.projects.createWorkspace}
-            fields={[{ name: "workspaceName", label: t.fields.workspaceName, maxLength: 120 }]}
+            submitLabel={t("projects.createWorkspace")}
+            fields={[{ name: "workspaceName", label: t("fields.workspaceName"), maxLength: 120 }]}
           />
         </Card>
       </Section>

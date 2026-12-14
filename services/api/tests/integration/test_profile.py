@@ -19,9 +19,9 @@ def test_profile_is_filled_from_the_sign_up_form(api, make_user):
 @pytest.mark.parametrize(
     "metadata, expected",
     [
-        ({}, (None, "uz")),
-        ({"full_name": "   ", "locale": "fr"}, (None, "uz")),
-        ({"full_name": "x" * 500, "locale": ["en"]}, ("x" * 120, "uz")),
+        ({}, (None, "en")),
+        ({"full_name": "   ", "locale": "fr"}, (None, "en")),
+        ({"full_name": "x" * 500, "locale": ["en"]}, ("x" * 120, "en")),
     ],
 )
 def test_bad_sign_up_metadata_never_blocks_the_account(api, make_user, metadata, expected):

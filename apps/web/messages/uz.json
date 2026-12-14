@@ -1,0 +1,192 @@
+{
+  "brand": { "tagline": "Ma'lumotni qarorga aylantiring." },
+  "nav": {
+    "dashboard": "Dashboard",
+    "projects": "Loyihalar",
+    "datasets": "Datasetlar",
+    "analyst": "AI tahlilchi",
+    "history": "Tahlillar tarixi",
+    "settings": "Sozlamalar",
+    "profile": "Profil va sozlamalar",
+    "logout": "Chiqish",
+    "language": "Til",
+    "main": "Asosiy menyu",
+    "openMenu": "Menyuni ochish",
+    "userMenu": "Foydalanuvchi menyusi"
+  },
+  "common": {
+    "soon": "Tez kunda",
+    "soonShort": "Tez kunda",
+    "close": "Yopish",
+    "retry": "Qayta urinish",
+    "viewAll": "Barchasi",
+    "skipToContent": "Asosiy qismga o'tish"
+  },
+  "fields": {
+    "fullName": "To'liq ism",
+    "email": "Email",
+    "password": "Parol",
+    "newPassword": "Yangi parol",
+    "confirmPassword": "Parolni takrorlang",
+    "preferredLanguage": "Interfeys tili",
+    "workspaceName": "Ish maydoni nomi",
+    "projectName": "Loyiha nomi",
+    "description": "Tavsif (ixtiyoriy)",
+    "workspace": "Ish maydoni"
+  },
+  "passwordHint": "Kamida {min, plural, other {# ta belgi}}.",
+  "login": {
+    "title": "Kirish",
+    "submit": "Kirish",
+    "forgot": "Parolni unutdingizmi?",
+    "noAccount": "Hisobingiz yo'qmi?",
+    "signup": "Ro'yxatdan o'tish",
+    "expired": "Sessiya tugadi. Iltimos, qaytadan kiring.",
+    "signedOut": "Hisobdan chiqdingiz."
+  },
+  "signup": { "title": "Hisob yaratish", "submit": "Ro'yxatdan o'tish", "haveAccount": "Hisobingiz bormi?" },
+  "verify": {
+    "title": "Emailingizni tekshiring",
+    "body": "Agar bu manzilni ro'yxatdan o'tkazish mumkin bo'lsa, unga tasdiqlash havolasi yuborildi.",
+    "unconfirmed": "Kirishdan oldin emailingizni tasdiqlang.",
+    "resend": "Qayta yuborish"
+  },
+  "forgot": { "title": "Parolni tiklash", "submit": "Havola yuborish", "back": "Kirishga qaytish" },
+  "reset": {
+    "title": "Yangi parol o'rnatish",
+    "submit": "Parolni saqlash",
+    "needLink": "Parolni o'zgartirish uchun emailingizdagi yangi tiklash havolasini oching.",
+    "done": "Parolingiz o'zgartirildi."
+  },
+  "confirm": {
+    "emailTitle": "Emailingizni tasdiqlang",
+    "recoveryTitle": "Parolni tiklash",
+    "button": "Davom etish"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "greeting": "Xush kelibsiz",
+    "greetingName": "Xush kelibsiz, {name}",
+    "intro": "Loyihalar, ma'lumotlar va tahlillar bir joyda.",
+    "quickActions": "Tezkor amallar",
+    "upload": "Dataset yuklash",
+    "newAnalysis": "Yangi tahlil",
+    "openAnalyst": "Tahlil oynasini ochish",
+    "usage": "Foydalanish ko'rsatkichlari",
+    "usageNote": "Faqat sizning ma'lumotlaringiz bo'yicha hisoblangan.",
+    "analyses": "Tahlillar",
+    "aiUsage": "AI sarfi",
+    "notTracked": "Hali hisoblanmaydi",
+    "recentProjects": "So'nggi loyihalar",
+    "recentDatasets": "So'nggi datasetlar",
+    "recentAnalyses": "So'nggi tahlillar"
+  },
+  "projects": {
+    "title": "Loyihalar",
+    "intro": "Loyiha bitta savolga javob beradigan datasetlarni jamlaydi.",
+    "new": "Yangi loyiha",
+    "create": "Loyiha yaratish",
+    "emptyTitle": "Hozircha loyiha yo'q",
+    "emptyBody": "Birinchi loyihangizni yarating. Datasetlar va tahlillar uning ichida bo'ladi.",
+    "workspaces": "Ish maydonlari",
+    "workspacesNote": "Loyihalar ish maydonlarida saqlanadi. Kerak bo'lsa, bittasi avtomatik yaratiladi.",
+    "createWorkspace": "Ish maydoni yaratish",
+    "defaultWorkspace": "Mening ish maydonim",
+    "datasetsIn": "Loyihadagi datasetlar",
+    "projectsIn": "Ish maydonidagi loyihalar",
+    "updated": "Yangilangan: {date}"
+  },
+  "datasets": {
+    "title": "Datasetlar",
+    "intro": "Tahlil qilinadigan ma'lumotlaringiz.",
+    "emptyTitle": "Hozircha dataset yo'q",
+    "emptyBody": "CSV fayl yuklash keyingi versiyada qo'shiladi. Hozircha ular uchun loyiha tayyorlab qo'ying.",
+    "rows": "{count, plural, other {# qator}}",
+    "columns": "{count, plural, other {# ustun}}",
+    "status": { "pending": "Ma'lumot kutilmoqda", "ready": "Tayyor", "failed": "Xatolik" }
+  },
+  "history": {
+    "title": "Tahlillar tarixi",
+    "intro": "Datasetlaringiz ustida bajarilgan barcha tahlillar.",
+    "emptyTitle": "Hozircha tahlil yo'q",
+    "emptyBody": "Tahlil ishga tushirish keyingi versiyada qo'shiladi. Natijalar shu yerda ko'rinadi.",
+    "status": { "queued": "Navbatda", "running": "Bajarilmoqda", "succeeded": "Bajarildi", "failed": "Xatolik" }
+  },
+  "analyst": {
+    "title": "AI tahlilchi",
+    "intro": "Ma'lumotlaringizga savol beradigan ish oynasi. Uning vositalari hali faol emas.",
+    "dataset": "Dataset",
+    "choose": "Datasetni tanlang",
+    "show": "Ko'rsatish",
+    "noDataset": "Tafsilotlarini ko'rish uchun dataset tanlang.",
+    "preview": "Ma'lumotlarni ko'rib chiqish",
+    "previewSoon": "Fayl yuklash qo'shilgach, faylingiz qatorlari shu yerda ko'rinadi.",
+    "conversation": "Tahlil suhbati",
+    "conversationSoon": "O'z so'zlaringiz bilan savol berish AI ulanganda ishlaydi.",
+    "ask": "Ma'lumotlaringiz haqida savol bering",
+    "send": "Yuborish",
+    "results": "Tahlil natijalari",
+    "resultsSoon": "Hisoblangan raqamlar va tushuntirishlar shu yerda chiqadi.",
+    "chart": "Vizualizatsiya",
+    "chartSoon": "Natijalaringiz diagrammalari shu yerda chiqadi."
+  },
+  "settings": {
+    "title": "Sozlamalar",
+    "intro": "Profil, til va hisob xavfsizligi.",
+    "profile": "Profil",
+    "account": "Hisob",
+    "security": "Xavfsizlik",
+    "passwordHint": "Emailingizga havola yuboramiz, uni ochib yangi parol o'rnatasiz.",
+    "changePassword": "Parol havolasini yuborish",
+    "created": "Hisob yaratilgan sana",
+    "save": "Saqlash"
+  },
+  "workspace": { "back": "Dashboardga qaytish", "created": "Yaratilgan: {date}" },
+  "notFound": { "title": "Sahifa topilmadi", "body": "Bunday sahifa yo'q yoki unga kirishga ruxsatingiz yo'q.", "home": "Bosh sahifaga o'tish" },
+  "apiStatus": {
+    "online": "API ishlayapti (versiya {version})",
+    "offline": "API ishlamayapti: {reason}",
+    "reason": {
+      "http": "API HTTP {status} javobini qaytardi",
+      "unexpected": "API kutilmagan javob qaytardi",
+      "unreachable": "API bilan bog'lanib bo'lmadi"
+    }
+  },
+  "loading": "Yuklanmoqda…",
+  "errorPage": { "message": "Xatolik yuz berdi.", "retry": "Qayta urinish" },
+  "messages": {
+    "saved": "Saqlandi.",
+    "verificationResent": "Agar hisob tasdiqlanishini kutayotgan bo'lsa, yangi havola yuborildi.",
+    "resetSent": "Agar bu manzilda hisob bo'lsa, tiklash havolasi yuborildi.",
+    "passwordLinkSent": "Havola uchun emailingizni tekshiring."
+  },
+  "validation": {
+    "required": "Ushbu maydonni to'ldiring.",
+    "select": "Variantlardan birini tanlang.",
+    "email": "To'g'ri email manzilini kiriting.",
+    "tooShort": "Kamida {min, plural, other {# ta belgi}} kiriting.",
+    "invalid": "Kiritilgan qiymatni tekshiring."
+  },
+  "errors": {
+    "invalidCredentials": "Email yoki parol noto'g'ri.",
+    "invalidEmail": "To'g'ri email manzilini kiriting.",
+    "invalidName": "Ismingizni kiriting ({max} belgigacha).",
+    "invalidTitle": "Nom kiriting ({max} belgigacha).",
+    "passwordShort": "Parol kamida {min, plural, other {# ta belgidan}} iborat bo'lishi kerak.",
+    "passwordLong": "Parol juda uzun.",
+    "passwordMismatch": "Parollar mos kelmadi.",
+    "weakPassword": "Kuchliroq parol tanlang.",
+    "samePassword": "Avval ishlatmagan parolni tanlang.",
+    "rateLimit": "Urinishlar juda ko'p. Bir necha daqiqadan so'ng qayta urinib ko'ring.",
+    "linkInvalid": "Havola yaroqsiz yoki muddati o'tgan. Yangisini so'rang.",
+    "needResetLink": "Parolni o'zgartirish uchun emailingizdagi yangi tiklash havolasini oching.",
+    "signupDisabled": "Ro'yxatdan o'tish hozircha yopiq.",
+    "unavailable": "Xizmat hozir ishlamayapti. Birozdan so'ng qayta urinib ko'ring.",
+    "sessionExpired": "Sessiya tugadi. Iltimos, qaytadan kiring.",
+    "forbidden": "Bu amalni bajarishga ruxsatingiz yo'q.",
+    "notFound": "Bunday yozuv yo'q yoki unga kirishga ruxsatingiz yo'q.",
+    "conflict": "Bu mavjud yozuvga zid keladi. Sahifani yangilab, qayta urinib ko'ring.",
+    "invalidValue": "Qiymatlardan biri qabul qilinmadi. Formani tekshiring.",
+    "generic": "Xatolik yuz berdi. Qayta urinib ko'ring."
+  }
+}

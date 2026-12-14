@@ -1,10 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
+import { MAX_NAME, MIN_PASSWORD } from "@/lib/auth/validation";
 import type { FormState } from "@/lib/form-state";
 
 import { buttonClass } from "./button";
+import { LocalizedForm } from "./localized-form";
 
 export type Field = {
   name: string;
@@ -39,9 +42,11 @@ export function ActionForm({
   variant = "primary",
 }: Props) {
   const [state, submit, pending] = useActionState(action, {});
+  const t = useTranslations();
+  const limits = { min: MIN_PASSWORD, max: MAX_NAME };
 
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <LocalizedForm action={submit} className="flex flex-col gap-4">
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -81,17 +86,17 @@ export function ActionForm({
       })}
       {state.error && (
         <p role="alert" className="text-sm text-red-700">
-          {state.error}
+          {t(`errors.${state.error}`, limits)}
         </p>
       )}
       {state.message && (
         <p role="status" className="text-sm text-brand-700">
-          {state.message}
+          {t(`messages.${state.message}`)}
         </p>
       )}
       <button type="submit" disabled={pending} className={buttonClass(variant)}>
         {submitLabel}
       </button>
-    </form>
+    </LocalizedForm>
   );
 }

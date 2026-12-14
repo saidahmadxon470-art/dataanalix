@@ -3,7 +3,7 @@ import "server-only"; // the access token is attached here and must never reach 
 import { getAccessToken } from "@/lib/auth/session";
 import { apiUrl } from "@/lib/env";
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number };
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
 
 type Options = { method?: "GET" | "POST" | "PATCH"; body?: unknown; token?: string };
 
@@ -18,9 +18,12 @@ export async function api<T>(path: string, options: Options = {}): Promise<ApiRe
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) return { ok: false, status: response.status };
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      return { ok: false, status: response.status, code: String(body?.error?.code ?? "") };
+    }
     return { ok: true, data: (await response.json()) as T };
   } catch {
-    return { ok: false, status: 503 };
+    return { ok: false, status: 503, code: "service_unavailable" };
   }
 }

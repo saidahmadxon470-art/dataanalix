@@ -1,19 +1,28 @@
 import type { Metadata } from "next";
-
-import { getLocale } from "@/lib/i18n/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "DATAANALIX", template: "%s · DATAANALIX" },
-  description: "Turn Data Into Decisions.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: { default: "DATAANALIX", template: "%s · DATAANALIX" },
+    description: (await getTranslations("brand"))("tagline"),
+  };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const [locale, { errors, messages, validation, errorPage }] = await Promise.all([
+    getLocale(),
+    getMessages(),
+  ]);
   return (
-    <html lang={await getLocale()}>
+    <html lang={locale}>
       <body className="min-h-dvh font-sans antialiased">
-        {children}
+        {/* Only the texts that client components need are sent to the browser. */}
+        <NextIntlClientProvider messages={{ errors, messages, validation, errorPage }}>
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

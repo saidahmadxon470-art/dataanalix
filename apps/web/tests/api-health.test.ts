@@ -27,7 +27,8 @@ describe("getApiHealth", () => {
 
     await expect(getApiHealth()).resolves.toEqual({
       reachable: false,
-      reason: "API responded with HTTP 503",
+      reason: "http",
+      status: 503,
     });
   });
 
@@ -44,7 +45,7 @@ describe("getApiHealth", () => {
 
     await expect(getApiHealth()).resolves.toEqual({
       reachable: false,
-      reason: "API could not be reached",
+      reason: "unreachable",
     });
   });
 });

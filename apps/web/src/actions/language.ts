@@ -2,9 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 
-import { saveLocale } from "@/lib/i18n/server";
+import { isLocale } from "@/i18n/config";
+import { applyLocale } from "@/i18n/preference";
+import { api } from "@/lib/api";
+import { getUser } from "@/lib/auth/session";
 
 export async function setLanguage(form: FormData) {
-  await saveLocale(form.get("locale"));
+  const locale = form.get("locale");
+  if (!isLocale(locale)) return;
+  // The profile is what counts for a signed-in user, so it is saved first.
+  if (await getUser()) await api("/me", { method: "PATCH", body: { locale } });
+  await applyLocale(locale);
   revalidatePath("/", "layout");
 }

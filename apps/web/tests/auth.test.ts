@@ -5,7 +5,6 @@ import { createRecoveryTicket, isRecoveryTicket } from "@/lib/auth/recovery";
 import { redirectFor, safeNext } from "@/lib/auth/routes";
 import { emailProblem, nameProblem, passwordProblem } from "@/lib/auth/validation";
 import { isUuid } from "@/lib/format";
-import { dictionaries } from "@/lib/i18n/dictionaries";
 
 describe("redirectFor", () => {
   it.each(["/dashboard", "/projects/abc", "/datasets", "/analyst", "/history", "/settings"])("sends a guest from %s to login", (path) => {
@@ -96,16 +95,5 @@ describe("authErrorKey", () => {
     expect(authErrorKey({ status: 500 })).toBe("unavailable");
     expect(authErrorKey({})).toBe("unavailable");
     expect(authErrorKey({ code: "something_new", status: 400 })).toBe("generic");
-  });
-});
-
-describe("translations", () => {
-  const keys = (value: object, prefix = ""): string[] =>
-    Object.entries(value).flatMap(([k, v]) =>
-      typeof v === "string" ? (v.trim() ? [prefix + k] : []) : keys(v, `${prefix}${k}.`),
-    );
-
-  it("has every text in both languages", () => {
-    expect(keys(dictionaries.uz)).toEqual(keys(dictionaries.en));
   });
 });

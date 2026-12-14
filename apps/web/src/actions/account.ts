@@ -2,14 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
+import { isLocale } from "@/i18n/config";
+import { applyLocale } from "@/i18n/preference";
 import { api } from "@/lib/api";
+import { apiErrorKey } from "@/lib/api-errors";
 import { requireUser } from "@/lib/auth/session";
 import { field, nameProblem } from "@/lib/auth/validation";
 import type { FormState } from "@/lib/form-state";
 import { isUuid } from "@/lib/format";
-import { dictionaries, isLocale } from "@/lib/i18n/dictionaries";
-import { getDictionary, saveLocale } from "@/lib/i18n/server";
 import type { Page, Project, Workspace } from "@dataanalix/shared-types";
 
 // No action accepts a user id: the API takes identity from the access token, and it refuses
@@ -17,62 +19,62 @@ import type { Page, Project, Workspace } from "@dataanalix/shared-types";
 
 export async function updateProfile(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
-  const t = await getDictionary();
   const fullName = field(form, "fullName").trim();
   const locale = field(form, "locale");
   const values = { fullName, locale };
-  if (nameProblem(fullName) || !isLocale(locale)) return { error: t.errors.invalidName, values };
+  if (nameProblem(fullName)) return { error: "invalidName", values };
+  if (!isLocale(locale)) return { error: "invalidValue", values };
 
   const result = await api("/me", { method: "PATCH", body: { full_name: fullName, locale } });
-  if (!result.ok) return { error: t.errors.unavailable, values };
+  if (!result.ok) return { error: apiErrorKey(result.code), values };
 
-  await saveLocale(locale);
+  await applyLocale(locale);
   revalidatePath("/", "layout");
-  return { message: dictionaries[locale].profile.saved, values };
+  return { message: "saved", values };
 }
 
 export async function createWorkspace(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
-  const t = await getDictionary();
   const name = field(form, "workspaceName").trim();
   const values = { workspaceName: name };
-  if (nameProblem(name)) return { error: t.errors.invalidWorkspace, values };
+  if (nameProblem(name)) return { error: "invalidTitle", values };
 
   const result = await api("/workspaces", { method: "POST", body: { name } });
-  if (!result.ok) return { error: t.errors.unavailable, values };
+  if (!result.ok) return { error: apiErrorKey(result.code), values };
 
   revalidatePath("/", "layout");
   return {};
 }
 
 /** The chosen workspace, else the newest one, else a first one made now. */
-async function workspaceFor(chosen: string, fallbackName: string): Promise<string | null> {
-  if (isUuid(chosen)) return chosen;
+async function workspaceFor(chosen: string) {
+  if (isUuid(chosen)) return { ok: true as const, id: chosen };
   const existing = await api<Page<Workspace>>("/workspaces?limit=1");
-  if (!existing.ok) return null;
-  if (existing.data.items[0]) return existing.data.items[0].id;
+  if (!existing.ok) return existing;
+  if (existing.data.items[0]) return { ok: true as const, id: existing.data.items[0].id };
+  // Named in the user's language; from then on it is their own content.
+  const t = await getTranslations("projects");
   const created = await api<Workspace>("/workspaces", {
     method: "POST",
-    body: { name: fallbackName },
+    body: { name: t("defaultWorkspace") },
   });
-  return created.ok ? created.data.id : null;
+  return created.ok ? { ok: true as const, id: created.data.id } : created;
 }
 
 export async function createProject(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
-  const t = await getDictionary();
   const name = field(form, "projectName").trim();
   const description = field(form, "description").trim();
   const values = { projectName: name, description };
-  if (nameProblem(name)) return { error: t.errors.invalidWorkspace, values };
+  if (nameProblem(name)) return { error: "invalidTitle", values };
 
-  const workspaceId = await workspaceFor(field(form, "workspaceId"), t.fields.workspace);
-  if (!workspaceId) return { error: t.errors.unavailable, values };
-  const result = await api<Project>(`/workspaces/${workspaceId}/projects`, {
+  const workspace = await workspaceFor(field(form, "workspaceId"));
+  if (!workspace.ok) return { error: apiErrorKey(workspace.code), values };
+  const result = await api<Project>(`/workspaces/${workspace.id}/projects`, {
     method: "POST",
     body: { name, description: description.slice(0, 2000) || null },
   });
-  if (!result.ok) return { error: t.errors.unavailable, values };
+  if (!result.ok) return { error: apiErrorKey(result.code), values };
 
   revalidatePath("/", "layout");
   redirect(`/projects/${result.data.id}`);

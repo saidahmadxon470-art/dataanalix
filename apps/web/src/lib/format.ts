@@ -1,16 +1,8 @@
-import type { Locale } from "@/lib/i18n/dictionaries";
-
-export function formatDate(iso: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === "uz" ? "uz-UZ" : "en-GB", {
-    dateStyle: "medium",
-    timeZone: "Asia/Tashkent",
-  }).format(new Date(iso));
-}
-
-export function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+/** Dates and numbers are formatted by next-intl (useFormatter); this only picks the unit. */
+export function byteSize(bytes: number): { value: number; unit: "byte" | "kilobyte" | "megabyte" } {
+  if (bytes < 1024) return { value: bytes, unit: "byte" };
+  if (bytes < 1024 * 1024) return { value: bytes / 1024, unit: "kilobyte" };
+  return { value: bytes / (1024 * 1024), unit: "megabyte" };
 }
 
 /** Ids from a URL or a form are checked before they become part of an API path. */

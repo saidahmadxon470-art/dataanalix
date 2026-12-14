@@ -13,7 +13,7 @@ All auth calls are made by the Next.js server (Server Actions, Server Components
 | --- | --- |
 | Sign up | `signUp` with name and language, then "check your email". An existing address gets the same answer. |
 | Confirm email | The link opens `/auth/confirm`. Only pressing the button uses the one-time token, so mail scanners that open links do not spend it. |
-| Log in | Then the profile's language is applied and the user returns to the page they asked for (same site only). |
+| Log in | Then the profile's language is applied and the user returns to the page they asked for (same site only). Emails follow the language of the account ([i18n.md](i18n.md)). |
 | Log out | Ends the session on this device. |
 | Forgot password | Same answer whether or not the account exists. |
 | Reset password | The link gives a session and a 15-minute signed ticket bound to it. Without the ticket the form and its action refuse. Afterwards all other sessions are ended. |

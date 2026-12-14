@@ -2,7 +2,10 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
 
+import { isLocale } from "@/i18n/config";
+import { rememberLocale } from "@/i18n/preference";
 import { api } from "@/lib/api";
 import { authErrorKey } from "@/lib/auth/errors";
 import {
@@ -14,7 +17,6 @@ import { safeNext } from "@/lib/auth/routes";
 import { canSetNewPassword, requireUser } from "@/lib/auth/session";
 import { emailProblem, field, nameProblem, passwordProblem } from "@/lib/auth/validation";
 import { cookieSecret } from "@/lib/env";
-import { getDictionary, getLocale, saveLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/form-state";
 import type { Profile } from "@dataanalix/shared-types";
@@ -34,11 +36,10 @@ async function rememberPendingEmail(email: string) {
 
 async function applyProfileLanguage(token: string) {
   const profile = await api<Profile>("/me", { token });
-  if (profile.ok) await saveLocale(profile.data.locale);
+  if (profile.ok && isLocale(profile.data.locale)) await rememberLocale(profile.data.locale);
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
-  const t = await getDictionary();
   const fullName = field(form, "fullName").trim();
   const email = field(form, "email").trim();
   const password = field(form, "password");
@@ -48,7 +49,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     nameProblem(fullName) ??
     emailProblem(email) ??
     passwordProblem(password, field(form, "confirmPassword"));
-  if (problem) return { error: t.errors[problem], values };
+  if (problem) return { error: problem, values };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -58,24 +59,23 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   });
   // An existing account gets the same answer as a new one.
   if (error && error.code !== "user_already_exists") {
-    return { error: t.errors[authErrorKey(error)], values };
+    return { error: authErrorKey(error), values };
   }
   await rememberPendingEmail(email);
   redirect("/verify-email");
 }
 
 export async function logIn(_: FormState, form: FormData): Promise<FormState> {
-  const t = await getDictionary();
   const email = field(form, "email").trim();
   const password = field(form, "password");
   const values = { email };
-  if (emailProblem(email) || !password) return { error: t.errors.invalidCredentials, values };
+  if (emailProblem(email) || !password) return { error: "invalidCredentials", values };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     if (error.code !== "email_not_confirmed") {
-      return { error: t.errors[authErrorKey(error)], values };
+      return { error: authErrorKey(error), values };
     }
     await rememberPendingEmail(email);
     redirect("/verify-email?reason=unconfirmed");
@@ -92,55 +92,51 @@ export async function logOut() {
 }
 
 export async function resendVerification(_: FormState, form: FormData): Promise<FormState> {
-  const t = await getDictionary();
   const stored = (await cookies()).get(PENDING_EMAIL)?.value;
   const email = stored || field(form, "email").trim();
-  if (emailProblem(email)) return { error: t.errors.invalidEmail };
+  if (emailProblem(email)) return { error: "invalidEmail" };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email });
   if (error && ["rateLimit", "unavailable"].includes(authErrorKey(error))) {
-    return { error: t.errors[authErrorKey(error)] };
+    return { error: authErrorKey(error) };
   }
-  return { message: t.verify.resent };
+  return { message: "verificationResent" };
 }
 
 export async function forgotPassword(_: FormState, form: FormData): Promise<FormState> {
-  const t = await getDictionary();
   const email = field(form, "email").trim();
   const problem = emailProblem(email);
-  if (problem) return { error: t.errors[problem], values: { email } };
+  if (problem) return { error: problem, values: { email } };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email);
   // Only report problems that do not depend on whether the account exists.
-  if (error && authErrorKey(error) === "unavailable") return { error: t.errors.unavailable };
-  return { message: t.forgot.sent };
+  if (error && authErrorKey(error) === "unavailable") return { error: "unavailable" };
+  return { message: "resetSent" };
 }
 
 /** From settings: a signed-in user proves access to their mailbox to change the password. */
 export async function requestPasswordChange(): Promise<FormState> {
   const user = await requireUser();
-  const t = await getDictionary();
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(user.email);
-  if (error) return { error: t.errors[authErrorKey(error)] };
-  return { message: t.settings.passwordSent };
+  if (error) return { error: authErrorKey(error) };
+  return { message: "passwordLinkSent" };
 }
 
 /** Run by a button press, so a mail scanner that only opens the link does not use it up. */
 export async function confirmEmail(_: FormState, form: FormData): Promise<FormState> {
-  const t = await getDictionary();
   const type = field(form, "type");
   const tokenHash = field(form, "token_hash");
   if ((type !== "email" && type !== "recovery") || !tokenHash) {
-    return { error: t.errors.linkInvalid };
+    return { error: "linkInvalid" };
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error || !data.session) {
-    return { error: t.errors[error ? authErrorKey(error) : "linkInvalid"] };
+    return { error: error ? authErrorKey(error) : "linkInvalid" };
   }
   (await cookies()).delete(PENDING_EMAIL);
   if (type === "recovery") {
@@ -160,17 +156,16 @@ export async function confirmEmail(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function resetPassword(_: FormState, form: FormData): Promise<FormState> {
-  const t = await getDictionary();
   const user = await requireUser();
-  if (!(await canSetNewPassword(user))) return { error: t.reset.needLink };
+  if (!(await canSetNewPassword(user))) return { error: "needResetLink" };
 
   const password = field(form, "password");
   const problem = passwordProblem(password, field(form, "confirmPassword"));
-  if (problem) return { error: t.errors[problem] };
+  if (problem) return { error: problem };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: t.errors[authErrorKey(error)] };
+  if (error) return { error: authErrorKey(error) };
 
   // Whoever else had a session (perhaps the reason for the reset) is signed out.
   await supabase.auth.signOut({ scope: "others" });

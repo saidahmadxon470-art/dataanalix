@@ -38,6 +38,11 @@ Main interface: sidebar and responsive navigation, dashboard with real counts an
 items, projects, datasets, analysis history, settings, and the layout of the analyst
 workspace. Out of scope: file upload, analysis, AI, payments, advanced dashboards.
 
+## Phase 5 scope (done)
+
+English (default) and Uzbek across the interface and emails, a visible language selector,
+and locale-aware formatting. See [i18n.md](i18n.md).
+
 ## Phase 2 working defaults
 
 Chosen by the lead engineer at the owner's request. Change them here if they are wrong.
