@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from app.schemas.analytics import AnalysisRequest
 
-MAX_STEPS = 3
+MAX_STEPS = 5
 KINDS = (
     "summary",
     "frequency",
@@ -41,6 +41,7 @@ _STEP = {
     "required": [
         "kind",
         "title",
+        "why",
         "columns",
         "column",
         "group_by",
@@ -55,6 +56,7 @@ _STEP = {
     "properties": {
         "kind": {"type": "string", "enum": list(KINDS)},
         "title": {"type": "string"},
+        "why": {"type": "string"},
         "columns": {"type": "array", "items": _INT},
         "column": _nullable(_INT),
         "group_by": {
@@ -98,10 +100,12 @@ _STEP = {
 PLAN_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["status", "message", "steps"],
+    "required": ["status", "message", "objective", "assumptions", "steps"],
     "properties": {
         "status": {"enum": ["ready", "needs_clarification", "unsupported"]},
         "message": {"type": "string"},
+        "objective": {"type": "string"},
+        "assumptions": {"type": "array", "items": {"type": "string"}},
         "steps": {"type": "array", "items": _STEP},
     },
 }
@@ -113,6 +117,8 @@ class Plan(BaseModel):
     status: Literal["ready", "needs_clarification", "unsupported"]
     message: str = Field(max_length=2000)
     steps: list[dict[str, Any]] = Field(max_length=20)
+    objective: str = Field(default="", max_length=2000)
+    assumptions: list[str] = Field(default=[], max_length=20)
 
 
 class Rejected(Exception):

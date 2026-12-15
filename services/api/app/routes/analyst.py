@@ -51,17 +51,37 @@ def _message(row: dict, runs: dict) -> dict:
     }
 
 
-def _with_results(db, rows: list[dict]) -> list[dict]:
+def _plan_states(rows: list[dict]) -> dict[str, str]:
+    """A plan waits only while it is the last thing said; once answered it is 'run'."""
+    answered = {
+        (r["metadata"] or {}).get("plan_message_id") for r in rows if r["role"] == "assistant"
+    }
+    states = {}
+    for position, row in enumerate(rows):
+        if row["role"] == "assistant" and (row["metadata"] or {}).get("status") == "plan":
+            key = str(row["id"])
+            last = position == len(rows) - 1
+            states[key] = "run" if key in answered else "awaiting" if last else "skipped"
+    return states
+
+
+def _with_results(db, rows: list[dict], context: list[dict] | None = None) -> list[dict]:
     ids = [
         s["run_id"] for r in rows for s in (r["metadata"] or {}).get("steps", []) if s.get("run_id")
     ]
     runs = conversations.run_results(db, ids)
-    return [_message(r, runs) for r in rows]
+    states = _plan_states(context if context is not None else rows)
+    out = [_message(r, runs) for r in rows]
+    for item in out:
+        answer = item["answer"]
+        if answer and answer.get("plan"):
+            answer["plan"] = answer["plan"] | {"state": states.get(str(item["id"]))}
+    return out
 
 
 def _ask(
     request: Request, principal: Principal, token: str, dataset_id: UUID, conversation,
-    sheet: int, question: str,
+    sheet: int, question: str, review: bool = False,
 ) -> dict:  # fmt: skip
     database, dataset, build = indexed_file(request, principal, token, dataset_id)
     settings = request.app.state.settings
@@ -79,6 +99,7 @@ def _ask(
             seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
         ),
         explain=settings.ai_explain_results,
+        review=review,
     )
     with database.session(principal) as db:
         header = conversations.get(db, done["conversation_id"])
@@ -94,7 +115,9 @@ def start_conversation(
 ):
     """Asks the first question about a dataset. Nothing is saved if the question fails."""
     get_database(request)
-    return _ask(request, principal, token, body.dataset_id, None, body.sheet, body.question)
+    return _ask(
+        request, principal, token, body.dataset_id, None, body.sheet, body.question, body.review
+    )
 
 
 @router.post(
@@ -116,8 +139,52 @@ def ask_in_conversation(
         raise AnalystRejected("analyst_no_dataset")
     return _ask(
         request, principal, token, conversation["dataset_id"], conversation,
-        conversation["sheet"], body.question,
+        conversation["sheet"], body.question, body.review,
     )  # fmt: skip
+
+
+@router.post(
+    "/conversations/{conversation_id}/plans/{message_id}/run",
+    response_model=AskResponse,
+    operation_id="runPlan",
+)
+def run_plan(
+    conversation_id: UUID,
+    message_id: UUID,
+    request: Request,
+    principal: Caller,
+    token: AccessToken,
+):
+    """Calculates a plan the user reviewed. It is checked again, and runs once."""
+    database = get_database(request)
+    with database.session(principal) as db:
+        conversation = conversations.get(db, conversation_id)  # 404 for anyone else's
+        pending = conversations.message(db, conversation_id, message_id)
+        already = conversations.answered_plan(db, conversation_id, message_id)
+    if conversation["dataset_id"] is None:
+        raise AnalystRejected("analyst_no_dataset")
+    database, dataset, build = indexed_file(request, principal, token, conversation["dataset_id"])
+    settings = request.app.state.settings
+    done = analyst.confirm(
+        database=database,
+        ai=request.app.state.ai,
+        cache=request.app.state.previews,
+        build=build,
+        principal=principal,
+        dataset=dataset,
+        conversation=conversation,
+        pending=pending,
+        already_run=already,
+        limits=analytics.Limits(
+            seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
+        ),
+        explain=settings.ai_explain_results,
+    )
+    with database.session(principal) as db:
+        header = conversations.get(db, conversation_id)
+        pending_item = _with_results(db, [pending], conversations.messages(db, conversation_id))
+        answer = _with_results(db, [done["assistant"]])
+    return {"conversation": header, "user": pending_item[0], "assistant": answer[0]}
 
 
 @router.get(
@@ -141,7 +208,8 @@ def list_conversations(
 )
 def get_conversation(conversation_id: UUID, db: DbSession):
     header = conversations.get(db, conversation_id)
-    return header | {"messages": _with_results(db, conversations.messages(db, conversation_id))}
+    rows = conversations.messages(db, conversation_id)
+    return header | {"messages": _with_results(db, rows)}
 
 
 @router.delete(

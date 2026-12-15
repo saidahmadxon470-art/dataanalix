@@ -29,7 +29,8 @@ def data_block(text: str, name: str) -> dict:
 def plan(user: str) -> dict:
     question = user.rsplit("QUESTION:", 1)[-1].lower()
     if "forecast" in question or "bashorat" in question:
-        return {"status": "unsupported", "message": "Forecasting is not supported.", "steps": []}
+        return {"status": "unsupported", "message": "Forecasting is not supported.", "steps": [],
+                "objective": "", "assumptions": []}  # fmt: skip
     columns = data_block(user, "dataset").get("columns", [])
     text = next((c for c in columns if c["type"] == "text"), None)
     number = next((c for c in columns if c["type"] in ("number", "integer", "decimal")), None)
@@ -45,7 +46,12 @@ def plan(user: str) -> dict:
             "title": "Row count",
             "measures": [{"fn": "count", "column": None}],
         }
-    return {"status": "ready", "message": "", "steps": [step]}
+    step = step | {
+        "why": "Adds up the first number column for each value of the first text column."
+    }
+    return {"status": "ready", "message": "", "steps": [step],
+            "objective": f"Answer: {question.strip()[:80]}",
+            "assumptions": ["The first number column is the measure."]}  # fmt: skip
 
 
 def explain(user: str) -> dict:

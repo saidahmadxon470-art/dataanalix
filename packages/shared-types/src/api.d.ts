@@ -196,6 +196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{conversation_id}/plans/{message_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Plan
+         * @description Calculates a plan the user reviewed. It is checked again, and runs once.
+         */
+        post: operations["runPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets": {
         parameters: {
             query?: never;
@@ -794,6 +814,43 @@ export interface components {
             /** Type */
             type: string;
         };
+        /**
+         * AnalysisPlan
+         * @description What the AI understood and will calculate. Made and checked before any calculation.
+         */
+        AnalysisPlan: {
+            /** Assumptions */
+            assumptions: string[];
+            /** Columns */
+            columns: string[];
+            /** Confirmation Reason */
+            confirmation_reason?: ("requested" | "many_steps" | "partial") | null;
+            dataset: components["schemas"]["AnswerDataset"];
+            /** Limitations */
+            limitations: string[];
+            /** Needs Confirmation */
+            needs_confirmation: boolean;
+            /** Objective */
+            objective: string;
+            /** Question */
+            question: string;
+            /**
+             * State
+             * @description Only for a plan that waited for confirmation
+             */
+            state?: ("awaiting" | "run" | "skipped") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "needs_clarification" | "unsupported";
+            /** Steps */
+            steps: components["schemas"]["PlanStep"][];
+            /** Validation */
+            validation: components["schemas"]["PlanCheck"][];
+            /** Version */
+            version: number;
+        };
         /** AnalysisResponse */
         AnalysisResponse: {
             /**
@@ -979,11 +1036,14 @@ export interface components {
              * @description Why nothing was calculated, in the user's language
              */
             limitation: string;
+            plan?: components["schemas"]["AnalysisPlan"] | null;
+            /** Plan Message Id */
+            plan_message_id?: string | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "answered" | "clarification" | "unsupported" | "no_result";
+            status: "answered" | "clarification" | "unsupported" | "no_result" | "plan";
             /** Steps */
             steps: components["schemas"]["AnswerStep"][];
         };
@@ -1011,6 +1071,12 @@ export interface components {
              * @default []
              */
             columns: string[];
+            /**
+             * Empty
+             * @description No row matched: no data, not a result of 0
+             * @default false
+             */
+            empty: boolean;
             /** Error Code */
             error_code?: string | null;
             /** Kind */
@@ -1040,11 +1106,22 @@ export interface components {
             status: "succeeded" | "failed";
             /** Title */
             title: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
         };
         /** AskQuestion */
         AskQuestion: {
             /** Question */
             question: string;
+            /**
+             * Review
+             * @description Show the plan first and calculate only after confirmation
+             * @default false
+             */
+            review: boolean;
         };
         /** AskResponse */
         AskResponse: {
@@ -2382,6 +2459,59 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PlanCheck */
+        PlanCheck: {
+            /** Check */
+            check: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** PlanStep */
+        PlanStep: {
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
+            /** Expected Output */
+            expected_output?: string | null;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Issues
+             * @description Why the step cannot run; empty if it can
+             * @default []
+             */
+            issues: string[];
+            /** Kind */
+            kind: string;
+            /** N */
+            n: number;
+            /**
+             * Operation
+             * @description The engine operation, or 'profile'
+             */
+            operation?: string | null;
+            /**
+             * Parameters
+             * @default {}
+             */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Title */
+            title: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
         /**
          * Preview
          * @description While `status` is not `ready`, only it and `error_code` are meaningful.
@@ -2821,6 +2951,12 @@ export interface components {
             dataset_id: string;
             /** Question */
             question: string;
+            /**
+             * Review
+             * @description Show the plan first and calculate only after confirmation
+             * @default false
+             */
+            review: boolean;
             /**
              * Sheet
              * @default 0
@@ -3758,6 +3894,65 @@ export interface operations {
                 "application/json": components["schemas"]["AskQuestion"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    runPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

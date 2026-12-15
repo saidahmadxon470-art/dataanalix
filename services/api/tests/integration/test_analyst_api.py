@@ -306,12 +306,18 @@ def test_a_calculation_the_engine_refuses_is_reported_not_hidden(api, make_tree,
     broken = step("frequency", title="Nowhere", column=40)
     model = use(Model(plan=ready(wrong_type, broken), explain=explained("n/a")))
     body = start(api, tree, dataset["id"]).json()
-    answer = body["assistant"]["answer"]
-    assert answer["steps"][1]["status"] == "failed"  # column 40 does not exist
-    assert answer["steps"][1]["error_code"] == "analysis_bad_column"
-    if answer["status"] == "no_result":
-        assert len(model.seen) == 1  # nothing to explain
-        assert answer["explanation"] is None
+    shown = body["assistant"]["answer"]
+    assert shown["status"] == "plan"  # one step cannot run: the user decides first
+    assert shown["plan"]["steps"][1]["issues"] == ["unknown_column"]  # column 40 does not exist
+    assert runs(api, tree.user, dataset["id"]) == []
+    conversation = body["conversation"]["id"]
+    done = api.post(
+        f"/api/v1/conversations/{conversation}/plans/{body['assistant']['id']}/run",
+        headers=tree.user.headers,
+    ).json()["assistant"]["answer"]
+    assert done["steps"][1]["status"] == "failed"
+    assert done["steps"][1]["error_code"] == "unknown_column"
+    assert done["steps"][0]["status"] == "succeeded" and len(model.calls("explanation")) == 1
 
 
 def test_every_step_failing_gives_a_no_result_answer_without_an_explanation(api, make_tree, use):
@@ -321,7 +327,7 @@ def test_every_step_failing_gives_a_no_result_answer_without_an_explanation(api,
                       explain=explained("should not be asked")))  # fmt: skip
     answer = start(api, tree, dataset["id"]).json()["assistant"]["answer"]
     assert answer["status"] == "no_result" and answer["explanation"] is None
-    assert answer["steps"][0]["error_code"] == "analysis_bad_column"
+    assert answer["steps"][0]["error_code"] == "unknown_column"
     assert len(model.calls("explanation")) == 0
 
 
@@ -336,13 +342,15 @@ def test_a_step_that_is_not_an_engine_operation_never_runs(api, make_tree, use):
     assert runs(api, tree.user, dataset["id"]) == []
 
 
-def test_at_most_three_calculations_run_per_question(api, make_tree, use):
+def test_at_most_five_calculations_are_planned_per_question(api, make_tree, use):
     tree = make_tree()
     dataset = upload(api, tree, DATA)
     use(Model(plan=ready(*[step("frequency", title=str(i), column=0) for i in range(6)]),
               explain=explained("ok")))  # fmt: skip
-    answer = start(api, tree, dataset["id"]).json()["assistant"]["answer"]
-    assert len(answer["steps"]) == 3 and len(runs(api, tree.user, dataset["id"])) == 3
+    body = start(api, tree, dataset["id"]).json()
+    plan = body["assistant"]["answer"]["plan"]
+    assert len(plan["steps"]) == 5 and "steps_cut" in plan["limitations"]
+    assert plan["needs_confirmation"] and runs(api, tree.user, dataset["id"]) == []
 
 
 # --- the explanation is not trusted ---------------------------------------------------------

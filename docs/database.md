@@ -158,3 +158,8 @@ are written by the server; the browser's role can still insert only `user` messa
 content, and cannot set `metadata` or `role`. Users read and delete their own through the
 existing policies. Indexes: `(dataset_id, updated_at desc)` and `(workspace_id, updated_at desc)`
 on conversations.
+
+Phase 15 needs no migration. A plan is stored in `messages.metadata.plan` of the assistant message
+(status `plan` while it waits, later answers hold `plan_message_id`). The plan holds the dataset's
+content hash; it is not a security boundary (only the writer role can insert messages) but it stops
+a plan running on a changed file.

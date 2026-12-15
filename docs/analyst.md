@@ -1,4 +1,4 @@
-# AI Data Analyst (Phase 14)
+# AI Data Analyst (Phases 14 and 15)
 
 Users ask questions about one dataset in their own words and get verified numbers with a short
 explanation. The AI **plans and explains; it never calculates.** Every number comes from the
@@ -9,8 +9,8 @@ Phase 10 analytics engine, through the same code as `POST /datasets/{id}/analysi
 1. The user picks a dataset (an original or a cleaned version: each is a dataset of its own) and
    asks. A conversation belongs to one user, project, dataset and sheet.
 2. **Plan.** The model receives the dataset's structure and summaries (below) and the last six
-   messages, and must answer in a fixed JSON form (`analyst/plan.py`): `ready` with 1 to 3
-   steps, `needs_clarification` (a missing or ambiguous column) or `unsupported` (forecasting,
+   messages, and must answer in a fixed JSON form (`analyst/plan.py`): `ready` with 1 to 5
+   steps (Phase 15; 3 in Phase 14), `needs_clarification` (a missing or ambiguous column) or `unsupported` (forecasting,
    causes, anything that needs code or raw rows). Nothing outside that form is accepted.
 3. **Calculate.** Each step becomes one engine request, validated by the engine's own request
    models (`schemas/analytics.py`), then run and recorded in `analysis_runs` exactly like a
@@ -97,3 +97,66 @@ OPENAI_BASE_URL=http://127.0.0.1:9911/v1`.
 - One dataset per conversation; no combining datasets, no charts from the analyst yet.
 - Only the first sheet can be chosen from the screen.
 - Written explanations can be withheld by the number check, which is strict by design.
+
+## The analysis plan (Phase 15)
+
+Planning and calculating are separate steps. `analyst/planner.py` turns the model's form into an
+**analysis plan**, checks it against the dataset, and only then does `analyst/service.py` run it.
+The plan is saved with the message (`messages.metadata.plan`) so it can be shown, confirmed and
+audited later.
+
+```
+{ version, status, question, objective,
+  dataset {id, name, version, sheet, sha},
+  columns [names used],
+  steps [{ n, kind, title, why, operation, expected_output, columns, parameters, filters,
+           issues, spec }],
+  validation [{ check, ok }], assumptions [text], limitations [code],
+  needs_confirmation, confirmation_reason }
+```
+
+- `status`: `ready`, `needs_clarification` (a question back to the user) or `unsupported`.
+- `kind` (the allowlist): `summary`, `frequency`, `aggregate`, `ranking`, `compare`, `trend`,
+  `correlation`, `distribution`, `duplicates`. Anything else is a blocked step (`unsupported_kind`).
+- `operation`: the Phase 10 engine operation the step becomes (`duplicates` is read from the
+  stored profile, shown as `profile`). `parameters` and `filters` are the engine request, after the
+  engine's own request models validated it.
+- `expected_output`: `statistics`, `value_counts`, `grouped_table`, `ranking`, `comparison`,
+  `time_series`, `correlations`, `distribution`, `duplicate_count`.
+- `issues`: why a step cannot run, empty when it can: `unknown_column`, `missing_column`,
+  `not_numeric` (sum, mean, median, variance, std_dev, correlation, distribution need a number
+  column; min, max, count, unique do not), `not_date` (trend, periods), `needs_two_columns`,
+  `no_data` (a measure column with no values at all: unavailable data, never a 0),
+  `profile_not_ready` (duplicates without a stored profile), `invalid_step` (a value outside the
+  typed form: an index that is not a whole number, a limit over 1,000, ...), `unsupported_kind`,
+  `missing_measure`, `bad_filter`. A blocked step never reaches the engine; it is shown as a failed
+  step and the others still run.
+- `validation`: five checks the server ran (`operations_allowed`, `columns_exist`,
+  `types_compatible`, `data_available`, `within_limits`). `limitations`: `steps_cut` (more than five
+  steps were asked), `profile_missing`, `partial` (some steps cannot run).
+- `assumptions`: the model's own words, cleaned and kept to six short items.
+
+### Confirmation
+
+A plan runs at once, so simple questions stay quick, unless it needs confirmation:
+`requested` (the user ticked "Show me the plan first", `review: true`), `many_steps` (four or more
+steps) or `partial` (some steps cannot run). A plan waiting for confirmation is saved as an
+assistant message with status `plan`, nothing is calculated, and no explanation is requested.
+`POST /conversations/{id}/plans/{message_id}/run` runs it: the plan is read from the database (never
+from the client), the dataset's content hash must still match (`analyst_plan_stale`), every step is
+checked again, and it can run once (`analyst_plan_already_run`). The model is not asked to plan
+again. A plan that was not run before the user asked something else is shown as skipped. Answers
+that ran from a plan carry `plan_message_id`.
+
+### Zero or no data
+
+A step whose filters match no row returns `empty: true` (the engine's `rows_used` is 0) and the
+screen says that no data matched; the explanation prompt is told the same. A column with no values
+is `no_data` before anything is calculated.
+
+### Languages
+
+The planning prompt lists the common Uzbek terms (jami, o'rtacha, eng ko'p, bo'yicha, oy, takroriy,
+bog'liqlik, ...) and tells the model to write the objective, reasons and assumptions in the
+question's language. Whether a model reads a given question correctly was **not** tested here; the
+tests check what is sent and what the server does with the answer.

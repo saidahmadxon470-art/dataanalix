@@ -61,6 +61,11 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   chosen by the model in a fixed form, runs them through the existing analysis service, then
   has the model explain the results and rejects an explanation with numbers the engine did not
   produce. See [analyst.md](analyst.md).
+- **Planner (Phase 15):** `app/analyst/planner.py` builds a typed analysis plan from the model's form and
+  checks every step against the dataset's column types and profile before any calculation; the
+  service then executes the plan through the same engine path. Planning, confirmation and execution
+  are separate functions (`make_plan`, `execute`, `confirm`) so a verification step can sit between
+  them later.
 - **Division of work:** the AI may propose which operation to run and describe its result. The
   `analysis-engine` computes every number. Do not execute model-generated code without a sandbox.
 - **Knowledge base (future):** versioned, reviewed notes on methods (when a test applies, its

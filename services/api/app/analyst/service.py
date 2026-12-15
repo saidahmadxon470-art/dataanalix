@@ -19,7 +19,7 @@ from app.ai.base import CompletionRequest, Message
 from app.ai.service import AIService
 from app.analysis import service as analysis
 from app.analyst import context as dataset_context
-from app.analyst import narrative, plan, prompts
+from app.analyst import narrative, plan, planner, prompts
 from app.db.database import Database, Row
 from app.errors import AIRejected, AnalysisRejected, AnalystRejected
 from app.models import Principal
@@ -58,27 +58,6 @@ def _ask_model(ai, principal, dataset, purpose, system, user, schema, name, toke
         raise AIRejected("ai_bad_response") from None
 
 
-def _used_columns(request: dict) -> list[int]:
-    found: list[int] = []
-
-    def visit(key: str, value: Any) -> None:
-        if isinstance(value, bool):
-            return
-        if isinstance(value, int) and key in ("column", "category", "rows", "group_by"):
-            found.append(value)
-        elif isinstance(value, list):
-            for item in value:
-                visit(key if key != "columns" else "column", item)
-        elif isinstance(value, dict):
-            for name, item in value.items():
-                visit(name, item)
-
-    for key, value in request.items():
-        if key != "sheet":
-            visit(key, value)
-    return list(dict.fromkeys(found))
-
-
 def _stored_profile(database: Database, principal: Principal, dataset: Row) -> dict | None:
     from app.profiling import service as profiling_service  # the stored copy only
 
@@ -93,13 +72,13 @@ def _stored_profile(database: Database, principal: Principal, dataset: Row) -> d
     return {"status": "ready", **row["profile"]} if row else None
 
 
-def _run_step(database, principal, cache, build, dataset, sheet, limits, step, names, profile):
-    base = {
-        "kind": step["kind"],
-        "title": dataset_context.clean(step.get("title") or step["kind"], 120),
-    }
+def _run_step(database, principal, cache, build, dataset, sheet, limits, step, profile):
+    """Runs one planned step through the engine. A step with issues never reaches it."""
+    base = {"kind": step["kind"], "title": step["title"], "why": step.get("why", "")}
+    if step["issues"] or step["spec"] is None:
+        return base | {"status": "failed", "error_code": (step["issues"] or ["invalid_step"])[0]}
     try:
-        request = plan.to_request(step, sheet)
+        request = plan.to_request(step["spec"], sheet)
         if request is None:  # duplicates come from the profile, which is calculated the same way
             if not profile or sheet >= len(profile["sheets"]):
                 return base | {"status": "failed", "error_code": "profile_not_ready"}
@@ -131,10 +110,9 @@ def _run_step(database, principal, cache, build, dataset, sheet, limits, step, n
         return base | {"status": "failed", "error_code": exc.reason}
     except AnalysisRejected as exc:
         return base | {"status": "failed", "error_code": exc.code}
-    used = [names[i] for i in _used_columns(request) if i < len(names)]
     outcome = base | {
         "operation": operation,
-        "columns": used,
+        "columns": step["columns"],
         "request": {"parameters": parameters, "filters": request.get("filters", [])},
         "run_id": done.get("run_id"),
     }
@@ -146,7 +124,121 @@ def _run_step(database, principal, cache, build, dataset, sheet, limits, step, n
         "warnings": done["warnings"],
         "rows_used": done["rows_used"],
         "rows_total": done["rows_total"],
+        "empty": done["rows_used"] == 0,  # nothing matched: no data, which is not a result of 0
     }
+
+
+class Prepared:
+    """What planning needs about one dataset sheet: structure and stored summaries, no rows."""
+
+    def __init__(self, database, principal, cache, build, dataset, sheet):
+        path, failure = indexed(cache, build, dataset)
+        if failure:
+            raise AnalystRejected("analyst_unreadable_file")
+        if path is None:
+            raise AnalystRejected("analyst_not_ready")
+        sheets = index.read_meta(path)
+        if sheet >= len(sheets) or not sheets[sheet]["columns"]:
+            raise AnalystRejected("analyst_bad_sheet")
+        self.sheet = sheet
+        self.profile = _stored_profile(database, principal, dataset)
+        self.context = dataset_context.build(dataset, sheets, sheet, self.profile)
+        self.columns = sheets[sheet]["columns"]
+        self.version = self.context["dataset"]["version"]
+        rows = sheets[sheet].get("rows") or 0
+        found = []
+        if (
+            self.profile
+            and self.profile.get("status") == "ready"
+            and sheet < len(self.profile.get("sheets", []))
+        ):
+            found = [
+                {"missing": c["missing"], "rows": self.profile["sheets"][sheet]["rows"]}
+                for c in self.profile["sheets"][sheet]["columns"]
+            ]
+        self.stats = found if rows or found else []
+        self.has_profile = bool(found)
+
+
+def make_plan(
+    ai, principal, dataset, prepared: Prepared, history: list[dict], question: str, review: bool
+) -> tuple[dict, plan.Plan]:
+    """Asks the model for a plan and turns it into a checked `AnalysisPlan`. Calculates nothing."""
+    raw = _ask_model(
+        ai, principal, dataset, "analyst_plan", prompts.PLAN_SYSTEM,
+        prompts.plan_user(prepared.context, history, question), plan.PLAN_SCHEMA,
+        "analysis_plan", PLAN_TOKENS,
+    )  # fmt: skip
+    try:
+        chosen = plan.parse(raw)
+    except ValueError:
+        raise AIRejected("ai_bad_response") from None
+    built = planner.build(
+        question=question, chosen=chosen, dataset=dataset, version=prepared.version,
+        sheet=prepared.sheet, columns=prepared.columns, stats=prepared.stats,
+        profile=prepared.has_profile, review=review,
+    )  # fmt: skip
+    return built, chosen
+
+
+def execute(
+    database, ai, cache, build, principal, dataset, prepared, limits, planned: dict, explain: bool
+) -> dict:
+    """Runs the steps of a plan that is ready and has the results explained."""
+    question = planned["question"]
+    steps = [
+        _run_step(database, principal, cache, build, dataset, prepared.sheet, limits, step,
+                  prepared.profile)
+        for step in planned["steps"]
+    ]  # fmt: skip
+    succeeded = [s for s in steps if s["status"] == "succeeded"]
+    status = "answered" if succeeded else "no_result"
+    explanation, state = None, "off"
+    if status == "answered" and explain:
+        results = [_for_model(step) for step in steps]
+        explanation, state = _explain(ai, principal, dataset, prepared.context, question, results)
+    if explanation:
+        content = explanation["answer"]
+    else:
+        content = "; ".join(s["title"] for s in steps if s["title"]) or "-"
+    return {
+        "status": status,
+        "content": content,
+        "steps": steps,
+        "explanation": explanation,
+        "explanation_state": state,
+    }
+
+
+def _metadata(dataset, prepared, planned, outcome, limitation: str) -> dict:
+    return {
+        "status": outcome["status"],
+        "dataset": {
+            "id": str(dataset["id"]),
+            "name": dataset_context.clean(dataset["name"], 120),
+            "version": prepared.version,
+            "sheet": prepared.sheet,
+        },
+        "plan": planned,
+        "steps": [
+            {k: v for k, v in s.items() if k not in ("data", "warnings")}
+            | ({"data": s["data"]} if s.get("operation") == "profile" else {})
+            for s in outcome["steps"]
+        ],  # fmt: skip
+        "explanation": outcome["explanation"],
+        "explanation_state": outcome["explanation_state"],
+        "limitation": limitation,
+    }
+
+
+def _history(database, principal, conversation) -> list[dict]:
+    if conversation is None:
+        return []
+    with database.session(principal) as db:
+        return [
+            {"role": m["role"], "text": m["content"][:HISTORY_CHARS]}
+            for m in conversations.recent(db, conversation["id"], HISTORY)
+        ]
 
 
 def ask(
@@ -162,96 +254,81 @@ def ask(
     question: str,
     limits: analytics.Limits,
     explain: bool,
+    review: bool = False,
 ) -> dict:
     question = check_question(question)
-    path, failure = indexed(cache, build, dataset)
-    if failure:
-        raise AnalystRejected("analyst_unreadable_file")
-    if path is None:
-        raise AnalystRejected("analyst_not_ready")
-    sheets = index.read_meta(path)
-    if sheet >= len(sheets) or not sheets[sheet]["columns"]:
-        raise AnalystRejected("analyst_bad_sheet")
-    profile = _stored_profile(database, principal, dataset)
-    context = dataset_context.build(dataset, sheets, sheet, profile)
-    names = [c["name"] for c in sheets[sheet]["columns"]]
-
-    history: list[dict] = []
-    if conversation is not None:
-        with database.session(principal) as db:
-            history = [
-                {"role": m["role"], "text": m["content"][:HISTORY_CHARS]}
-                for m in conversations.recent(db, conversation["id"], HISTORY)
-            ]
-
-    raw = _ask_model(
-        ai, principal, dataset, "analyst_plan", prompts.PLAN_SYSTEM,
-        prompts.plan_user(context, history, question), plan.PLAN_SCHEMA, "analysis_plan",
-        PLAN_TOKENS,
-    )  # fmt: skip
-    try:
-        chosen = plan.parse(raw)
-    except ValueError:
-        raise AIRejected("ai_bad_response") from None
-
-    steps: list[dict] = []
-    if chosen.status == "ready":
-        for step in chosen.steps[: plan.MAX_STEPS]:
-            if not isinstance(step, dict) or step.get("kind") not in plan.KINDS:
-                steps.append({"kind": "unknown", "title": "", "status": "failed",
-                              "error_code": "unsupported_kind"})  # fmt: skip
-                continue
-            steps.append(
-                _run_step(
-                    database, principal, cache, build, dataset, sheet, limits, step, names, profile
-                )
-            )
-
-    succeeded = [s for s in steps if s["status"] == "succeeded"]
-    if chosen.status != "ready":
-        status = "clarification" if chosen.status == "needs_clarification" else "unsupported"
-    elif not steps:
-        status = "unsupported"
-    else:
-        status = "answered" if succeeded else "no_result"
-
-    explanation, state = None, "off"
-    if status == "answered":
-        results = [_for_model(step) for step in steps]
-        if explain:
-            explanation, state = _explain(ai, principal, dataset, context, question, results)
-
-    if status in ("clarification", "unsupported"):
-        content = dataset_context.clean(chosen.message, 2000) or "-"
-    elif explanation:
-        content = explanation["answer"]
-    else:
-        content = "; ".join(s["title"] for s in steps if s["title"]) or "-"
-
-    metadata = {
-        "status": status,
-        "dataset": {
-            "id": str(dataset["id"]),
-            "name": dataset_context.clean(dataset["name"], 120),
-            "version": context["dataset"]["version"],
-            "sheet": sheet,
-        },
-        "steps": [
-            {k: v for k, v in s.items() if k not in ("data", "warnings")}
-            | ({"data": s["data"]} if s.get("operation") == "profile" else {})
-            for s in steps
-        ],  # fmt: skip
-        "explanation": explanation,
-        "explanation_state": state,
-        "limitation": dataset_context.clean(chosen.message, 2000) if status != "answered" else "",
-    }
+    prepared = Prepared(database, principal, cache, build, dataset, sheet)
+    history = _history(database, principal, conversation)
+    planned, chosen = make_plan(ai, principal, dataset, prepared, history, question, review)
+    message = dataset_context.clean(chosen.message, 2000)
     title = dataset_context.clean(question, 80) or "-"
+
+    if planned["status"] != "ready":  # nothing to run: a question back, or what is not possible
+        status = "clarification" if planned["status"] == "needs_clarification" else "unsupported"
+        outcome = {"status": status, "content": message or "-", "steps": [],
+                   "explanation": None, "explanation_state": "off"}  # fmt: skip
+        limitation = message
+    elif planned["needs_confirmation"]:  # shown first; calculated when the user confirms
+        outcome = {"status": "plan", "content": planned["objective"] or title, "steps": [],
+                   "explanation": None, "explanation_state": "off"}  # fmt: skip
+        limitation = ""
+    else:
+        outcome = execute(database, ai, cache, build, principal, dataset, prepared, limits,
+                          planned, explain)  # fmt: skip
+        limitation = "" if outcome["status"] == "answered" else message
+    metadata = _metadata(dataset, prepared, planned, outcome, limitation)
     with database.session(principal) as db, db.writer():
         conversation_id, user, assistant = conversations.save_exchange(
             db, conversation=conversation, dataset=dataset, sheet=sheet, title=title,
-            question=question, answer=content, metadata=metadata,
+            question=question, answer=outcome["content"], metadata=metadata,
         )  # fmt: skip
     return {"conversation_id": conversation_id, "user": user, "assistant": assistant}
+
+
+def confirm(
+    *,
+    database: Database,
+    ai: AIService,
+    cache: PreviewCache,
+    build,
+    principal: Principal,
+    dataset: Row,
+    conversation: Row,
+    pending: Row,
+    already_run: bool,
+    limits: analytics.Limits,
+    explain: bool,
+) -> dict:
+    """Runs a plan the user reviewed. The plan is checked again against the dataset first."""
+    meta = pending["metadata"] or {}
+    saved = meta.get("plan")
+    if pending["role"] != "assistant" or meta.get("status") != "plan" or not saved:
+        raise AnalystRejected("analyst_plan_not_found")
+    if already_run:
+        raise AnalystRejected("analyst_plan_already_run")
+    if (
+        saved["dataset"]["sha"] != dataset["content_sha256"]
+        or str(dataset["id"]) != (saved["dataset"]["id"])
+    ):
+        raise AnalystRejected("analyst_plan_stale")
+    prepared = Prepared(database, principal, cache, build, dataset, conversation["sheet"])
+    checked = [
+        planner.step_from(s["spec"], s["n"], prepared.sheet, prepared.columns, prepared.stats,
+                          prepared.has_profile) if s.get("spec") else s
+        for s in saved["steps"]
+    ]  # fmt: skip
+    planned = saved | {"steps": checked, "needs_confirmation": False}
+    outcome = execute(database, ai, cache, build, principal, dataset, prepared, limits, planned,
+                      explain)  # fmt: skip
+    metadata = _metadata(dataset, prepared, planned, outcome, "") | {
+        "plan_message_id": str(pending["id"])
+    }
+    with database.session(principal) as db, db.writer():
+        assistant = conversations.save_answer(
+            db, conversation=conversation, dataset=dataset, answer=outcome["content"],
+            metadata=metadata,
+        )  # fmt: skip
+    return {"conversation_id": conversation["id"], "assistant": assistant}
 
 
 def _for_model(step: dict) -> dict:
@@ -265,6 +342,7 @@ def _for_model(step: dict) -> dict:
         "data": step.get("data"),
         "warnings": step.get("warnings", []),
         "rows_used": step.get("rows_used"),
+        "no_rows_matched": bool(step.get("empty")),
     }
 
 

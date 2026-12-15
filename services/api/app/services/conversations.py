@@ -147,3 +147,48 @@ def save_exchange(
     )
     db.all("update public.conversations set updated_at = now() where id = :id", id=conversation_id)
     return conversation_id, user, assistant
+
+
+def save_answer(
+    db: Session, *, conversation: Row, dataset: Row, answer: str, metadata: dict
+) -> Row:
+    """One assistant message in an existing conversation (the answer to a confirmed plan)."""
+    row = db.one(
+        "insert into public.messages (workspace_id, conversation_id, role, content, metadata,"
+        " created_at) values (:workspace, :conversation, 'assistant', :content,"
+        " cast(:metadata as jsonb), clock_timestamp())"
+        " returning id, role, content, metadata, created_at",
+        workspace=dataset["workspace_id"],
+        conversation=conversation["id"],
+        content=answer,
+        metadata=json.dumps(metadata, default=str),
+    )
+    db.all(
+        "update public.conversations set updated_at = now() where id = :id", id=conversation["id"]
+    )
+    return row
+
+
+def message(db: Session, conversation_id: UUID, message_id: UUID) -> Row:
+    """One message of the conversation (404 when it is not the caller's or not there)."""
+    return crud.found(
+        db.one(
+            "select id, role, content, metadata, created_at from public.messages"
+            " where id = :id and conversation_id = :conversation",
+            id=message_id,
+            conversation=conversation_id,
+        )
+    )
+
+
+def answered_plan(db: Session, conversation_id: UUID, message_id: UUID) -> bool:
+    """True when an answer already refers to this plan (it runs once)."""
+    return (
+        db.one(
+            "select 1 as found from public.messages where conversation_id = :c"
+            " and metadata->>'plan_message_id' = :m limit 1",
+            c=conversation_id,
+            m=str(message_id),
+        )
+        is not None
+    )

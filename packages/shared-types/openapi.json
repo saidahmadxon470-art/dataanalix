@@ -294,6 +294,122 @@
         "title": "AnalysisColumn",
         "type": "object"
       },
+      "AnalysisPlan": {
+        "description": "What the AI understood and will calculate. Made and checked before any calculation.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "confirmation_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "requested",
+                  "many_steps",
+                  "partial"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Reason"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/AnswerDataset"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "needs_confirmation": {
+            "title": "Needs Confirmation",
+            "type": "boolean"
+          },
+          "objective": {
+            "title": "Objective",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "awaiting",
+                  "run",
+                  "skipped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a plan that waited for confirmation",
+            "title": "State"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "needs_clarification",
+              "unsupported"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "validation": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCheck"
+            },
+            "title": "Validation",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "question",
+          "objective",
+          "dataset",
+          "columns",
+          "steps",
+          "validation",
+          "assumptions",
+          "limitations",
+          "needs_confirmation"
+        ],
+        "title": "AnalysisPlan",
+        "type": "object"
+      },
       "AnalysisResponse": {
         "properties": {
           "columns": {
@@ -782,12 +898,35 @@
             "title": "Limitation",
             "type": "string"
           },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Message Id"
+          },
           "status": {
             "enum": [
               "answered",
               "clarification",
               "unsupported",
-              "no_result"
+              "no_result",
+              "plan"
             ],
             "title": "Status",
             "type": "string"
@@ -853,6 +992,12 @@
             },
             "title": "Columns",
             "type": "array"
+          },
+          "empty": {
+            "default": false,
+            "description": "No row matched: no data, not a result of 0",
+            "title": "Empty",
+            "type": "boolean"
           },
           "error_code": {
             "anyOf": [
@@ -929,6 +1074,11 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
           }
         },
         "required": [
@@ -947,6 +1097,12 @@
             "minLength": 1,
             "title": "Question",
             "type": "string"
+          },
+          "review": {
+            "default": false,
+            "description": "Show the plan first and calculate only after confirmation",
+            "title": "Review",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4384,6 +4540,107 @@
         "title": "PageOf[Workspace]",
         "type": "object"
       },
+      "PlanCheck": {
+        "properties": {
+          "check": {
+            "title": "Check",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "check",
+          "ok"
+        ],
+        "title": "PlanCheck",
+        "type": "object"
+      },
+      "PlanStep": {
+        "properties": {
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "expected_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Output"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Filters",
+            "type": "array"
+          },
+          "issues": {
+            "default": [],
+            "description": "Why the step cannot run; empty if it can",
+            "items": {
+              "type": "string"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The engine operation, or 'profile'",
+            "title": "Operation"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Parameters",
+            "type": "object"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "kind",
+          "title"
+        ],
+        "title": "PlanStep",
+        "type": "object"
+      },
       "Preview": {
         "description": "While `status` is not `ready`, only it and `error_code` are meaningful.",
         "properties": {
@@ -5288,6 +5545,12 @@
             "minLength": 1,
             "title": "Question",
             "type": "string"
+          },
+          "review": {
+            "default": false,
+            "description": "Show the plan first and calculate only after confirmation",
+            "title": "Review",
+            "type": "boolean"
           },
           "sheet": {
             "default": 0,
@@ -7025,6 +7288,95 @@
           }
         ],
         "summary": "Ask In Conversation",
+        "tags": [
+          "analyst"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/plans/{message_id}/run": {
+      "post": {
+        "description": "Calculates a plan the user reviewed. It is checked again, and runs once.",
+        "operationId": "runPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Plan",
         "tags": [
           "analyst"
         ]

@@ -47,6 +47,13 @@ export function AnalystAsk({
           className={control}
         />
       </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="review" disabled={disabled} className="mt-1" />
+        <span>
+          <span className="font-medium">{t("reviewFirst")}</span>
+          <span className="block text-xs text-muted">{t("reviewFirstNote")}</span>
+        </span>
+      </label>
       {state.error && !pending && (
         <div role="alert" className="flex flex-col gap-1 text-sm">
           <p className="text-red-700">{errors(state.error)}</p>

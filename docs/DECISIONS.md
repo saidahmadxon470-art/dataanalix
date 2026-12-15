@@ -8,6 +8,45 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-15, after Phase 15 (AI Analysis Planner)
+
+### Engineering improvements made
+
+| Improvement | Why |
+| --- | --- |
+| One typed plan model (`StepSpec`, strict integers, bounded lists) and one `check` used for planning and again for confirmation | Phase 14 found out a step was impossible only when the engine refused it; now the reason is known and shown before, and a stored plan cannot run with more than it showed |
+| `ask` split into `Prepared`, `make_plan`, `execute`, `confirm` | Phase 16 can verify between planning and execution; confirming does not call the model for a plan again |
+| Unavailable data kept apart from a result of zero (`no_data`, `empty`) | An empty column or a filter that matches nothing used to look like "0" |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Evaluation set for planning (fixed datasets and questions with the expected plan, run against a real model) | High: plan quality is still untested on a real model | Medium | High | Now, as soon as a key is added | proposed |
+| Edit a plan before confirming (drop a step, change a column) | Medium | Medium | Medium | Later | proposed |
+| Steps that use the result of an earlier step ("the top city, then its monthly trend") | High | High: needs values passed between steps | High | Later (planner extension) | proposed |
+| A plan library: saved plans re-run on a new or cleaned version | Medium | Medium | Medium | Later | proposed |
+| Let the model write code for unsupported questions | Seems high | High | Risky | Reject: no arbitrary code, by decision | proposed |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Never run against a real model | Prompts and the Uzbek hints are untested where it matters | Evaluation set above | proposed |
+| Steps are independent | "Top city then its trend" needs the user to ask twice | Later | proposed |
+| Confirmation rules are fixed (requested, four or more steps, partly impossible) | Some users may want it always or never | A setting, when asked for | proposed |
+| Type checks use the detector's column types | A text column that holds numbers is refused for sums | Fix cleaning or the detector, not the planner | proposed |
+| Only column types and a stored profile are known to the planner | It cannot tell that a filter value does not exist in the data | Would need values: a data-sharing decision | proposed |
+
+### Decisions taken in Phase 15
+
+- Planning stays separate from execution; the plan is saved with the question, so a plan that
+  waits for confirmation is a valid saved outcome (unlike a failure, which saves nothing).
+- At most five steps per question (Phase 14: three). Four or more are shown first.
+- A plan is read back from the database to run; the client sends only an id.
+- The roadmap numbering note stands: the owner's Phase 15 is the Planner, the repository's earlier
+  table lists Code Studio as 15. Both are kept and nothing was removed.
+
 ## 2026-12-15, after Phase 14 (AI Data Analyst)
 
 ### Opportunities

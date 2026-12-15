@@ -3,9 +3,13 @@ import { useTranslations } from "next-intl";
 
 import type { AnalystMessage } from "@dataanalix/shared-types";
 
+import { confirmPlan } from "@/actions/analyst";
+
+import { ActionForm } from "./action-form";
 import { Badge } from "./badge";
 import { Card } from "./card";
 import { FollowUps } from "./follow-ups";
+import { ISSUES, PlanView } from "./plan-view";
 import { ResultTable } from "./result-table";
 
 const CHECK = "✓";
@@ -38,10 +42,48 @@ export function AnswerView({
     );
   }
 
+  if (answer.status === "plan" && answer.plan) {
+    const plan = answer.plan;
+    return (
+      <Card className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="wait">{t("planStatus")}</Badge>
+          {plan.confirmation_reason && (
+            <span className="text-xs text-muted">{t(`confirmReason_${plan.confirmation_reason}` as "confirmReason_partial")}</span>
+          )}
+        </div>
+        <PlanView plan={plan} />
+        {plan.state === "awaiting" ? (
+          <div className="flex flex-col gap-2 border-t border-line pt-3">
+            <p className="text-xs text-muted">{t("planNotCalculated")}</p>
+            <ActionForm
+              action={confirmPlan}
+              hidden={{ conversationId, messageId: message.id }}
+              submitLabel={t("runPlan")}
+            />
+          </div>
+        ) : (
+          <p className="border-t border-line pt-3 text-xs text-muted">
+            {t(plan.state === "run" ? "planRunNote" : "planSkippedNote")}
+          </p>
+        )}
+      </Card>
+    );
+  }
+
   const explanation = answer.explanation;
   return (
     <Card className="flex min-w-0 flex-col gap-4">
       {answer.status === "no_result" && <p className="text-sm">{t("noResult")}</p>}
+
+      {answer.plan && (
+        <details>
+          <summary className="cursor-pointer text-sm text-brand-700">{t("howPlanned")}</summary>
+          <div className="mt-3">
+            <PlanView plan={answer.plan} />
+          </div>
+        </details>
+      )}
 
       {answer.steps.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -64,8 +106,8 @@ export function AnswerView({
               {step.status === "failed" ? (
                 <p role="status" className="text-sm text-red-700">
                   {t("stepFailed")}{" "}
-                  {step.error_code === "profile_not_ready"
-                    ? t("failed_profile_not_ready")
+                  {step.error_code && ISSUES.includes(step.error_code)
+                    ? t(`issue_${step.error_code}` as "issue_no_data")
                     : t("failed_other", { code: step.error_code ?? "-" })}
                 </p>
               ) : (
@@ -73,6 +115,11 @@ export function AnswerView({
                   {step.columns.length > 0 && (
                     <p className="text-xs text-muted break-words">
                       {t("columnsUsed")}: {step.columns.join(", ")}
+                    </p>
+                  )}
+                  {step.empty && (
+                    <p role="status" className="text-sm text-amber-800">
+                      {t("emptyResult")}
                     </p>
                   )}
                   {typeof step.result?.rows_used === "number" && (

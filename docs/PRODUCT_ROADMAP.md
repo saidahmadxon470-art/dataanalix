@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 14 are done. **Phases 15 onward are a proposal**, ordered by what depends on what.
+Phases 1 to 15 are done. **Phases 16 onward are a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -23,6 +23,7 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
 | 13 | AI integration foundation: provider adapter (OpenAI first, others pluggable), secure server-side key, limits, retries, usage records in `usage_events`, a connection check in Settings. No chat, planner or analyst. Tested against fake servers only; **no real provider call has been made** |
 | 14 | AI Data Analyst (the owner's numbering, see below): conversations about one dataset, original or cleaned; the AI plans, the analytics engine calculates, an explanation is written and checked for invented numbers; answers and history saved per user; English and Uzbek. Tested with scripted model answers; **no real model has been used** |
+| 15 | AI Analysis Planner (the owner's numbering, see below): a typed, versioned analysis plan (objective, dataset and version, columns, up to five ordered steps with their engine operation, expected output, assumptions, limits and the checks run on the data), validated against the dataset before anything is calculated; shown for confirmation when asked, when long or when partly impossible; the same code path runs it once confirmed. Tested with scripted model answers; **no real model has been used** |
 
 ## Proposed
 
@@ -45,8 +46,8 @@ them, without removing or renumbering anything above**:
 | Phase named | Meaning | Note |
 | --- | --- | --- |
 | 14 (done) | AI Data Analyst conversations | Built in Phase 14. The "AI Mode" idea above is covered by it |
-| 15 | AI Analysis Planner | Phase 14 plans one to three steps per question; a real planner would extend `analyst/plan.py` |
-| 16 | Verified Results workflow | Phase 14 already separates verified results from explanation and keeps run ids; a review and audit workflow is not built |
+| 15 (done) | AI Analysis Planner | Built in Phase 15 on `analyst/plan.py` and `analyst/planner.py`. Not built: a planner that chains steps on each other's results, and plans over several datasets |
+| 16 | Verified Results workflow | Phases 14 and 15 keep the plan, the run ids and the engine results apart from the AI's text, so an independent check can read them. The check itself, and an audit trail, are not built |
 | 17 | Knowledge Base / RAG | |
 | 21 | Cost tracking | Phase 13 already stores the usage data it needs |
 

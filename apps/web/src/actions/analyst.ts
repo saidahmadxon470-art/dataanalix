@@ -24,6 +24,7 @@ export async function askAnalyst(_: FormState, form: FormData): Promise<FormStat
   const values = { question };
   const conversation = field(form, "conversationId");
   const dataset = field(form, "datasetId");
+  const review = form.get("review") === "on";
   if (question.length === 0 || question.length > MAX_QUESTION) {
     return { error: "analystBadQuestion", values };
   }
@@ -33,14 +34,14 @@ export async function askAnalyst(_: FormState, form: FormData): Promise<FormStat
     if (!isUuid(conversation)) return { error: "notFound", values };
     result = await api<AnalystExchange>(`/conversations/${conversation}/messages`, {
       method: "POST",
-      body: { question },
+      body: { question, review },
       timeout: 120_000,
     });
   } else {
     if (!isUuid(dataset)) return { error: "invalidValue", values };
     result = await api<AnalystExchange>("/conversations", {
       method: "POST",
-      body: { dataset_id: dataset, question },
+      body: { dataset_id: dataset, question, review },
       timeout: 120_000,
     });
   }
@@ -48,6 +49,21 @@ export async function askAnalyst(_: FormState, form: FormData): Promise<FormStat
 
   revalidatePath("/analyst", "layout");
   redirect(`/analyst/${result.data.conversation.id}`);
+}
+
+/** Runs a plan the user has reviewed. The API checks it again and runs it once. */
+export async function confirmPlan(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const conversation = field(form, "conversationId");
+  const message = field(form, "messageId");
+  if (!isUuid(conversation) || !isUuid(message)) return { error: "notFound" };
+  const result = await api<AnalystExchange>(
+    `/conversations/${conversation}/plans/${message}/run`,
+    { method: "POST", timeout: 120_000 },
+  );
+  if (!result.ok) return { error: apiErrorKey(result.code) };
+  revalidatePath("/analyst", "layout");
+  redirect(`/analyst/${conversation}`);
 }
 
 export async function deleteConversation(_: FormState, form: FormData): Promise<FormState> {

@@ -62,6 +62,9 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   analyst_bad_sheet: "analystBadSheet",
   analyst_no_dataset: "analystNoDataset",
   analyst_bad_question: "analystBadQuestion",
+  analyst_plan_not_found: "analystPlanNotFound",
+  analyst_plan_already_run: "analystPlanAlreadyRun",
+  analyst_plan_stale: "analystPlanStale",
 };
 
 /** The API's own English text is never shown; its code picks a translated message. */

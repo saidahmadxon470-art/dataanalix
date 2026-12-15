@@ -56,3 +56,5 @@ export type AnalystMessage = Schemas["ConversationMessage"];
 export type AnalystConversation = Schemas["Conversation"];
 export type AnalystConversationItem = Schemas["ConversationListItem"];
 export type AnalystExchange = Schemas["AskResponse"];
+export type AnalystPlan = Schemas["AnalysisPlan"];
+export type AnalystPlanStep = Schemas["PlanStep"];

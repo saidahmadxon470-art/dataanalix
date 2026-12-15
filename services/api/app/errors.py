@@ -127,6 +127,9 @@ _ANALYST: dict[str, tuple[int, str]] = {
     "analyst_bad_sheet": (422, "The sheet cannot be analysed."),
     "analyst_no_dataset": (409, "This conversation has no dataset to analyse."),
     "analyst_bad_question": (422, "Write a question of up to 1000 characters."),
+    "analyst_plan_not_found": (404, "That plan was not found."),
+    "analyst_plan_already_run": (409, "This plan was already run."),
+    "analyst_plan_stale": (409, "The dataset changed since this plan was made. Ask again."),
 }
 
 
