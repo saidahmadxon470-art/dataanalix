@@ -67,3 +67,4 @@ class DatasetImpact(BaseModel):
     versions: int  # cleaned versions, and versions of those
     charts: int
     analyses: int
+    conversations: int = 0

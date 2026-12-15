@@ -23,7 +23,7 @@ const flatten = (value: object, prefix = ""): [string, string][] =>
 const placeholders = (message: string) =>
   [...new Set([...message.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
 
-const VALUES = { name: "Aziza", date: "1", count: 2, min: 8, max: 120, version: "1", status: "503", reason: "x", size: "1", percent: "1%", rows: 2, columns: 2, total: "2", number: 1, page: "1", pages: "2", type: "x", value: "x", row: 1, nulls: 1, empties: 1, blanks: 1, duplicates: 1, cells: 1, message: "x", step: "x", column: "x", collapse: "yes", mode: "x", invalid: "x", method: "x", before: "1", after: "2", from: 1, to: 2, datasets: 2, charts: 2, analyses: 2, versions: 2, dataset: "x", project: "x", ms: 5, input: 1, output: 1 };
+const VALUES = { name: "Aziza", date: "1", count: 2, min: 8, max: 120, version: "1", status: "503", reason: "x", size: "1", percent: "1%", rows: 2, columns: 2, total: "2", number: 1, page: "1", pages: "2", type: "x", value: "x", row: 1, nulls: 1, empties: 1, blanks: 1, duplicates: 1, cells: 1, message: "x", step: "x", column: "x", collapse: "yes", mode: "x", invalid: "x", method: "x", before: "1", after: "2", from: 1, to: 2, datasets: 2, charts: 2, analyses: 2, versions: 2, dataset: "x", project: "x", ms: 5, input: 1, output: 1, conversations: 2, code: "x" };
 
 describe("message files", () => {
   const english = flatten(en);

@@ -57,6 +57,10 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   The OpenAI adapter exists (Phase 13, see [ai.md](ai.md)); callers use `AIService`, which
   adds input limits, a per-user request guard and usage records. Structured (JSON schema)
   output is supported; streaming is added when a feature needs it.
+- **Analyst (Phase 14):** `app/analyst/` turns a question into at most three engine operations
+  chosen by the model in a fixed form, runs them through the existing analysis service, then
+  has the model explain the results and rejects an explanation with numbers the engine did not
+  produce. See [analyst.md](analyst.md).
 - **Division of work:** the AI may propose which operation to run and describe its result. The
   `analysis-engine` computes every number. Do not execute model-generated code without a sandbox.
 - **Knowledge base (future):** versioned, reviewed notes on methods (when a test applies, its

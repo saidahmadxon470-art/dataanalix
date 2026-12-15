@@ -1,0 +1,152 @@
+from typing import Annotated
+from uuid import UUID
+
+from dataanalix_engine import analytics
+from fastapi import APIRouter, Depends, Query, Request, Response
+
+from app.analyst import service as analyst
+from app.dependencies import AccessToken, DbSession, PageParams, get_database, get_principal
+from app.errors import AnalystRejected
+from app.models import Principal
+from app.routes.preview import indexed_file
+from app.schemas.analyst import (
+    AskQuestion,
+    AskResponse,
+    Conversation,
+    ConversationListItem,
+    StartConversation,
+)
+from app.schemas.common import Listing
+from app.services import conversations
+
+router = APIRouter(tags=["analyst"])
+Caller = Annotated[Principal, Depends(get_principal)]
+
+
+def _message(row: dict, runs: dict) -> dict:
+    meta = row["metadata"] or {}
+    answer = None
+    if row["role"] == "assistant" and meta.get("status"):
+        steps = []
+        for step in meta.get("steps", []):
+            run = runs.get(str(step.get("run_id")))
+            result = None
+            if run and run["status"] == "succeeded" and run["result"]:
+                result = {
+                    "data": run["result"].get("data"),
+                    "warnings": run["warnings"],
+                    "rows_used": run["result"].get("rows_used"),
+                    "rows_total": run["result"].get("rows_total"),
+                }
+            elif step.get("operation") == "profile":
+                result = {"data": step.get("data")}
+            steps.append({k: v for k, v in step.items() if k != "data"} | {"result": result})
+        answer = meta | {"steps": steps}
+    return {
+        "id": row["id"],
+        "role": row["role"],
+        "content": row["content"],
+        "created_at": row["created_at"],
+        "answer": answer,
+    }
+
+
+def _with_results(db, rows: list[dict]) -> list[dict]:
+    ids = [
+        s["run_id"] for r in rows for s in (r["metadata"] or {}).get("steps", []) if s.get("run_id")
+    ]
+    runs = conversations.run_results(db, ids)
+    return [_message(r, runs) for r in rows]
+
+
+def _ask(
+    request: Request, principal: Principal, token: str, dataset_id: UUID, conversation,
+    sheet: int, question: str,
+) -> dict:  # fmt: skip
+    database, dataset, build = indexed_file(request, principal, token, dataset_id)
+    settings = request.app.state.settings
+    done = analyst.ask(
+        database=database,
+        ai=request.app.state.ai,
+        cache=request.app.state.previews,
+        build=build,
+        principal=principal,
+        dataset=dataset,
+        conversation=conversation,
+        sheet=sheet,
+        question=question,
+        limits=analytics.Limits(
+            seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
+        ),
+        explain=settings.ai_explain_results,
+    )
+    with database.session(principal) as db:
+        header = conversations.get(db, done["conversation_id"])
+        pair = _with_results(db, [done["user"], done["assistant"]])
+    return {"conversation": header, "user": pair[0], "assistant": pair[1]}
+
+
+@router.post(
+    "/conversations", response_model=AskResponse, status_code=201, operation_id="startConversation"
+)
+def start_conversation(
+    body: StartConversation, request: Request, principal: Caller, token: AccessToken
+):
+    """Asks the first question about a dataset. Nothing is saved if the question fails."""
+    get_database(request)
+    return _ask(request, principal, token, body.dataset_id, None, body.sheet, body.question)
+
+
+@router.post(
+    "/conversations/{conversation_id}/messages",
+    response_model=AskResponse,
+    operation_id="askInConversation",
+)
+def ask_in_conversation(
+    conversation_id: UUID,
+    body: AskQuestion,
+    request: Request,
+    principal: Caller,
+    token: AccessToken,
+):
+    database = get_database(request)
+    with database.session(principal) as db:
+        conversation = conversations.get(db, conversation_id)  # 404 for anyone else's
+    if conversation["dataset_id"] is None:
+        raise AnalystRejected("analyst_no_dataset")
+    return _ask(
+        request, principal, token, conversation["dataset_id"], conversation,
+        conversation["sheet"], body.question,
+    )  # fmt: skip
+
+
+@router.get(
+    "/conversations", response_model=Listing[ConversationListItem], operation_id="listConversations"
+)
+def list_conversations(
+    db: DbSession,
+    page: PageParams,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    dataset_id: UUID | None = None,
+    project_id: UUID | None = None,
+):
+    items, total = conversations.search(
+        db, limit=page.limit, offset=page.offset, q=q, dataset_id=dataset_id, project_id=project_id
+    )
+    return {"items": items, "limit": page.limit, "offset": page.offset, "total": total}
+
+
+@router.get(
+    "/conversations/{conversation_id}", response_model=Conversation, operation_id="getConversation"
+)
+def get_conversation(conversation_id: UUID, db: DbSession):
+    header = conversations.get(db, conversation_id)
+    return header | {"messages": _with_results(db, conversations.messages(db, conversation_id))}
+
+
+@router.delete(
+    "/conversations/{conversation_id}", status_code=204, operation_id="deleteConversation"
+)
+def delete_conversation(conversation_id: UUID, db: DbSession):
+    conversations.delete(db, conversation_id)
+    return Response(status_code=204)

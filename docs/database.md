@@ -148,3 +148,13 @@ usage; they still read only their own. Each AI call stores `event_type = 'ai_com
 `quantity` = total tokens and metadata (provider, model, purpose, status, error code, tokens,
 latency, provider request id). Never prompts or answers. It also adds an index on
 `(user_id, event_type, created_at desc)` for reading usage later.
+
+## Analyst conversations
+
+Migration `20261220000001` adds `conversations.dataset_id` (composite key with the workspace,
+deleted with the dataset) and `sheet`, and `messages.metadata` (JSON object, at most 64 KB).
+The API's writer role gets insert grants and policies (own workspace only) so that answers
+are written by the server; the browser's role can still insert only `user` messages with
+content, and cannot set `metadata` or `role`. Users read and delete their own through the
+existing policies. Indexes: `(dataset_id, updated_at desc)` and `(workspace_id, updated_at desc)`
+on conversations.

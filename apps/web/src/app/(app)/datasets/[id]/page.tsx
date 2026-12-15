@@ -118,12 +118,13 @@ export default async function DatasetPage({
             >
               <p className="mb-4 text-sm break-words text-muted">
                 {t("datasets.deleteBody", { name: dataset.name })}
-                {impact.ok && (impact.data.versions > 0 || impact.data.charts > 0 || impact.data.analyses > 0) && (
+                {impact.ok && (impact.data.versions > 0 || impact.data.charts > 0 || impact.data.analyses > 0 || impact.data.conversations > 0) && (
                   <strong className="mt-2 block text-red-700">
                     {t("datasets.deleteImpact", {
                       versions: impact.data.versions,
                       charts: impact.data.charts,
                       analyses: impact.data.analyses,
+                      conversations: impact.data.conversations,
                     })}
                   </strong>
                 )}

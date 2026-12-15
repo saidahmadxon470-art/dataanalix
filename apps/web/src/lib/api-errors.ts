@@ -57,6 +57,11 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   ai_failed: "aiFailed",
   ai_input_too_large: "aiInputTooLarge",
   ai_too_many_requests: "aiTooManyRequests",
+  analyst_not_ready: "analystNotReady",
+  analyst_unreadable_file: "analystUnreadableFile",
+  analyst_bad_sheet: "analystBadSheet",
+  analyst_no_dataset: "analystNoDataset",
+  analyst_bad_question: "analystBadQuestion",
 };
 
 /** The API's own English text is never shown; its code picks a translated message. */

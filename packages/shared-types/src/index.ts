@@ -49,3 +49,10 @@ export type ActivityItem = Schemas["ActivityItem"];
 
 export type AIStatus = Schemas["AIStatus"];
 export type AICheck = Schemas["AICheck"];
+
+export type AnalystAnswer = Schemas["Answer"];
+export type AnalystStep = Schemas["AnswerStep"];
+export type AnalystMessage = Schemas["ConversationMessage"];
+export type AnalystConversation = Schemas["Conversation"];
+export type AnalystConversationItem = Schemas["ConversationListItem"];
+export type AnalystExchange = Schemas["AskResponse"];

@@ -1,0 +1,138 @@
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+
+import type { AnalystMessage } from "@dataanalix/shared-types";
+
+import { Badge } from "./badge";
+import { Card } from "./card";
+import { FollowUps } from "./follow-ups";
+import { ResultTable } from "./result-table";
+
+const CHECK = "✓";
+
+/**
+ * One analyst answer. Three kinds of content are kept visibly apart: verified results (from
+ * the analytics engine), the explanation (written by the AI) and suggestions.
+ */
+export function AnswerView({
+  message,
+  conversationId,
+  latest,
+}: {
+  message: AnalystMessage;
+  conversationId: string;
+  latest: boolean;
+}) {
+  const t = useTranslations("analyst");
+  const answer = message.answer;
+  if (!answer) {
+    return <Card className="text-sm break-words whitespace-pre-wrap">{message.content}</Card>;
+  }
+
+  if (answer.status === "clarification" || answer.status === "unsupported") {
+    return (
+      <Card className="flex flex-col gap-2">
+        <Badge tone="wait">{t(answer.status)}</Badge>
+        <p className="text-sm break-words whitespace-pre-wrap">{message.content}</p>
+      </Card>
+    );
+  }
+
+  const explanation = answer.explanation;
+  return (
+    <Card className="flex min-w-0 flex-col gap-4">
+      {answer.status === "no_result" && <p className="text-sm">{t("noResult")}</p>}
+
+      {answer.steps.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              {t("verified")} <Badge tone="good">{CHECK}</Badge>
+            </h3>
+            <p className="text-xs text-muted">{t("verifiedNote")}</p>
+          </div>
+          {answer.steps.map((step, index) => (
+            <div key={index} className="flex min-w-0 flex-col gap-2 rounded-lg border border-line p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-medium break-words">{step.title || t("step")}</h4>
+                {step.run_id && (
+                  <Link href={`/history/${step.run_id}`} className="text-xs text-brand-700 underline">
+                    {t("historyLink")}
+                  </Link>
+                )}
+              </div>
+              {step.status === "failed" ? (
+                <p role="status" className="text-sm text-red-700">
+                  {t("stepFailed")}{" "}
+                  {step.error_code === "profile_not_ready"
+                    ? t("failed_profile_not_ready")
+                    : t("failed_other", { code: step.error_code ?? "-" })}
+                </p>
+              ) : (
+                <>
+                  {step.columns.length > 0 && (
+                    <p className="text-xs text-muted break-words">
+                      {t("columnsUsed")}: {step.columns.join(", ")}
+                    </p>
+                  )}
+                  {typeof step.result?.rows_used === "number" && (
+                    <p className="text-xs text-muted">
+                      {t("rowsUsed", { count: step.result.rows_used })}
+                    </p>
+                  )}
+                  <details open={answer.steps.length === 1 && !explanation}>
+                    <summary className="cursor-pointer text-sm text-brand-700">{t("details")}</summary>
+                    <div className="mt-2">
+                      <ResultTable data={step.result?.data} />
+                    </div>
+                  </details>
+                </>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {explanation ? (
+        <section className="flex flex-col gap-3 border-t border-line pt-4">
+          <div>
+            <h3 className="text-sm font-semibold">{t("interpretation")}</h3>
+            <p className="text-xs text-muted">{t("interpretationNote")}</p>
+          </div>
+          <p className="text-sm break-words whitespace-pre-wrap">{explanation.answer}</p>
+          {explanation.method && (
+            <p className="text-sm break-words">
+              <strong className="font-medium">{t("method")}:</strong> {explanation.method}
+            </p>
+          )}
+          {explanation.assumptions.length > 0 && (
+            <div className="text-sm">
+              <strong className="font-medium">{t("assumptions")}</strong>
+              <ul className="mt-1 list-disc pl-5 break-words">
+                {explanation.assumptions.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      ) : (
+        answer.steps.some((s) => s.status === "succeeded") && (
+          <p className="border-t border-line pt-3 text-xs text-muted">
+            {t(
+              answer.explanation_state === "withheld"
+                ? "withheld"
+                : answer.explanation_state === "unavailable"
+                  ? "unavailable"
+                  : "off",
+            )}
+          </p>
+        )
+      )}
+
+      {latest && explanation && (
+        <FollowUps conversationId={conversationId} questions={explanation.follow_ups} />
+      )}
+    </Card>
+  );
+}

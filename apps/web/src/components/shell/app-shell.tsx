@@ -23,7 +23,7 @@ export function AppShell({ email, name, children }: Props) {
     { href: "/projects", label: t("nav.projects"), icon: "projects", also: "/workspaces" },
     { href: "/datasets", label: t("nav.datasets"), icon: "datasets" },
     { href: "/charts", label: t("nav.charts"), icon: "chart" },
-    { href: "/analyst", label: t("nav.analyst"), icon: "analyst", soon: t("common.soonShort") },
+    { href: "/analyst", label: t("nav.analyst"), icon: "analyst" },
     { href: "/history", label: t("nav.history"), icon: "history" },
     { href: "/settings", label: t("nav.settings"), icon: "settings" },
   ];

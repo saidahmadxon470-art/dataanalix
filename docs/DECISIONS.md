@@ -8,6 +8,51 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-15, after Phase 14 (AI Data Analyst)
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Evaluation set: fixed datasets and questions with known right plans and answers, run against a real model on each prompt or model change | High: the plan quality is the whole product and is untested against a real model | Medium | High | Now: the next step, before more AI features | proposed |
+| Charts from an answer (ready chart config from the same plan, drawn by the Phase 11 builder) | High: answers people can show | Low to medium: configs exist | High | Next, with readable results | proposed |
+| Readable results: tables with column names and formatted numbers instead of the engine's raw shape | High | Medium | Medium | Now-ish (already on the roadmap) | proposed |
+| Saved questions and re-running a conversation on a new or cleaned version | Medium | Medium | Medium | Later | proposed |
+| Streaming answers | Medium | Medium | Low | Later | proposed |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Never run against a real model | The plan form and prompts are untested where it matters; wrong columns or operations are likely at first | Press the Settings test, then try real questions and build the evaluation set | proposed |
+| Calculated results (labels, numbers) go to the provider when explanations are on | Some cell text leaves the server | The data-sharing decision is still the owner's; `AI_EXPLAIN_RESULTS=false` removes it | proposed |
+| The number check is strict and shallow | A correct text with a derived number (a difference the model computed) is withheld; it cannot catch a wrong claim made with right numbers | Keep strict; add tolerance rules only with evidence | proposed |
+| One dataset, one sheet from the screen | No questions across files | Later phase | proposed |
+| Two model calls per question | Cost and latency double | Acceptable now; measure in the cost phase | proposed |
+| Request limit is per process, in memory | Multiplied with several API processes | Shared store when scaling | proposed |
+| `rows` is not available to the AI | "Show me the largest orders" cannot be answered | Intended: it would send raw cells; revisit with the data-sharing decision | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Letting the model write SQL or Python for the main backend | Unbounded access and code execution; the fixed form is the safety | proposed |
+| Letting the model state numbers freely and "verify" afterwards by hand | Defeats the point; numbers must come from the engine | proposed |
+| Saving failed attempts as conversation messages | A history of failures that never answered; the form keeps the question instead | proposed |
+
+### Decisions taken in Phase 14
+
+- The AI plans and explains; the engine calculates. The plan is a fixed JSON form translated
+  into the engine's own request models; no free text reaches the engine except filter values.
+- No new tables: `conversations` and `messages` were extended; numbers stay in `analysis_runs`.
+- A question and its answer are saved together and only on success.
+- An explanation with a number the engine did not produce is withheld, not edited.
+- File text (column names, labels) is only ever placed in data blocks, never in instructions.
+- Cleaned versions are datasets, so original and cleaned are chosen like any dataset and
+  labelled in the conversation.
+- The numbering of Phases 14 to 17 and 21 in the brief and in the roadmap table still differ;
+  nothing was removed or renumbered.
+
 ## 2026-12-15, after Phase 13 (AI integration foundation)
 
 ### Opportunities

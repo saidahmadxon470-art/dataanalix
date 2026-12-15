@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 13 are done. **Phases 14 onward are a proposal**, ordered by what depends on what.
+Phases 1 to 14 are done. **Phases 15 onward are a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -22,6 +22,7 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 12 | History and project management: rename and delete with confirmation, search, filters, sorting and paging of projects, datasets, runs and charts; reopening stored results; original and cleaned versions linked; a recent-activity feed (verified on the local stack) |
 
 | 13 | AI integration foundation: provider adapter (OpenAI first, others pluggable), secure server-side key, limits, retries, usage records in `usage_events`, a connection check in Settings. No chat, planner or analyst. Tested against fake servers only; **no real provider call has been made** |
+| 14 | AI Data Analyst (the owner's numbering, see below): conversations about one dataset, original or cleaned; the AI plans, the analytics engine calculates, an explanation is written and checked for invented numbers; answers and history saved per user; English and Uzbek. Tested with scripted model answers; **no real model has been used** |
 
 ## Proposed
 
@@ -43,9 +44,9 @@ them, without removing or renumbering anything above**:
 
 | Phase named | Meaning | Note |
 | --- | --- | --- |
-| 14 | AI Data Analyst conversations | Overlaps "AI Mode" above |
-| 15 | AI Analysis Planner | |
-| 16 | Verified Results workflow | |
+| 14 (done) | AI Data Analyst conversations | Built in Phase 14. The "AI Mode" idea above is covered by it |
+| 15 | AI Analysis Planner | Phase 14 plans one to three steps per question; a real planner would extend `analyst/plan.py` |
+| 16 | Verified Results workflow | Phase 14 already separates verified results from explanation and keeps run ids; a review and audit workflow is not built |
 | 17 | Knowledge Base / RAG | |
 | 21 | Cost tracking | Phase 13 already stores the usage data it needs |
 
@@ -88,7 +89,7 @@ before Phases 16 to 19.
 | Visualization and statistics | 11 (charts done), 14 | Chart builder and saved charts; analytics engine |
 | Project and history management | 12 (done) | Searchable lists, stored results, activity feed; `conversations` belong to projects |
 | AI integration | 13 (done) | OpenAI adapter, service with limits, `usage_events` records; no user-facing AI yet |
-| AI Mode | after 13 | Provider interface and service; `conversations`, `messages`, `usage_events` tables |
+| AI Mode / AI Data Analyst | 14 (done) | Analyst service over the engine; `conversations`, `messages`, `usage_events` |
 | Automated analytics | 14 | - |
 | Code Studio | 15 | - |
 | Scheduled reports and alerts | 16 | Emails in the user's language (sign-in emails only today) |

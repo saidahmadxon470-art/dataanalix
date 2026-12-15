@@ -105,7 +105,9 @@ def impact(db: Session, dataset_id: UUID) -> Row:
                (select count(*) from public.charts where dataset_id in (select id from tree))
                  as charts,
                (select count(*) from public.analysis_runs
-                  where dataset_id in (select id from tree)) as analyses
+                  where dataset_id in (select id from tree)) as analyses,
+               (select count(*) from public.conversations
+                  where dataset_id in (select id from tree)) as conversations
         """,
         id=dataset_id,
     )

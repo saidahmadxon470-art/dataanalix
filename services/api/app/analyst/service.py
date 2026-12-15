@@ -1,0 +1,295 @@
+"""Answers one question about one dataset.
+
+1. The model sees the dataset's structure and summaries (no rows) and picks engine operations.
+2. Each operation is validated against the engine's own request models and run by the same
+   code as the public analysis endpoint, so every run is recorded in the analysis history.
+3. The model explains the results; its text is dropped if it contains a number the engine did
+   not produce.
+4. Only then is the exchange saved. A failure before this point saves nothing.
+"""
+
+import json
+import logging
+from typing import Any
+
+from anyio import from_thread
+from dataanalix_engine import analytics
+
+from app.ai.base import CompletionRequest, Message
+from app.ai.service import AIService
+from app.analysis import service as analysis
+from app.analyst import context as dataset_context
+from app.analyst import narrative, plan, prompts
+from app.db.database import Database, Row
+from app.errors import AIRejected, AnalysisRejected, AnalystRejected
+from app.models import Principal
+from app.preview import index
+from app.preview.cache import PreviewCache
+from app.preview.service import indexed
+from app.services import conversations
+
+logger = logging.getLogger("dataanalix.analyst")
+MAX_QUESTION = 1000
+HISTORY = 6
+HISTORY_CHARS = 600
+PLAN_TOKENS = 900
+EXPLAIN_TOKENS = 700
+
+
+def check_question(text: str) -> str:
+    question = text.strip()
+    if not question or len(question) > MAX_QUESTION or "\x00" in question:
+        raise AnalystRejected("analyst_bad_question")
+    return question
+
+
+def _ask_model(ai, principal, dataset, purpose, system, user, schema, name, tokens) -> Any:
+    request = CompletionRequest(
+        messages=[Message(role="system", content=system), Message(role="user", content=user)],
+        json_schema=schema,
+        schema_name=name,
+        max_output_tokens=tokens,
+        temperature=0,
+    )
+    answer = from_thread.run(ai.complete, principal, dataset["workspace_id"], purpose, request)
+    try:
+        return json.loads(answer.text)
+    except ValueError:
+        raise AIRejected("ai_bad_response") from None
+
+
+def _used_columns(request: dict) -> list[int]:
+    found: list[int] = []
+
+    def visit(key: str, value: Any) -> None:
+        if isinstance(value, bool):
+            return
+        if isinstance(value, int) and key in ("column", "category", "rows", "group_by"):
+            found.append(value)
+        elif isinstance(value, list):
+            for item in value:
+                visit(key if key != "columns" else "column", item)
+        elif isinstance(value, dict):
+            for name, item in value.items():
+                visit(name, item)
+
+    for key, value in request.items():
+        if key != "sheet":
+            visit(key, value)
+    return list(dict.fromkeys(found))
+
+
+def _stored_profile(database: Database, principal: Principal, dataset: Row) -> dict | None:
+    from app.profiling import service as profiling_service  # the stored copy only
+
+    with database.session(principal) as db:
+        row = db.one(
+            "select profile from public.dataset_profiles where dataset_id = :id"
+            " and version = :version and content_sha256 = :sha",
+            id=dataset["id"],
+            version=profiling_service.profiling.VERSION,
+            sha=dataset["content_sha256"],
+        )
+    return {"status": "ready", **row["profile"]} if row else None
+
+
+def _run_step(database, principal, cache, build, dataset, sheet, limits, step, names, profile):
+    base = {
+        "kind": step["kind"],
+        "title": dataset_context.clean(step.get("title") or step["kind"], 120),
+    }
+    try:
+        request = plan.to_request(step, sheet)
+        if request is None:  # duplicates come from the profile, which is calculated the same way
+            if not profile or sheet >= len(profile["sheets"]):
+                return base | {"status": "failed", "error_code": "profile_not_ready"}
+            shown = profile["sheets"][sheet]
+            data = {
+                "duplicate_rows": shown["duplicate_rows"],
+                "duplicate_percent": shown["duplicate_percent"],
+                "rows": shown["rows"],
+            }
+            return base | {"status": "succeeded", "operation": "profile", "data": data}
+        request = plan.validate(request)
+        operation = request["operation"]
+        parameters = {
+            k: v for k, v in request.items() if k not in ("operation", "sheet", "filters")
+        }
+        done = analysis.run(
+            database,
+            principal,
+            cache,
+            build,
+            dataset,
+            operation=operation,
+            parameters=parameters,
+            filters=request.get("filters", []),
+            sheet=sheet,
+            limits=limits,
+        )
+    except plan.Rejected as exc:
+        return base | {"status": "failed", "error_code": exc.reason}
+    except AnalysisRejected as exc:
+        return base | {"status": "failed", "error_code": exc.code}
+    used = [names[i] for i in _used_columns(request) if i < len(names)]
+    outcome = base | {
+        "operation": operation,
+        "columns": used,
+        "request": {"parameters": parameters, "filters": request.get("filters", [])},
+        "run_id": done.get("run_id"),
+    }
+    if done["status"] != "succeeded":
+        return outcome | {"status": "failed", "error_code": done.get("error_code")}
+    return outcome | {
+        "status": "succeeded",
+        "data": done["data"],
+        "warnings": done["warnings"],
+        "rows_used": done["rows_used"],
+        "rows_total": done["rows_total"],
+    }
+
+
+def ask(
+    *,
+    database: Database,
+    ai: AIService,
+    cache: PreviewCache,
+    build,
+    principal: Principal,
+    dataset: Row,
+    conversation: Row | None,
+    sheet: int,
+    question: str,
+    limits: analytics.Limits,
+    explain: bool,
+) -> dict:
+    question = check_question(question)
+    path, failure = indexed(cache, build, dataset)
+    if failure:
+        raise AnalystRejected("analyst_unreadable_file")
+    if path is None:
+        raise AnalystRejected("analyst_not_ready")
+    sheets = index.read_meta(path)
+    if sheet >= len(sheets) or not sheets[sheet]["columns"]:
+        raise AnalystRejected("analyst_bad_sheet")
+    profile = _stored_profile(database, principal, dataset)
+    context = dataset_context.build(dataset, sheets, sheet, profile)
+    names = [c["name"] for c in sheets[sheet]["columns"]]
+
+    history: list[dict] = []
+    if conversation is not None:
+        with database.session(principal) as db:
+            history = [
+                {"role": m["role"], "text": m["content"][:HISTORY_CHARS]}
+                for m in conversations.recent(db, conversation["id"], HISTORY)
+            ]
+
+    raw = _ask_model(
+        ai, principal, dataset, "analyst_plan", prompts.PLAN_SYSTEM,
+        prompts.plan_user(context, history, question), plan.PLAN_SCHEMA, "analysis_plan",
+        PLAN_TOKENS,
+    )  # fmt: skip
+    try:
+        chosen = plan.parse(raw)
+    except ValueError:
+        raise AIRejected("ai_bad_response") from None
+
+    steps: list[dict] = []
+    if chosen.status == "ready":
+        for step in chosen.steps[: plan.MAX_STEPS]:
+            if not isinstance(step, dict) or step.get("kind") not in plan.KINDS:
+                steps.append({"kind": "unknown", "title": "", "status": "failed",
+                              "error_code": "unsupported_kind"})  # fmt: skip
+                continue
+            steps.append(
+                _run_step(
+                    database, principal, cache, build, dataset, sheet, limits, step, names, profile
+                )
+            )
+
+    succeeded = [s for s in steps if s["status"] == "succeeded"]
+    if chosen.status != "ready":
+        status = "clarification" if chosen.status == "needs_clarification" else "unsupported"
+    elif not steps:
+        status = "unsupported"
+    else:
+        status = "answered" if succeeded else "no_result"
+
+    explanation, state = None, "off"
+    if status == "answered":
+        results = [_for_model(step) for step in steps]
+        if explain:
+            explanation, state = _explain(ai, principal, dataset, context, question, results)
+
+    if status in ("clarification", "unsupported"):
+        content = dataset_context.clean(chosen.message, 2000) or "-"
+    elif explanation:
+        content = explanation["answer"]
+    else:
+        content = "; ".join(s["title"] for s in steps if s["title"]) or "-"
+
+    metadata = {
+        "status": status,
+        "dataset": {
+            "id": str(dataset["id"]),
+            "name": dataset_context.clean(dataset["name"], 120),
+            "version": context["dataset"]["version"],
+            "sheet": sheet,
+        },
+        "steps": [
+            {k: v for k, v in s.items() if k not in ("data", "warnings")}
+            | ({"data": s["data"]} if s.get("operation") == "profile" else {})
+            for s in steps
+        ],  # fmt: skip
+        "explanation": explanation,
+        "explanation_state": state,
+        "limitation": dataset_context.clean(chosen.message, 2000) if status != "answered" else "",
+    }
+    title = dataset_context.clean(question, 80) or "-"
+    with database.session(principal) as db, db.writer():
+        conversation_id, user, assistant = conversations.save_exchange(
+            db, conversation=conversation, dataset=dataset, sheet=sheet, title=title,
+            question=question, answer=content, metadata=metadata,
+        )  # fmt: skip
+    return {"conversation_id": conversation_id, "user": user, "assistant": assistant}
+
+
+def _for_model(step: dict) -> dict:
+    if step["status"] != "succeeded":
+        return {"title": step["title"], "failed": step.get("error_code")}
+    return {
+        "title": step["title"],
+        "operation": step.get("operation"),
+        "columns": step.get("columns", []),
+        "request": step.get("request"),
+        "data": step.get("data"),
+        "warnings": step.get("warnings", []),
+        "rows_used": step.get("rows_used"),
+    }
+
+
+def _explain(ai, principal, dataset, context, question, results) -> tuple[dict | None, str]:
+    try:
+        raw = _ask_model(
+            ai, principal, dataset, "analyst_explain", prompts.EXPLAIN_SYSTEM,
+            prompts.explain_user(context, question, narrative.for_model(results)),
+            prompts.EXPLAIN_SCHEMA, "explanation", EXPLAIN_TOKENS,
+        )  # fmt: skip
+        answer = str(raw["answer"]).strip()[:4000]
+        parts = {
+            "answer": answer,
+            "method": str(raw["method"]).strip()[:1000],
+            "assumptions": [str(x).strip()[:500] for x in raw["assumptions"]][:6],
+            "follow_ups": [str(x).strip()[:200] for x in raw["follow_ups"]][:3],
+        }
+    except AIRejected:
+        return None, "unavailable"
+    except (KeyError, TypeError, AttributeError):
+        return None, "unavailable"
+    if not answer:
+        return None, "unavailable"
+    texts = [parts["answer"], parts["method"], *parts["assumptions"]]
+    if narrative.unverified(texts, results, question):
+        logger.warning("Explanation withheld: it held numbers that are not in the results")
+        return None, "withheld"
+    return parts, "written"

@@ -1,0 +1,90 @@
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from app.schemas.common import Input
+
+Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class StartConversation(Input):
+    dataset_id: UUID = Field(description="An original or a cleaned version: each is a dataset")
+    sheet: int = Field(default=0, ge=0, le=49)
+    question: Question
+
+
+class AskQuestion(Input):
+    question: Question
+
+
+class AnswerStep(BaseModel):
+    kind: str
+    title: str
+    operation: str | None = None
+    status: Literal["succeeded", "failed"]
+    error_code: str | None = None
+    columns: list[str] = []
+    request: dict[str, Any] | None = None
+    run_id: UUID | None = Field(default=None, description="The entry in the analysis history")
+    result: dict[str, Any] | None = Field(
+        default=None, description="Calculated by the analytics engine, never by the model"
+    )
+
+
+class Explanation(BaseModel):
+    """Written by the model from the results above; interpretation, not calculation."""
+
+    answer: str
+    method: str
+    assumptions: list[str]
+    follow_ups: list[str]
+
+
+class AnswerDataset(BaseModel):
+    id: UUID
+    name: str
+    version: Literal["original", "cleaned"]
+    sheet: int
+
+
+class Answer(BaseModel):
+    status: Literal["answered", "clarification", "unsupported", "no_result"]
+    dataset: AnswerDataset
+    steps: list[AnswerStep]
+    explanation: Explanation | None
+    explanation_state: Literal["written", "withheld", "unavailable", "off"]
+    limitation: str = Field(description="Why nothing was calculated, in the user's language")
+
+
+class ConversationMessage(BaseModel):
+    id: UUID
+    role: Literal["user", "assistant"]
+    content: str
+    created_at: datetime
+    answer: Answer | None = None
+
+
+class ConversationListItem(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    project_id: UUID
+    dataset_id: UUID | None
+    dataset_name: str | None
+    dataset_is_cleaned: bool | None
+    sheet: int
+    title: str
+    questions: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class Conversation(ConversationListItem):
+    messages: list[ConversationMessage]
+
+
+class AskResponse(BaseModel):
+    conversation: ConversationListItem
+    user: ConversationMessage
+    assistant: ConversationMessage

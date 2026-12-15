@@ -14,6 +14,7 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET `/health` | liveness |
 | GET `/health/ready` | database reachable, else 503 |
 | GET, PATCH `/me` | the signed-in user's profile; `full_name` and `locale` (`uz`, `en`) can change |
+| POST `/conversations`, POST `/conversations/{id}/messages`, GET `/conversations`, GET and DELETE `/conversations/{id}` | the AI analyst (see [analyst.md](analyst.md)) |
 | GET `/ai/status` | whether an AI provider is configured; provider and model name only, never a key |
 | POST `/ai/check` | one real call to the provider with a fixed request that contains no user data; body `{workspace_id}` (must be the caller's); recorded in `usage_events`. Errors: `ai_*` codes, below |
 | GET `/overview` | how many workspaces, projects, datasets, analysis runs and charts the user has |
@@ -290,3 +291,15 @@ provider. Details in [ai.md](ai.md).
 | `ai_bad_response` | 502 | Empty, unfinished, refused or malformed answer |
 | `ai_failed` | 502 | Anything else; no provider text is passed on |
 | `ai_input_too_large` | 413 | Over `AI_MAX_INPUT_CHARS` |
+
+### Analyst errors
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `analyst_not_ready` | 409 | The file is still being read; ask again |
+| `analyst_unreadable_file` | 422 | The file could not be read |
+| `analyst_bad_sheet` | 422 | The sheet cannot be analysed |
+| `analyst_no_dataset` | 409 | The conversation has no dataset |
+| `analyst_bad_question` | 422 | Empty or over 1,000 characters |
+
+`GET /datasets/{id}/impact` also returns `conversations`.

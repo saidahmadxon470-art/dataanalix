@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     ai_max_input_chars: int = Field(default=20000, ge=100, le=200000)
     ai_max_output_tokens: int = Field(default=1000, ge=16, le=16000)
     # Calls one user may start per minute; protects the provider account from loops.
+    # Send calculated results (not rows) to the provider so it can explain them. Off: the
+    # answer shows the verified results without a written explanation.
+    ai_explain_results: bool = True
     ai_requests_per_minute: int = Field(default=20, ge=1, le=600)
 
     # Database login for the API (the dataanalix_api role). Never postgres or a service key.

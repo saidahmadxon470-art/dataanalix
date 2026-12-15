@@ -58,6 +58,11 @@ input/output tokens, latency and the provider's request id. Prompts and answers 
 stored. Only the API's writer role can insert, so a user cannot add or hide usage; a user reads
 their own. Prices and quotas are not decided here.
 
+The analyst built on this layer is described in [analyst.md](analyst.md). `AI_EXPLAIN_RESULTS`
+(default true) decides whether calculated results are sent to the provider for an explanation.
+`python services/api/tests/fake_openai_server.py` is a local stand-in for OpenAI for trying the
+screens without a key.
+
 ## Limits of what was verified
 
 Automated tests use fake servers and a fake provider only. **No call to the real OpenAI API was

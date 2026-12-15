@@ -120,6 +120,23 @@ class ChartRejected(AppError):
         super().__init__(message)
 
 
+# Why the analyst could not take a question. The web app has a message for each code.
+_ANALYST: dict[str, tuple[int, str]] = {
+    "analyst_not_ready": (409, "The file is still being read. Try again shortly."),
+    "analyst_unreadable_file": (422, "The file could not be read."),
+    "analyst_bad_sheet": (422, "The sheet cannot be analysed."),
+    "analyst_no_dataset": (409, "This conversation has no dataset to analyse."),
+    "analyst_bad_question": (422, "Write a question of up to 1000 characters."),
+}
+
+
+class AnalystRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _ANALYST[code]
+        super().__init__(message)
+
+
 # Why an AI request failed. The web app has a message for each code; none quotes the provider.
 _AI: dict[str, tuple[int, str]] = {
     "ai_unavailable": (503, "The AI provider is not available."),
