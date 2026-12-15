@@ -58,3 +58,7 @@ export type AnalystConversationItem = Schemas["ConversationListItem"];
 export type AnalystExchange = Schemas["AskResponse"];
 export type AnalystPlan = Schemas["AnalysisPlan"];
 export type AnalystPlanStep = Schemas["PlanStep"];
+
+export type Verification = Schemas["Verification"];
+export type VerificationCheck = Schemas["VerificationCheck"];
+export type VerificationStatus = Schemas["Verification"]["status"];

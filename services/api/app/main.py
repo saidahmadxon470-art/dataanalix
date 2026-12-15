@@ -31,6 +31,7 @@ from app.routes import (
     profiling,
     projects,
     uploads,
+    verification,
     workspaces,
 )
 from app.schemas.common import ErrorResponse
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         analysis,
         analysis_runs,
         charts,
+        verification,
     ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app

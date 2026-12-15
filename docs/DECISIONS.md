@@ -8,6 +8,40 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-16, after Phase 16 (Verified results)
+
+### Engineering improvements made
+
+- Verification is a separate immutable record store (`result_verifications`), not a flag on the answer.
+- One canonical result hash ties a displayed result, its run, its dataset hash and its plan step together.
+- Cheap invariant checks (no data needed) are separate from the second calculation, so a contradicting result fails even when the table is too large to recalculate.
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Second calculations for crosstab, ratio, outliers, series, points, boxplot | Medium: fewer `unverified` results | Medium: each is a new independent implementation | Medium: "everything is verified" is a stronger promise | Later, one at a time with the operation that gets used most | proposed |
+| Exportable audit report per answer (question, plan, runs, hashes, checks) for sharing or compliance | High for teams and regulated users | Low to medium: the data is already stored | High: a trust feature competitors lack | Later, with sharing/reports | proposed |
+| Verification of cleaning runs (before/after counts recomputed) | Medium | Medium | Medium | Later | proposed |
+| AI that marks or fixes its own results | None; breaks the rule | Low | Negative: destroys trust | Reject | rejected |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Cell parsing and filters are shared with the engine | A bug there would pass verification | Later: an independent parser or property tests against another tool | proposed |
+| The check re-reads the table | About doubles the time on large files; capped by `VERIFICATION_MAX_CELLS` | Revisit with background jobs | proposed |
+| Never run against a real OpenAI model | Prompt behaviour with the new status field is untested for real | Before the first user: one run with a real key | proposed |
+| Old answers have no record | Shown as not verified | Acceptable; `POST /analysis-runs/{id}/verify` checks them again | accepted |
+| A changed dataset hash fails instead of explaining which file was used | Confusing if it ever happens | Keep; it cannot happen without tampering | accepted |
+
+### Decisions taken in Phase 16
+
+- "Verified" appears only when lineage, consistency and every recalculated part passed.
+- Unavailable verification (timeout, size, busy, error, unsupported) is `unverified`, never a pass.
+- Failed results are hidden from the model and from the answer's tables; the failure and its expected and stored numbers are shown.
+- The verifier uses plain Python, not the engine's pandas/DuckDB backends.
+
 ## 2026-12-15, after Phase 15 (AI Analysis Planner)
 
 ### Engineering improvements made

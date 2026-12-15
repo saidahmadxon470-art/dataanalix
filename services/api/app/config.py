@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     # Limits of one analysis. Large tables are worked on disk within this memory.
     analysis_max_seconds: int = Field(default=60, ge=1, le=600)
     analysis_memory_mb: int = Field(default=384, ge=128, le=8192)
+    # Independent verification reads the table again: above this many cells (rows x columns it
+    # needs) a result is left "unverified" instead of being calculated a second time.
+    verification_max_cells: int = Field(default=3_000_000, ge=1000, le=100_000_000)
 
     @field_validator("openai_base_url")
     @classmethod

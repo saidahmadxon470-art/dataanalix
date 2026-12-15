@@ -11,12 +11,12 @@ import { Card } from "./card";
 import { FollowUps } from "./follow-ups";
 import { ISSUES, PlanView } from "./plan-view";
 import { ResultTable } from "./result-table";
-
-const CHECK = "✓";
+import { resultsHeading, VerificationBadge, VerificationDetails } from "./verification-view";
 
 /**
- * One analyst answer. Three kinds of content are kept visibly apart: verified results (from
- * the analytics engine), the explanation (written by the AI) and suggestions.
+ * One analyst answer. Three kinds of content are kept visibly apart: results (from the analytics
+ * engine, with the status a separate verifier gave them), the explanation (written by the AI)
+ * and suggestions. A heading says "verified" only when the checks actually passed.
  */
 export function AnswerView({
   message,
@@ -28,6 +28,7 @@ export function AnswerView({
   latest: boolean;
 }) {
   const t = useTranslations("analyst");
+  const v = useTranslations("verification");
   const answer = message.answer;
   if (!answer) {
     return <Card className="text-sm break-words whitespace-pre-wrap">{message.content}</Card>;
@@ -72,6 +73,7 @@ export function AnswerView({
   }
 
   const explanation = answer.explanation;
+  const overall = resultsHeading(answer.verification_status);
   return (
     <Card className="flex min-w-0 flex-col gap-4">
       {answer.status === "no_result" && <p className="text-sm">{t("noResult")}</p>}
@@ -88,10 +90,10 @@ export function AnswerView({
       {answer.steps.length > 0 && (
         <section className="flex flex-col gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              {t("verified")} <Badge tone="good">{CHECK}</Badge>
+            <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+              {v(`heading_${overall}`)} <VerificationBadge status={overall} />
             </h3>
-            <p className="text-xs text-muted">{t("verifiedNote")}</p>
+            <p className="text-xs text-muted">{v(`note_${overall}`)}</p>
           </div>
           {answer.steps.map((step, index) => (
             <div key={index} className="flex min-w-0 flex-col gap-2 rounded-lg border border-line p-3">
@@ -127,10 +129,26 @@ export function AnswerView({
                       {t("rowsUsed", { count: step.result.rows_used })}
                     </p>
                   )}
-                  <details open={answer.steps.length === 1 && !explanation}>
-                    <summary className="cursor-pointer text-sm text-brand-700">{t("details")}</summary>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <VerificationBadge status={step.verification?.status ?? "unverified"} />
+                    {!step.verification && <span className="text-xs text-muted">{v("olderAnswer")}</span>}
+                  </div>
+                  {step.verification?.status === "failed" ? (
+                    <p role="alert" className="text-sm text-red-700">
+                      {v("stepFailedHidden")}
+                    </p>
+                  ) : (
+                    <details open={answer.steps.length === 1 && !explanation}>
+                      <summary className="cursor-pointer text-sm text-brand-700">{t("details")}</summary>
+                      <div className="mt-2">
+                        <ResultTable data={step.result?.data} />
+                      </div>
+                    </details>
+                  )}
+                  <details open={step.verification?.status === "failed"}>
+                    <summary className="cursor-pointer text-sm text-brand-700">{v("details")}</summary>
                     <div className="mt-2">
-                      <ResultTable data={step.result?.data} />
+                      <VerificationDetails verification={step.verification} />
                     </div>
                   </details>
                 </>
@@ -171,7 +189,9 @@ export function AnswerView({
                 ? "withheld"
                 : answer.explanation_state === "unavailable"
                   ? "unavailable"
-                  : "off",
+                  : answer.explanation_state === "blocked"
+                    ? "blocked"
+                    : "off",
             )}
           </p>
         )

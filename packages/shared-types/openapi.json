@@ -888,7 +888,8 @@
               "written",
               "withheld",
               "unavailable",
-              "off"
+              "off",
+              "blocked"
             ],
             "title": "Explanation State",
             "type": "string"
@@ -937,6 +938,24 @@
             },
             "title": "Steps",
             "type": "array"
+          },
+          "verification_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "verified",
+                  "partially_verified",
+                  "unverified",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The weakest status of the steps: never better than its parts",
+            "title": "Verification Status"
           }
         },
         "required": [
@@ -1074,6 +1093,17 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verification"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Checked again by a separate verifier; none for answers made before it"
           },
           "why": {
             "default": "",
@@ -4268,6 +4298,37 @@
         "title": "Listing[ProjectSummary]",
         "type": "object"
       },
+      "Listing_Verification_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Verification"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "total"
+        ],
+        "title": "Listing[Verification]",
+        "type": "object"
+      },
       "Measure": {
         "additionalProperties": false,
         "properties": {
@@ -5763,6 +5824,188 @@
         "title": "ValueCount",
         "type": "object"
       },
+      "Verification": {
+        "description": "The outcome of checking one result again, independently of the AI model.",
+        "properties": {
+          "changed_since": {
+            "default": false,
+            "description": "The stored result is no longer the one that was checked",
+            "title": "Changed Since",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_sha256": {
+            "title": "Dataset Sha256",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "plan_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Step"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "result_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Sha256"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "partially_verified",
+              "unverified",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verifier_version": {
+            "title": "Verifier Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "operation",
+          "verifier_version",
+          "engine_version",
+          "dataset_sha256",
+          "checks",
+          "duration_ms",
+          "created_at"
+        ],
+        "title": "Verification",
+        "type": "object"
+      },
+      "VerificationCheck": {
+        "description": "One check. A mismatch shows where, and the expected and stored number (never rows).",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed or was not carried out",
+            "title": "Code"
+          },
+          "compared": {
+            "default": 0,
+            "title": "Compared",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "lineage",
+              "consistency",
+              "recompute"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mismatches": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Mismatches",
+            "type": "array"
+          },
+          "more": {
+            "default": 0,
+            "description": "Further mismatches that are not listed",
+            "title": "More",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "skipped"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "outcome"
+        ],
+        "title": "VerificationCheck",
+        "type": "object"
+      },
       "Workspace": {
         "properties": {
           "created_at": {
@@ -6416,6 +6659,164 @@
         "summary": "Get Analysis Run",
         "tags": [
           "analysis"
+        ]
+      }
+    },
+    "/api/v1/analysis-runs/{run_id}/verifications": {
+      "get": {
+        "description": "Every verification of a run, newest first; the newest says if the result changed since.",
+        "operationId": "listRunVerifications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing_Verification_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Verifications",
+        "tags": [
+          "verification"
+        ]
+      }
+    },
+    "/api/v1/analysis-runs/{run_id}/verify": {
+      "post": {
+        "description": "Checks a stored run again, from the file, and records the outcome. Changes nothing else.",
+        "operationId": "verifyAnalysisRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verification"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Verify Run",
+        "tags": [
+          "verification"
         ]
       }
     },

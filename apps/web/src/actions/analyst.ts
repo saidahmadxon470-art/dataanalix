@@ -66,6 +66,17 @@ export async function confirmPlan(_: FormState, form: FormData): Promise<FormSta
   redirect(`/analyst/${conversation}`);
 }
 
+/** Checks a stored run again from the file and records a new verification (changes nothing else). */
+export async function verifyRun(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const id = field(form, "runId");
+  if (!isUuid(id)) return { error: "notFound" };
+  const result = await api(`/analysis-runs/${id}/verify`, { method: "POST", timeout: 120_000 });
+  if (!result.ok) return { error: apiErrorKey(result.code) };
+  revalidatePath(`/history/${id}`);
+  return {};
+}
+
 export async function deleteConversation(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const id = field(form, "conversationId");

@@ -4,14 +4,17 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
 import { Card, PageHeader, Section } from "@/components/card";
+import { ActionForm } from "@/components/action-form";
 import { RunResult } from "@/components/run-result";
 import { ErrorState } from "@/components/states";
 import { TextLink } from "@/components/ui";
+import { VerificationDetails } from "@/components/verification-view";
+import { verifyRun } from "@/actions/analyst";
 import { api } from "@/lib/api";
 import { apiErrorKey } from "@/lib/api-errors";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/format";
-import type { AnalysisRun, Dataset } from "@dataanalix/shared-types";
+import type { AnalysisRun, Dataset, Verification } from "@dataanalix/shared-types";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("history"))("run") };
@@ -34,7 +37,14 @@ export default async function RunPage({ params }: PageProps<"/history/[id]">) {
     return <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />;
   }
   const run = result.data;
-  const dataset = await api<Dataset>(`/datasets/${run.dataset_id}`);
+  const checkable = run.status === "succeeded" && run.operation !== "clean";
+  const [dataset, checks] = await Promise.all([
+    api<Dataset>(`/datasets/${run.dataset_id}`),
+    checkable
+      ? api<{ items: Verification[] }>(`/analysis-runs/${id}/verifications`)
+      : Promise.resolve(null),
+  ]);
+  const verifications = checks?.ok ? checks.data.items : [];
   const when = (value: string | null) =>
     value ? format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" }) : null;
   const operation =
@@ -99,6 +109,35 @@ export default async function RunPage({ params }: PageProps<"/history/[id]">) {
           </pre>
         </Card>
       </Section>
+
+      {checkable && (
+        <Section title={t("verification.details")}>
+          <Card className="flex flex-col gap-4">
+            <VerificationDetails verification={verifications[0]} />
+            <div className="flex flex-col gap-2 border-t border-line pt-3">
+              <p className="text-xs text-muted">{t("verification.verifyNote")}</p>
+              <ActionForm
+                action={verifyRun}
+                hidden={{ runId: run.id }}
+                submitLabel={t("verification.verifyAgain")}
+                variant="secondary"
+              />
+            </div>
+            {verifications.length > 1 && (
+              <details>
+                <summary className="cursor-pointer text-sm text-brand-700">
+                  {t("verification.earlier")}
+                </summary>
+                <div className="mt-3 flex flex-col gap-4">
+                  {verifications.slice(1).map((v) => (
+                    <VerificationDetails key={v.id} verification={v} />
+                  ))}
+                </div>
+              </details>
+            )}
+          </Card>
+        </Section>
+      )}
 
       {run.status === "succeeded" && (
         <Section title={t("history.result")}>

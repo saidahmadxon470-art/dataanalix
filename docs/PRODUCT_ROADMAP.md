@@ -47,7 +47,7 @@ them, without removing or renumbering anything above**:
 | --- | --- | --- |
 | 14 (done) | AI Data Analyst conversations | Built in Phase 14. The "AI Mode" idea above is covered by it |
 | 15 (done) | AI Analysis Planner | Built in Phase 15 on `analyst/plan.py` and `analyst/planner.py`. Not built: a planner that chains steps on each other's results, and plans over several datasets |
-| 16 | Verified Results workflow | Phases 14 and 15 keep the plan, the run ids and the engine results apart from the AI's text, so an independent check can read them. The check itself, and an audit trail, are not built |
+| 16 (done) | Verified Results workflow | Built in Phase 16: see [verification.md](verification.md). Not built: second calculations for crosstab, ratio, outliers, series, points, boxplot and rows; a separate engine for cell parsing; an exportable audit trail |
 | 17 | Knowledge Base / RAG | |
 | 21 | Cost tracking | Phase 13 already stores the usage data it needs |
 

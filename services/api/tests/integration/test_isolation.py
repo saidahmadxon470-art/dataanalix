@@ -21,6 +21,7 @@ TABLES = [
     "projects",
     "datasets",
     "analysis_runs",
+    "result_verifications",
     "charts",
     "conversations",
     "messages",
@@ -51,6 +52,15 @@ def two_users(make_tree, admin):
         " values (:u, :w, 'test')",
         u=ids["u"],
         w=ids["w"],
+    )
+    admin.run(
+        "insert into public.result_verifications (workspace_id, dataset_id, subject, run_id,"
+        " operation, status, verifier_version, engine_version, dataset_sha256, checks,"
+        " duration_ms) values (:w, :d, 'run', :r, 'x', 'verified', '1', '1', repeat('a', 64),"
+        " '[]'::jsonb, 1)",
+        w=ids["w"],
+        d=alice.dataset["id"],
+        r=alice.run,
     )
     admin.run(
         "insert into public.charts (workspace_id, dataset_id, name, config)"
@@ -200,6 +210,9 @@ def test_sql_cannot_plant_rows_in_another_users_workspace(admin, two_users):
         "update public.workspaces set owner_id = :u",
         "update public.datasets set status = 'ready' where id::text <> :u",
         "insert into public.analysis_runs (operation) values (:u)",
+        "insert into public.result_verifications (operation) values (:u)",
+        "update public.result_verifications set status = 'verified'",
+        "delete from public.result_verifications",
         "insert into public.usage_events (user_id, event_type) values (:u, 'x')",
         "insert into public.audit_logs (actor_id) values (:u)",
         "delete from public.audit_logs where actor_id = :u",

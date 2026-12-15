@@ -25,6 +25,7 @@ services:
       USER_STORAGE_QUOTA_MB: ${USER_STORAGE_QUOTA_MB:-500}
       PREVIEW_CACHE_MB: ${PREVIEW_CACHE_MB:-1024}
       ANALYSIS_MAX_SECONDS: ${ANALYSIS_MAX_SECONDS:-60}
+      VERIFICATION_MAX_CELLS: ${VERIFICATION_MAX_CELLS:-3000000}
       ANALYSIS_MEMORY_MB: ${ANALYSIS_MEMORY_MB:-384}
       # The local Supabase stack runs on the host (`npm run db:start`). These have their own
       # names because 127.0.0.1 in .env would point at the container itself.

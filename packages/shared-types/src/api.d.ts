@@ -101,6 +101,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis-runs/{run_id}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Verifications
+         * @description Every verification of a run, newest first; the newest says if the result changed since.
+         */
+        get: operations["listRunVerifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analysis-runs/{run_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Run
+         * @description Checks a stored run again, from the file, and records the outcome. Changes nothing else.
+         */
+        post: operations["verifyAnalysisRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/charts": {
         parameters: {
             query?: never;
@@ -1030,7 +1070,7 @@ export interface components {
              * Explanation State
              * @enum {string}
              */
-            explanation_state: "written" | "withheld" | "unavailable" | "off";
+            explanation_state: "written" | "withheld" | "unavailable" | "off" | "blocked";
             /**
              * Limitation
              * @description Why nothing was calculated, in the user's language
@@ -1046,6 +1086,11 @@ export interface components {
             status: "answered" | "clarification" | "unsupported" | "no_result" | "plan";
             /** Steps */
             steps: components["schemas"]["AnswerStep"][];
+            /**
+             * Verification Status
+             * @description The weakest status of the steps: never better than its parts
+             */
+            verification_status?: ("verified" | "partially_verified" | "unverified" | "failed") | null;
         };
         /** AnswerDataset */
         AnswerDataset: {
@@ -1106,6 +1151,8 @@ export interface components {
             status: "succeeded" | "failed";
             /** Title */
             title: string;
+            /** @description Checked again by a separate verifier; none for answers made before it */
+            verification?: components["schemas"]["Verification"] | null;
             /**
              * Why
              * @default
@@ -2357,6 +2404,17 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Listing[Verification] */
+        Listing_Verification_: {
+            /** Items */
+            items: components["schemas"]["Verification"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** Measure */
         Measure: {
             /**
@@ -3060,6 +3118,94 @@ export interface components {
             /** Value */
             value: string;
         };
+        /**
+         * Verification
+         * @description The outcome of checking one result again, independently of the AI model.
+         */
+        Verification: {
+            /**
+             * Changed Since
+             * @description The stored result is no longer the one that was checked
+             * @default false
+             */
+            changed_since: boolean;
+            /** Checks */
+            checks: components["schemas"]["VerificationCheck"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dataset Sha256 */
+            dataset_sha256: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Engine Version */
+            engine_version: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Operation */
+            operation: string;
+            /** Plan Step */
+            plan_step?: number | null;
+            /** Reason */
+            reason?: string | null;
+            /** Result Sha256 */
+            result_sha256?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "partially_verified" | "unverified" | "failed";
+            /** Verifier Version */
+            verifier_version: string;
+        };
+        /**
+         * VerificationCheck
+         * @description One check. A mismatch shows where, and the expected and stored number (never rows).
+         */
+        VerificationCheck: {
+            /**
+             * Code
+             * @description Why it failed or was not carried out
+             */
+            code?: string | null;
+            /**
+             * Compared
+             * @default 0
+             */
+            compared: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "lineage" | "consistency" | "recompute";
+            /**
+             * Mismatches
+             * @default []
+             */
+            mismatches: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * More
+             * @description Further mismatches that are not listed
+             * @default 0
+             */
+            more: number;
+            /** Name */
+            name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "passed" | "failed" | "skipped";
+        };
         /** Workspace */
         Workspace: {
             /**
@@ -3362,6 +3508,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisRun"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listRunVerifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing_Verification_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verifyAnalysisRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verification"];
                 };
             };
             /** @description Unauthorized */

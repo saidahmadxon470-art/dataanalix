@@ -24,6 +24,7 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | Analysis parses the preview index on each request | One set of rules for reading values. It is most of the time on large files; a typed columnar cache would remove it. |
 | Analysis runs inside the request, two at a time, 60 s at most | Enough for files up to 50 MB; no worker or job table to maintain yet. |
 | Analysis operations are fixed functions with checked settings | Nothing a user or a model sends is run as code or SQL; DuckDB gets no access to other files and no extensions. |
+| Verification is a second implementation in plain Python, stored as insert-only records | A check that reuses the engine's own code would repeat its mistakes. The AI never sets a status; a result that cannot be checked is `unverified`, not `verified`. See [verification.md](verification.md). |
 | AI behind a `Protocol` | No vendor SDK outside its adapter. The default provider refuses rather than faking output. |
 | `/health` is liveness, `/health/ready` checks the database | A database outage should not restart healthy processes. |
 | Backend talks SQL to Postgres, not the Data API | Real transactions, and testable with the same RLS rules. |

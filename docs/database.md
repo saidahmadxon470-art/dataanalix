@@ -33,6 +33,7 @@ RLS is on for all eleven tables. `anon` has no access at all. For a signed-in us
 | conversations | yes | title | title | yes |
 | messages | yes | role `user` only | no | yes |
 | analysis_runs | yes | no (API writer only) | no | with the dataset |
+| result_verifications | yes | no (API writer only) | never (a trigger refuses updates) | with the dataset |
 | charts | yes | name, config | name, config | yes, and with the dataset |
 | usage_events, audit_logs | yes | no | no | no |
 

@@ -160,3 +160,10 @@ The planning prompt lists the common Uzbek terms (jami, o'rtacha, eng ko'p, bo'y
 bog'liqlik, ...) and tells the model to write the objective, reasons and assumptions in the
 question's language. Whether a model reads a given question correctly was **not** tested here; the
 tests check what is sent and what the server does with the answer.
+
+## Verification (Phase 16)
+
+After the engine runs a step, a separate verifier checks the stored run again from the file
+([verification.md](verification.md)). The status is shown per step and for the answer. Steps that
+`failed` are not sent to the model and no explanation is written (`explanation_state: "blocked"`);
+the model is told each result's status and may not call anything verified.

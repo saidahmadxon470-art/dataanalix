@@ -43,6 +43,8 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET, PATCH, DELETE `/charts/{id}` | one saved chart |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
+| POST `/analysis-runs/{id}/verify` | check a run again from the file and record it (201) |
+| GET `/analysis-runs/{id}/verifications` | a run's verifications, newest first |
 
 Lists take `limit` (1-100, default 20) and `offset`, newest first, and return
 `{"items": [], "limit": 20, "offset": 0}`. Create returns 201, delete 204.

@@ -9,6 +9,7 @@ from app.dependencies import AccessToken, DbSession, PageParams, get_database, g
 from app.errors import AnalystRejected
 from app.models import Principal
 from app.routes.preview import indexed_file
+from app.routes.verification import shown
 from app.schemas.analyst import (
     AskQuestion,
     AskResponse,
@@ -18,18 +19,36 @@ from app.schemas.analyst import (
 )
 from app.schemas.common import Listing
 from app.services import conversations
+from app.verification import service as verifying
 
 router = APIRouter(tags=["analyst"])
 Caller = Annotated[Principal, Depends(get_principal)]
 
 
-def _message(row: dict, runs: dict) -> dict:
+def _verification(step: dict, row: dict, run: dict | None, checked: dict) -> dict | None:
+    """The newest verification of a step. A result stored differently since is not verified."""
+    key = str(step["run_id"]) if step.get("run_id") else f"{row['id']}:{step.get('n')}"
+    record = checked.get(key)
+    if not record or step.get("status") != "succeeded":
+        return None
+    changed = bool(
+        run
+        and record["result_sha256"]
+        and verifying.result_hash(run["result"]) != record["result_sha256"]
+    )
+    return shown(record, changed)
+
+
+def _message(row: dict, runs: dict, checked: dict) -> dict:
     meta = row["metadata"] or {}
     answer = None
     if row["role"] == "assistant" and meta.get("status"):
-        steps = []
+        steps, statuses = [], []
         for step in meta.get("steps", []):
             run = runs.get(str(step.get("run_id")))
+            verification = _verification(step, row, run, checked)
+            if step.get("status") == "succeeded":  # an older answer has nothing checked
+                statuses.append(verification["status"] if verification else "unverified")
             result = None
             if run and run["status"] == "succeeded" and run["result"]:
                 result = {
@@ -40,8 +59,11 @@ def _message(row: dict, runs: dict) -> dict:
                 }
             elif step.get("operation") == "profile":
                 result = {"data": step.get("data")}
-            steps.append({k: v for k, v in step.items() if k != "data"} | {"result": result})
-        answer = meta | {"steps": steps}
+            steps.append(
+                {k: v for k, v in step.items() if k != "data"}
+                | {"result": result, "verification": verification}
+            )
+        answer = meta | {"steps": steps, "verification_status": verifying.overall(statuses)}
     return {
         "id": row["id"],
         "role": row["role"],
@@ -70,8 +92,11 @@ def _with_results(db, rows: list[dict], context: list[dict] | None = None) -> li
         s["run_id"] for r in rows for s in (r["metadata"] or {}).get("steps", []) if s.get("run_id")
     ]
     runs = conversations.run_results(db, ids)
+    checked = verifying.latest(
+        db, run_ids=ids, message_ids=[r["id"] for r in rows if r["role"] == "assistant"]
+    )
     states = _plan_states(context if context is not None else rows)
-    out = [_message(r, runs) for r in rows]
+    out = [_message(r, runs, checked) for r in rows]
     for item in out:
         answer = item["answer"]
         if answer and answer.get("plan"):

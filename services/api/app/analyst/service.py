@@ -27,6 +27,7 @@ from app.preview import index
 from app.preview.cache import PreviewCache
 from app.preview.service import indexed
 from app.services import conversations
+from app.verification import service as verifying
 
 logger = logging.getLogger("dataanalix.analyst")
 MAX_QUESTION = 1000
@@ -74,7 +75,13 @@ def _stored_profile(database: Database, principal: Principal, dataset: Row) -> d
 
 def _run_step(database, principal, cache, build, dataset, sheet, limits, step, profile):
     """Runs one planned step through the engine. A step with issues never reaches it."""
-    base = {"kind": step["kind"], "title": step["title"], "why": step.get("why", "")}
+    base = {
+        "n": step.get("n"),
+        "kind": step["kind"],
+        "title": step["title"],
+        "why": step.get("why", ""),
+    }
+    seconds = limits.seconds
     if step["issues"] or step["spec"] is None:
         return base | {"status": "failed", "error_code": (step["issues"] or ["invalid_step"])[0]}
     try:
@@ -88,7 +95,13 @@ def _run_step(database, principal, cache, build, dataset, sheet, limits, step, p
                 "duplicate_percent": shown["duplicate_percent"],
                 "rows": shown["rows"],
             }
-            return base | {"status": "succeeded", "operation": "profile", "data": data}
+            checked = verifying.verify_profile_step(
+                cache, build, dataset, sheet, data, seconds=seconds
+            )
+            return base | {
+                "status": "succeeded", "operation": "profile", "data": data,
+                "verification": checked,
+            }  # fmt: skip
         request = plan.validate(request)
         operation = request["operation"]
         parameters = {
@@ -118,7 +131,20 @@ def _run_step(database, principal, cache, build, dataset, sheet, limits, step, p
     }
     if done["status"] != "succeeded":
         return outcome | {"status": "failed", "error_code": done.get("error_code")}
+    asked = {
+        "operation": operation,
+        "parameters": parameters,
+        "filters": request.get("filters", []),
+    }
+    if done.get("run_id") is None:  # not in the history: the number cannot be traced
+        checked = verifying.not_recorded(dataset)
+    else:  # from the stored run, by an independent calculation: the model has no say in it
+        checked = verifying.verify_run(
+            database, principal, cache, build, dataset, done["run_id"],
+            seconds=seconds, requested=asked,
+        )  # fmt: skip
     return outcome | {
+        "verification": checked,
         "status": "succeeded",
         "data": done["data"],
         "warnings": done["warnings"],
@@ -194,7 +220,10 @@ def execute(
     succeeded = [s for s in steps if s["status"] == "succeeded"]
     status = "answered" if succeeded else "no_result"
     explanation, state = None, "off"
-    if status == "answered" and explain:
+    usable = [s for s in succeeded if s["verification"]["status"] != "failed"]
+    if status == "answered" and explain and not usable:
+        state = "blocked"  # every result failed verification: nothing is explained
+    elif status == "answered" and explain:
         results = [_for_model(step) for step in steps]
         explanation, state = _explain(ai, principal, dataset, prepared.context, question, results)
     if explanation:
@@ -221,7 +250,7 @@ def _metadata(dataset, prepared, planned, outcome, limitation: str) -> dict:
         },
         "plan": planned,
         "steps": [
-            {k: v for k, v in s.items() if k not in ("data", "warnings")}
+            {k: v for k, v in s.items() if k not in ("data", "warnings", "verification")}
             | ({"data": s["data"]} if s.get("operation") == "profile" else {})
             for s in outcome["steps"]
         ],  # fmt: skip
@@ -229,6 +258,19 @@ def _metadata(dataset, prepared, planned, outcome, limitation: str) -> dict:
         "explanation_state": outcome["explanation_state"],
         "limitation": limitation,
     }
+
+
+def _store_verifications(db, dataset, assistant, outcome) -> None:
+    """One record per verified step, in the same transaction as the answer that shows it."""
+    for position, step in enumerate(outcome["steps"], start=1):
+        if "verification" not in step:
+            continue
+        verifying.store(
+            db, dataset, step["verification"],
+            run_id=step.get("run_id"), message_id=assistant["id"],
+            plan_step=min(step.get("n") or position, 50), operation=step["operation"],
+            subject="profile" if step["operation"] == "profile" else "run",
+        )  # fmt: skip
 
 
 def _history(database, principal, conversation) -> list[dict]:
@@ -282,6 +324,7 @@ def ask(
             db, conversation=conversation, dataset=dataset, sheet=sheet, title=title,
             question=question, answer=outcome["content"], metadata=metadata,
         )  # fmt: skip
+        _store_verifications(db, dataset, assistant, outcome)
     return {"conversation_id": conversation_id, "user": user, "assistant": assistant}
 
 
@@ -328,14 +371,19 @@ def confirm(
             db, conversation=conversation, dataset=dataset, answer=outcome["content"],
             metadata=metadata,
         )  # fmt: skip
+        _store_verifications(db, dataset, assistant, outcome)
     return {"conversation_id": conversation["id"], "assistant": assistant}
 
 
 def _for_model(step: dict) -> dict:
     if step["status"] != "succeeded":
         return {"title": step["title"], "failed": step.get("error_code")}
+    checked = step["verification"]["status"]
+    if checked == "failed":  # numbers that did not survive checking are not explained
+        return {"title": step["title"], "failed": "verification_failed"}
     return {
         "title": step["title"],
+        "verification": checked,
         "operation": step.get("operation"),
         "columns": step.get("columns", []),
         "request": step.get("request"),

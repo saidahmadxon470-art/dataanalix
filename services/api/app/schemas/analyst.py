@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.schemas.common import Input
+from app.schemas.verification import Status, Verification
 
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
@@ -84,6 +85,10 @@ class AnswerStep(BaseModel):
     result: dict[str, Any] | None = Field(
         default=None, description="Calculated by the analytics engine, never by the model"
     )
+    verification: Verification | None = Field(
+        default=None,
+        description="Checked again by a separate verifier; none for answers made before it",
+    )
 
 
 class Explanation(BaseModel):
@@ -102,7 +107,10 @@ class Answer(BaseModel):
     plan_message_id: UUID | None = None
     steps: list[AnswerStep]
     explanation: Explanation | None
-    explanation_state: Literal["written", "withheld", "unavailable", "off"]
+    explanation_state: Literal["written", "withheld", "unavailable", "off", "blocked"]
+    verification_status: Status | None = Field(
+        default=None, description="The weakest status of the steps: never better than its parts"
+    )
     limitation: str = Field(description="Why nothing was calculated, in the user's language")
 
 
