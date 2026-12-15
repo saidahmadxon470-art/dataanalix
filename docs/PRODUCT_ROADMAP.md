@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 15 are done. **Phases 16 onward are a proposal**, ordered by what depends on what.
+Phases 1 to 17 are done. **The *Proposed* table below (its own numbering) is a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -20,10 +20,11 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 10 | Analytics engine: statistics, grouping, ranking, comparisons, trends, outliers, distribution and correlation, through the API with history (verified on the local stack; no screen yet) |
 | 11 | Charts: eleven types, a builder with filters and preview, saved charts, PNG and SVG export (verified on the local stack, in one browser) |
 | 12 | History and project management: rename and delete with confirmation, search, filters, sorting and paging of projects, datasets, runs and charts; reopening stored results; original and cleaned versions linked; a recent-activity feed (verified on the local stack) |
-
 | 13 | AI integration foundation: provider adapter (OpenAI first, others pluggable), secure server-side key, limits, retries, usage records in `usage_events`, a connection check in Settings. No chat, planner or analyst. Tested against fake servers only; **no real provider call has been made** |
 | 14 | AI Data Analyst (the owner's numbering, see below): conversations about one dataset, original or cleaned; the AI plans, the analytics engine calculates, an explanation is written and checked for invented numbers; answers and history saved per user; English and Uzbek. Tested with scripted model answers; **no real model has been used** |
 | 15 | AI Analysis Planner (the owner's numbering, see below): a typed, versioned analysis plan (objective, dataset and version, columns, up to five ordered steps with their engine operation, expected output, assumptions, limits and the checks run on the data), validated against the dataset before anything is calculated; shown for confirmation when asked, when long or when partly impossible; the same code path runs it once confirmed. Tested with scripted model answers; **no real model has been used** |
+| 16 | Verified Results workflow (the owner's numbering): an independent verifier recalculates every answer step from the file and records `verified`, `partially_verified`, `unverified` or `failed`; see [verification.md](verification.md). Tested with scripted model answers only |
+| 17 | Analytics Knowledge Base (the owner's numbering): versioned, reviewed guidance in five categories (statistics, Python, SQL, visualization, business) in English and Uzbek, with sources, a review workflow, audit trail, keyword retrieval, a management screen for administrators and quoted, cited use by the analyst and planner; see [knowledge-base.md](knowledge-base.md). 42 starter entries; **not reviewed by a domain expert or native Uzbek editor; no real model has used it** |
 
 ## Proposed
 
@@ -48,14 +49,17 @@ them, without removing or renumbering anything above**:
 | 14 (done) | AI Data Analyst conversations | Built in Phase 14. The "AI Mode" idea above is covered by it |
 | 15 (done) | AI Analysis Planner | Built in Phase 15 on `analyst/plan.py` and `analyst/planner.py`. Not built: a planner that chains steps on each other's results, and plans over several datasets |
 | 16 (done) | Verified Results workflow | Built in Phase 16: see [verification.md](verification.md). Not built: second calculations for crosstab, ratio, outliers, series, points, boxplot and rows; a separate engine for cell parsing; an exportable audit trail |
-| 17 | Knowledge Base / RAG | |
+| 17 (done) | Analytics Knowledge Base | Built in Phase 17 (keyword retrieval, no vector database). Not built: embeddings, an import screen, a screen for workspace-private entries, retrieval evaluation |
+| 18 | AI Evaluation Library | Named in the Phase 17 brief. Not started. Its hooks: answers store which knowledge version they used |
+| 19 | GPU and ML Lab | Named in the Phase 17 brief. Not started |
+| 29 | Continuous Learning and Expert Workflow Learning | Named in the Phase 17 brief. Not started; see the rules for future knowledge updates in [knowledge-base.md](knowledge-base.md#future-phases) |
 | 21 | Cost tracking | Phase 13 already stores the usage data it needs |
 
 **Numbering conflict, to be settled by the owner.** The table above (Phases 14 to 20) differs
 from the numbers in the brief. In Phase 12 this file was renumbered (AI Mode moved from 12 to
 13 and later phases by one) because that phase was chosen first. I do not have the original
 Phase 0 to 30 master roadmap, so I cannot restore it. Nothing was deleted; please supply or
-confirm the master list and the two will be reconciled in one edit.
+confirm the master list and the two will be reconciled in one edit. The Phase 17 brief repeats the names 18 (AI Evaluation), 19 (GPU and ML Lab) and 29 (Continuous Learning), which differ from the *Proposed* table's 18 (Embedded dashboards) and 19 (MCP server); both are kept as written.
 
 ## Recommended, waiting for approval
 
@@ -73,6 +77,9 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 | A screen for analysis tables (planned for 11, not in its scope) | With dashboards |
 | Saved cleaning recipes and saved analyses | After dashboards |
 | Background jobs for heavy work | With scheduled reports, or before allowing larger files |
+| Retrieval quality set and embeddings for the knowledge base | With Phase 18, when the corpus or the misses justify it |
+| Knowledge import screen and private (per workspace) knowledge screen | When the first team asks for its own guidance |
+| Reviewer groups instead of one administrators list | Before more than a few people review |
 
 ## Production foundations (needed before real users, not tied to one feature)
 

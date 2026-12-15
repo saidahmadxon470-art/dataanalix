@@ -19,6 +19,7 @@ const PATHS = {
   alert: "M12 8v5M12 16.5v.5M10.3 4l-7.6 13.5A2 2 0 0 0 4.4 20.5h15.2a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z",
   send: "M4 12l16-8-6 16-3-6z",
   table: "M3 5h18v14H3zM3 10h18M9 10v9",
+  book: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11",
 };
 
 export type IconName = keyof typeof PATHS;

@@ -226,3 +226,27 @@ def register_error_handlers(app: FastAPI) -> None:
         logger.error("Database connection failed: %s", exc)
         status, error_code, message = _UNAVAILABLE
         return JSONResponse(error_body(error_code, message), status)
+
+
+# Why a knowledge action was refused. The web app has a message for each code.
+_KNOWLEDGE: dict[str, tuple[int, str]] = {
+    "knowledge_forbidden": (403, "Only knowledge administrators can do this."),
+    "knowledge_unsafe": (422, "The text contains instructions or code that cannot be accepted."),
+    "knowledge_duplicate": (409, "The same wording already exists."),
+    "knowledge_slug_taken": (409, "An entry with this name already exists."),
+    "knowledge_needs_source": (422, "Choose a source before this can be reviewed."),
+    "knowledge_not_pending": (409, "This version is not waiting for review."),
+    "knowledge_bad_state": (409, "This version cannot be changed that way."),
+    "knowledge_self_review": (403, "Someone else must review what you wrote."),
+    "knowledge_entry_archived": (409, "This entry is archived."),
+    "knowledge_note_required": (422, "Write a note explaining the decision."),
+    "knowledge_workspace_required": (422, "A private entry needs a workspace."),
+    "knowledge_import_invalid": (422, "The import file is not valid."),
+}
+
+
+class KnowledgeRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _KNOWLEDGE[code]
+        super().__init__(message)

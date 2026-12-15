@@ -8,6 +8,47 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-16, after Phase 17 (Analytics Knowledge Base)
+
+### Engineering improvements made
+
+- Retrieval is guarded three times: the query asks only for the live approved version of a live entry, row level security hides everything else from users, and the text is scanned again at retrieval, so a version forced to `approved` in the database with hostile text is still not given to the AI.
+- Wording is immutable in the database (trigger), and every review step is written to `knowledge_events` by the database, not by application code.
+- The model's sourced statements are separate from its interpretation: `domain_notes` carry a citation that the server checks (real label, no number that is not in the source or the results); the rest of the explanation is still held to "numbers must come from the engine".
+- A failing or disabled knowledge base never stops an answer (`knowledge.state` says why).
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Retrieval quality test set (question, expected entries) run on every change, then embeddings only if keyword retrieval misses | High: guidance is only useful when it is found | Low for the test set, medium for embeddings | Medium | Later, with Phase 18 | proposed |
+| Private team knowledge ("our margin means gross margin after returns") with its own screen and import | High for teams: the AI learns the company's definitions without any training | Low: scope, RLS and API exist; a screen and workspace picker are missing | High: a reason for teams to stay | Later, first request from a team | proposed |
+| "Unanswered topics" report (which method questions found no guidance), without storing the questions' text | Medium: tells authors what to write next | Medium: privacy design needed | Medium | Later, with Phase 29 and consent | proposed |
+| Freshness review: flag official-docs entries whose `retrieved_on` is old | Medium | Low | Low to medium | Later | proposed |
+| AI drafts entries from documents for a person to review | Medium | Medium | Medium | Later, only as drafts through the same review; not in this phase | proposed |
+| Autonomous crawling, AI auto-approval, learning from user questions | Looks fast | Low | Negative: untrusted text becomes trusted without a person | Reject | rejected |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The starter text was written by the assistant and has not been reviewed by a domain expert or a native Uzbek editor | "Approved" means a person pressed approve, not that the content is verified | Read it before approving; have an Uzbek speaker review the 21 Uzbek entries | proposed |
+| Keyword ranking with six-letter stems | Misses synonyms and unusual Uzbek forms; may rank loosely related entries | Add tags, then the Phase 18 test set; embeddings only if still missing | proposed |
+| The safety scan is pattern based | A cleverly worded injection can pass it | Accepted: text is always quoted data, the model has no tools, numbers come from the engine; do not widen what the model can do | accepted |
+| Retrieved text (including private entries) is sent to the AI provider | Confidential wording leaves the server | Said in the docs; same trust boundary as column summaries; do not put secrets in private knowledge | accepted |
+| Administrators are rows in a table edited only with database rights | Adding a reviewer needs an operator | Fine for now; reviewer groups and a screen before more than a few people review | proposed |
+| Reviewers show as short ids | Hard to read who approved | Show names once teams exist | proposed |
+| Not run against a real model; only scripted answers | Real prompts with `guidance` may behave differently (for example, citing labels wrongly, which the server drops) | One run with a real key before the first user | proposed |
+| Up to 600 approved entries are read per question | Fine for hundreds, wasteful for thousands | Cache or index when the corpus grows | proposed |
+
+### Decisions taken in Phase 17
+
+- Knowledge is reference text: no number from it may reach an answer, and verification ignores it.
+- Nothing becomes trusted automatically; the author cannot approve their own version unless `KNOWLEDGE_SELF_APPROVAL=true`.
+- Administrators cannot be created through any API or browser path.
+- No vector database, no crawling, no training on customer data.
+- The roadmap is unchanged; Phase 17 is recorded as done, and the brief's names for 18, 19 and 29 are added beside the existing table with the numbering conflict noted.
+
 ## 2026-12-16, after Phase 16 (Verified results)
 
 ### Engineering improvements made

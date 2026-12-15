@@ -311,3 +311,40 @@ Phase 15: `POST /conversations` and `.../messages` accept `review` (default fals
 `plan` (see [analyst.md](analyst.md)), steps carry `why` and `empty`, and the answer status can be
 `plan`. New errors: `analyst_plan_not_found` (404), `analyst_plan_already_run` (409),
 `analyst_plan_stale` (409).
+
+## Knowledge base
+
+Phase 17; details in [knowledge-base.md](knowledge-base.md). `GET /knowledge/access` and
+`GET /knowledge/search` need a sign-in; every other endpoint needs a knowledge administrator.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /knowledge/access` | `{ "admin": bool }` |
+| `GET /knowledge/search?q=&language=&category=&limit=` | Approved, live guidance the caller may read, best first, with `source` and version. `language` filters; without it the language of the question is preferred |
+| `GET/POST /knowledge/sources` | List and add sources |
+| `GET /knowledge/entries?q=&category=&language=&status=&scope=` | Paged list (status `archived` means an archived entry) |
+| `POST /knowledge/entries` | New entry (public, or `scope: workspace` with `workspace_id`) with its first version, as a draft |
+| `GET /knowledge/entries/{id}` | The entry, every version, the event trail and the sources |
+| `POST /knowledge/entries/{id}/versions` | A new version (editing); never changes an older one |
+| `POST /knowledge/versions/{id}/submit`, `/withdraw`, `/approve`, `/reject` | The review workflow; `approve` and `reject` take `{ "note" }` |
+| `POST /knowledge/entries/{id}/archive` | Take an entry out of use; history stays |
+| `POST /knowledge/import` | A bundle of sources and entries; entries land as drafts or pending review, never approved |
+
+Answers from the analyst carry `knowledge` (`state`: `off`, `none`, `found`, `unavailable`; the
+`available` pieces and the labels `used`), and `explanation.domain_notes` (sentences with the
+entry, version and source they came from).
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `knowledge_forbidden` | 403 | Not a knowledge administrator |
+| `knowledge_self_review` | 403 | The author cannot approve their own version |
+| `knowledge_unsafe` | 422 | Text with instructions, code or markup cannot be sent for review or approved |
+| `knowledge_needs_source` | 422 | A source is needed before review |
+| `knowledge_note_required` | 422 | Rejecting needs a note |
+| `knowledge_workspace_required` | 422 | A private entry needs `workspace_id` |
+| `knowledge_import_invalid` | 422 | An import entry points to a source that is not in the bundle |
+| `knowledge_duplicate` | 409 | The same wording already exists |
+| `knowledge_slug_taken` | 409 | The short name exists in this language |
+| `knowledge_not_pending` | 409 | The version is not waiting for review |
+| `knowledge_bad_state` | 409 | The change is not allowed from the current status |
+| `knowledge_entry_archived` | 409 | The entry is archived |

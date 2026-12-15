@@ -63,6 +63,12 @@ class Settings(BaseSettings):
     # needs) a result is left "unverified" instead of being calculated a second time.
     verification_max_cells: int = Field(default=3_000_000, ge=1000, le=100_000_000)
 
+    # Knowledge base: may the author of a version also approve it? Off by default; a deployment
+    # with a single administrator turns it on and accepts that nobody else reviews.
+    knowledge_self_approval: bool = False
+    # Give the AI reviewed guidance (never rows or numbers) when a question is asked.
+    knowledge_enabled: bool = True
+
     @field_validator("openai_base_url")
     @classmethod
     def _secure_base_url(cls, value: str) -> str:

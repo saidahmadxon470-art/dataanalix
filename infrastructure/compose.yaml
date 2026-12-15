@@ -27,6 +27,8 @@ services:
       ANALYSIS_MAX_SECONDS: ${ANALYSIS_MAX_SECONDS:-60}
       VERIFICATION_MAX_CELLS: ${VERIFICATION_MAX_CELLS:-3000000}
       ANALYSIS_MEMORY_MB: ${ANALYSIS_MEMORY_MB:-384}
+      KNOWLEDGE_ENABLED: ${KNOWLEDGE_ENABLED:-true}
+      KNOWLEDGE_SELF_APPROVAL: ${KNOWLEDGE_SELF_APPROVAL:-false}
       # The local Supabase stack runs on the host (`npm run db:start`). These have their own
       # names because 127.0.0.1 in .env would point at the container itself.
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://dataanalix_api:local-dev-only@host.docker.internal:55322/postgres}

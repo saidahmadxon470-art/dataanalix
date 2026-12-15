@@ -6,6 +6,7 @@ WORKDIR /srv/services/api
 
 COPY services/api/pyproject.toml services/api/constraints.txt ./
 COPY services/api/app ./app
+COPY services/api/knowledge ./knowledge
 COPY analysis-engine /srv/analysis-engine
 RUN pip install --no-cache-dir -c constraints.txt -e /srv/analysis-engine -e .
 

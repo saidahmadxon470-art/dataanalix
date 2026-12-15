@@ -22,6 +22,7 @@ from app.analyst import context as dataset_context
 from app.analyst import narrative, plan, planner, prompts
 from app.db.database import Database, Row
 from app.errors import AIRejected, AnalysisRejected, AnalystRejected
+from app.knowledge import context as knowledge
 from app.models import Principal
 from app.preview import index
 from app.preview.cache import PreviewCache
@@ -187,12 +188,20 @@ class Prepared:
 
 
 def make_plan(
-    ai, principal, dataset, prepared: Prepared, history: list[dict], question: str, review: bool
+    ai,
+    principal,
+    dataset,
+    prepared: Prepared,
+    history: list[dict],
+    question: str,
+    review: bool,
+    guidance: dict | None = None,
 ) -> tuple[dict, plan.Plan]:
     """Asks the model for a plan and turns it into a checked `AnalysisPlan`. Calculates nothing."""
     raw = _ask_model(
         ai, principal, dataset, "analyst_plan", prompts.PLAN_SYSTEM,
-        prompts.plan_user(prepared.context, history, question), plan.PLAN_SCHEMA,
+        prompts.plan_user(prepared.context, history, question,
+                          knowledge.for_prompt(guidance or {"items": []})), plan.PLAN_SCHEMA,
         "analysis_plan", PLAN_TOKENS,
     )  # fmt: skip
     try:
@@ -208,7 +217,17 @@ def make_plan(
 
 
 def execute(
-    database, ai, cache, build, principal, dataset, prepared, limits, planned: dict, explain: bool
+    database,
+    ai,
+    cache,
+    build,
+    principal,
+    dataset,
+    prepared,
+    limits,
+    planned: dict,
+    explain: bool,
+    guidance: dict | None = None,
 ) -> dict:
     """Runs the steps of a plan that is ready and has the results explained."""
     question = planned["question"]
@@ -225,7 +244,9 @@ def execute(
         state = "blocked"  # every result failed verification: nothing is explained
     elif status == "answered" and explain:
         results = [_for_model(step) for step in steps]
-        explanation, state = _explain(ai, principal, dataset, prepared.context, question, results)
+        explanation, state = _explain(
+            ai, principal, dataset, prepared.context, question, results, guidance
+        )
     if explanation:
         content = explanation["answer"]
     else:
@@ -236,6 +257,10 @@ def execute(
         "steps": steps,
         "explanation": explanation,
         "explanation_state": state,
+        "knowledge": knowledge.summary(
+            guidance or {"state": "off", "items": []},
+            (explanation or {}).get("domain_notes", []),
+        ),
     }
 
 
@@ -256,6 +281,7 @@ def _metadata(dataset, prepared, planned, outcome, limitation: str) -> dict:
         ],  # fmt: skip
         "explanation": outcome["explanation"],
         "explanation_state": outcome["explanation_state"],
+        "knowledge": outcome.get("knowledge"),
         "limitation": limitation,
     }
 
@@ -301,7 +327,10 @@ def ask(
     question = check_question(question)
     prepared = Prepared(database, principal, cache, build, dataset, sheet)
     history = _history(database, principal, conversation)
-    planned, chosen = make_plan(ai, principal, dataset, prepared, history, question, review)
+    guidance = knowledge.lookup(database, principal, question)
+    planned, chosen = make_plan(
+        ai, principal, dataset, prepared, history, question, review, guidance
+    )
     message = dataset_context.clean(chosen.message, 2000)
     title = dataset_context.clean(question, 80) or "-"
 
@@ -316,7 +345,7 @@ def ask(
         limitation = ""
     else:
         outcome = execute(database, ai, cache, build, principal, dataset, prepared, limits,
-                          planned, explain)  # fmt: skip
+                          planned, explain, guidance)  # fmt: skip
         limitation = "" if outcome["status"] == "answered" else message
     metadata = _metadata(dataset, prepared, planned, outcome, limitation)
     with database.session(principal) as db, db.writer():
@@ -361,8 +390,9 @@ def confirm(
         for s in saved["steps"]
     ]  # fmt: skip
     planned = saved | {"steps": checked, "needs_confirmation": False}
+    guidance = knowledge.lookup(database, principal, planned["question"])
     outcome = execute(database, ai, cache, build, principal, dataset, prepared, limits, planned,
-                      explain)  # fmt: skip
+                      explain, guidance)  # fmt: skip
     metadata = _metadata(dataset, prepared, planned, outcome, "") | {
         "plan_message_id": str(pending["id"])
     }
@@ -394,11 +424,15 @@ def _for_model(step: dict) -> dict:
     }
 
 
-def _explain(ai, principal, dataset, context, question, results) -> tuple[dict | None, str]:
+def _explain(
+    ai, principal, dataset, context, question, results, guidance=None
+) -> tuple[dict | None, str]:
+    guidance = guidance or {"state": "off", "items": []}
     try:
         raw = _ask_model(
             ai, principal, dataset, "analyst_explain", prompts.EXPLAIN_SYSTEM,
-            prompts.explain_user(context, question, narrative.for_model(results)),
+            prompts.explain_user(context, question, narrative.for_model(results),
+                                 knowledge.for_prompt(guidance)),
             prompts.EXPLAIN_SCHEMA, "explanation", EXPLAIN_TOKENS,
         )  # fmt: skip
         answer = str(raw["answer"]).strip()[:4000]
@@ -407,6 +441,7 @@ def _explain(ai, principal, dataset, context, question, results) -> tuple[dict |
             "method": str(raw["method"]).strip()[:1000],
             "assumptions": [str(x).strip()[:500] for x in raw["assumptions"]][:6],
             "follow_ups": [str(x).strip()[:200] for x in raw["follow_ups"]][:3],
+            "domain_notes": knowledge.notes(raw.get("domain_notes"), guidance, results, question),
         }
     except AIRejected:
         return None, "unavailable"

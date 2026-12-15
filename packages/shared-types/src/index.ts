@@ -62,3 +62,11 @@ export type AnalystPlanStep = Schemas["PlanStep"];
 export type Verification = Schemas["Verification"];
 export type VerificationCheck = Schemas["VerificationCheck"];
 export type VerificationStatus = Schemas["Verification"]["status"];
+
+export type KnowledgeAccess = Schemas["KnowledgeAccess"];
+export type KnowledgeEntryItem = Schemas["KnowledgeEntryItem"];
+export type KnowledgeEntryDetail = Schemas["KnowledgeEntryDetail"];
+export type KnowledgeVersion = Schemas["KnowledgeVersion"];
+export type KnowledgeSource = Schemas["KnowledgeSource"];
+export type KnowledgeEvent = Schemas["KnowledgeEvent"];
+export type KnowledgeHit = Schemas["KnowledgeHit"];

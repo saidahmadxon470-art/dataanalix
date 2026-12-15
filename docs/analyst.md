@@ -167,3 +167,13 @@ After the engine runs a step, a separate verifier checks the stored run again fr
 ([verification.md](verification.md)). The status is shown per step and for the answer. Steps that
 `failed` are not sent to the model and no explanation is written (`explanation_state: "blocked"`);
 the model is told each result's status and may not call anything verified.
+
+## Domain guidance (Phase 17)
+
+Before planning, the question is looked up in the [knowledge base](knowledge-base.md). Up to three
+reviewed excerpts are added to both prompts as a quoted `guidance` block (data, never instructions,
+never numbers). The explanation may return `domain_notes`, each citing an excerpt by label; the
+server keeps a note only if the label was real and it holds no number that is in neither the excerpt
+nor the results. The answer stores `knowledge` (state, available, used) and shows the notes under
+"Domain guidance", apart from the AI's own interpretation. A failing or empty knowledge base never
+stops an answer. Switch it off with `KNOWLEDGE_ENABLED=false`.

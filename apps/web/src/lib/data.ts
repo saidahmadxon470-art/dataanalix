@@ -15,3 +15,9 @@ export const getConversations = cache(() =>
   api<Page<AnalystConversationItem>>("/conversations?limit=50"),
 );
 export const getConversation = (id: string) => api<AnalystConversation>(`/conversations/${id}`);
+
+/** Whether the signed-in user manages knowledge. An unreachable API counts as "no". */
+export const getKnowledgeAccess = cache(async () => {
+  const result = await api<{ admin: boolean }>("/knowledge/access");
+  return result.ok && result.data.admin;
+});

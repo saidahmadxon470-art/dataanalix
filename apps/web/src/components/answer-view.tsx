@@ -170,6 +170,39 @@ export function AnswerView({
               <strong className="font-medium">{t("method")}:</strong> {explanation.method}
             </p>
           )}
+          {(explanation.domain_notes?.length ?? 0) > 0 && (
+            <div className="rounded-lg border border-line bg-canvas p-3 text-sm">
+              <strong className="font-medium">{t("domainNotes")}</strong>
+              <p className="text-xs text-muted">{t("domainNotesNote")}</p>
+              <ul className="mt-2 flex flex-col gap-2 break-words">
+                {explanation.domain_notes?.map((note) => (
+                  <li key={note.text}>
+                    {note.text}{" "}
+                    <span className="block text-xs text-muted">
+                      {t("domainSource", {
+                        title: note.source.title,
+                        n: note.source.version_no,
+                        source: note.source.source_name ?? t("domainSourceUnknown"),
+                      })}
+                      {note.source.source_url?.startsWith("https://") && (
+                        <>
+                          {" · "}
+                          <a
+                            href={note.source.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-brand-700 underline"
+                          >
+                            {note.source.source_url}
+                          </a>
+                        </>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {explanation.assumptions.length > 0 && (
             <div className="text-sm">
               <strong className="font-medium">{t("assumptions")}</strong>

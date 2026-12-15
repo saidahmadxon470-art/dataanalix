@@ -91,13 +91,43 @@ class AnswerStep(BaseModel):
     )
 
 
+class GuidanceSource(BaseModel):
+    key: str
+    entry_id: UUID
+    version_id: UUID
+    version_no: int
+    title: str
+    language: Literal["en", "uz"]
+    source_name: str | None
+    source_url: str | None
+    source_license: str | None
+    source_reference: str | None
+
+
+class DomainNote(BaseModel):
+    """A sentence of domain guidance and the reviewed entry it came from."""
+
+    text: str
+    source: GuidanceSource
+
+
+class KnowledgeUse(BaseModel):
+    state: Literal["off", "none", "found", "unavailable"]
+    available: list[GuidanceSource] = []
+    used: list[str] = Field(default=[], description="Labels of the guidance the explanation cited")
+
+
 class Explanation(BaseModel):
-    """Written by the model from the results above; interpretation, not calculation."""
+    """Written by the model from the results above; interpretation, not calculation.
+
+    `domain_notes` are the only sourced statements: each names the reviewed entry it came from.
+    """
 
     answer: str
     method: str
     assumptions: list[str]
     follow_ups: list[str]
+    domain_notes: list[DomainNote] = []
 
 
 class Answer(BaseModel):
@@ -108,6 +138,7 @@ class Answer(BaseModel):
     steps: list[AnswerStep]
     explanation: Explanation | None
     explanation_state: Literal["written", "withheld", "unavailable", "off", "blocked"]
+    knowledge: KnowledgeUse | None = None
     verification_status: Status | None = Field(
         default=None, description="The weakest status of the steps: never better than its parts"
     )

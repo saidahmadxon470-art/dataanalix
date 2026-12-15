@@ -1,6 +1,6 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 16 (Verified Results).**
+AI-powered data analytics platform. **Current state: Phase 17 (Analytics Knowledge Base).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
@@ -16,7 +16,7 @@ with limits and usage records, and Settings shows its state and can test it
 ([AI](docs/ai.md)). Users can ask a dataset questions in English or Uzbek: the AI chooses the calculations, the
 analytics engine runs them, and the answer shows the verified numbers apart from the AI's
 explanation ([analyst](docs/analyst.md)). It needs a configured provider; it has been tested
-with scripted model answers only, never a real model. There are no dashboards of charts yet.
+with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). There are no dashboards of charts yet.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
@@ -40,7 +40,7 @@ Records in the screenshots are test data.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md) |
 
 ## Requirements (Windows)
 
@@ -140,6 +140,8 @@ http://127.0.0.1:55324 and open the link from there. How it works:
 | `PREVIEW_CACHE_MB` | 1024 | size of that folder; unused copies are also dropped after a day |
 | `ANALYSIS_MAX_SECONDS` | 60 | an analysis running longer is stopped |
 | `ANALYSIS_MEMORY_MB` | 384 | memory DuckDB may use for one analysis |
+| `KNOWLEDGE_ENABLED` | true | give the AI reviewed guidance from the knowledge base; false answers without it |
+| `KNOWLEDGE_SELF_APPROVAL` | false | true lets the author of a knowledge version also approve it (single-administrator setups only) |
 
 After pulling a change to the Python dependencies, run the `pip install` line above again.
 

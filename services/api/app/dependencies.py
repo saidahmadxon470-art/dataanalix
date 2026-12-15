@@ -65,3 +65,6 @@ class Page:
 
 
 PageParams = Annotated[Page, Depends()]
+
+
+Caller = Annotated[Principal, Depends(get_principal)]

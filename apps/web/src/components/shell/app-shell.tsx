@@ -13,10 +13,12 @@ import { Nav, type NavItem } from "./nav";
 type Props = {
   email: string;
   name: string | null;
+  /** Shows the knowledge base menu; the API still checks every request. */
+  knowledge?: boolean;
   children: ReactNode;
 };
 
-export function AppShell({ email, name, children }: Props) {
+export function AppShell({ email, name, knowledge = false, children }: Props) {
   const t = useTranslations();
   const items: NavItem[] = [
     { href: "/dashboard", label: t("nav.dashboard"), icon: "dashboard" },
@@ -25,6 +27,9 @@ export function AppShell({ email, name, children }: Props) {
     { href: "/charts", label: t("nav.charts"), icon: "chart" },
     { href: "/analyst", label: t("nav.analyst"), icon: "analyst" },
     { href: "/history", label: t("nav.history"), icon: "history" },
+    ...(knowledge
+      ? [{ href: "/knowledge", label: t("nav.knowledge"), icon: "book" } satisfies NavItem]
+      : []),
     { href: "/settings", label: t("nav.settings"), icon: "settings" },
   ];
   const sidebar = (

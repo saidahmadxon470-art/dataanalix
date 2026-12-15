@@ -65,6 +65,18 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   analyst_plan_not_found: "analystPlanNotFound",
   analyst_plan_already_run: "analystPlanAlreadyRun",
   analyst_plan_stale: "analystPlanStale",
+  knowledge_forbidden: "knowledgeForbidden",
+  knowledge_unsafe: "knowledgeUnsafe",
+  knowledge_duplicate: "knowledgeDuplicate",
+  knowledge_slug_taken: "knowledgeSlugTaken",
+  knowledge_needs_source: "knowledgeNeedsSource",
+  knowledge_not_pending: "knowledgeNotPending",
+  knowledge_bad_state: "knowledgeBadState",
+  knowledge_self_review: "knowledgeSelfReview",
+  knowledge_entry_archived: "knowledgeEntryArchived",
+  knowledge_note_required: "knowledgeNoteRequired",
+  knowledge_workspace_required: "knowledgeWorkspaceRequired",
+  knowledge_import_invalid: "knowledgeImportInvalid",
 };
 
 /** The API's own English text is never shown; its code picks a translated message. */

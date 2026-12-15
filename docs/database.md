@@ -164,3 +164,23 @@ Phase 15 needs no migration. A plan is stored in `messages.metadata.plan` of the
 (status `plan` while it waits, later answers hold `plan_message_id`). The plan holds the dataset's
 content hash; it is not a security boundary (only the writer role can insert messages) but it stops
 a plan running on a changed file.
+
+## Knowledge base
+
+Migration `20261222000001`. Tables: `knowledge_admins` (who may manage; read-only for users, no
+write policy for any role the API or browser uses), `knowledge_sources` (attribution only),
+`knowledge_entries` (identity: `scope` public or workspace, `slug`, `language`,
+`active_version_id`, `archived_at`), `knowledge_versions` (wording, status, review fields,
+`flags`, `content_sha256`) and `knowledge_events` (append-only trail written by triggers).
+
+- Users (`authenticated`) can **select** only: live entries and their approved live versions
+  (public, or in a workspace they own), and the sources of those. Administrators see everything.
+  No browser role can insert, update or delete.
+- The API's writer role can insert and update only the columns the workflow needs, and every
+  policy requires `public.is_knowledge_admin()`.
+- A trigger on `knowledge_versions` refuses any change except `status` and the review fields, and
+  any status move outside the workflow (for example `approved` back to `draft`). A check refuses
+  `approved` without a source and a reviewer.
+- `knowledge_events` is filled by `security definer` triggers from `auth.uid()`, so the trail
+  holds ids and notes but never text.
+- Deleting a workspace deletes its private entries; public entries are unaffected.

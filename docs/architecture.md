@@ -69,8 +69,10 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   them later.
 - **Division of work:** the AI may propose which operation to run and describe its result. The
   `analysis-engine` computes every number. Do not execute model-generated code without a sandbox.
-- **Knowledge base (future):** versioned, reviewed notes on methods (when a test applies, its
-  assumptions, common mistakes), supplied to the model as context.
+- **Knowledge base (Phase 17):** versioned, reviewed notes on methods in `app/knowledge/`
+  (sources, entries, versions, review workflow, keyword retrieval, safety scan), supplied to the
+  analyst and planner as quoted reference data with source and version. See
+  [knowledge-base.md](knowledge-base.md).
 - **Evaluation (future):** a fixed set of datasets and questions with known answers, run on every
   change to prompts, models or operations. Build it together with the first AI feature, not after.
 - **GPU:** not needed for these features with a hosted model. For later experiments, use free
