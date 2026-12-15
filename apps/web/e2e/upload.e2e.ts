@@ -60,7 +60,7 @@ const upload = (
   });
 
 const remove = (browser: Browser, id: string) =>
-  browser.submit(`/datasets/${id}`, 'name="datasetId"');
+  browser.submit(`/datasets/${id}`, "Delete permanently");
 
 // More than the 10 MB that the proxy would cut a body down to.
 const LARGE = "region,sales\n" + "Tashkent,120\n".repeat(950_000);

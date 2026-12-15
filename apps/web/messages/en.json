@@ -35,7 +35,8 @@
     "workspaceName": "Workspace name",
     "projectName": "Project name",
     "description": "Description (optional)",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "datasetName": "Dataset name"
   },
   "passwordHint": "At least {min, plural, one {# character} other {# characters}}.",
   "login": {
@@ -90,7 +91,9 @@
     "notTracked": "Not tracked yet",
     "recentProjects": "Recent projects",
     "recentDatasets": "Recent datasets",
-    "recentAnalyses": "Recent analyses"
+    "recentAnalyses": "Recent analyses",
+    "charts": "Charts",
+    "recentActivity": "Recent activity"
   },
   "projects": {
     "title": "Projects",
@@ -105,7 +108,29 @@
     "defaultWorkspace": "My workspace",
     "datasetsIn": "Datasets in this project",
     "projectsIn": "Projects in this workspace",
-    "updated": "Updated {date}"
+    "updated": "Updated {date}",
+    "sort": {
+      "activity": "Latest activity",
+      "name": "Name",
+      "created": "Created"
+    },
+    "lastActivity": "Active {date}",
+    "datasetCount": "{count, plural, one {# dataset} other {# datasets}}",
+    "chartCount": "{count, plural, one {# chart} other {# charts}}",
+    "analysisCount": "{count, plural, one {# analysis} other {# analyses}}",
+    "searchPlaceholder": "Search projects",
+    "rename": "Edit project",
+    "renameTitle": "Edit project",
+    "save": "Save changes",
+    "delete": "Delete project",
+    "deleteTitle": "Delete this project?",
+    "deleteBody": "“{name}” and everything inside it will be permanently deleted.",
+    "deleteImpact": "This also deletes {datasets, plural, one {# dataset} other {# datasets}}, {charts, plural, one {# chart} other {# charts}} and {analyses, plural, one {# analysis record} other {# analysis records}}, with their files. This cannot be undone.",
+    "deleteConfirm": "Delete permanently",
+    "chartsIn": "Charts in this project",
+    "analysesIn": "Recent analyses",
+    "activityIn": "Activity in this project",
+    "created": "Created {date}"
   },
   "datasets": {
     "title": "Datasets",
@@ -118,7 +143,8 @@
       "pending": "Waiting for data",
       "ready": "Ready",
       "failed": "Failed",
-      "uploading": "Uploading"
+      "uploading": "Uploading",
+      "label": "Status"
     },
     "details": "Dataset details",
     "fileName": "File name",
@@ -138,7 +164,32 @@
     "deleteBody": "“{name}”, its file and its analyses will be permanently deleted. This cannot be undone.",
     "deleteConfirm": "Delete permanently",
     "cleaned": "Cleaned",
-    "downloadCleaned": "Download cleaned file"
+    "downloadCleaned": "Download cleaned file",
+    "searchPlaceholder": "Search by name or file name",
+    "kind": {
+      "all": "All versions",
+      "original": "Originals",
+      "cleaned": "Cleaned versions"
+    },
+    "statusAll": "Any status",
+    "sort": {
+      "created": "Date added",
+      "name": "Name",
+      "size": "Size"
+    },
+    "original": "Original",
+    "madeFrom": "Made from {name}",
+    "versionCount": "{count, plural, one {# cleaned version} other {# cleaned versions}}",
+    "chartCount": "{count, plural, one {# chart} other {# charts}}",
+    "analysisCount": "{count, plural, one {# analysis} other {# analyses}}",
+    "rename": "Rename",
+    "renameTitle": "Rename dataset",
+    "save": "Save changes",
+    "deleteImpact": "This also deletes {versions, plural, one {# cleaned version} other {# cleaned versions}}, {charts, plural, one {# chart} other {# charts}} and {analyses, plural, one {# analysis record} other {# analysis records}} built on it.",
+    "relationships": "Original and cleaned versions",
+    "noRelations": "No cleaned versions have been made from this dataset.",
+    "kindLabel": "Version",
+    "sourceMissing": "Source dataset removed"
   },
   "history": {
     "title": "Analysis History",
@@ -165,7 +216,40 @@
       "rows": "Filtered rows",
       "trend": "Trend over time",
       "outliers": "Outliers"
-    }
+    },
+    "searchPlaceholder": "Search by analysis, dataset or project",
+    "outcome": {
+      "all": "All",
+      "succeeded": "Completed",
+      "failed": "Failed",
+      "unfinished": "Not finished"
+    },
+    "operation": "Operation",
+    "anyOperation": "Any operation",
+    "from": "From",
+    "to": "To",
+    "sort": {
+      "created": "Date",
+      "operation": "Operation"
+    },
+    "rowsUsed": "{count, plural, one {# row used} other {# rows used}}",
+    "back": "Back to history",
+    "run": "Analysis run",
+    "source": "Dataset",
+    "project": "Project",
+    "started": "Started",
+    "finished": "Finished",
+    "recorded": "Recorded",
+    "parameters": "What was asked",
+    "result": "Result",
+    "resultNote": "Stored exactly as it was calculated. Nothing is recalculated here.",
+    "noResult": "No result was saved for this run.",
+    "failedNote": "This run failed, so it has no result.",
+    "unfinishedNote": "This run did not finish, so it has no result.",
+    "reason": "Reason",
+    "warnings": "Notices",
+    "openDataset": "Open the dataset",
+    "cleaningResult": "{before} rows before, {after} rows after, {cells} cells changed."
   },
   "analyst": {
     "title": "AI Data Analyst",
@@ -199,7 +283,33 @@
   },
   "workspace": {
     "back": "Back to dashboard",
-    "created": "Created {date}"
+    "created": "Created {date}",
+    "search": "Search",
+    "apply": "Apply",
+    "reset": "Clear filters",
+    "sortBy": "Sort by",
+    "newestFirst": "Newest first",
+    "oldestFirst": "Oldest first",
+    "noMatchTitle": "Nothing matches",
+    "noMatchBody": "Try other words or clear the filters.",
+    "results": "Showing {from}–{to} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "all": "All",
+    "order": "Order",
+    "descending": "Descending",
+    "ascending": "Ascending",
+    "activityTitle": "Recent activity",
+    "activityEmpty": "Uploads, cleaning, analyses and charts will appear here.",
+    "activityFailed": "Failed",
+    "activityUnfinished": "Not finished",
+    "kind": {
+      "project": "Project created",
+      "upload": "File uploaded",
+      "cleaning": "Dataset cleaned",
+      "analysis": "Analysis",
+      "chart": "Chart saved"
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -690,6 +800,15 @@
       "correlation_not_causation": "Moving together does not mean one causes the other."
     },
     "noColumnsTitle": "No columns",
-    "noColumns": "This sheet is empty, so there is nothing to draw."
+    "noColumns": "This sheet is empty, so there is nothing to draw.",
+    "searchPlaceholder": "Search charts, datasets or projects",
+    "typeAll": "Any type",
+    "sortUpdated": "Last changed",
+    "sortCreated": "Created",
+    "sortName": "Name",
+    "sourceLine": "{dataset} in {project}",
+    "sourceNotReady": "Source file not ready",
+    "inProject": "Charts",
+    "typeLabel": "Chart type"
   }
 }

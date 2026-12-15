@@ -23,3 +23,22 @@ class AnalysisRun(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     created_at: datetime
+
+
+class AnalysisRunListItem(BaseModel):
+    """A run in a list: where it ran and how it ended, without its result."""
+
+    id: UUID
+    workspace_id: UUID
+    dataset_id: UUID
+    dataset_name: str
+    project_id: UUID
+    project_name: str
+    operation: str
+    status: RunStatus
+    error_message: str | None
+    warnings: list[str]
+    rows_used: int | None
+    started_at: datetime | None
+    finished_at: datetime | None
+    created_at: datetime

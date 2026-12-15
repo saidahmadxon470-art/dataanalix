@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { buttonClass } from "@/components/button";
 import { PageHeader, Section } from "@/components/card";
-import { AnalysisList, DatasetCard, ProjectCard, StatCard } from "@/components/cards";
+import { ActivityFeed, AnalysisList, DatasetCard, ProjectCard, StatCard } from "@/components/cards";
 import { Icon } from "@/components/icons";
 import { NewProject } from "@/components/new-project";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -12,7 +12,7 @@ import { Notice, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { getDatasets, getProfile, getProjects, getWorkspaces } from "@/lib/data";
-import type { AnalysisRun, Overview, Page } from "@dataanalix/shared-types";
+import type { ActivityItem, AnalysisRunListItem, Overview, Page } from "@dataanalix/shared-types";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("dashboard"))("title") };
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   await requireUser();
-  const [t, params, profile, overview, workspaces, projects, datasets, runs] =
+  const [t, params, profile, overview, workspaces, projects, datasets, runs, activity] =
     await Promise.all([
       getTranslations(),
         searchParams,
@@ -29,13 +29,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       getWorkspaces(),
       getProjects(),
       getDatasets(),
-      api<Page<AnalysisRun>>("/analysis-runs?limit=5"),
+      api<Page<AnalysisRunListItem>>("/analysis-runs?limit=5"),
+      api<Page<ActivityItem>>("/activity?limit=8"),
     ]);
   const name = profile.ok ? profile.data.full_name : null;
   const viewAll = (href: string) => <TextLink href={href}>{t("common.viewAll")}</TextLink>;
   const failed = <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />;
   const projectNames = new Map(projects.ok ? projects.data.items.map((p) => [p.id, p.name]) : []);
-  const datasetNames = new Map(datasets.ok ? datasets.data.items.map((d) => [d.id, d.name]) : []);
 
   return (
     <>
@@ -66,7 +66,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
       <Section title={t("dashboard.usage")}>
         {overview.ok ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <StatCard
               label={t("nav.projects")}
               value={overview.data.projects}
@@ -86,6 +86,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               href="/history"
             />
             <StatCard
+              label={t("dashboard.charts")}
+              value={overview.data.charts}
+              icon="chart"
+              href="/charts"
+            />
+            <StatCard
               label={t("dashboard.aiUsage")}
               value={t("dashboard.notTracked")}
               icon="analyst"
@@ -96,6 +102,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           failed
         )}
         <p className="text-xs text-muted">{t("dashboard.usageNote")}</p>
+      </Section>
+
+      <Section title={t("dashboard.recentActivity")}>
+        {!activity.ok ? (
+          failed
+        ) : activity.data.items.length === 0 ? (
+          <EmptyState icon="history" title={t("workspace.activityTitle")} body={t("workspace.activityEmpty")} />
+        ) : (
+          <ActivityFeed items={activity.data.items} />
+        )}
       </Section>
 
       <Section title={t("dashboard.recentProjects")} action={viewAll("/projects")}>
@@ -137,7 +153,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           ) : runs.data.items.length === 0 ? (
             <EmptyState icon="history" title={t("history.emptyTitle")} body={t("history.emptyBody")} />
           ) : (
-            <AnalysisList runs={runs.data.items} datasets={datasetNames} />
+            <AnalysisList runs={runs.data.items} />
           )}
         </Section>
       </div>

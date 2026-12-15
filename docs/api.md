@@ -14,8 +14,10 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET `/health` | liveness |
 | GET `/health/ready` | database reachable, else 503 |
 | GET, PATCH `/me` | the signed-in user's profile; `full_name` and `locale` (`uz`, `en`) can change |
-| GET `/overview` | how many workspaces, projects, datasets and analysis runs the user has |
-| GET `/projects`, `/datasets`, `/analysis-runs` | lists across all of the user's workspaces |
+| GET `/overview` | how many workspaces, projects, datasets, analysis runs and charts the user has |
+| GET `/projects`, `/datasets`, `/analysis-runs`, `/charts` | searchable lists across all of the user's workspaces (below) |
+| GET `/activity` | recent uploads, cleanings, analyses, charts and new projects; `project_id` narrows it |
+| GET `/datasets/{id}/impact` | what deleting the dataset removes besides itself |
 | POST, GET `/workspaces` | create, list |
 | GET, PATCH, DELETE `/workspaces/{id}` | one workspace |
 | POST, GET `/workspaces/{id}/projects` | create, list |
@@ -40,6 +42,23 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 
 Lists take `limit` (1-100, default 20) and `offset`, newest first, and return
 `{"items": [], "limit": 20, "offset": 0}`. Create returns 201, delete 204.
+
+### Searching, filtering and sorting
+
+`/projects`, `/datasets`, `/analysis-runs` and `/charts` (and the same lists under a
+workspace, project or dataset) also return `total`, the number of rows that match in all, and
+accept `q` (at most 100 characters; a plain phrase, so `%` and `_` match themselves),
+`sort` and `desc`. Anything else is 422. Another user's id used as a filter is 404.
+
+| List | `sort` | Filters | Items also carry |
+|---|---|---|---|
+| projects | `activity` (default), `name`, `created` | `q` in name and description | `datasets`, `charts`, `analyses` (without cleaning), `runs` (every record) and `last_activity_at` |
+| datasets | `created` (default), `name`, `size` | `q` in name and file name; `status`; `kind=original\|cleaned` | `project_name`, `parent_name`, `versions`, `charts`, `analyses` |
+| analysis-runs | `created` (default), `operation` | `q` in operation, dataset and project; `outcome=succeeded\|failed\|unfinished`; `operation`; `dataset_id`; `project_id`; `since`, `until` (dates) | `dataset_name`, `project_name`, `rows_used`; never the result, which is opened with `GET /analysis-runs/{id}` |
+| charts | `updated` (default), `created`, `name` | `q` in chart, dataset and project; `type`; `dataset_id`; `project_id` | `dataset_name`, `dataset_status`, `project_id`, `project_name` |
+
+`unfinished` is a run that is queued or running. A run is shown as succeeded only when it
+is; a failed run has no result.
 
 ## Errors
 

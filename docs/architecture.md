@@ -45,6 +45,9 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   are inline SVG. No UI or icon package.
 - Text is in `apps/web/messages`, in English and Uzbek ([i18n.md](i18n.md)).
 
+- List pages keep their search, filters and page in the address (a plain GET form), so they
+  work without a script and can be reloaded; the API checks every value
+  ([workspace.md](workspace.md)).
 - Charts are drawn with Apache ECharts from values the API calculated; a saved chart stores
   only its description ([charts.md](charts.md)).
 

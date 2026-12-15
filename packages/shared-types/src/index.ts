@@ -13,11 +13,12 @@ export type Workspace = Schemas["Workspace"];
 export type WorkspaceCreate = Schemas["WorkspaceCreate"];
 export type WorkspaceUpdate = Schemas["WorkspaceUpdate"];
 
-export type Project = Schemas["Project"];
+export type Project = Schemas["ProjectSummary"];
 export type ProjectCreate = Schemas["ProjectCreate"];
 export type ProjectUpdate = Schemas["ProjectUpdate"];
 
-export type Dataset = Schemas["Dataset"];
+export type Dataset = Schemas["DatasetListItem"];
+export type DatasetImpact = Schemas["DatasetImpact"];
 export type DatasetCreate = Schemas["DatasetCreate"];
 export type DatasetUpdate = Schemas["DatasetUpdate"];
 export type UploadLimits = Schemas["UploadLimits"];
@@ -27,7 +28,8 @@ export type CleaningPreview = Schemas["CleaningPreview"];
 export type CleaningStep = Schemas["CleaningRequest"]["steps"][number];
 
 export type AnalysisRun = Schemas["AnalysisRun"];
-export type Chart = Schemas["Chart"];
+export type AnalysisRunListItem = Schemas["AnalysisRunListItem"];
+export type Chart = Schemas["ChartListItem"];
 export type ChartConfig = Schemas["ChartRequest"]["config"];
 export type ChartData = Schemas["ChartData"];
 
@@ -38,6 +40,9 @@ export interface Page<T> {
   items: T[];
   limit: number;
   offset: number;
+  /** Rows that match in all; absent from lists that do not search. */
+  total?: number;
 }
 
 export type Overview = Schemas["Overview"];
+export type ActivityItem = Schemas["ActivityItem"];

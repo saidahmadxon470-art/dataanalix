@@ -117,3 +117,25 @@ runs yet.
 `charts` holds a name and a `config` (JSON, at most 64 KB) for one dataset, never values. Its
 project is the dataset's. The composite key `(dataset_id, workspace_id)` stops a chart from
 pointing at another workspace's dataset. Changes are recorded in `audit_logs`.
+
+## History and workspace screens
+
+Phase 12 added no tables. Lists, history and the activity feed read `projects`, `datasets`,
+`analysis_runs` and `charts`, so a screen cannot disagree with the record it shows and nothing
+is kept twice. The migration `20261218000001` only adds indexes that match how they are read:
+`(workspace_id, updated_at desc)` on projects, `(workspace_id, created_at desc)` on datasets,
+analysis runs and charts, `(workspace_id, status, created_at desc)` on analysis runs (failed
+and completed are listed apart), and uploads of originals by `uploaded_at`. It replaces the
+two single-column `workspace_id` indexes they supersede.
+
+Deleting is by the existing foreign keys, in one transaction: a project takes its datasets,
+conversations, and through the datasets their charts, runs and cleaned versions; a dataset
+takes its cleaned versions (`parent_id`), charts and runs. Each deleted file is queued in
+`file_deletions` by the existing trigger. Nothing is left pointing at a deleted row; the audit
+trail (`audit_logs`: who, which table, which record, never contents) is kept. A cleaning run
+keeps the id of the version it made inside its result; when that version is deleted the
+history says so instead of linking.
+
+Search is `ilike` on names inside the caller's own rows (row level security narrows first).
+No trigram index: one user's rows are few. Add one if a single account grows to tens of
+thousands of rows.

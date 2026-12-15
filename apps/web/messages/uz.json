@@ -35,7 +35,8 @@
     "workspaceName": "Ish maydoni nomi",
     "projectName": "Loyiha nomi",
     "description": "Tavsif (ixtiyoriy)",
-    "workspace": "Ish maydoni"
+    "workspace": "Ish maydoni",
+    "datasetName": "Dataset nomi"
   },
   "passwordHint": "Kamida {min, plural, other {# ta belgi}}.",
   "login": {
@@ -90,7 +91,9 @@
     "notTracked": "Hali hisoblanmaydi",
     "recentProjects": "So'nggi loyihalar",
     "recentDatasets": "So'nggi datasetlar",
-    "recentAnalyses": "So'nggi tahlillar"
+    "recentAnalyses": "So'nggi tahlillar",
+    "charts": "Grafiklar",
+    "recentActivity": "So'nggi faollik"
   },
   "projects": {
     "title": "Loyihalar",
@@ -105,7 +108,29 @@
     "defaultWorkspace": "Mening ish maydonim",
     "datasetsIn": "Loyihadagi datasetlar",
     "projectsIn": "Ish maydonidagi loyihalar",
-    "updated": "Yangilangan: {date}"
+    "updated": "Yangilangan: {date}",
+    "sort": {
+      "activity": "So'nggi faollik",
+      "name": "Nomi",
+      "created": "Yaratilgan"
+    },
+    "lastActivity": "Faol: {date}",
+    "datasetCount": "{count, plural, one {# dataset} other {# dataset}}",
+    "chartCount": "{count, plural, one {# grafik} other {# grafik}}",
+    "analysisCount": "{count, plural, one {# tahlil} other {# tahlil}}",
+    "searchPlaceholder": "Loyihalarni qidirish",
+    "rename": "Loyihani tahrirlash",
+    "renameTitle": "Loyihani tahrirlash",
+    "save": "O'zgarishlarni saqlash",
+    "delete": "Loyihani o'chirish",
+    "deleteTitle": "Bu loyiha o'chirilsinmi?",
+    "deleteBody": "“{name}” va uning ichidagi hamma narsa butunlay o'chiriladi.",
+    "deleteImpact": "Bu bilan birga {datasets} ta dataset, {charts} ta grafik va {analyses} ta tahlil yozuvi fayllari bilan o'chadi. Buni qaytarib bo'lmaydi.",
+    "deleteConfirm": "Butunlay o'chirish",
+    "chartsIn": "Shu loyihadagi grafiklar",
+    "analysesIn": "So'nggi tahlillar",
+    "activityIn": "Shu loyihadagi faollik",
+    "created": "Yaratilgan: {date}"
   },
   "datasets": {
     "title": "Datasetlar",
@@ -118,7 +143,8 @@
       "pending": "Ma'lumot kutilmoqda",
       "ready": "Tayyor",
       "failed": "Xatolik",
-      "uploading": "Yuklanmoqda"
+      "uploading": "Yuklanmoqda",
+      "label": "Holat"
     },
     "details": "Dataset tafsilotlari",
     "fileName": "Fayl nomi",
@@ -138,7 +164,32 @@
     "deleteBody": "“{name}”, uning fayli va tahlillari butunlay o'chiriladi. Buni qaytarib bo'lmaydi.",
     "deleteConfirm": "Butunlay o'chirish",
     "cleaned": "Tozalangan",
-    "downloadCleaned": "Tozalangan faylni yuklab olish"
+    "downloadCleaned": "Tozalangan faylni yuklab olish",
+    "searchPlaceholder": "Nom yoki fayl nomi bo'yicha qidirish",
+    "kind": {
+      "all": "Barcha versiyalar",
+      "original": "Asl fayllar",
+      "cleaned": "Tozalangan versiyalar"
+    },
+    "statusAll": "Har qanday holat",
+    "sort": {
+      "created": "Qo'shilgan sana",
+      "name": "Nomi",
+      "size": "Hajmi"
+    },
+    "original": "Asl",
+    "madeFrom": "Manba: {name}",
+    "versionCount": "{count, plural, one {# tozalangan versiya} other {# tozalangan versiya}}",
+    "chartCount": "{count, plural, one {# grafik} other {# grafik}}",
+    "analysisCount": "{count, plural, one {# tahlil} other {# tahlil}}",
+    "rename": "Nomini o'zgartirish",
+    "renameTitle": "Dataset nomini o'zgartirish",
+    "save": "O'zgarishlarni saqlash",
+    "deleteImpact": "Bu bilan birga unga asoslangan {versions} ta tozalangan versiya, {charts} ta grafik va {analyses} ta tahlil yozuvi o'chadi.",
+    "relationships": "Asl va tozalangan versiyalar",
+    "noRelations": "Bu datasetdan hali tozalangan versiya yaratilmagan.",
+    "kindLabel": "Versiya",
+    "sourceMissing": "Manba dataset o'chirilgan"
   },
   "history": {
     "title": "Tahlillar tarixi",
@@ -165,7 +216,40 @@
       "rows": "Saralangan qatorlar",
       "trend": "Vaqt bo'yicha o'zgarish",
       "outliers": "Keskin farqli qiymatlar"
-    }
+    },
+    "searchPlaceholder": "Tahlil, dataset yoki loyiha bo'yicha qidirish",
+    "outcome": {
+      "all": "Hammasi",
+      "succeeded": "Tugallangan",
+      "failed": "Muvaffaqiyatsiz",
+      "unfinished": "Tugallanmagan"
+    },
+    "operation": "Amal",
+    "anyOperation": "Har qanday amal",
+    "from": "Dan",
+    "to": "Gacha",
+    "sort": {
+      "created": "Sana",
+      "operation": "Amal"
+    },
+    "rowsUsed": "{count, plural, one {# qator ishlatildi} other {# qator ishlatildi}}",
+    "back": "Tarixga qaytish",
+    "run": "Tahlil ishga tushirilishi",
+    "source": "Dataset",
+    "project": "Loyiha",
+    "started": "Boshlangan",
+    "finished": "Tugagan",
+    "recorded": "Yozilgan",
+    "parameters": "Nima so'ralgan",
+    "result": "Natija",
+    "resultNote": "Hisoblangan holatida saqlangan. Bu yerda hech narsa qayta hisoblanmaydi.",
+    "noResult": "Bu ishga tushirish uchun natija saqlanmagan.",
+    "failedNote": "Bu tahlil muvaffaqiyatsiz tugadi, shuning uchun natijasi yo'q.",
+    "unfinishedNote": "Bu tahlil tugallanmagan, shuning uchun natijasi yo'q.",
+    "reason": "Sabab",
+    "warnings": "Ogohlantirishlar",
+    "openDataset": "Datasetni ochish",
+    "cleaningResult": "Oldin {before} qator, keyin {after} qator, {cells} ta katak o'zgargan."
   },
   "analyst": {
     "title": "AI tahlilchi",
@@ -199,7 +283,33 @@
   },
   "workspace": {
     "back": "Dashboardga qaytish",
-    "created": "Yaratilgan: {date}"
+    "created": "Yaratilgan: {date}",
+    "search": "Qidirish",
+    "apply": "Qo'llash",
+    "reset": "Filtrlarni tozalash",
+    "sortBy": "Saralash",
+    "newestFirst": "Avval yangilari",
+    "oldestFirst": "Avval eskilari",
+    "noMatchTitle": "Hech narsa topilmadi",
+    "noMatchBody": "Boshqa so'zlarni sinab ko'ring yoki filtrlarni tozalang.",
+    "results": "{total} tadan {from}–{to} ko'rsatilmoqda",
+    "previous": "Oldingi",
+    "next": "Keyingi",
+    "all": "Hammasi",
+    "order": "Tartib",
+    "descending": "Kamayish bo'yicha",
+    "ascending": "O'sish bo'yicha",
+    "activityTitle": "So'nggi faollik",
+    "activityEmpty": "Yuklashlar, tozalash, tahlillar va grafiklar shu yerda ko'rinadi.",
+    "activityFailed": "Muvaffaqiyatsiz",
+    "activityUnfinished": "Tugallanmagan",
+    "kind": {
+      "project": "Loyiha yaratildi",
+      "upload": "Fayl yuklandi",
+      "cleaning": "Dataset tozalandi",
+      "analysis": "Tahlil",
+      "chart": "Grafik saqlandi"
+    }
   },
   "notFound": {
     "title": "Sahifa topilmadi",
@@ -690,6 +800,15 @@
       "correlation_not_causation": "Birga o'zgarish biri ikkinchisiga sabab degani emas."
     },
     "noColumnsTitle": "Ustun yo'q",
-    "noColumns": "Bu varaq bo'sh, chizadigan narsa yo'q."
+    "noColumns": "Bu varaq bo'sh, chizadigan narsa yo'q.",
+    "searchPlaceholder": "Grafik, dataset yoki loyiha bo'yicha qidirish",
+    "typeAll": "Har qanday tur",
+    "sortUpdated": "Oxirgi o'zgarish",
+    "sortCreated": "Yaratilgan",
+    "sortName": "Nomi",
+    "sourceLine": "{dataset}, loyiha: {project}",
+    "sourceNotReady": "Manba fayl tayyor emas",
+    "inProject": "Grafiklar",
+    "typeLabel": "Grafik turi"
   }
 }

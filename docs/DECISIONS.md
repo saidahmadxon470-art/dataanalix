@@ -8,6 +8,48 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-15, after Phase 12 (history and project management)
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Readable stored results: a table (and, where it fits, a chart) for each analysis, instead of formatted data | High: a history people can actually read and show | Medium: one renderer per operation shape; the data is already stored | High: makes analyses usable without the AI | Now-ish: the next step, with suggested charts | proposed |
+| Open on another version: reopen a saved chart or analysis on a cleaned copy, matching columns by name | High after cleaning: no rebuilding | Medium: column matching and a clear refusal when columns differ | Medium | Later | proposed |
+| Pinned and tagged projects, favourites | Medium: helps once there are dozens of projects | Low | Low for now | Later, when someone has more than a screenful | proposed |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| A stored result is shown as formatted data | Correct but not friendly | Readable results (above) | proposed |
+| Deleting a dataset deletes its charts and runs; nothing is kept as a tombstone | The history of a deleted dataset is gone (the audit trail keeps only who deleted what) | Keep: a chart or run with no dataset cannot be reopened anyway; the confirmation says what goes. Revisit if users ask to keep analyses | proposed |
+| Activity is read from existing records | Deleted work leaves no line in the feed | Intended: the feed is not an audit log. Add a user-visible trail only if a need appears | proposed |
+| Search is `ilike`, without a trigram index | Fine for one account's rows, slow for tens of thousands | Add `pg_trgm` when an account grows that large | proposed |
+| Totals and counts are counted per request | Each project card runs five small counts | Fine at this size; cache or denormalise if the project list grows | proposed |
+| Pages are not tried on real phones and other browsers | Only the built-in browser was used | Check before real users | proposed |
+| Not tried beyond a few hundred rows of history | Paging and indexes are in place but not measured at scale | Measure with a large seeded account before launch | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| A separate activity table filled by every action | A second copy that can disagree with the data and keeps private titles after deletion | proposed |
+| Soft-deleting projects and datasets (a trash) | Keeps private files after the user chose to delete them; needs retention rules first | proposed |
+| Recalculating a stored result when it is opened | Would change what the user saw; the history must show what was worked out then | proposed |
+
+### Decisions taken in Phase 12
+
+- No new tables. The existing records and foreign keys already give the relationships and the
+  deletion rules; only indexes were added.
+- Lists share one helper (`db/listing.py`): fixed column names and orders in code, user text only
+  as parameters, `%` and `_` in searches taken literally, `total` returned with each page.
+- Filters and pages live in the address, with plain GET forms.
+- "Succeeded" is shown only for runs whose status is succeeded; failed and unfinished runs
+  have no result view.
+- The "AI Mode" phase moved from 12 to 13 (and the later phases by one): this phase was
+  chosen first. PRODUCT_VISION.md did not need to change.
+
 ## 2026-12-15, after Phase 11 (charts)
 
 ### Opportunities

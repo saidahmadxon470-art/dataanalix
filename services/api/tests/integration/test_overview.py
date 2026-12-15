@@ -10,7 +10,13 @@ def test_overview_and_lists_show_only_the_callers_rows(api, make_tree):
 
     overview = api.get("/api/v1/overview", headers=mine.user.headers)
     assert overview.status_code == 200
-    assert overview.json() == {"workspaces": 1, "projects": 1, "datasets": 1, "analysis_runs": 1}
+    assert overview.json() == {
+        "workspaces": 1,
+        "projects": 1,
+        "datasets": 1,
+        "analysis_runs": 1,
+        "charts": 0,
+    }
 
     expected = [mine.project["id"], mine.dataset["id"], mine.run]
     hidden = [theirs.project["id"], theirs.dataset["id"], theirs.run]

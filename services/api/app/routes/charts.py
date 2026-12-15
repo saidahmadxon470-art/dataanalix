@@ -2,14 +2,21 @@ from typing import Annotated
 from uuid import UUID
 
 from dataanalix_engine import analytics
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.charts import service
 from app.dependencies import AccessToken, PageParams, get_database, get_principal
 from app.models import Principal
 from app.routes.preview import indexed_file
-from app.schemas.charts import Chart, ChartCreate, ChartData, ChartRequest, ChartUpdate
-from app.schemas.common import PageOf
+from app.schemas.charts import (
+    Chart,
+    ChartCreate,
+    ChartData,
+    ChartListItem,
+    ChartRequest,
+    ChartUpdate,
+)
+from app.schemas.common import Listing
 
 router = APIRouter(tags=["charts"])
 Caller = Annotated[Principal, Depends(get_principal)]
@@ -60,21 +67,56 @@ def create_chart(
     return service.create(database, principal, dataset, body.name, config)
 
 
-@router.get(
-    "/datasets/{dataset_id}/charts", response_model=PageOf[Chart], operation_id="listCharts"
-)
-def list_charts(dataset_id: UUID, request: Request, principal: Caller, page: PageParams):
-    items = service.list_charts(
-        get_database(request), principal, page.limit, page.offset, dataset_id
+def _listing(request, principal, page, **filters):
+    items, total = service.search(
+        get_database(request), principal, limit=page.limit, offset=page.offset, **filters
     )
-    return {"items": items, "limit": page.limit, "offset": page.offset}
+    return {"items": items, "limit": page.limit, "offset": page.offset, "total": total}
 
 
-@router.get("/charts", response_model=PageOf[Chart], operation_id="listAllCharts")
-def list_all_charts(request: Request, principal: Caller, page: PageParams):
-    """Across every workspace of the signed-in user, newest first."""
-    items = service.list_charts(get_database(request), principal, page.limit, page.offset)
-    return {"items": items, "limit": page.limit, "offset": page.offset}
+@router.get(
+    "/datasets/{dataset_id}/charts",
+    response_model=Listing[ChartListItem],
+    operation_id="listCharts",
+)
+def list_charts(
+    dataset_id: UUID,
+    request: Request,
+    principal: Caller,
+    page: PageParams,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    sort: service.Sort = "updated",
+    desc: bool = True,
+):
+    return _listing(
+        request, principal, page, dataset_id=dataset_id, q=q, sort=sort, descending=desc
+    )
+
+
+@router.get("/charts", response_model=Listing[ChartListItem], operation_id="listAllCharts")
+def list_all_charts(
+    request: Request,
+    principal: Caller,
+    page: PageParams,
+    q: Annotated[str | None, Query(max_length=100, description="Chart, dataset or project")] = None,
+    project_id: UUID | None = None,
+    dataset_id: UUID | None = None,
+    chart_type: Annotated[str | None, Query(max_length=30, alias="type")] = None,
+    sort: service.Sort = "updated",
+    desc: bool = True,
+):
+    """Across every workspace of the signed-in user, with the dataset and project of each."""
+    return _listing(
+        request,
+        principal,
+        page,
+        q=q,
+        project_id=project_id,
+        dataset_id=dataset_id,
+        chart_type=chart_type,
+        sort=sort,
+        descending=desc,
+    )
 
 
 @router.get("/charts/{chart_id}", response_model=Chart, operation_id="getChart")

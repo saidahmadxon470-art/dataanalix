@@ -8,3 +8,4 @@ class Overview(BaseModel):
     projects: int
     datasets: int
     analysis_runs: int
+    charts: int

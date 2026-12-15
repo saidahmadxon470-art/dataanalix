@@ -49,3 +49,21 @@ class Dataset(BaseModel):
 class UploadLimits(BaseModel):
     max_bytes: int
     formats: list[str]
+
+
+class DatasetListItem(Dataset):
+    """A dataset with where it sits and what depends on it."""
+
+    project_name: str
+    parent_name: str | None  # the original, for a cleaned version
+    versions: int  # cleaned versions made directly from it
+    charts: int
+    analyses: int  # without cleaning runs
+
+
+class DatasetImpact(BaseModel):
+    """What deleting a dataset removes besides itself."""
+
+    versions: int  # cleaned versions, and versions of those
+    charts: int
+    analyses: int

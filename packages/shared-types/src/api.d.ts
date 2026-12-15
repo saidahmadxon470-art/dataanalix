@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity
+         * @description Uploads, cleanings, analyses, charts and new projects of the signed-in user, newest first.
+         */
+        get: operations["listActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analysis-runs": {
         parameters: {
             query?: never;
@@ -13,7 +33,7 @@ export interface paths {
         };
         /**
          * List All Analysis Runs
-         * @description Across every workspace of the signed-in user, newest first.
+         * @description Across every workspace of the signed-in user. Results are opened one run at a time.
          */
         get: operations["listAllAnalysisRuns"];
         put?: never;
@@ -50,7 +70,7 @@ export interface paths {
         };
         /**
          * List All Charts
-         * @description Across every workspace of the signed-in user, newest first.
+         * @description Across every workspace of the signed-in user, with the dataset and project of each.
          */
         get: operations["listAllCharts"];
         put?: never;
@@ -89,7 +109,7 @@ export interface paths {
         };
         /**
          * List All Datasets
-         * @description Across every workspace of the signed-in user, newest first.
+         * @description Across every workspace of the signed-in user. `kind` tells originals from cleaned copies.
          */
         get: operations["listAllDatasets"];
         put?: never;
@@ -254,6 +274,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dataset Impact
+         * @description What deleting the dataset would remove with it, to show before asking to confirm.
+         */
+        get: operations["getDatasetImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/preview": {
         parameters: {
             query?: never;
@@ -398,7 +438,7 @@ export interface paths {
         };
         /**
          * List All Projects
-         * @description Across every workspace of the signed-in user, newest first.
+         * @description Across every workspace of the signed-in user. Latest activity first by default.
          */
         get: operations["listAllProjects"];
         put?: never;
@@ -539,6 +579,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActivityItem
+         * @description One thing that happened, read from the records that still exist.
+         */
+        ActivityItem: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Dataset Id */
+            dataset_id: string | null;
+            /** Dataset Name */
+            dataset_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "project" | "upload" | "cleaning" | "analysis" | "chart";
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed" | "unfinished";
+            /** Title */
+            title: string;
+        };
         /** AggregateRequest */
         AggregateRequest: {
             /**
@@ -675,6 +754,54 @@ export interface components {
             };
             /** Result */
             result: unknown | null;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["RunStatus"];
+            /** Warnings */
+            warnings: string[];
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /**
+         * AnalysisRunListItem
+         * @description A run in a list: where it ran and how it ended, without its result.
+         */
+        AnalysisRunListItem: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Dataset Name */
+            dataset_name: string;
+            /** Error Message */
+            error_message: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Operation */
+            operation: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Rows Used */
+            rows_used: number | null;
             /** Started At */
             started_at: string | null;
             status: components["schemas"]["RunStatus"];
@@ -964,6 +1091,52 @@ export interface components {
              * @default []
              */
             warnings: components["schemas"]["AnalysisWarning"][];
+        };
+        /**
+         * ChartListItem
+         * @description A saved chart with its source.
+         */
+        ChartListItem: {
+            /** Config */
+            config: components["schemas"]["CategoryChart"] | components["schemas"]["ShareChart"] | components["schemas"]["ScatterChart"] | components["schemas"]["HistogramChart"] | components["schemas"]["BoxChart"] | components["schemas"]["HeatmapChart"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Dataset Name */
+            dataset_name: string;
+            /** Dataset Status */
+            dataset_status: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
         };
         /** ChartRequest */
         ChartRequest: {
@@ -1320,6 +1493,90 @@ export interface components {
             size_bytes?: number | null;
         };
         /**
+         * DatasetImpact
+         * @description What deleting a dataset removes besides itself.
+         */
+        DatasetImpact: {
+            /** Analyses */
+            analyses: number;
+            /** Charts */
+            charts: number;
+            /** Versions */
+            versions: number;
+        };
+        /**
+         * DatasetListItem
+         * @description A dataset with where it sits and what depends on it.
+         */
+        DatasetListItem: {
+            /** Analyses */
+            analyses: number;
+            /** Charts */
+            charts: number;
+            /** Column Count */
+            column_count: number | null;
+            /** Column Names */
+            column_names: string[] | null;
+            /** Content Sha256 */
+            content_sha256: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Original Filename */
+            original_filename: string | null;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Parent Name */
+            parent_name: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Row Count */
+            row_count: number | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /**
+             * Source Format
+             * @enum {string}
+             */
+            source_format: "csv" | "xlsx";
+            status: components["schemas"]["DatasetStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Uploaded At */
+            uploaded_at: string | null;
+            /** Versions */
+            versions: number;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /**
          * DatasetStatus
          * @enum {string}
          */
@@ -1625,6 +1882,50 @@ export interface components {
              */
             y_label: string;
         };
+        /** Listing[AnalysisRunListItem] */
+        Listing_AnalysisRunListItem_: {
+            /** Items */
+            items: components["schemas"]["AnalysisRunListItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Listing[ChartListItem] */
+        Listing_ChartListItem_: {
+            /** Items */
+            items: components["schemas"]["ChartListItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Listing[DatasetListItem] */
+        Listing_DatasetListItem_: {
+            /** Items */
+            items: components["schemas"]["DatasetListItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Listing[ProjectSummary] */
+        Listing_ProjectSummary_: {
+            /** Items */
+            items: components["schemas"]["ProjectSummary"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** Measure */
         Measure: {
             /**
@@ -1691,6 +1992,8 @@ export interface components {
         Overview: {
             /** Analysis Runs */
             analysis_runs: number;
+            /** Charts */
+            charts: number;
             /** Datasets */
             datasets: number;
             /** Projects */
@@ -1698,37 +2001,19 @@ export interface components {
             /** Workspaces */
             workspaces: number;
         };
+        /** PageOf[ActivityItem] */
+        PageOf_ActivityItem_: {
+            /** Items */
+            items: components["schemas"]["ActivityItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PageOf[AnalysisRun] */
         PageOf_AnalysisRun_: {
             /** Items */
             items: components["schemas"]["AnalysisRun"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /** PageOf[Chart] */
-        PageOf_Chart_: {
-            /** Items */
-            items: components["schemas"]["Chart"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /** PageOf[Dataset] */
-        PageOf_Dataset_: {
-            /** Items */
-            items: components["schemas"]["Dataset"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /** PageOf[Project] */
-        PageOf_Project_: {
-            /** Items */
-            items: components["schemas"]["Project"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -1850,13 +2135,29 @@ export interface components {
             /** Locale */
             locale?: ("en" | "uz") | null;
         };
-        /** Project */
-        Project: {
+        /** ProjectCreate */
+        ProjectCreate: {
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ProjectSummary
+         * @description A project with what it holds. Counts are of the caller's own rows.
+         */
+        ProjectSummary: {
+            /** Analyses */
+            analyses: number;
+            /** Charts */
+            charts: number;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Datasets */
+            datasets: number;
             /** Description */
             description: string | null;
             /**
@@ -1864,8 +2165,15 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
             /** Name */
             name: string;
+            /** Runs */
+            runs: number;
             /**
              * Updated At
              * Format: date-time
@@ -1876,13 +2184,6 @@ export interface components {
              * Format: uuid
              */
             workspace_id: string;
-        };
-        /** ProjectCreate */
-        ProjectCreate: {
-            /** Description */
-            description?: string | null;
-            /** Name */
-            name: string;
         };
         /** ProjectUpdate */
         ProjectUpdate: {
@@ -2292,9 +2593,10 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listAllAnalysisRuns: {
+    listActivity: {
         parameters: {
             query?: {
+                project_id?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -2310,7 +2612,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageOf_AnalysisRun_"];
+                    "application/json": components["schemas"]["PageOf_ActivityItem_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listAllAnalysisRuns: {
+        parameters: {
+            query?: {
+                /** @description Operation, dataset or project */
+                q?: string | null;
+                outcome?: ("succeeded" | "failed" | "unfinished") | null;
+                operation?: string | null;
+                dataset_id?: string | null;
+                project_id?: string | null;
+                since?: string | null;
+                until?: string | null;
+                sort?: "created" | "operation";
+                desc?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing_AnalysisRunListItem_"];
                 };
             };
             /** @description Unauthorized */
@@ -2412,6 +2783,13 @@ export interface operations {
     listAllCharts: {
         parameters: {
             query?: {
+                /** @description Chart, dataset or project */
+                q?: string | null;
+                project_id?: string | null;
+                dataset_id?: string | null;
+                type?: string | null;
+                sort?: "updated" | "created" | "name";
+                desc?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -2427,7 +2805,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageOf_Chart_"];
+                    "application/json": components["schemas"]["Listing_ChartListItem_"];
                 };
             };
             /** @description Unauthorized */
@@ -2647,6 +3025,12 @@ export interface operations {
     listAllDatasets: {
         parameters: {
             query?: {
+                /** @description Words in the name or file name */
+                q?: string | null;
+                status?: ("pending" | "uploading" | "ready" | "failed") | null;
+                kind?: ("original" | "cleaned") | null;
+                sort?: "created" | "name" | "size";
+                desc?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -2662,7 +3046,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageOf_Dataset_"];
+                    "application/json": components["schemas"]["Listing_DatasetListItem_"];
                 };
             };
             /** @description Unauthorized */
@@ -2720,7 +3104,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Dataset"];
+                    "application/json": components["schemas"]["DatasetListItem"];
                 };
             };
             /** @description Unauthorized */
@@ -2838,7 +3222,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Dataset"];
+                    "application/json": components["schemas"]["DatasetListItem"];
                 };
             };
             /** @description Unauthorized */
@@ -3005,6 +3389,9 @@ export interface operations {
     listCharts: {
         parameters: {
             query?: {
+                q?: string | null;
+                sort?: "updated" | "created" | "name";
+                desc?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -3022,7 +3409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageOf_Chart_"];
+                    "application/json": components["schemas"]["Listing_ChartListItem_"];
                 };
             };
             /** @description Unauthorized */
@@ -3329,6 +3716,64 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getDatasetImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetImpact"];
                 };
             };
             /** @description Unauthorized */
@@ -3766,6 +4211,12 @@ export interface operations {
     listAllProjects: {
         parameters: {
             query?: {
+                /** @description Words in the name or description */
+                q?: string | null;
+                /** @description What to sort by */
+                sort?: "activity" | "name" | "created";
+                /** @description Newest, last or largest first */
+                desc?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -3781,7 +4232,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageOf_Project_"];
+                    "application/json": components["schemas"]["Listing_ProjectSummary_"];
                 };
             };
             /** @description Unauthorized */
@@ -3839,7 +4290,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Project"];
+                    "application/json": components["schemas"]["ProjectSummary"];
                 };
             };
             /** @description Unauthorized */
@@ -3957,7 +4408,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Project"];
+                    "application/json": components["schemas"]["ProjectSummary"];
                 };
             };
             /** @description Unauthorized */
@@ -4001,6 +4452,12 @@ export interface operations {
     listDatasets: {
         parameters: {
             query?: {
+                /** @description Words in the name or file name */
+                q?: string | null;
+                status?: ("pending" | "uploading" | "ready" | "failed") | null;
+                kind?: ("original" | "cleaned") | null;
+                sort?: "created" | "name" | "size";
+                desc?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -4018,7 +4475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageOf_Dataset_"];
+                    "application/json": components["schemas"]["Listing_DatasetListItem_"];
                 };
             };
             /** @description Unauthorized */
@@ -4080,7 +4537,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Dataset"];
+                    "application/json": components["schemas"]["DatasetListItem"];
                 };
             };
             /** @description Unauthorized */
@@ -4542,6 +4999,12 @@ export interface operations {
     listProjects: {
         parameters: {
             query?: {
+                /** @description Words in the name or description */
+                q?: string | null;
+                /** @description What to sort by */
+                sort?: "activity" | "name" | "created";
+                /** @description Newest, last or largest first */
+                desc?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -4559,7 +5022,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageOf_Project_"];
+                    "application/json": components["schemas"]["Listing_ProjectSummary_"];
                 };
             };
             /** @description Unauthorized */
@@ -4621,7 +5084,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Project"];
+                    "application/json": components["schemas"]["ProjectSummary"];
                 };
             };
             /** @description Unauthorized */

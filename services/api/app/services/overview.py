@@ -5,7 +5,8 @@ QUERY = """
 select (select count(*) from public.workspaces) as workspaces,
        (select count(*) from public.projects) as projects,
        (select count(*) from public.datasets) as datasets,
-       (select count(*) from public.analysis_runs) as analysis_runs
+       (select count(*) from public.analysis_runs) as analysis_runs,
+       (select count(*) from public.charts) as charts
 """
 
 

@@ -23,3 +23,13 @@ class Project(BaseModel):
     description: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class ProjectSummary(Project):
+    """A project with what it holds. Counts are of the caller's own rows."""
+
+    datasets: int  # originals and cleaned versions
+    charts: int
+    analyses: int  # without cleaning runs
+    runs: int  # every recorded run, cleaning included: what deleting the project removes
+    last_activity_at: datetime  # the latest change, upload, chart or analysis

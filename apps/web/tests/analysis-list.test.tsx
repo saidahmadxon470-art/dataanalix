@@ -3,21 +3,22 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { AnalysisList } from "@/components/cards";
-import type { AnalysisRun } from "@dataanalix/shared-types";
+import type { AnalysisRunListItem } from "@dataanalix/shared-types";
 
 import uz from "../messages/uz.json";
 
 afterEach(cleanup);
 
-const run = (operation: string): AnalysisRun => ({
+const run = (operation: string): AnalysisRunListItem => ({
   id: operation,
   workspace_id: "w",
   dataset_id: "d",
+  dataset_name: "Sales",
+  project_id: "p",
+  project_name: "Q4",
   operation,
-  operation_version: "1",
-  parameters: {},
   status: "succeeded",
-  result: null,
+  rows_used: 12,
   warnings: [],
   error_message: null,
   started_at: null,
@@ -34,11 +35,17 @@ describe("history", () => {
         timeZone="UTC"
         formats={{ dateTime: { date: { dateStyle: "medium" } } }}
       >
-        <AnalysisList runs={["trend", "clean", "later"].map(run)} datasets={new Map()} />
+        <AnalysisList runs={["trend", "clean", "later"].map(run)} />
       </NextIntlClientProvider>,
     );
     expect(screen.getByRole("link", { name: uz.history.operations.trend })).toBeTruthy();
     expect(screen.getByRole("link", { name: uz.history.cleaning })).toBeTruthy();
     expect(screen.getByRole("link", { name: "later" })).toBeTruthy();
+    // Each run opens its own stored result.
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/history/trend",
+      "/history/clean",
+      "/history/later",
+    ]);
   });
 });

@@ -43,3 +43,9 @@ class ErrorDetail(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
+
+
+class Listing[T](PageOf[T]):
+    """A searched, filtered and sorted page, with how many rows match in all."""
+
+    total: int

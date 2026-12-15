@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { deleteDataset } from "@/actions/datasets";
+import { deleteDataset, renameDataset } from "@/actions/datasets";
 import { ActionForm } from "@/components/action-form";
 import { Badge } from "@/components/badge";
 import { buttonClass } from "@/components/button";
@@ -18,7 +18,7 @@ import { TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { fileSize, isUuid } from "@/lib/format";
-import type { AnalysisRun, Dataset, Page, Project } from "@dataanalix/shared-types";
+import type { AnalysisRun, Dataset, DatasetImpact, Page, Project } from "@dataanalix/shared-types";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("datasets"))("details") };
@@ -42,11 +42,12 @@ export default async function DatasetPage({
     return <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />;
   }
   const dataset = result.data;
-  const [project, versions, runs, parent] = await Promise.all([
+  const [project, versions, runs, parent, impact] = await Promise.all([
     api<Project>(`/projects/${dataset.project_id}`),
     api<Dataset[]>(`/datasets/${id}/versions`),
     api<Page<AnalysisRun>>(`/datasets/${id}/analysis-runs?limit=20`),
     dataset.parent_id ? api<Dataset>(`/datasets/${dataset.parent_id}`) : null,
+    api<DatasetImpact>(`/datasets/${id}/impact`),
   ]);
   const hasFile = dataset.status === "ready" && dataset.uploaded_at !== null;
 
@@ -90,6 +91,26 @@ export default async function DatasetPage({
               </a>
             )}
             <Dialog
+              label={t("datasets.rename")}
+              title={t("datasets.renameTitle")}
+              closeLabel={t("common.close")}
+              variant="secondary"
+            >
+              <ActionForm
+                action={renameDataset}
+                hidden={{ datasetId: dataset.id }}
+                submitLabel={t("datasets.save")}
+                fields={[
+                  {
+                    name: "datasetName",
+                    label: t("fields.datasetName"),
+                    maxLength: 120,
+                    defaultValue: dataset.name,
+                  },
+                ]}
+              />
+            </Dialog>
+            <Dialog
               label={t("datasets.delete")}
               title={t("datasets.deleteTitle")}
               closeLabel={t("common.close")}
@@ -97,9 +118,13 @@ export default async function DatasetPage({
             >
               <p className="mb-4 text-sm break-words text-muted">
                 {t("datasets.deleteBody", { name: dataset.name })}
-                {versions.ok && versions.data.length > 0 && (
+                {impact.ok && (impact.data.versions > 0 || impact.data.charts > 0 || impact.data.analyses > 0) && (
                   <strong className="mt-2 block text-red-700">
-                    {t("cleaning.deleteVersions", { count: versions.data.length })}
+                    {t("datasets.deleteImpact", {
+                      versions: impact.data.versions,
+                      charts: impact.data.charts,
+                      analyses: impact.data.analyses,
+                    })}
                   </strong>
                 )}
               </p>
@@ -113,12 +138,25 @@ export default async function DatasetPage({
           </>
         }
       />
-      {parent?.ok && (
-        <p className="text-sm text-muted">
-          {t("cleaning.madeFrom")}{" "}
-          <TextLink href={`/datasets/${parent.data.id}`}>{parent.data.name}</TextLink>
-        </p>
-      )}
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+        <Badge tone={dataset.parent_id ? "brand" : "neutral"}>
+          {t(dataset.parent_id ? "datasets.cleaned" : "datasets.original")}
+        </Badge>
+        {parent?.ok && (
+          <span>
+            {t("cleaning.madeFrom")}{" "}
+            <TextLink href={`/datasets/${parent.data.id}`}>{parent.data.name}</TextLink>
+          </span>
+        )}
+        {dataset.parent_id && !parent?.ok && <span>{t("datasets.sourceMissing")}</span>}
+        {dataset.versions > 0 && <span>{t("datasets.versionCount", { count: dataset.versions })}</span>}
+        {dataset.charts > 0 && (
+          <TextLink href={`/charts?dataset_id=${dataset.id}`}>
+            {t("datasets.chartCount", { count: dataset.charts })}
+          </TextLink>
+        )}
+        {dataset.analyses > 0 && <span>{t("datasets.analysisCount", { count: dataset.analyses })}</span>}
+      </p>
       {query.download === "failed" && <ErrorState message={t("datasets.downloadFailed")} />}
       {hasFile && <DataViewer datasetId={dataset.id} counted={dataset.row_count !== null} />}
       {hasFile && <DataProfile datasetId={dataset.id} sizeBytes={dataset.size_bytes} />}

@@ -15,6 +15,7 @@ from app.db.database import Database
 from app.errors import register_error_handlers
 from app.preview.cache import PreviewCache
 from app.routes import (
+    activity,
     analysis,
     analysis_runs,
     charts,
@@ -89,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for module in (
         me,
         overview,
+        activity,
         workspaces,
         projects,
         datasets,

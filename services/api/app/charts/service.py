@@ -1,6 +1,7 @@
 """Draws charts from the caller's own data and keeps their descriptions."""
 
 import json
+from typing import Literal
 from uuid import UUID
 
 from dataanalix_engine import analytics
@@ -9,6 +10,7 @@ from app.analysis import service as analysis
 from app.charts import rules
 from app.db import crud
 from app.db.database import Database, Row
+from app.db.listing import Conditions, direction, fetch
 from app.errors import AnalysisRejected, ChartRejected
 from app.models import Principal
 from app.preview import index
@@ -115,3 +117,50 @@ def list_charts(
 def delete(database: Database, principal: Principal, chart_id: UUID) -> None:
     with database.session(principal) as db:
         crud.delete(db, TABLE, chart_id)
+
+
+SORTS = {"updated": "c.updated_at", "created": "c.created_at", "name": "lower(c.name)"}
+Sort = Literal["updated", "created", "name"]
+COLUMNS = """
+  c.*, d.name as dataset_name, d.status as dataset_status, d.project_id, p.name as project_name
+"""
+SOURCE = """
+  public.charts c
+  join public.datasets d on d.id = c.dataset_id
+  join public.projects p on p.id = d.project_id
+"""
+
+
+def search(
+    database: Database,
+    principal: Principal,
+    *,
+    limit: int,
+    offset: int,
+    q: str | None = None,
+    dataset_id: UUID | None = None,
+    project_id: UUID | None = None,
+    chart_type: str | None = None,
+    sort: Sort = "updated",
+    descending: bool = True,
+) -> tuple[list[Row], int]:
+    """Charts with the dataset and project they were made from."""
+    with database.session(principal) as db:
+        if dataset_id is not None:
+            crud.get(db, "datasets", dataset_id)  # 404 for anyone else's
+        if project_id is not None:
+            crud.get(db, "projects", project_id)
+        conditions = Conditions()
+        conditions.add_if(dataset_id, "c.dataset_id = :dataset", "dataset")
+        conditions.add_if(project_id, "d.project_id = :project", "project")
+        conditions.add_if(chart_type, "c.config ->> 'type' = :chart_type", "chart_type")
+        conditions.search(q, "c.name", "d.name", "p.name")
+        return fetch(
+            db,
+            columns=COLUMNS,
+            source=SOURCE,
+            conditions=conditions,
+            order=f"{SORTS[sort]} {direction(descending)}, c.id",
+            limit=limit,
+            offset=offset,
+        )

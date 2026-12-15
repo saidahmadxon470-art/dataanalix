@@ -129,3 +129,12 @@ class ChartData(BaseModel):
     error_code: str | None = None
     error_column: int | None = None
     duration_ms: int | None = None
+
+
+class ChartListItem(Chart):
+    """A saved chart with its source."""
+
+    dataset_name: str
+    dataset_status: str
+    project_id: UUID
+    project_name: str

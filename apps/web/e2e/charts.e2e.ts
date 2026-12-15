@@ -68,7 +68,7 @@ afterAll(async () => {
   const page = await owner.browser.get(`/datasets/${owner.dataset}`);
   const form = /name="datasetId" value="([0-9a-f-]{36})"/.exec(page.html);
   if (form) {
-    await owner.browser.submit(`/datasets/${owner.dataset}`, 'name="datasetId"', {});
+    await owner.browser.submit(`/datasets/${owner.dataset}`, "Delete permanently", {});
   }
   await deleteUsers([owner.address, other.address]);
 });
