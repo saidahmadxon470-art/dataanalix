@@ -4,8 +4,9 @@ import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolved from this file, so it does not depend on the folder the API is started from.
@@ -21,6 +22,17 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     ai_provider: str = "none"
+    # OpenAI. The key stays on the server: it is read here and nowhere else.
+    openai_api_key: SecretStr | None = None
+    openai_model: str | None = None  # no default: the operator picks a model they can use
+    openai_base_url: str = "https://api.openai.com/v1"
+    # Technical limits on one AI call. Not product quotas.
+    ai_timeout_seconds: float = Field(default=30, ge=1, le=300)
+    ai_max_retries: int = Field(default=2, ge=0, le=5)
+    ai_max_input_chars: int = Field(default=20000, ge=100, le=200000)
+    ai_max_output_tokens: int = Field(default=1000, ge=16, le=16000)
+    # Calls one user may start per minute; protects the provider account from loops.
+    ai_requests_per_minute: int = Field(default=20, ge=1, le=600)
 
     # Database login for the API (the dataanalix_api role). Never postgres or a service key.
     database_url: SecretStr | None = None
@@ -44,6 +56,18 @@ class Settings(BaseSettings):
     # Limits of one analysis. Large tables are worked on disk within this memory.
     analysis_max_seconds: int = Field(default=60, ge=1, le=600)
     analysis_memory_mb: int = Field(default=384, ge=128, le=8192)
+
+    @field_validator("openai_base_url")
+    @classmethod
+    def _secure_base_url(cls, value: str) -> str:
+        """The key is sent here, so it travels over TLS (plain http only to this machine)."""
+        parts = urlsplit(value)
+        local = parts.hostname in ("localhost", "127.0.0.1", "::1")
+        if parts.scheme != "https" and not (parts.scheme == "http" and local):
+            raise ValueError("OPENAI_BASE_URL must be an https address")
+        if parts.username or parts.password:
+            raise ValueError("OPENAI_BASE_URL must not contain credentials")
+        return value
 
     @property
     def max_upload_bytes(self) -> int:

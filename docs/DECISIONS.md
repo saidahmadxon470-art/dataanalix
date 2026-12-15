@@ -8,6 +8,47 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-15, after Phase 13 (AI integration foundation)
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Evaluation set for AI answers (fixed datasets and questions with known answers, run on each prompt or model change) | High: the only way to know an AI answer is right | Medium | High: trust is the product | Now, with the first AI feature (Phase 14) | proposed |
+| Usage and cost screen from `usage_events` (tokens per user, workspace and day; prices configurable) | Medium for users, high for the operator | Low: the data is already stored | High: needed before any paid plan | Later (the cost-tracking phase) | proposed |
+| Second provider adapter (Anthropic or a local model) with automatic fallback | Medium: resilience, choice | Low to medium: the adapter contract exists | Medium | Later, when one provider's outage or price matters | proposed |
+| Streaming answers | Medium: feels faster | Medium: needs a streaming contract and the web proxy | Medium | Later, with the conversation screen | proposed |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Never run against the real OpenAI API | Request and response shapes follow the published reference as read in this phase; a mismatch would show only on the first real test | Press "Test connection" in Settings with a real key and model before building on it | proposed |
+| The request guard is in memory, per process | With several API processes the real limit is multiplied; a restart resets it | Move to a shared store when more than one process runs | proposed |
+| No default model | The operator must choose one; a wrong name gives `ai_misconfigured` | Intended: model names change; keep it configuration | proposed |
+| Model output is trusted only as text | Structured output is checked as JSON but not against the schema by us | Validate against the schema in the code that consumes it (Phase 14) | proposed |
+| Token prices are not stored | Cost cannot be shown yet | Cost-tracking phase | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| An endpoint that forwards any prompt to the provider | A free AI proxy for anyone signed in; no control over content or cost | proposed |
+| Storing prompts and answers in `usage_events` | Private data in a table meant for counting | proposed |
+| Sending dataset contents to the provider "to test" | The data-sharing decision is still open | proposed |
+
+### Decisions taken in Phase 13
+
+- OpenAI through the Responses API with `store: false`; the model comes from `OPENAI_MODEL`,
+  with no default. The key exists only in the API's environment (and the API container).
+- Application code depends on `AIProvider`, `AIService` and the error classes, never on a vendor.
+- Technical guards (timeout, retries, input size, output tokens, requests per minute per user)
+  are configuration, not product quotas. No pricing was invented.
+- Only a data-free connection check exists as an endpoint; no chat, planner, knowledge base or
+  billing.
+- Phase numbers in the brief (14 to 17, 21) differ from this repository's roadmap table, which
+  was renumbered in Phase 12. Both are now written down; nothing was removed. The owner decides.
+
 ## 2026-12-15, after Phase 12 (history and project management)
 
 ### Opportunities

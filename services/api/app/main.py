@@ -9,6 +9,7 @@ from jwt import PyJWKClient
 
 from app import __version__
 from app.ai.registry import create_provider
+from app.ai.service import AIService
 from app.auth.tokens import TokenVerifier
 from app.config import Settings, get_settings
 from app.db.database import Database
@@ -16,6 +17,7 @@ from app.errors import register_error_handlers
 from app.preview.cache import PreviewCache
 from app.routes import (
     activity,
+    ai,
     analysis,
     analysis_runs,
     charts,
@@ -83,7 +85,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.previews = previews
     app.state.upload_slots = threading.BoundedSemaphore(MAX_PARALLEL_UPLOADS)
     # Built at startup so that a misconfigured provider fails immediately.
-    app.state.ai_provider = create_provider(settings.ai_provider)
+    app.state.ai_provider = create_provider(settings.ai_provider, settings)
+    app.state.ai = AIService(
+        app.state.ai_provider,
+        database,
+        max_input_chars=settings.ai_max_input_chars,
+        max_output_tokens=settings.ai_max_output_tokens,
+        requests_per_minute=settings.ai_requests_per_minute,
+    )
 
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
@@ -91,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         me,
         overview,
         activity,
+        ai,
         workspaces,
         projects,
         datasets,

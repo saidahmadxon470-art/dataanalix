@@ -1,6 +1,6 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 12 (history and project management).**
+AI-powered data analytics platform. **Current state: Phase 13 (AI integration foundation).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
@@ -11,7 +11,9 @@ outliers, correlation; see [API](docs/api.md#analysis)); tables of those have no
 Projects can be renamed and deleted (after a confirmation that says what goes with them),
 and projects, datasets, charts and the analysis history can be searched, filtered, sorted and
 paged; every stored result can be reopened, and the dashboard shows recent activity
-([workspace](docs/workspace.md)). There are no dashboards of charts or AI features; the
+([workspace](docs/workspace.md)). The server can connect to an AI provider (OpenAI first) behind a provider-neutral adapter,
+with limits and usage records, and Settings shows its state and can test it
+([AI](docs/ai.md)). There is **no AI chat or analyst yet**, and no dashboards of charts; the
 analyst screen is a layout for them.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)

@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 12 are done. **Phases 13 onward are a proposal**, ordered by what depends on what.
+Phases 1 to 13 are done. **Phases 14 onward are a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -21,11 +21,13 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 11 | Charts: eleven types, a builder with filters and preview, saved charts, PNG and SVG export (verified on the local stack, in one browser) |
 | 12 | History and project management: rename and delete with confirmation, search, filters, sorting and paging of projects, datasets, runs and charts; reopening stored results; original and cleaned versions linked; a recent-activity feed (verified on the local stack) |
 
+| 13 | AI integration foundation: provider adapter (OpenAI first, others pluggable), secure server-side key, limits, retries, usage records in `usage_events`, a connection check in Settings. No chat, planner or analyst. Tested against fake servers only; **no real provider call has been made** |
+
 ## Proposed
 
 | Phase | Scope | Needs | Before it is finished |
 | --- | --- | --- | --- |
-| 13 | AI Mode: questions in natural language | 10, 11, 12 | A provider adapter; an evaluation set; usage limits and cost tracking; the data-sharing decision |
+| 13 (done) | AI integration foundation (see above). The user-facing AI Mode listed here earlier continues in the phases named below | - | - |
 | 14 | More statistics; automated analytics | 10, 13 | Assumptions and caveats shown with every result |
 | 15 | Code Studio: SQL, then Python | 10, 12 | An isolated sandbox, reviewed before any user code runs |
 | 16 | Scheduled reports and alerts | 10, production foundations | Background jobs; retries; unsubscribe |
@@ -33,6 +35,25 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 18 | Embedded dashboards | 11, 17 | Short-lived, narrowly scoped access; allowed origins; a reviewed exception to the framing ban |
 | 19 | MCP server | 17 | The same scopes as the public API; the user approves each client |
 | 20 | Machine learning | 10, 14 | Honest evaluation; limits on compute |
+
+## Phases named in the Phase 13 brief
+
+The Phase 13 brief refers to later phases by number. They are recorded here **as the owner named
+them, without removing or renumbering anything above**:
+
+| Phase named | Meaning | Note |
+| --- | --- | --- |
+| 14 | AI Data Analyst conversations | Overlaps "AI Mode" above |
+| 15 | AI Analysis Planner | |
+| 16 | Verified Results workflow | |
+| 17 | Knowledge Base / RAG | |
+| 21 | Cost tracking | Phase 13 already stores the usage data it needs |
+
+**Numbering conflict, to be settled by the owner.** The table above (Phases 14 to 20) differs
+from the numbers in the brief. In Phase 12 this file was renumbered (AI Mode moved from 12 to
+13 and later phases by one) because that phase was chosen first. I do not have the original
+Phase 0 to 30 master roadmap, so I cannot restore it. Nothing was deleted; please supply or
+confirm the master list and the two will be reconciled in one edit.
 
 ## Recommended, waiting for approval
 
@@ -66,7 +87,8 @@ before Phases 16 to 19.
 | Analytics engine | 10 (done) | `analysis-engine` operations; API endpoint; history in `analysis_runs` |
 | Visualization and statistics | 11 (charts done), 14 | Chart builder and saved charts; analytics engine |
 | Project and history management | 12 (done) | Searchable lists, stored results, activity feed; `conversations` belong to projects |
-| AI Mode | 13 | Provider interface with no vendor code; `conversations`, `messages`, `usage_events` tables |
+| AI integration | 13 (done) | OpenAI adapter, service with limits, `usage_events` records; no user-facing AI yet |
+| AI Mode | after 13 | Provider interface and service; `conversations`, `messages`, `usage_events` tables |
 | Automated analytics | 14 | - |
 | Code Studio | 15 | - |
 | Scheduled reports and alerts | 16 | Emails in the user's language (sign-in emails only today) |
@@ -81,8 +103,9 @@ A table or interface that exists is a starting point, not a working feature.
 
 - Who is the first target user, and which decisions are they trying to make? This should
   settle the order of Phases 13 to 15.
-- May column names, sample values or computed results be sent to an AI provider? (Phase 13;
-  today's default is that dataset contents are not sent.)
+- May column names, sample values or computed results be sent to an AI provider? (Before the
+  first AI feature that reads data. Phase 13 sends none: only a fixed connection check. This
+  stays open.)
 - Team workspaces: today it is one user per account. Business integrations (17 to 19) may
   need organisations, which is cheaper to add before API keys exist.
 - Data residency requirements (before choosing hosting).

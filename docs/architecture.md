@@ -54,8 +54,9 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 ## AI and analytics strategy
 
 - **Providers:** add an adapter in `services/api/app/ai/` and register it in `registry.py`.
-  An OpenAI adapter is the first candidate. Streaming and structured output are added to the
-  interface when a feature needs them.
+  The OpenAI adapter exists (Phase 13, see [ai.md](ai.md)); callers use `AIService`, which
+  adds input limits, a per-user request guard and usage records. Structured (JSON schema)
+  output is supported; streaming is added when a feature needs it.
 - **Division of work:** the AI may propose which operation to run and describe its result. The
   `analysis-engine` computes every number. Do not execute model-generated code without a sandbox.
 - **Knowledge base (future):** versioned, reviewed notes on methods (when a test applies, its

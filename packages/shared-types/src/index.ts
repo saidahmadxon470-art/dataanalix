@@ -46,3 +46,6 @@ export interface Page<T> {
 
 export type Overview = Schemas["Overview"];
 export type ActivityItem = Schemas["ActivityItem"];
+
+export type AIStatus = Schemas["AIStatus"];
+export type AICheck = Schemas["AICheck"];

@@ -48,6 +48,15 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   chart_negative_values: "chartNegativeValues",
   chart_not_ready: "chartNotReady",
   chart_unreadable_file: "chartUnreadableFile",
+  ai_unavailable: "aiUnavailable",
+  ai_misconfigured: "aiMisconfigured",
+  ai_rate_limited: "aiRateLimited",
+  ai_timeout: "aiTimeout",
+  ai_bad_request: "aiBadRequest",
+  ai_bad_response: "aiBadResponse",
+  ai_failed: "aiFailed",
+  ai_input_too_large: "aiInputTooLarge",
+  ai_too_many_requests: "aiTooManyRequests",
 };
 
 /** The API's own English text is never shown; its code picks a translated message. */

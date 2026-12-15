@@ -14,6 +14,8 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | GET `/health` | liveness |
 | GET `/health/ready` | database reachable, else 503 |
 | GET, PATCH `/me` | the signed-in user's profile; `full_name` and `locale` (`uz`, `en`) can change |
+| GET `/ai/status` | whether an AI provider is configured; provider and model name only, never a key |
+| POST `/ai/check` | one real call to the provider with a fixed request that contains no user data; body `{workspace_id}` (must be the caller's); recorded in `usage_events`. Errors: `ai_*` codes, below |
 | GET `/overview` | how many workspaces, projects, datasets, analysis runs and charts the user has |
 | GET `/projects`, `/datasets`, `/analysis-runs`, `/charts` | searchable lists across all of the user's workspaces (below) |
 | GET `/activity` | recent uploads, cleanings, analyses, charts and new projects; `project_id` narrows it |
@@ -271,3 +273,20 @@ Columns are positions, as in analyses. The answer has `status` (`succeeded`, `fa
 Saving (`{"name", "config"}`) calculates first: a chart that cannot be drawn is not saved
 (422 with the reason, 409 `chart_not_ready` while the file is being read). Saved charts and
 previews are not added to the analysis history. Another user's dataset or chart is 404.
+
+## AI
+
+Both endpoints need sign-in. There is deliberately no endpoint that forwards a prompt to the
+provider. Details in [ai.md](ai.md).
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `ai_unavailable` | 503 | No provider configured, or it cannot be reached |
+| `ai_misconfigured` | 503 | The provider refused the key or model, or the account has no capacity |
+| `ai_rate_limited` | 429 | The provider is busy (retried first) |
+| `ai_too_many_requests` | 429 | This user exceeded the per-minute guard |
+| `ai_timeout` | 504 | The provider took too long |
+| `ai_bad_request` | 502 | The provider rejected the request |
+| `ai_bad_response` | 502 | Empty, unfinished, refused or malformed answer |
+| `ai_failed` | 502 | Anything else; no provider text is passed on |
+| `ai_input_too_large` | 413 | Over `AI_MAX_INPUT_CHARS` |

@@ -7,7 +7,8 @@ import { ActionForm } from "@/components/action-form";
 import { Card, PageHeader, Section } from "@/components/card";
 import { ErrorState } from "@/components/states";
 import { requireUser } from "@/lib/auth/session";
-import { getProfile } from "@/lib/data";
+import { AIConnection } from "@/components/ai-connection";
+import { getAIStatus, getProfile } from "@/lib/data";
 import { LOCALE_NAMES, LOCALES } from "@/i18n/config";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,7 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SettingsPage() {
   await requireUser();
-  const [t, format, profile] = await Promise.all([getTranslations(), getFormatter(), getProfile()]);
+  const [t, format, profile, ai] = await Promise.all([
+    getTranslations(),
+    getFormatter(),
+    getProfile(),
+    getAIStatus(),
+  ]);
   if (!profile.ok) return <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />;
 
   return (
@@ -49,6 +55,13 @@ export default async function SettingsPage() {
         </Section>
 
         <div className="flex flex-col gap-8">
+          <Section title={t("ai.title")}>
+            {ai.ok ? (
+              <AIConnection status={ai.data} />
+            ) : (
+              <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
+            )}
+          </Section>
           <Section title={t("settings.account")}>
             <Card>
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">

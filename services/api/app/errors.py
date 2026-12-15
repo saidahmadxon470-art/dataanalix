@@ -120,6 +120,27 @@ class ChartRejected(AppError):
         super().__init__(message)
 
 
+# Why an AI request failed. The web app has a message for each code; none quotes the provider.
+_AI: dict[str, tuple[int, str]] = {
+    "ai_unavailable": (503, "The AI provider is not available."),
+    "ai_misconfigured": (503, "The AI provider is not set up correctly."),
+    "ai_rate_limited": (429, "The AI provider is busy. Try again shortly."),
+    "ai_timeout": (504, "The AI provider took too long to answer."),
+    "ai_bad_request": (502, "The AI provider did not accept the request."),
+    "ai_bad_response": (502, "The AI provider returned an answer that cannot be used."),
+    "ai_failed": (502, "The AI provider could not complete the request."),
+    "ai_input_too_large": (413, "The request is longer than the allowed size."),
+    "ai_too_many_requests": (429, "Too many AI requests. Wait a moment and try again."),
+}
+
+
+class AIRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _AI[code]
+        super().__init__(message)
+
+
 # PostgreSQL error codes (SQLSTATE) that a client can see.
 _CONFLICT = (409, "conflict")
 _INVALID = (422, "invalid_value", "A value is not allowed.")

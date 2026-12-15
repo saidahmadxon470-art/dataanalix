@@ -139,3 +139,12 @@ history says so instead of linking.
 Search is `ilike` on names inside the caller's own rows (row level security narrows first).
 No trigram index: one user's rows are few. Add one if a single account grows to tens of
 thousands of rows.
+
+## AI usage records
+
+Migration `20261219000001` lets the API's writer role insert into `usage_events` (a policy
+requires `user_id` to be the caller and the workspace to be theirs), so users cannot add or hide
+usage; they still read only their own. Each AI call stores `event_type = 'ai_completion'`,
+`quantity` = total tokens and metadata (provider, model, purpose, status, error code, tokens,
+latency, provider request id). Never prompts or answers. It also adds an index on
+`(user_id, event_type, created_at desc)` for reading usage later.

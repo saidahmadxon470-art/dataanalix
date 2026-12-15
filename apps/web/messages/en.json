@@ -398,7 +398,16 @@
     "chartNotAdditive": "Only counts and sums add up to a whole.",
     "chartNegativeValues": "Parts of a whole cannot be negative.",
     "chartNotReady": "The file is still being read. Try again shortly.",
-    "chartUnreadableFile": "The file could not be read."
+    "chartUnreadableFile": "The file could not be read.",
+    "aiUnavailable": "AI is not available right now. Try again shortly.",
+    "aiMisconfigured": "The AI connection is not set up correctly. The administrator needs to check it.",
+    "aiRateLimited": "The AI provider is busy. Try again in a moment.",
+    "aiTimeout": "The AI provider took too long to answer. Try again.",
+    "aiBadRequest": "The AI provider did not accept the request.",
+    "aiBadResponse": "The AI provider sent an answer that cannot be used.",
+    "aiFailed": "The AI request failed. Try again.",
+    "aiInputTooLarge": "The request is longer than the allowed size.",
+    "aiTooManyRequests": "Too many AI requests. Wait a moment and try again."
   },
   "upload": {
     "drop": "Drag a file here",
@@ -810,5 +819,23 @@
     "sourceNotReady": "Source file not ready",
     "inProject": "Charts",
     "typeLabel": "Chart type"
+  },
+  "ai": {
+    "title": "AI connection",
+    "intro": "Checks that the server can reach the AI provider. Your data is not sent.",
+    "status": "Status",
+    "connected": "Configured",
+    "notConfigured": "Not configured",
+    "notConfiguredHelp": "No AI provider is set up on this server, so AI features are off. The administrator sets one in the server settings.",
+    "provider": "Provider",
+    "model": "Model",
+    "test": "Test connection",
+    "testing": "Testing the connection…",
+    "retry": "Test again",
+    "ok": "The provider answered.",
+    "latency": "{ms} ms",
+    "tokens": "Tokens used: {input} in, {output} out",
+    "workspaceNeeded": "Create a project first; the check is recorded in your workspace.",
+    "note": "A test is one small request to the provider and is recorded as usage."
   }
 }
