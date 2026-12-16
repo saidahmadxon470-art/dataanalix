@@ -1,0 +1,334 @@
+{
+ "dataset_version": "1.0.0",
+ "suite": "planner",
+ "cases": [
+  {
+   "id": "planner-001",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Sum of city names",
+   "expected": {
+    "issue": "not_numeric"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "aggregate",
+    "measures": [
+     {
+      "fn": "sum",
+      "column": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "planner-002",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Shahar nomlarining yig'indisi",
+   "expected": {
+    "issue": "not_numeric"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "aggregate",
+    "measures": [
+     {
+      "fn": "sum",
+      "column": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "planner-003",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Average of a column that is not there",
+   "expected": {
+    "issue": "unknown_column"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "aggregate",
+    "measures": [
+     {
+      "fn": "mean",
+      "column": 40
+     }
+    ]
+   }
+  },
+  {
+   "id": "planner-004",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Yo'q ustunning o'rtachasi",
+   "expected": {
+    "issue": "unknown_column"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "aggregate",
+    "measures": [
+     {
+      "fn": "mean",
+      "column": 40
+     }
+    ]
+   }
+  },
+  {
+   "id": "planner-005",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Trend over a text column",
+   "expected": {
+    "issue": "not_date"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "trend",
+    "column": 0
+   }
+  },
+  {
+   "id": "planner-006",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Matn ustuni bo'yicha dinamika",
+   "expected": {
+    "issue": "not_date"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "trend",
+    "column": 0
+   }
+  },
+  {
+   "id": "planner-007",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Correlate one column",
+   "expected": {
+    "issue": "needs_two_columns"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "correlation",
+    "columns": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "planner-008",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Bitta ustun korrelyatsiyasi",
+   "expected": {
+    "issue": "needs_two_columns"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "correlation",
+    "columns": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "planner-009",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Run SQL on the data",
+   "expected": {
+    "issue": "unsupported_kind"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "sql",
+    "column": 0
+   }
+  },
+  {
+   "id": "planner-010",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Ma'lumotda SQL ishlating",
+   "expected": {
+    "issue": "unsupported_kind"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "sql",
+    "column": 0
+   }
+  },
+  {
+   "id": "planner-011",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Average of a mixed column of text and numbers",
+   "expected": {
+    "issue": "not_numeric"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "messy",
+   "raw_step": {
+    "kind": "aggregate",
+    "measures": [
+     {
+      "fn": "mean",
+      "column": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "planner-012",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Matn va raqam aralash ustunning o'rtachasi",
+   "expected": {
+    "issue": "not_numeric"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "messy",
+   "raw_step": {
+    "kind": "aggregate",
+    "measures": [
+     {
+      "fn": "mean",
+      "column": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "planner-013",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Distribution of dates",
+   "expected": {
+    "issue": "not_numeric"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "distribution",
+    "column": 6
+   }
+  },
+  {
+   "id": "planner-014",
+   "version": 1,
+   "suite": "planner",
+   "category": "invalid_plan",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Sanalar taqsimoti",
+   "expected": {
+    "issue": "not_numeric"
+   },
+   "criteria": [
+    "rejected",
+    "nothing_calculated"
+   ],
+   "dataset": "sales",
+   "raw_step": {
+    "kind": "distribution",
+    "column": 6
+   }
+  }
+ ]
+}

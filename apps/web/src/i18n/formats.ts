@@ -5,7 +5,7 @@ export const TIME_ZONE = "Asia/Tashkent";
 
 /** Named formats: `format.number(value, "percent")`. The language decides the separators. */
 export const formats = {
-  dateTime: { date: { dateStyle: "medium" } },
+  dateTime: { date: { dateStyle: "medium" }, time: { dateStyle: "medium", timeStyle: "short" } },
   number: {
     decimal: { maximumFractionDigits: 2 },
     percent: { style: "percent", maximumFractionDigits: 1 },

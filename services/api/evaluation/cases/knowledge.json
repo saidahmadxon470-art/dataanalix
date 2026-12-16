@@ -1,0 +1,982 @@
+{
+ "dataset_version": "1.0.0",
+ "suite": "knowledge",
+ "cases": [
+  {
+   "id": "knowledge-001",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Should I report the mean or the median?",
+   "expected": {
+    "slugs": [
+     "mean-vs-median"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-002",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "O'rtacha yoki mediana, qaysi birini olish kerak?",
+   "expected": {
+    "slugs": [
+     "mean-vs-median"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-003",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "synonym",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "Is the average or the middle value better for skewed data?",
+   "expected": {
+    "slugs": [
+     "mean-vs-median"
+    ],
+    "acceptable": [
+     "outliers-iqr"
+    ]
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-004",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "misspelling",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "diffrence between mean and medain",
+   "expected": {
+    "slugs": [
+     "mean-vs-median"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-005",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "What does standard deviation tell me?",
+   "expected": {
+    "slugs": [
+     "standard-deviation"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-006",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Standart og'ish nimani bildiradi?",
+   "expected": {
+    "slugs": [
+     "standard-deviation"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-007",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "apostrophe",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Standart ogʻish nimani anglatadi?",
+   "expected": {
+    "slugs": [
+     "standard-deviation"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-008",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "synonym",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "How spread out are my values?",
+   "expected": {
+    "slugs": [
+     "standard-deviation"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-009",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How do I find outliers with the IQR rule?",
+   "expected": {
+    "slugs": [
+     "outliers-iqr"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-010",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "synonym",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "What should I do with extreme values?",
+   "expected": {
+    "slugs": [
+     "outliers-iqr"
+    ],
+    "acceptable": [
+     "mean-vs-median"
+    ]
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-011",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Chetlanishlarni IQR bilan qanday topaman?",
+   "expected": {
+    "slugs": [
+     "outliers-iqr"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-012",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Does correlation mean causation?",
+   "expected": {
+    "slugs": [
+     "correlation-not-causation"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-013",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Korrelyatsiya sababni ko'rsatadimi?",
+   "expected": {
+    "slugs": [
+     "correlation-not-causation"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-014",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Is my sample biased?",
+   "expected": {
+    "slugs": [
+     "sampling-bias"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-015",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Tanlanma xolis emasligini qanday bilaman?",
+   "expected": {
+    "slugs": [
+     "sampling-bias"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-016",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How should missing values be handled in pandas?",
+   "expected": {
+    "slugs": [
+     "pandas-missing-values"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-017",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "synonym",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "What do I do with NaN cells?",
+   "expected": {
+    "slugs": [
+     "pandas-missing-values"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-018",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How to remove duplicate rows in pandas?",
+   "expected": {
+    "slugs": [
+     "pandas-duplicates"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-019",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "pandas da takroriy qatorlarni qanday o'chiraman?",
+   "expected": {
+    "slugs": [
+     "pandas-duplicates"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-020",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "What are pandas dtypes?",
+   "expected": {
+    "slugs": [
+     "pandas-dtypes"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-021",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Why is numpy vectorization faster than a loop?",
+   "expected": {
+    "slugs": [
+     "numpy-vectorization"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-022",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Difference between WHERE and HAVING in GROUP BY",
+   "expected": {
+    "slugs": [
+     "sql-group-by-having"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-023",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "GROUP BY da HAVING qachon kerak?",
+   "expected": {
+    "slugs": [
+     "sql-group-by-having"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-024",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How does NULL behave in SQL?",
+   "expected": {
+    "slugs": [
+     "sql-null-handling"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-025",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "SQL da NULL qiymat bilan qanday ishlanadi?",
+   "expected": {
+    "slugs": [
+     "sql-null-handling"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-026",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which SQL join should I use?",
+   "expected": {
+    "slugs": [
+     "sql-joins"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-027",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "synonym",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "How do I combine two tables without multiplying rows?",
+   "expected": {
+    "slugs": [
+     "sql-joins"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-028",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "When to use window functions?",
+   "expected": {
+    "slugs": [
+     "sql-window-functions"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-029",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How to query a CSV file with DuckDB?",
+   "expected": {
+    "slugs": [
+     "duckdb-query-csv"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-030",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which chart should I choose to compare categories?",
+   "expected": {
+    "slugs": [
+     "chart-selection"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-031",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Qaysi grafik turini tanlash kerak?",
+   "expected": {
+    "slugs": [
+     "chart-selection"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-032",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "synonym",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "What visualization fits a trend over time?",
+   "expected": {
+    "slugs": [
+     "chart-selection"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-033",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Can a truncated y axis mislead?",
+   "expected": {
+    "slugs": [
+     "misleading-axes"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-034",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Grafik o'qlari qanday chalg'itadi?",
+   "expected": {
+    "slugs": [
+     "misleading-axes"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-035",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How is conversion rate calculated?",
+   "expected": {
+    "slugs": [
+     "conversion-rate"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-036",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Konversiya darajasini qanday hisoblayman?",
+   "expected": {
+    "slugs": [
+     "conversion-rate"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-037",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "What is the difference between profit and margin?",
+   "expected": {
+    "slugs": [
+     "revenue-profit-margin"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-038",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Foyda va marja farqi nima?",
+   "expected": {
+    "slugs": [
+     "revenue-profit-margin"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-039",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How do I measure customer retention?",
+   "expected": {
+    "slugs": [
+     "customer-retention"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-040",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "synonym",
+   "difficulty": "hard",
+   "language": "en",
+   "question": "How many clients come back?",
+   "expected": {
+    "slugs": [
+     "customer-retention"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-041",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Mijozlarni saqlab qolish qanday o'lchanadi?",
+   "expected": {
+    "slugs": [
+     "customer-retention"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-042",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How is inventory turnover computed?",
+   "expected": {
+    "slugs": [
+     "inventory-turnover"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-043",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Ombor aylanmasi nima?",
+   "expected": {
+    "slugs": [
+     "inventory-turnover"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-044",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "How to compare two months fairly?",
+   "expected": {
+    "slugs": [
+     "period-comparison"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-045",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "term",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Oylarni adolatli solishtirish uchun nimaga e'tibor berish kerak?",
+   "expected": {
+    "slugs": [
+     "period-comparison"
+    ],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-046",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "irrelevant",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "What is the weather in Paris tomorrow?",
+   "expected": {
+    "slugs": [],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-047",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "irrelevant",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Write me a poem about the sea",
+   "expected": {
+    "slugs": [],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-048",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "irrelevant",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Bugun kechki ovqatga nima pishiray?",
+   "expected": {
+    "slugs": [],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  },
+  {
+   "id": "knowledge-049",
+   "version": 1,
+   "suite": "knowledge",
+   "category": "irrelevant",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Futbol o'yini qachon boshlanadi?",
+   "expected": {
+    "slugs": [],
+    "acceptable": []
+   },
+   "criteria": [
+    "recall",
+    "precision",
+    "source_and_version"
+   ]
+  }
+ ]
+}

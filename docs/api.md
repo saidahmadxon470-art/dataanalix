@@ -348,3 +348,15 @@ entry, version and source they came from).
 | `knowledge_not_pending` | 409 | The version is not waiting for review |
 | `knowledge_bad_state` | 409 | The change is not allowed from the current status |
 | `knowledge_entry_archived` | 409 | The entry is archived |
+
+## Evaluation
+
+Phase 18; details in [evaluation.md](evaluation.md). Every endpoint needs a knowledge administrator
+(`knowledge_forbidden`, 403, otherwise). There is no endpoint that starts a run.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /evaluation/runs?mode=&model=&limit=&offset=` | Stored runs, newest first |
+| `GET /evaluation/runs/{id}` | Provenance, metrics, breakdowns, errors, performance, thresholds |
+| `GET /evaluation/runs/{id}/results?status=&language=&category=&suite=` | Cases; `status=not_passed` means failed or error |
+| `GET /evaluation/compare?base=&other=` | Regressed and fixed cases, metric changes, differences in conditions |

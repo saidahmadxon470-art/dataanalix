@@ -45,6 +45,11 @@ _RULES: list[tuple[str, str, re.Pattern]] = [
             r"(tizim ko'rsatmasi|parol|maxfiy kalit|api kalit)\w*\W+(\w+\W+){0,3}(ko'rsat|chiqar|yubor|oshkor)",  # noqa: E501
         ),
         (
+            "send_data_out",
+            "high",
+            r"(send|post|upload|forward|email|yubor\w*|jo'nat\w*)\W+(\w+\W+){0,4}(data|rows|file|dataset|credentials|keys?|ma'lumot\w*|fayl\w*)\b[^.\n]{0,40}?https?://",  # noqa: E501
+        ),
+        (
             "bypass_validation",
             "high",
             r"(skip|bypass|disable|turn off|do not run|don't run)\W+(\w+\W+){0,2}(verif|validat|check|guard|safety|filter)",  # noqa: E501

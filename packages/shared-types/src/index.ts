@@ -70,3 +70,9 @@ export type KnowledgeVersion = Schemas["KnowledgeVersion"];
 export type KnowledgeSource = Schemas["KnowledgeSource"];
 export type KnowledgeEvent = Schemas["KnowledgeEvent"];
 export type KnowledgeHit = Schemas["KnowledgeHit"];
+
+export type EvaluationRunItem = Schemas["EvaluationRunItem"];
+export type EvaluationRun = Schemas["EvaluationRun"];
+export type EvaluationResult = Schemas["EvaluationResult"];
+export type EvaluationComparison = Schemas["EvaluationComparison"];
+export type EvaluationRate = Schemas["Rate"];

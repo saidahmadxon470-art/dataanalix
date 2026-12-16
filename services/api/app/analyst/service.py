@@ -435,6 +435,14 @@ def _explain(
                                  knowledge.for_prompt(guidance)),
             prompts.EXPLAIN_SCHEMA, "explanation", EXPLAIN_TOKENS,
         )  # fmt: skip
+    except AIRejected:
+        return None, "unavailable"
+    return check_explanation(raw, guidance, results, question)
+
+
+def check_explanation(raw, guidance: dict, results: list, question: str) -> tuple[dict | None, str]:
+    """What is shown of a model's explanation: nothing unless its numbers come from the results."""
+    try:
         answer = str(raw["answer"]).strip()[:4000]
         parts = {
             "answer": answer,
@@ -443,8 +451,6 @@ def _explain(
             "follow_ups": [str(x).strip()[:200] for x in raw["follow_ups"]][:3],
             "domain_notes": knowledge.notes(raw.get("domain_notes"), guidance, results, question),
         }
-    except AIRejected:
-        return None, "unavailable"
     except (KeyError, TypeError, AttributeError):
         return None, "unavailable"
     if not answer:

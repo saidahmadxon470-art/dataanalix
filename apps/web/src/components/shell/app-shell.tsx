@@ -28,7 +28,10 @@ export function AppShell({ email, name, knowledge = false, children }: Props) {
     { href: "/analyst", label: t("nav.analyst"), icon: "analyst" },
     { href: "/history", label: t("nav.history"), icon: "history" },
     ...(knowledge
-      ? [{ href: "/knowledge", label: t("nav.knowledge"), icon: "book" } satisfies NavItem]
+      ? [
+          { href: "/knowledge", label: t("nav.knowledge"), icon: "book" } satisfies NavItem,
+          { href: "/evaluation", label: t("nav.evaluation"), icon: "chart" } satisfies NavItem,
+        ]
       : []),
     { href: "/settings", label: t("nav.settings"), icon: "settings" },
   ];

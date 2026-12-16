@@ -90,7 +90,8 @@ flagged (`near_duplicate`).
   and Uzbek questions both work; the language of the question is detected (a hint only) and breaks
   ties between translations. An explicit `language` parameter is a filter.
 - Weak or unrelated matches are dropped, so an unrelated question returns nothing: "no reliable
-  guidance" is a normal result. Translations (same `slug`) and identical wording are returned once.
+  guidance" is a normal result: short function words are ignored and results under 40% of the best
+  score are dropped (both found necessary by the [evaluation](evaluation.md)). Translations (same `slug`) and identical wording are returned once.
 - Results carry the title, summary, body (up to 1,200 characters), category, topic, tags,
   language, version number and version id, and the source (name, kind, address, author, license,
   dates, reference).
@@ -185,14 +186,15 @@ expert or a native Uzbek editor**: loading them with `--approve` makes you the r
 - Embeddings or a vector database (not justified at this size).
 - An import screen and a screen for workspace-private entries (the API and database support them).
 - Automatic crawling, AI-written entries, auto-approval, learning from user questions or
-  workflows, evaluation of retrieval quality, fine-tuning.
+  workflows, fine-tuning.
 
 ## Future phases
 
-- **Phase 18, AI Evaluation Library.** The data it needs exists: `knowledge_versions.id` and
+- **Phase 18, AI evaluation (built, see [evaluation.md](evaluation.md)).** The data it needs exists: `knowledge_versions.id` and
   `version_no` are stored on each answer (`knowledge.available/used`), so an evaluation run can
   say which wording an answer relied on. A retrieval test set (question, expected `slug`s) can run
-  against `retrieval.rank` without a database. Gate approval on a passing evaluation there.
+  against `retrieval.rank` without a database. Approval is not gated on it: results only inform the
+  reviewer, and nothing is approved automatically.
 - **Phase 19, GPU and ML Lab.** Nothing here depends on it. If embeddings are added, compute them
   from approved versions only, store them with the version id and content hash, and rebuild on
   approval; never train on customer data.

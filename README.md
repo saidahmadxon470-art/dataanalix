@@ -1,6 +1,6 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 17 (Analytics Knowledge Base).**
+AI-powered data analytics platform. **Current state: Phase 18 (AI evaluation system).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
@@ -16,7 +16,7 @@ with limits and usage records, and Settings shows its state and can test it
 ([AI](docs/ai.md)). Users can ask a dataset questions in English or Uzbek: the AI chooses the calculations, the
 analytics engine runs them, and the answer shows the verified numbers apart from the AI's
 explanation ([analyst](docs/analyst.md)). It needs a configured provider; it has been tested
-with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). There are no dashboards of charts yet.
+with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases; so far only with a scripted model. There are no dashboards of charts yet.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
@@ -40,7 +40,7 @@ Records in the screenshots are test data.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md) |
 
 ## Requirements (Windows)
 
@@ -182,6 +182,12 @@ remove their own test users):
 
 ```powershell
 npm run test:e2e
+```
+
+The AI evaluation (scripted model, no paid calls; from `services/api`):
+
+```powershell
+.venv\Scripts\python.exe -m app.evaluation run
 ```
 
 ## Changing the database

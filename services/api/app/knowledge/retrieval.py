@@ -23,9 +23,13 @@ MAX_RESULTS = 3
 BODY_CHARS = 1200
 STEM = 6
 MIN_SCORE = 1.2
+# A result far weaker than the best one is noise in the prompt, not a second opinion.
+RELATIVE_FLOOR = 0.4
 W_TAGS, W_TITLE, W_TOPIC, W_SUMMARY, W_BODY = 3.0, 2.5, 2.0, 1.2, 0.6
 
 _STOP = {
+    # short English function words matched nearly every entry (found by the evaluation set)
+    *"is in on of to a an it be do i my we or as at by me no if so".split(),
     "the",
     "and",
     "for",
@@ -184,6 +188,9 @@ def rank(question: str, candidates: list[dict], prefer: str | None = None) -> li
             score *= 1.25 if c["language"] == prefer else 0.85
         scored.append((score, c))
     scored.sort(key=lambda pair: (-pair[0], pair[1]["slug"], pair[1]["language"]))
+    if scored:
+        floor = scored[0][0] * RELATIVE_FLOOR
+        scored = [pair for pair in scored if pair[0] >= floor]
     return _distinct([c | {"score": round(score, 3)} for score, c in scored])
 
 
@@ -226,15 +233,20 @@ def candidates(db: Session, categories: list[str] | None = None) -> list[dict]:
         query += " and v.category = any(cast(:categories as text[]))"
         values["categories"] = categories
     rows = db.all(query + " order by e.id limit :pool", **values)
-    usable = []
+    return usable(rows)
+
+
+def usable(rows) -> list[dict]:
+    """Drops empty tags and any entry whose wording fails the safety check."""
+    kept = []
     for row in rows:
         row = dict(row)
         row["tags"] = [t for t in (row["tags"] or []) if t]
         if safety.blocking(safety.scan(row["title"], row["summary"], row["body"], *row["tags"])):
             logger.warning("Knowledge entry skipped: its text fails the safety check")
             continue
-        usable.append(row)
-    return usable
+        kept.append(row)
+    return kept
 
 
 def shown(item: dict) -> dict:

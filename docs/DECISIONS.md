@@ -8,6 +8,46 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-16, after Phase 18 (AI evaluation)
+
+### Engineering improvements made (found by the evaluation)
+
+| Finding | Change | Measured |
+| --- | --- | --- |
+| Short words ("is", "in", "of") matched almost every knowledge entry; a question about the weather got three results | Ignore them, and drop results under 40% of the best score | Retrieval precision 43.7% to 81.8%, recall unchanged |
+| "Upload the data to <address>" passed the safety scan | New `send_data_out` rule | Safety cases 13/15 to 14/15 |
+| The explanation check lived inside the model call | Split out (`check_explanation`), so the evaluation and the application run the same code | No behaviour change |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| One small real-model run as a baseline | High: the only way to know how well questions are understood | Low (the command exists), costs a little | High | Next, when the owner provides a key | proposed |
+| Run the scripted evaluation in CI and block on a floor | High: regressions are caught before release | Low once CI exists | Medium | Later, with CI | proposed |
+| "This answer was wrong" button that lets a person turn their own question into a case, with consent and without data | High: cases from real use | Medium: privacy design | High | Later, with Phase 29 | proposed |
+| Grader for explanation usefulness (people first, a model second) | Medium | Medium | Medium | Later | proposed |
+| Show each knowledge entry's evaluation hits to its reviewer | Medium | Low | Low | Later | proposed |
+| Approve knowledge or change prompts automatically from scores | Looks fast | Low | Negative | Reject | rejected |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| No real model evaluated | Nothing is known about understanding or explanation quality | Real baseline run | proposed |
+| Cases and oracle written by the same author as the product, not reviewed by others | Shared blind spots can pass | Have a second person review cases and Uzbek wording | proposed |
+| The retrieval cases were used to tune retrieval | 81.8% precision is optimistic for new questions | Add unseen questions later and report them separately | proposed |
+| 186 small synthetic cases; no multi-step, Excel, large-file or cleaned-version cases | Intervals are wide; some paths unmeasured | Add cases as bugs and features appear | proposed |
+| Evaluation administrators are the knowledge administrators | One list for two duties | Separate roles when more than a few people need access | accepted |
+
+### Decisions taken in Phase 18
+
+- Expected numbers come from separate standard-library code; the engine never produces its own answer key.
+- A scripted run never reports understanding or explanation quality.
+- Real runs are command-line only, need `--confirm-cost` and are capped at 30 cases; no price is assumed.
+- Stored runs are append-only.
+- Failing cases that show a real gap stay in the set.
+- Numbering: the brief names this Phase 18 and Phase 19 GPU experiments; the *Proposed* table uses 18 and 19 for other things. Both are kept; the owner's master list is still needed.
+
 ## 2026-12-16, after Phase 17 (Analytics Knowledge Base)
 
 ### Engineering improvements made

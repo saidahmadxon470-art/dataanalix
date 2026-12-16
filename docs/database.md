@@ -184,3 +184,11 @@ write policy for any role the API or browser uses), `knowledge_sources` (attribu
 - `knowledge_events` is filled by `security definer` triggers from `auth.uid()`, so the trail
   holds ids and notes but never text.
 - Deleting a workspace deletes its private entries; public entries are unaffected.
+
+## Evaluation
+
+Migration `20261223000001`. `evaluation_runs` (provenance and summary) and `evaluation_results`
+(one row per case). Synthetic cases only; no customer data. Both are readable only by knowledge
+administrators, and the API's writer role may only insert (own runs); there is no update or delete
+grant, so history is append-only through the application. To undo:
+`drop table public.evaluation_results, public.evaluation_runs;`

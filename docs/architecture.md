@@ -80,6 +80,12 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   data. Put any remote GPU service behind its own adapter. Free tiers have changing limits and are
   not suitable for serving production traffic.
 
+## Evaluation
+
+The evaluation runner calls the same planner, engine, verifier, explanation check and retrieval
+functions as the application; only the model is replaced (a script, or the configured provider).
+Expected values come from code that does not use the engine. See [evaluation.md](evaluation.md).
+
 ## Deferred on purpose
 
 CI, structured logging and request IDs, rate limiting, background jobs,

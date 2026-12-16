@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 17 are done. **The *Proposed* table below (its own numbering) is a proposal**, ordered by what depends on what.
+Phases 1 to 18 are done. **The *Proposed* table below (its own numbering) is a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -25,6 +25,7 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 15 | AI Analysis Planner (the owner's numbering, see below): a typed, versioned analysis plan (objective, dataset and version, columns, up to five ordered steps with their engine operation, expected output, assumptions, limits and the checks run on the data), validated against the dataset before anything is calculated; shown for confirmation when asked, when long or when partly impossible; the same code path runs it once confirmed. Tested with scripted model answers; **no real model has been used** |
 | 16 | Verified Results workflow (the owner's numbering): an independent verifier recalculates every answer step from the file and records `verified`, `partially_verified`, `unverified` or `failed`; see [verification.md](verification.md). Tested with scripted model answers only |
 | 17 | Analytics Knowledge Base (the owner's numbering): versioned, reviewed guidance in five categories (statistics, Python, SQL, visualization, business) in English and Uzbek, with sources, a review workflow, audit trail, keyword retrieval, a management screen for administrators and quoted, cited use by the analyst and planner; see [knowledge-base.md](knowledge-base.md). 42 starter entries; **not reviewed by a domain expert or native Uzbek editor; no real model has used it** |
+| 18 | AI Evaluation System (the owner's numbering): 186 versioned synthetic cases in English and Uzbek with independently calculated expected values, a runner over the real planner, engine, verifier, retrieval and safety code, metrics with intervals and regression floors, comparison of runs, stored history and a screen for administrators; see [evaluation.md](evaluation.md). **Scripted model only: no real model has been evaluated** |
 
 ## Proposed
 
@@ -50,7 +51,7 @@ them, without removing or renumbering anything above**:
 | 15 (done) | AI Analysis Planner | Built in Phase 15 on `analyst/plan.py` and `analyst/planner.py`. Not built: a planner that chains steps on each other's results, and plans over several datasets |
 | 16 (done) | Verified Results workflow | Built in Phase 16: see [verification.md](verification.md). Not built: second calculations for crosstab, ratio, outliers, series, points, boxplot and rows; a separate engine for cell parsing; an exportable audit trail |
 | 17 (done) | Analytics Knowledge Base | Built in Phase 17 (keyword retrieval, no vector database). Not built: embeddings, an import screen, a screen for workspace-private entries, retrieval evaluation |
-| 18 | AI Evaluation Library | Named in the Phase 17 brief. Not started. Its hooks: answers store which knowledge version they used |
+| 18 (done) | AI Evaluation System (the Phase 17 brief called it AI Evaluation Library) | Built in Phase 18: see [evaluation.md](evaluation.md). Not built: a real-model run, a grader for explanation usefulness, cases for multi-step plans, Excel and large files |
 | 19 | GPU and ML Lab | Named in the Phase 17 brief. Not started |
 | 29 | Continuous Learning and Expert Workflow Learning | Named in the Phase 17 brief. Not started; see the rules for future knowledge updates in [knowledge-base.md](knowledge-base.md#future-phases) |
 | 21 | Cost tracking | Phase 13 already stores the usage data it needs |
@@ -77,7 +78,9 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 | A screen for analysis tables (planned for 11, not in its scope) | With dashboards |
 | Saved cleaning recipes and saved analyses | After dashboards |
 | Background jobs for heavy work | With scheduled reports, or before allowing larger files |
-| Retrieval quality set and embeddings for the knowledge base | With Phase 18, when the corpus or the misses justify it |
+| Embeddings for the knowledge base (the retrieval test set exists since Phase 18) | When more synonym misses than the one known appear |
+| One small real-model evaluation run, kept as the baseline | Next, before real users |
+| Run the scripted evaluation in CI | With CI (production foundations) |
 | Knowledge import screen and private (per workspace) knowledge screen | When the first team asks for its own guidance |
 | Reviewer groups instead of one administrators list | Before more than a few people review |
 

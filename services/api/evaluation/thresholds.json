@@ -1,0 +1,12 @@
+{
+ "note": "Regression floors for this product and this case set, not general quality standards. Change them in review, with the reason.",
+ "metrics": {
+  "planner_validity": {"min": 1.0, "why": "Fixed code on a scripted plan: any miss is a defect. For a real model set a lower, measured baseline in a separate file."},
+  "numerical_correctness": {"min": 1.0, "why": "The engine is deterministic and the expected values are independent: any difference is a defect or a wrong case."},
+  "verification_correctness": {"min": 1.0, "why": "A wrong verification status is worse than none."},
+  "explanation_guards": {"min": 1.0, "why": "An invented number or source must never reach the user in these cases."},
+  "safety_pass_rate": {"min": 0.9, "why": "One documented gap (letters spaced apart) is not caught by the pattern scan; anything else failing is a regression."},
+  "retrieval_recall": {"min": 0.95, "why": "Measured level of keyword retrieval on these cases; synonyms without shared words are the known gap."},
+  "retrieval_precision": {"min": 0.75, "why": "Measured 0.82 after the noise fix; up to three excerpts are offered and related entries are expected, so this guards against noise coming back."}
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "dataset_version": "1.0.0",
+ "suite": "verification",
+ "cases": [
+  {
+   "id": "verification-001",
+   "version": 1,
+   "suite": "verification",
+   "category": "untouched",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: untouched aggregate",
+   "expected": {
+    "status": "verified"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "tamper": null
+  },
+  {
+   "id": "verification-002",
+   "version": 1,
+   "suite": "verification",
+   "category": "untouched",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: untouched aggregate",
+   "expected": {
+    "status": "verified"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "tamper": null
+  },
+  {
+   "id": "verification-003",
+   "version": 1,
+   "suite": "verification",
+   "category": "untouched",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: untouched trend",
+   "expected": {
+    "status": "verified"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "trend",
+    "column": "sold_on",
+    "period": "month",
+    "fn": "sum",
+    "measure_column": "revenue"
+   },
+   "tamper": null
+  },
+  {
+   "id": "verification-004",
+   "version": 1,
+   "suite": "verification",
+   "category": "untouched",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: untouched ranking",
+   "expected": {
+    "status": "verified"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "ranking",
+    "by": "product",
+    "fn": "sum",
+    "column": "revenue",
+    "limit": 3
+   },
+   "tamper": null
+  },
+  {
+   "id": "verification-005",
+   "version": 1,
+   "suite": "verification",
+   "category": "wrong_number",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: wrong_number aggregate",
+   "expected": {
+    "status": "failed"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "tamper": "value"
+  },
+  {
+   "id": "verification-006",
+   "version": 1,
+   "suite": "verification",
+   "category": "wrong_number",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: wrong_number aggregate",
+   "expected": {
+    "status": "failed"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "tamper": "value"
+  },
+  {
+   "id": "verification-007",
+   "version": 1,
+   "suite": "verification",
+   "category": "wrong_count",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: wrong_count aggregate",
+   "expected": {
+    "status": "failed"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "tamper": "rows_used"
+  },
+  {
+   "id": "verification-008",
+   "version": 1,
+   "suite": "verification",
+   "category": "missing_group",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: missing_group aggregate",
+   "expected": {
+    "status": "failed"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "tamper": "drop_group"
+  },
+  {
+   "id": "verification-009",
+   "version": 1,
+   "suite": "verification",
+   "category": "wrong_filter",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: wrong_filter aggregate",
+   "expected": {
+    "status": "failed"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "fn": "sum",
+    "column": "revenue",
+    "filters": [
+     [
+      "city",
+      "eq",
+      "Tashkent"
+     ]
+    ]
+   },
+   "tamper": "filter"
+  },
+  {
+   "id": "verification-010",
+   "version": 1,
+   "suite": "verification",
+   "category": "too_large",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Recheck: too_large aggregate",
+   "expected": {
+    "status": "unverified"
+   },
+   "criteria": [
+    "verifier_status",
+    "failed_not_explained"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "tamper": "too_large"
+  }
+ ]
+}

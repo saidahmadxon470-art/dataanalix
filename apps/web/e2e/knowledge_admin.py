@@ -19,5 +19,6 @@ else:
         db.run("delete from public.knowledge_events where entry_id = :e", e=entry)
         db.run("delete from public.knowledge_entries where id = :e", e=entry)
     db.run("delete from public.knowledge_sources where created_by = :u", u=user)
+    db.run("delete from public.evaluation_runs where created_by = :u", u=user)
     db.run("delete from public.knowledge_admins where user_id = :u", u=user)
 db.close()

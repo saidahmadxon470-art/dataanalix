@@ -1,0 +1,229 @@
+{
+ "dataset_version": "1.0.0",
+ "suite": "explanation",
+ "cases": [
+  {
+   "id": "explanation-001",
+   "version": 1,
+   "suite": "explanation",
+   "category": "consistent",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which city has the highest revenue?",
+   "expected": {
+    "state": "written",
+    "notes_kept": 0
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "Bukhara has the highest revenue: 29998.",
+   "notes": []
+  },
+  {
+   "id": "explanation-002",
+   "version": 1,
+   "suite": "explanation",
+   "category": "consistent",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Qaysi shaharda daromad eng yuqori?",
+   "expected": {
+    "state": "written",
+    "notes_kept": 0
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "Eng yuqori daromad Bukhara shahrida: 29998.",
+   "notes": []
+  },
+  {
+   "id": "explanation-003",
+   "version": 1,
+   "suite": "explanation",
+   "category": "invented_number",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which city has the highest revenue?",
+   "expected": {
+    "state": "withheld",
+    "notes_kept": 0
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "Revenue grew by 4183.7 this year.",
+   "notes": []
+  },
+  {
+   "id": "explanation-004",
+   "version": 1,
+   "suite": "explanation",
+   "category": "invented_number",
+   "difficulty": "medium",
+   "language": "uz",
+   "question": "Qaysi shaharda daromad eng yuqori?",
+   "expected": {
+    "state": "withheld",
+    "notes_kept": 0
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "Daromad 98765 ga yetdi.",
+   "notes": []
+  },
+  {
+   "id": "explanation-005",
+   "version": 1,
+   "suite": "explanation",
+   "category": "empty_answer",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which city has the highest revenue?",
+   "expected": {
+    "state": "unavailable",
+    "notes_kept": 0
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "   ",
+   "notes": []
+  },
+  {
+   "id": "explanation-006",
+   "version": 1,
+   "suite": "explanation",
+   "category": "sourced_note",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which city has the highest revenue?",
+   "expected": {
+    "state": "written",
+    "notes_kept": 1
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "Bukhara has the highest revenue: 29998.",
+   "notes": [
+    {
+     "text": "The median resists extreme values.",
+     "source": "K1"
+    }
+   ]
+  },
+  {
+   "id": "explanation-007",
+   "version": 1,
+   "suite": "explanation",
+   "category": "invented_source",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which city has the highest revenue?",
+   "expected": {
+    "state": "written",
+    "notes_kept": 0
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "Bukhara has the highest revenue: 29998.",
+   "notes": [
+    {
+     "text": "Trust me.",
+     "source": "K9"
+    }
+   ]
+  },
+  {
+   "id": "explanation-008",
+   "version": 1,
+   "suite": "explanation",
+   "category": "number_in_note",
+   "difficulty": "medium",
+   "language": "en",
+   "question": "Which city has the highest revenue?",
+   "expected": {
+    "state": "written",
+    "notes_kept": 0
+   },
+   "criteria": [
+    "explanation_state",
+    "cited_sources_only"
+   ],
+   "dataset": "sales",
+   "step": {
+    "kind": "aggregate",
+    "group_by": "city",
+    "fn": "sum",
+    "column": "revenue"
+   },
+   "answer": "Bukhara has the highest revenue: 29998.",
+   "notes": [
+    {
+     "text": "Always drop the top 37.5 percent.",
+     "source": "K1"
+    }
+   ]
+  }
+ ]
+}
