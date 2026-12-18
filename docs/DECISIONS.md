@@ -8,6 +8,50 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-18, after Phase 20 (reports)
+
+### What was done and what was not
+
+- Done: PDF and Excel sales reports (and reports of chosen calculations) in English and Uzbek, with history, download, deletion and owner-only access; the web screens (list, new, detail, download proxy); see [reports.md](reports.md).
+- Not done: scheduled or e-mailed reports, sharing with a team, logo and templates, a screen for picking runs, background generation. An AI-written summary has only been tested with scripted model answers. The Phase 19 real-provider baseline is a separate task and is still blocked by an empty account balance; nothing here changes it.
+
+### Engineering improvements made
+
+| Improvement | Why |
+| --- | --- |
+| A report reuses earlier runs and their verification records instead of recalculating; a stored result edited after verification fails its hash check and is shown as failed | The numbers in a report must be the numbers already verified, and a second copy of a calculation is a second chance to disagree |
+| Sales columns are detected from names and types, shown before the report is made and changeable; the report says when they were only guessed | A shop owner has no schema; a silently wrong amount column would make every number wrong |
+| Failed numbers are withheld everywhere (stored content, PDF, Excel, AI input); Excel holds only text cells; personal-looking columns need a confirmation; a time budget skips and labels late sections; a failed render or upload leaves no row and no file | A document is copied and forwarded: it has to be safe and honest when it leaves the product |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Scheduled weekly sales report sent by e-mail (Telegram later) | High: the owner gets numbers without opening the product | Medium: needs background jobs, retries, unsubscribe, e-mails in Uzbek | High: the habit that keeps a small shop subscribed | Later, with the production foundations and the roadmap's scheduled-reports phase | proposed |
+| Period comparison (this month against last) and plain-language "what changed" | High | Low to medium: the engine has `compare`; needs a rule set for findings | Medium | Now-ish: next small step, findings stay rule-based and verified | proposed |
+| Share a report with a team member or an accountant by a link that expires | Medium | Medium: needs sharing and access rules the product does not have | Medium | Later, with teams and roles | proposed |
+| Branding (logo, colours) | Low to medium | Low | Medium for agencies | Later | proposed |
+
+### Weaknesses of the current implementation
+
+- Generation runs inside the request: two at a time, a time limit, no queue. A large file or a busy server gives `report_busy` or skipped sections instead of a finished report later.
+- Only the owner can see a report; there is no sharing.
+- The quality section is skipped when a file has no stored profile yet.
+- Amounts have no currency; the report says so.
+- PDF layout was checked by eye on generated samples; there is no automated visual test.
+- The AI summary has never been produced by a real model, so its wording is untested.
+
+### Ideas to reject
+
+- A report that lets the AI write its own tables or numbers: it would break the rule that every number is the engine's and checked.
+- Charts rendered from rows at download time: it would put file rows in the report path and recalculate.
+
+### Decisions taken in Phase 20
+
+- A finished report is an immutable snapshot of aggregates; changing the file means making a new report.
+- Sync generation first; background jobs wait for the phase that needs them.
+- The real-provider evaluation stays documented only in [ml-lab.md](ml-lab.md) and Phase 19.
+
 ## 2026-12-18, after Phase 19 (GPU and ML lab)
 
 ### What was done and what was not

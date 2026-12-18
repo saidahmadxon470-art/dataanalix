@@ -1,0 +1,91 @@
+# Reports (Phase 20)
+
+A report turns the analyses of one dataset into a PDF and an Excel file, in English or Uzbek,
+that a shop owner can read without a POS or ERP system: upload a CSV or XLSX of sales, choose
+**New report** on the dataset, download. Code: `services/api/app/reports/`; screens:
+`apps/web/src/app/(app)/reports/` and `datasets/[id]/reports/new`.
+
+## What a report contains
+
+Sales report (`kind = sales`): sales overview, quantity sold, sales over time (chart and table),
+products, categories and stores/cities by sales (top and bottom, with shares), data quality
+(duplicate rows), key findings, methods and checks per section, and limitations. Excel has a
+Summary sheet, one sheet per section (native charts, full tables) and a Methods sheet.
+Chosen calculations (`kind = runs`) puts selected runs of the dataset's history in a report
+(no findings: nothing is guessed about what they mean).
+
+## Trust: nothing unverified reads as verified
+
+Every section carries the status the independent verifier recorded ([verification.md](verification.md)):
+Verified, Partly verified, Not independently verified, Verification failed, or not calculated.
+
+- A section whose verification **failed** has its numbers **withheld** in the stored report, PDF,
+  Excel file and anything sent to an AI provider; only the status and reason are shown.
+- Key findings are written by fixed rules, only from verified or partly verified sections, and say
+  so. No AI is involved.
+- The report's overall status is the worst of its sections (`verification_status`).
+- The AI summary is opt-in (`include_ai`), is always labelled as AI text and unverified, receives
+  only aggregates and statuses (never rows), and is **withheld** if it mentions a number that is
+  not in the results. It follows `AI_EXPLAIN_RESULTS`. Without a provider the report is complete
+  without it (`ai_state` = off, unavailable, withheld, written).
+- Only tested with scripted model answers; no real model has written a report.
+
+## No recalculation
+
+For each section the existing analysis history is searched for a run with the same operation,
+parameters, filters, sheet and engine version on the same file. A run is reused only with a valid
+verification record (same verifier and engine version, same file hash, result hash still matches,
+not a transient `busy`/`timeout`). Otherwise the engine runs once and the result is verified and
+recorded like any analyst answer. A stored result that was edited after verification fails the hash
+check, is re-verified and is shown as failed. `content.calculation` says how many were reused.
+
+## Columns
+
+The date, amount, product, category, store and quantity columns are chosen from the column names
+and types (`GET /datasets/{id}/report-columns`); the form shows them and lets the user change them.
+If the user did not change them the report says the columns were guessed. An amount column that
+looks like a unit price is flagged. Columns that look personal (e-mail, phone, card, name, address
+...) are refused unless the user confirms (`allow_sensitive`).
+
+## Privacy and safety
+
+- Reports hold aggregates only: no row of the file is stored (`content` ≤ 1 MiB, `rows`
+  operations are refused) and a column that is not used is not shown.
+- Excel cells are always plain strings, never formulas (no formula injection); PDF text is escaped
+  and drawn with vendored Roboto fonts (Apache 2.0); file names are generated, not user text.
+- Only the system role can create or update a report, and only while it is `generating`; a finished
+  report is immutable. Users can read and delete their own reports (row level security on the
+  workspace owner). The private `reports` bucket accepts a file only for a report being generated,
+  and a file can be removed only when no report row refers to it. Deleting a report, its dataset,
+  project or workspace queues the files in `file_deletions` (`bucket = 'reports'`).
+- Another user gets 404 for every report route; downloads are `attachment`, `no-store`, `nosniff`.
+
+## Limits
+
+Generation runs inside the request (two at a time, then `report_busy` 503) with a time budget
+(`REPORT_MAX_SECONDS`, 180): sections not started in time are skipped and labelled. PDF tables show
+20 rows and charts 24 points; Excel holds more (50 groups, 400 periods). A failure while rendering
+or storing removes the row and files; nothing half-made is left behind.
+
+## API
+
+| Endpoint | Purpose |
+| --- | --- |
+| GET `/datasets/{id}/report-columns` | the columns a sales report would use, to show or change |
+| POST `/datasets/{id}/reports` | make a report (201): `kind`, `language`, `title`, `sheet`, `columns`, `run_ids`, `include_ai`, `allow_sensitive` |
+| GET `/reports` | history: `q`, `dataset_id`, `project_id`, `kind`, `sort`, `desc`, paging |
+| GET `/reports/{id}` | the stored report plus an `outline` (findings and section names worded in its language) |
+| GET `/reports/{id}/file?format=pdf\|xlsx` | the file |
+| DELETE `/reports/{id}` | delete (204) |
+
+Error codes: `report_bad_columns`, `report_no_amount_column`, `report_bad_runs`,
+`report_unsupported_run`, `report_sensitive_column`, `report_not_ready`, `report_nothing_to_show`,
+`report_too_large`, `report_busy`, `report_not_available`.
+
+## Known limitations
+
+No background jobs, scheduling or e-mailing; owner-only access (no sharing with a team); no
+company logo or custom template; currency is not known (amounts are shown as in the file); data
+quality is skipped for a file that has no stored profile yet; only the sales report is guided
+(other kinds need chosen runs); no screen yet to pick runs for a `runs` report (API only); PDF
+layout was checked by eye on generated samples, not by an automated visual test.

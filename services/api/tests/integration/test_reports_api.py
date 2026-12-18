@@ -1,0 +1,594 @@
+# ruff: noqa: F811
+"""Reports against the real local database and Storage, with a scripted model (no network).
+
+What is tested: a shop's CSV becomes a PDF and an Excel report in both languages; every number
+carries the status the independent verifier recorded and nothing unverified reads as verified;
+earlier calculations are reused instead of repeated; no row of the file reaches a report; only
+the owner can make, read, download or delete one; failures leave nothing behind.
+"""
+
+import io
+import json
+
+import httpx2
+import pytest
+from helpers import SUPABASE_URL
+from openpyxl import load_workbook
+from pg8000.exceptions import DatabaseError
+from test_analyst_api import (
+    Model,  # noqa: F401
+    use,  # noqa: F401  (fixture)
+)
+from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
+
+from app.ai.base import AIUnavailable
+from app.reports import service as reports
+from app.uploads.storage import Storage, StorageError
+from app.verification import service as verifying
+
+pytestmark = pytest.mark.integration
+
+DATA = (
+    b"sold_on,product,city,qty,revenue,note\n"
+    b"2026-01-05,Apple,Tashkent,1,100,SECRET-NOTE-ONE\n"
+    b"2026-01-20,Banana,Tashkent,2,200,SECRET-NOTE-TWO\n"
+    b"2026-02-03,Apple,Samarkand,3,300,SECRET-NOTE-THREE\n"
+    b"2026-02-10,Cherry,Samarkand,4,400,SECRET-NOTE-FOUR\n"
+    b"2026-03-11,Apple,Bukhara,5,500,SECRET-NOTE-FIVE\n"
+    b"2026-03-12,Banana,Bukhara,6,600,SECRET-NOTE-SIX\n"
+    b"2026-03-12,Banana,Bukhara,6,600,SECRET-NOTE-SIX\n"
+)
+
+
+@pytest.fixture
+def shop(api, make_tree):
+    tree = make_tree()
+    dataset = upload(api, tree, DATA, name="shop.csv")
+    preview(api, tree.user, dataset["id"])
+    return tree, dataset["id"]
+
+
+def make(api, tree, dataset, **body):
+    return api.post(
+        f"/api/v1/datasets/{dataset}/reports",
+        json={"language": "en"} | body,
+        headers=tree.user.headers,
+    )
+
+
+def made(api, tree, dataset, **body):
+    response = make(api, tree, dataset, **body)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def section(report, sid):
+    return next(s for s in report["content"]["sections"] if s["id"] == sid)
+
+
+def fetch(api, tree, report_id, form="pdf", user=None):
+    return api.get(
+        f"/api/v1/reports/{report_id}/file", params={"format": form},
+        headers=(user or tree.user).headers,
+    )  # fmt: skip
+
+
+def run_count(admin, dataset):
+    return admin.run("select count(*) from public.analysis_runs where dataset_id = :d", d=dataset)[
+        0
+    ][0]
+
+
+# --- making a sales report from a plain file --------------------------------------------------
+
+
+def test_a_shops_csv_becomes_a_verified_sales_report_in_pdf_and_excel(api, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset, title="December sales")
+    content = report["content"]
+    assert report["status"] == "ready" and report["kind"] == "sales"
+    assert report["title"] == "December sales" and report["language"] == "en"
+    assert content["columns_used"] == {
+        "date": "sold_on", "amount": "revenue", "product": "product", "category": None,
+        "location": "city", "quantity": "qty",
+    }  # fmt: skip
+    assert "columns_guessed" in content["limitations"]
+    states = {
+        s["id"]: (s["state"], s.get("verification", {}).get("status")) for s in content["sections"]
+    }
+    assert states["overview"] == ("ok", "verified")
+    assert states["trend"] == ("ok", "verified") and states["products"] == ("ok", "verified")
+    assert states["locations"] == ("ok", "verified")
+    assert report["verification_status"] == content["verification"]["overall"]
+    overview = section(report, "overview")["view"]["columns"][0]
+    assert (overview["sum"], overview["count"]) == (2700, 7)  # as the engine calculated
+    assert {f["code"] for f in content["findings"]} >= {"total", "top_item"}
+
+    pdf = fetch(api, tree, report["id"], "pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.headers["x-content-type-options"] == "nosniff"
+    assert "no-store" in pdf.headers["cache-control"]
+    assert "attachment" in pdf.headers["content-disposition"]
+    assert len(pdf.content) == report["pdf_bytes"]
+    book = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
+    assert book.sheetnames[0] == "Summary" and "Methods" in book.sheetnames
+
+
+def test_the_report_can_be_made_in_uzbek(api, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset, language="uz")
+    assert report["language"] == "uz"
+    book = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
+    assert book.sheetnames[0] == "Xulosa"
+    cells = [c.value for sheet in book for row in sheet.iter_rows() for c in row]
+    assert "Tasdiqlangan" in cells
+    assert fetch(api, tree, report["id"], "pdf").content.startswith(b"%PDF-")
+
+
+def test_no_row_of_the_file_reaches_the_report(api, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset)
+    everything = json.dumps(report)
+    book = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
+    everything += " ".join(
+        str(c.value) for sheet in book for row in sheet.iter_rows() for c in row if c.value
+    )
+    assert "SECRET-NOTE" not in everything  # a column that is not used is not shown
+    assert "rows" not in {s["operation"] for s in report["content"]["sections"]}
+    # Only labels of the columns the report is about, never one record.
+    assert "2026-03-12,Banana" not in everything
+
+
+def test_the_columns_a_report_would_use_can_be_seen_and_changed(api, shop):
+    tree, dataset = shop
+    guess = api.get(f"/api/v1/datasets/{dataset}/report-columns", headers=tree.user.headers).json()
+    assert guess["status"] == "ready" and len(guess["columns"]) == 6
+    assert guess["detected"]["amount"] == 4 and guess["detected"]["location"] == 2
+    # The shop owner says the amount is the quantity column instead.
+    report = made(api, tree, dataset, columns={"amount": 3})
+    assert report["content"]["columns_used"]["amount"] == "qty"
+    assert "columns_guessed" not in report["content"]["limitations"]
+
+
+def test_a_second_report_reuses_calculations_instead_of_repeating_them(api, admin, shop):
+    tree, dataset = shop
+    first = made(api, tree, dataset)
+    assert first["content"]["calculation"]["calculated"] > 0
+    runs_after_first = run_count(admin, dataset)
+    checks = admin.run(
+        "select count(*) from public.result_verifications where dataset_id = :d", d=dataset
+    )[0][0]
+    second = made(api, tree, dataset)
+    assert second["content"]["calculation"] == {
+        "calculated": 0, "reused": first["content"]["calculation"]["calculated"],
+    }  # fmt: skip
+    assert run_count(admin, dataset) == runs_after_first  # nothing was calculated again
+    assert (
+        admin.run(
+            "select count(*) from public.result_verifications where dataset_id = :d", d=dataset
+        )[0][0]
+        <= checks + 1
+    )  # only the cheap duplicate-row check is repeated
+    assert section(second, "overview")["run_id"] == section(first, "overview")["run_id"]
+    assert section(second, "overview")["verification"]["status"] == "verified"
+    assert second["id"] != first["id"]
+
+
+# --- verification: nothing unverified reads as verified ---------------------------------------
+
+
+def test_a_stored_result_that_was_changed_is_not_reused_and_its_numbers_are_withheld(
+    api, admin, shop
+):
+    tree, dataset = shop
+    first = made(api, tree, dataset)
+    run_id = section(first, "products")["run_id"]
+    admin.run(
+        "update public.analysis_runs set result = jsonb_set(result, '{data,total}', '99999')"
+        " where id = :id",
+        id=run_id,
+    )
+    second = made(api, tree, dataset)
+    products = section(second, "products")
+    assert products["state"] == "withheld" and products["verification"]["status"] == "failed"
+    assert "view" not in products  # the numbers are not carried into the report
+    assert "99999" not in json.dumps(second["content"])
+    assert second["verification_status"] == "failed"
+    assert all(f["section"] != "products" for f in second["content"]["findings"])
+    assert section(second, "overview")["verification"]["status"] == "verified"  # others stand
+    # The PDF and the Excel file say the same thing.
+    book = load_workbook(io.BytesIO(fetch(api, tree, second["id"], "xlsx").content))
+    cells = [c.value for sheet in book for row in sheet.iter_rows() for c in row]
+    assert "Verification failed" in cells and "99999" not in map(str, cells)
+
+
+def test_numbers_that_could_not_be_checked_are_labelled_unverified(api, shop):
+    tree, dataset = shop
+    verifying._slots.acquire()  # the checker is busy: every check is `unverified: busy`
+    verifying._slots.acquire()
+    try:
+        report = made(api, tree, dataset)
+    finally:
+        verifying._slots.release()
+        verifying._slots.release()
+    statuses = {
+        s["verification"]["status"] for s in report["content"]["sections"] if "verification" in s
+    }
+    assert statuses == {"unverified"}
+    assert report["verification_status"] == "unverified"
+    assert report["content"]["findings"] == []  # nothing rests on an unchecked number
+    # A busy checker is not a reason to trust the record later: it is checked again.
+    later = made(api, tree, dataset)
+    assert later["verification_status"] == "verified"
+
+
+# --- the AI text ------------------------------------------------------------------------------
+
+
+def test_ai_text_is_off_unless_asked_and_marked_when_present(api, shop, use):
+    tree, dataset = shop
+    model = use(
+        Model(explain=lambda request: {
+            "summary": "Total sales were 2700 over 7 records.",
+            "recommendations": ["Check the product with the lowest sales."],
+            "caveats": ["Periods at the ends may be partial."],
+        })
+    )  # fmt: skip
+    plain_report = made(api, tree, dataset)
+    assert plain_report["ai_state"] == "off" and not model.seen
+
+    asked = made(api, tree, dataset, include_ai=True)
+    assert asked["ai_state"] == "written" and asked["content"]["ai"]["state"] == "written"
+    assert "2700" in asked["content"]["ai"]["summary"]
+    assert "ai_numbers" in asked["content"]["limitations"]
+    sent = model.seen[0]
+    assert sent.schema_name == "report_summary"
+    assert "never call anything verified" in sent.messages[0].content.lower()
+    assert "SECRET-NOTE" not in sent.messages[1].content  # no rows reach the provider
+    assert '"status": "verified"' in sent.messages[1].content
+
+
+def test_ai_text_with_an_invented_number_is_withheld_and_the_report_is_still_made(api, shop, use):
+    tree, dataset = shop
+    use(Model(explain={"summary": "Sales will reach 987654 next year.",
+                       "recommendations": [], "caveats": []}))  # fmt: skip
+    report = made(api, tree, dataset, include_ai=True)
+    assert report["ai_state"] == "withheld" and "summary" not in report["content"]["ai"]
+    assert report["status"] == "ready" and report["verification_status"] == "verified"
+
+
+def test_a_failing_provider_does_not_stop_the_report(api, shop, use):
+    tree, dataset = shop
+    use(Model(explain=AIUnavailable()))
+    report = made(api, tree, dataset, include_ai=True)
+    assert report["ai_state"] == "unavailable" and report["status"] == "ready"
+
+
+def test_results_are_not_sent_when_the_operator_turned_sending_off(api, shop, use):
+    tree, dataset = shop
+    model = use(Model(explain={"summary": "x", "recommendations": [], "caveats": []}))
+    api.app.state.settings.ai_explain_results = False
+    try:
+        report = made(api, tree, dataset, include_ai=True)
+    finally:
+        api.app.state.settings.ai_explain_results = True
+    assert report["content"]["ai"]["state"] == "disabled" and not model.seen
+
+
+def test_the_provider_is_never_given_numbers_that_failed_verification(api, admin, shop, use):
+    tree, dataset = shop
+    first = made(api, tree, dataset)
+    run_id = section(first, "products")["run_id"]
+    admin.run(
+        "update public.analysis_runs set result = jsonb_set(result, '{data,total}', '99999')"
+        " where id = :id",
+        id=run_id,
+    )
+    model = use(Model(explain={"summary": "x", "recommendations": [], "caveats": []}))
+    made(api, tree, dataset, include_ai=True)
+    assert "99999" not in model.seen[0].messages[1].content
+
+
+# --- reports of chosen calculations -----------------------------------------------------------
+
+
+def analysis(api, tree, dataset, **body):
+    response = api.post(
+        f"/api/v1/datasets/{dataset}/analysis", json=body, headers=tree.user.headers
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["run_id"]
+
+
+def test_a_report_can_be_made_from_chosen_calculations_of_the_history(api, shop):
+    tree, dataset = shop
+    ranked = analysis(api, tree, dataset, operation="ranking", category=2,
+                      measure={"fn": "sum", "column": 4}, n=2)  # fmt: skip
+    report = made(api, tree, dataset, kind="runs", run_ids=[ranked])
+    [only] = report["content"]["sections"]
+    assert only["run_id"] == ranked and only["state"] == "ok" and only["reused"] is True
+    assert only["verification"]["status"] == "verified"
+    assert report["content"]["findings"] == []
+    assert fetch(api, tree, report["id"]).content.startswith(b"%PDF-")
+
+
+def test_a_report_of_calculations_refuses_what_it_should_not_carry(api, make_user, shop):
+    tree, dataset = shop
+    rows = analysis(api, tree, dataset, operation="rows", columns=[0, 1], limit=5)
+    refused = make(api, tree, dataset, kind="runs", run_ids=[rows])
+    assert (
+        refused.status_code == 422 and refused.json()["error"]["code"] == "report_unsupported_run"
+    )
+    # Someone else's run, a run that does not exist: the same answer, nothing revealed.
+    from uuid import uuid4
+
+    for ids in ([str(uuid4())], [rows, str(uuid4())]):
+        response = make(api, tree, dataset, kind="runs", run_ids=ids)
+        assert response.json()["error"]["code"] in ("report_bad_runs", "report_unsupported_run")
+    assert make(api, tree, dataset, kind="runs").status_code == 422
+    assert make(api, tree, dataset, kind="sales", run_ids=[rows]).status_code == 422
+
+
+def test_personal_looking_columns_need_a_confirmation(api, make_tree):
+    tree = make_tree()
+    data = (
+        b"day,email,city,revenue\n2026-01-01,a@x.test,Tashkent,10\n2026-01-02,b@x.test,Bukhara,20\n"
+    )
+    dataset = upload(api, tree, data, name="people.csv")["id"]
+    preview(api, tree.user, dataset)
+    refused = make(api, tree, dataset, columns={"product": 1})
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "report_sensitive_column"
+    allowed = make(api, tree, dataset, columns={"product": 1}, allow_sensitive=True)
+    assert allowed.status_code == 201
+
+
+# --- requests that cannot be served -----------------------------------------------------------
+
+
+def test_bad_requests_are_refused_with_a_reason(api, make_tree, shop):
+    tree, dataset = shop
+
+    def code(**body):
+        response = make(api, tree, dataset, **body)
+        return response.status_code, response.json()["error"]["code"]
+
+    assert code(columns={"amount": 1}) == (422, "report_bad_columns")  # text is not an amount
+    assert code(columns={"date": 1}) == (422, "report_bad_columns")
+    assert code(columns={"amount": 99}) == (422, "report_bad_columns")
+    assert code(sheet=5) == (422, "report_bad_columns")
+    assert code(language="de")[1] == "validation_error"
+    assert code(title="x" * 121)[1] == "validation_error"
+    assert code(status="ready")[1] == "validation_error"  # a client cannot set the status
+    assert code(verification_status="verified")[1] == "validation_error"
+    words = make_tree()
+    only_text = upload(api, words, b"a,b\nx,y\nz,w\n", name="words.csv")["id"]
+    preview(api, words.user, only_text)
+    response = make(api, words, only_text)
+    assert response.json()["error"]["code"] == "report_no_amount_column"
+
+
+def test_a_report_that_is_too_slow_skips_the_rest_and_says_so(api, shop, monkeypatch):
+    tree, dataset = shop
+    calls = {"n": 0}
+
+    class Budget:
+        def __init__(self, seconds):
+            pass
+
+        @property
+        def over(self):
+            calls["n"] += 1
+            return calls["n"] > 3
+
+        def left(self):
+            return 0 if self.over else 1
+
+    monkeypatch.setattr(reports.collect, "Budget", Budget)
+    report = made(api, tree, dataset)
+    states = [s["state"] for s in report["content"]["sections"]]
+    assert states.count("skipped") >= 3 and "ok" in states
+    skipped = next(s for s in report["content"]["sections"] if s["state"] == "skipped")
+    assert skipped["reason"] == "report_time_limit"
+    assert fetch(api, tree, report["id"]).content.startswith(b"%PDF-")
+
+
+def test_too_many_reports_at_once_are_turned_away(api, shop):
+    tree, dataset = shop
+    reports._slots.acquire()
+    reports._slots.acquire()
+    try:
+        response = make(api, tree, dataset)
+    finally:
+        reports._slots.release()
+        reports._slots.release()
+    assert response.status_code == 503 and response.json()["error"]["code"] == "report_busy"
+
+
+# --- failures leave nothing behind ------------------------------------------------------------
+
+
+def leftovers(admin, user_id):
+    return (
+        admin.run("select count(*) from public.reports where owner_id = :u", u=user_id)[0][0],
+        admin.run(
+            "select count(*) from storage.objects where bucket_id = 'reports' and name like :p",
+            p=f"{user_id}/%",
+        )[0][0],
+    )
+
+
+def test_a_failure_while_rendering_leaves_no_report_and_no_file(api, admin, shop, monkeypatch):
+    tree, dataset = shop
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("renderer broke")
+
+    monkeypatch.setattr(reports.pdf, "render", broken)
+    with pytest.raises(RuntimeError):
+        make(api, tree, dataset)
+    assert leftovers(admin, tree.user.id) == (0, 0)
+
+
+def test_a_failure_while_storing_leaves_no_report_and_no_file(api, admin, shop, monkeypatch):
+    tree, dataset = shop
+    real = Storage.upload_bytes
+    seen = {"n": 0}
+
+    def second_upload_fails(self, *args, **kwargs):
+        seen["n"] += 1
+        if seen["n"] == 2:
+            raise StorageError("down")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Storage, "upload_bytes", second_upload_fails)
+    response = make(api, tree, dataset)
+    assert response.status_code == 503
+    assert leftovers(admin, tree.user.id) == (0, 0)  # the first file was removed too
+
+
+# --- history, access and deletion -------------------------------------------------------------
+
+
+def test_history_lists_the_owners_reports_newest_first_with_filters(api, shop):
+    tree, dataset = shop
+    first = made(api, tree, dataset, title="Alpha")
+    second = made(api, tree, dataset, title="Beta", language="uz")
+    listing = api.get("/api/v1/reports", headers=tree.user.headers).json()
+    assert [r["id"] for r in listing["items"]] == [second["id"], first["id"]]
+    assert listing["total"] == 2 and "content" not in listing["items"][0]
+    item = listing["items"][0]
+    assert item["dataset_name"] and item["project_name"] and item["pdf_bytes"] > 0
+
+    def ids(**params):
+        found = api.get("/api/v1/reports", params=params, headers=tree.user.headers).json()
+        return [r["id"] for r in found["items"]]
+
+    assert ids(q="alpha") == [first["id"]]
+    assert ids(dataset_id=dataset) == [second["id"], first["id"]]
+    assert ids(project_id=tree.project["id"], sort="title", desc="false") == [
+        first["id"], second["id"],
+    ]  # fmt: skip
+    assert ids(kind="runs") == []
+    detail = api.get(f"/api/v1/reports/{first['id']}", headers=tree.user.headers).json()
+    assert detail["content"]["title"] == "Alpha"
+
+
+def test_another_user_can_neither_make_see_download_nor_delete_a_report(
+    api, admin, make_user, shop
+):
+    tree, dataset = shop
+    report = made(api, tree, dataset)
+    bob = make_user()
+    headers = bob.headers
+    path = admin.run("select pdf_path from public.reports where id = :i", i=report["id"])[0][0]
+
+    assert make(api, type("T", (), {"user": bob}), dataset).status_code == 404
+    for method, url in (
+        ("GET", f"/api/v1/reports/{report['id']}"),
+        ("GET", f"/api/v1/reports/{report['id']}/file"),
+        ("DELETE", f"/api/v1/reports/{report['id']}"),
+        ("GET", f"/api/v1/datasets/{dataset}/report-columns"),
+        ("GET", f"/api/v1/reports?dataset_id={dataset}"),
+        ("GET", f"/api/v1/reports?project_id={tree.project['id']}"),
+    ):
+        assert api.request(method, url, headers=headers).status_code == 404, (method, url)
+    assert api.get("/api/v1/reports", headers=headers).json()["items"] == []
+    # Neither through Storage nor through the Data API with Bob's own token.
+    stored = httpx2.get(
+        f"{SUPABASE_URL}/storage/v1/object/authenticated/reports/{path}",
+        headers=bob.data_api_headers, timeout=20,
+    )  # fmt: skip
+    assert stored.status_code in (400, 404)
+    rows = httpx2.get(f"{SUPABASE_URL}/rest/v1/reports", headers=bob.data_api_headers, timeout=20)
+    assert rows.json() == []
+    # Alice still has it.
+    assert fetch(api, tree, report["id"]).status_code == 200
+
+
+def test_a_user_cannot_forge_or_edit_a_report_through_the_data_api(api, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset)
+    headers = tree.user.data_api_headers | {"Prefer": "return=representation"}
+    url = f"{SUPABASE_URL}/rest/v1/reports"
+    forged = httpx2.post(
+        url, headers=headers, timeout=20,
+        json={"workspace_id": tree.workspace["id"], "dataset_id": dataset,
+              "kind": "sales", "title": "fake", "language": "en", "status": "ready",
+              "verification_status": "verified"},
+    )  # fmt: skip
+    assert forged.status_code in (401, 403)
+    edited = httpx2.patch(
+        f"{url}?id=eq.{report['id']}", headers=headers, timeout=20,
+        json={"verification_status": "verified", "title": "x"},
+    )  # fmt: skip
+    assert edited.status_code in (401, 403)
+    again = api.get(f"/api/v1/reports/{report['id']}", headers=tree.user.headers).json()
+    assert again["title"] == report["title"]
+
+
+def test_a_finished_report_cannot_be_changed_even_by_the_system_role(admin, api, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset)
+    admin.run("begin")
+    try:
+        admin.run("set local role dataanalix_writer")
+        admin.run(
+            "select set_config('request.jwt.claims', :c, true)",
+            c=json.dumps({"sub": tree.user.id, "role": "authenticated"}),
+        )
+        changed = admin.run(
+            "update public.reports set verification_status = 'unverified' where id = :i"
+            " returning id",
+            i=report["id"],
+        )
+    except DatabaseError:
+        changed = []
+    finally:
+        admin.run("rollback")
+    assert changed == []
+
+
+def test_deleting_a_report_removes_it_and_its_files(api, admin, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset)
+    assert leftovers(admin, tree.user.id) == (1, 2)
+    response = api.delete(f"/api/v1/reports/{report['id']}", headers=tree.user.headers)
+    assert response.status_code == 204
+    assert api.get(f"/api/v1/reports/{report['id']}", headers=tree.user.headers).status_code == 404
+    assert leftovers(admin, tree.user.id) == (0, 0)  # cleaned after the response
+
+
+def test_deleting_the_dataset_takes_its_reports_and_their_files_with_it(api, admin, shop):
+    tree, dataset = shop
+    made(api, tree, dataset)
+    impact = api.get(f"/api/v1/datasets/{dataset}/impact", headers=tree.user.headers)
+    assert impact.status_code == 200 and impact.json()["reports"] == 1
+    assert api.delete(f"/api/v1/datasets/{dataset}", headers=tree.user.headers).status_code == 204
+    assert api.get("/api/v1/reports", headers=tree.user.headers).json()["items"] == []
+    assert leftovers(admin, tree.user.id) == (0, 0)  # rows gone, files removed after the response
+
+
+def test_an_anonymous_caller_is_turned_away(api, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset)
+    for method, url in (
+        ("GET", "/api/v1/reports"),
+        ("GET", f"/api/v1/reports/{report['id']}"),
+        ("GET", f"/api/v1/reports/{report['id']}/file"),
+        ("POST", f"/api/v1/datasets/{dataset}/reports"),
+    ):
+        assert api.request(method, url).status_code == 401
+
+
+def test_the_detail_carries_worded_findings_and_section_statuses(api, shop):
+    tree, dataset = shop
+    report = made(api, tree, dataset, language="uz")
+    detail = api.get(f"/api/v1/reports/{report['id']}", headers=tree.user.headers).json()
+    outline = detail["outline"]
+    assert outline["findings"] and all(f["status"] == "verified" for f in outline["findings"])
+    assert any("Jami savdo" in f["text"] for f in outline["findings"])
+    statuses = {s["id"]: s["status"] for s in outline["sections"]}
+    assert statuses["overview"] == "verified" and statuses["quality"] is None
+    assert outline["limitations"] and "SECRET-NOTE" not in json.dumps(outline)

@@ -21,7 +21,7 @@ workspace, and every policy is the same simple test: is this workspace mine?
 
 ## Access rules
 
-RLS is on for all eleven tables. `anon` has no access at all. For a signed-in user (own rows only):
+RLS is on for all tables (the reports table and its private `reports` bucket are described in [reports.md](reports.md)). `anon` has no access at all. For a signed-in user (own rows only):
 
 | Table | Read | Create | Change | Delete |
 | --- | --- | --- | --- | --- |
@@ -29,6 +29,7 @@ RLS is on for all eleven tables. `anon` has no access at all. For a signed-in us
 | workspaces | yes | name | name | yes |
 | projects | yes | name, description | name, description | yes |
 | datasets | yes | metadata | name, description | yes |
+| reports | yes | no (system only) | no (system only, while generating) | yes |
 | file_deletions | no | no | no | no |
 | conversations | yes | title | title | yes |
 | messages | yes | role `user` only | no | yes |

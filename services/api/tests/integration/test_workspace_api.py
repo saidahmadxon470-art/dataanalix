@@ -148,6 +148,7 @@ def test_originals_and_cleaned_versions_are_told_apart_and_linked(api, make_tree
         "charts": 0,
         "analyses": 1,
         "conversations": 0,
+        "reports": 0,
     }  # the cleaning run
 
     ready = get(api, tree.user, "/datasets", status="ready", q="orders.csv").json()
@@ -191,7 +192,9 @@ def test_deleting_a_dataset_takes_what_depends_on_it_and_leaves_no_orphans(  # n
     )
     assert chart.status_code == 201, chart.text
     impact = get(api, tree.user, f"/datasets/{original['id']}/impact").json()
-    assert impact == {"versions": 1, "charts": 1, "analyses": 1, "conversations": 0}
+    assert impact == {
+        "versions": 1, "charts": 1, "analyses": 1, "conversations": 0, "reports": 0,
+    }  # fmt: skip
 
     assert (
         api.delete(f"{V1}/datasets/{original['id']}", headers=tree.user.headers).status_code == 204

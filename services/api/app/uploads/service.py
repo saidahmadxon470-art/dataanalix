@@ -118,10 +118,11 @@ def remove_deleted_files(
     """Never raises: whatever cannot be removed now stays queued for the next time."""
     try:
         with database.session(principal) as db, db.writer():
-            queued = db.all("select storage_path from public.file_deletions limit 100")
+            queued = db.all("select storage_path, bucket from public.file_deletions limit 100")
         for item in queued:
-            forget(item["storage_path"])  # its preview, even if storage is down
-            storage.remove(token, item["storage_path"])
+            if item["bucket"] == "datasets":
+                forget(item["storage_path"])  # its preview, even if storage is down
+            storage.remove(token, item["storage_path"], item["bucket"])
             with database.session(principal) as db, db.writer():
                 db.all(
                     "delete from public.file_deletions where storage_path = :path",

@@ -33,6 +33,11 @@ export type Chart = Schemas["ChartListItem"];
 export type ChartConfig = Schemas["ChartRequest"]["config"];
 export type ChartData = Schemas["ChartData"];
 
+export type Report = Schemas["Report"];
+export type ReportListItem = Schemas["ReportListItem"];
+export type ReportCreate = Schemas["ReportCreate"];
+export type SalesColumnsGuess = Schemas["SalesColumnsGuess"];
+
 export type Profile = Schemas["Profile"];
 export type ProfileUpdate = Schemas["ProfileUpdate"];
 

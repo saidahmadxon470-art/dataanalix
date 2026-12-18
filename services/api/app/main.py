@@ -32,6 +32,7 @@ from app.routes import (
     preview,
     profiling,
     projects,
+    reports,
     uploads,
     verification,
     workspaces,
@@ -119,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         evaluation,
         knowledge,
         verification,
+        reports,
     ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app

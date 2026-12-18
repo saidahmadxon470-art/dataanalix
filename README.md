@@ -1,6 +1,6 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 19 (GPU and ML lab).**
+AI-powered data analytics platform. **Current state: Phase 20 (reports).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
@@ -16,7 +16,7 @@ with limits and usage records, and Settings shows its state and can test it
 ([AI](docs/ai.md)). Users can ask a dataset questions in English or Uzbek: the AI chooses the calculations, the
 analytics engine runs them, and the answer shows the verified numbers apart from the AI's
 explanation ([analyst](docs/analyst.md)). It needs a configured provider; it has been tested
-with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases; so far only with a scripted model. There are no dashboards of charts yet.
+with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases; so far only with a scripted model. [Reports](docs/reports.md) turn a sales file into a PDF and Excel report in English or Uzbek, with every number labelled verified, partly verified or unverified. There are no dashboards of charts yet.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 

@@ -1,0 +1,126 @@
+/** Reports through the web app: making one, the pages, the downloads and who may reach them. */
+import { randomUUID } from "node:crypto";
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { Browser } from "./browser";
+import { admin, deleteUsers, grant, loadKeys, logIn } from "./support";
+
+const API = "http://127.0.0.1:8000/api/v1";
+const password = randomUUID();
+const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), dataset: "" };
+const other = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), dataset: "" };
+const CSV =
+  "sold_on,product,city,revenue\n" +
+  "2026-01-05,Apple,Tashkent,100\n2026-01-20,Banana,Tashkent,200\n" +
+  "2026-02-03,Apple,Samarkand,300\n2026-02-10,Cherry,Samarkand,400\n" +
+  "2026-03-11,Apple,Bukhara,500\n2026-03-12,Banana,Bukhara,600\n";
+
+async function prepare(user: typeof owner, rows?: string) {
+  await admin("/users", {
+    method: "POST",
+    body: JSON.stringify({ email: user.address, password, email_confirm: true }),
+  });
+  const { access_token } = await (await grant("password", { email: user.address, password })).json();
+  const post = async (path: string, name: string) => {
+    const response = await fetch(`${API}${path}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    return (await response.json()).id as string;
+  };
+  await logIn(user.browser, user.address, password);
+  if (!rows) return;
+  const workspace = await post("/workspaces", "Sales");
+  const project = await post(`/workspaces/${workspace}/projects`, "Q4");
+  const uploaded = await user.browser.request(`/api/uploads/${project}`, {
+    method: "POST",
+    body: rows,
+    headers: { "content-type": "text/csv", "x-file-name": "shop.csv" },
+  });
+  user.dataset = JSON.parse(uploaded.html).id;
+}
+
+/** The new-report page, once the file has been read. */
+async function formPage(browser: Browser, dataset: string) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const page = await browser.get(`/datasets/${dataset}/reports/new`);
+    if (page.status === 200 && page.html.includes("Make report")) return page;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error("the file was never read");
+}
+
+let report = "";
+
+beforeAll(async () => {
+  loadKeys();
+  await prepare(owner, CSV);
+  await prepare(other);
+  // Reading the file starts when someone asks for it.
+  await owner.browser.get(`/api/datasets/${owner.dataset}/preview`);
+});
+afterAll(async () => {
+  if (report) await owner.browser.submit(`/reports/${report}`, "Delete permanently", {});
+  await owner.browser.submit(`/datasets/${owner.dataset}`, "Delete permanently", {});
+  await deleteUsers([owner.address, other.address]);
+});
+
+describe("reports", () => {
+  it("makes a sales report from the form and opens it", async () => {
+    const page = await formPage(owner.browser, owner.dataset);
+    expect(page.html).toContain("sold_on");
+    const made = await owner.browser.submit(`/datasets/${owner.dataset}/reports/new`, "Make report", {
+      title: "E2E sales",
+      language: "en",
+    });
+    expect(made.status).toBe(303);
+    report = /\/reports\/([0-9a-f-]{36})/.exec(made.location ?? "")?.[1] ?? "";
+    expect(report).not.toBe("");
+
+    const opened = await owner.browser.get(`/reports/${report}`);
+    expect(opened.status).toBe(200);
+    expect(opened.html).toContain("E2E sales");
+    expect(opened.html).toContain("Verified");
+    expect(opened.html).toContain("Total sales are 2,100");
+    const list = await owner.browser.get("/reports");
+    expect(list.html).toContain("E2E sales");
+  });
+
+  it("downloads the PDF and the Excel file", async () => {
+    const pdf = await owner.browser.get(`/api/reports/${report}/file?format=pdf`);
+    expect(pdf.status).toBe(200);
+    expect(pdf.html.startsWith("%PDF-")).toBe(true);
+    const xlsx = await owner.browser.get(`/api/reports/${report}/file?format=xlsx`);
+    expect(xlsx.status).toBe(200);
+    expect(xlsx.html.startsWith("PK")).toBe(true);
+  });
+
+  it("shows no private row of the file", async () => {
+    const opened = await owner.browser.get(`/reports/${report}`);
+    expect(opened.html).not.toContain("2026-03-12");
+  });
+
+  it("keeps the report from everyone else", async () => {
+    // These pages stream behind a loading state, so "not found" is in the body, not the status.
+    const NOT_FOUND = "NEXT_HTTP_ERROR_FALLBACK;404";
+    expect((await other.browser.get(`/reports/${report}`)).html).toContain(NOT_FOUND);
+    const download = await other.browser.get(`/api/reports/${report}/file?format=pdf`);
+    expect(download.status).toBe(307);
+    expect(download.location).toContain("download=failed");
+    expect((await other.browser.get(`/datasets/${owner.dataset}/reports/new`)).html).toContain(
+      NOT_FOUND,
+    );
+    expect((await other.browser.get("/reports")).html).not.toContain("E2E sales");
+  });
+
+  it("sends signed-out visitors to the login page", async () => {
+    const stranger = new Browser();
+    for (const url of ["/reports", `/reports/${report}`, `/api/reports/${report}/file`]) {
+      const response = await stranger.get(url);
+      expect([302, 303, 307]).toContain(response.status);
+      expect(response.location).toContain("/login");
+    }
+  });
+});

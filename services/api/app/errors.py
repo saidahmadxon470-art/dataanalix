@@ -140,6 +140,34 @@ class AnalystRejected(AppError):
         super().__init__(message)
 
 
+# Why a report could not be made. The web app has a message for each code.
+_REPORTS: dict[str, tuple[int, str]] = {
+    "report_bad_columns": (422, "Those columns cannot be used for this report."),
+    "report_no_amount_column": (
+        422,
+        "No numeric sales column was found. Choose the column that holds the sales amount.",
+    ),
+    "report_bad_runs": (422, "Choose between 1 and 12 finished calculations of this dataset."),
+    "report_unsupported_run": (422, "This kind of calculation cannot be put in a report yet."),
+    "report_sensitive_column": (
+        422,
+        "A column looks like personal data (an e-mail, phone or card). Confirm to include it.",
+    ),
+    "report_not_ready": (409, "The file is still being read. Try again in a moment."),
+    "report_nothing_to_show": (422, "Nothing could be calculated for this report."),
+    "report_too_large": (413, "The report is larger than the allowed size."),
+    "report_busy": (503, "Too many reports are being made. Try again shortly."),
+    "report_not_available": (409, "This report has no file."),
+}
+
+
+class ReportRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _REPORTS[code]
+        super().__init__(message)
+
+
 # Why an AI request failed. The web app has a message for each code; none quotes the provider.
 _AI: dict[str, tuple[int, str]] = {
     "ai_unavailable": (503, "The AI provider is not available."),

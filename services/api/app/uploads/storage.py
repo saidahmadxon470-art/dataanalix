@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx2
 
 BUCKET = "datasets"
+REPORTS = "reports"
 
 
 class StorageError(RuntimeError):
@@ -27,6 +28,16 @@ class Storage:
     def close(self) -> None:
         self._client.close()
 
+    def upload_bytes(
+        self, token: str, path: str, data: bytes, content_type: str, bucket: str = BUCKET
+    ) -> None:
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": content_type,
+            "x-upsert": "false",
+        }
+        self._send("POST", f"/{bucket}/{path}", headers=headers, content=data)
+
     def upload(self, token: str, path: str, source: Path, content_type: str) -> None:
         headers = {
             "Authorization": f"Bearer {token}",
@@ -38,11 +49,11 @@ class Storage:
             chunks = iter(lambda: file.read(64 * 1024), b"")
             self._send("POST", f"/{BUCKET}/{path}", headers=headers, content=chunks)
 
-    def download(self, token: str, path: str) -> Iterator[bytes]:
+    def download(self, token: str, path: str, bucket: str = BUCKET) -> Iterator[bytes]:
         """The file in pieces. Fails here, before anything is sent on, if it cannot be read."""
         request = self._client.build_request(
             "GET",
-            f"/authenticated/{BUCKET}/{path}",
+            f"/authenticated/{bucket}/{path}",
             headers={"Authorization": f"Bearer {token}"},
         )
         try:
@@ -61,10 +72,10 @@ class Storage:
 
         return chunks()
 
-    def remove(self, token: str, path: str) -> None:
+    def remove(self, token: str, path: str, bucket: str = BUCKET) -> None:
         """Succeeds if the file is gone, including when it never arrived."""
         headers = {"Authorization": f"Bearer {token}"}
-        self._send("DELETE", f"/{BUCKET}", headers=headers, json={"prefixes": [path]})
+        self._send("DELETE", f"/{bucket}", headers=headers, json={"prefixes": [path]})
 
     def _send(self, method: str, url: str, **request) -> None:
         try:

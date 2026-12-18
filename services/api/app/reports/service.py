@@ -1,0 +1,437 @@
+"""Makes, lists, opens, downloads and deletes reports.
+
+A report is made in one request, in this order: the sections are gathered (calculations reused
+or made once, each checked by the independent verifier), the findings and the optional AI text
+are added, the PDF and Excel files are rendered from that content, stored in the private
+`reports` bucket with the user's own token, and only then is the report marked ready. A failure
+at any point leaves no report: the row is removed and its files, if any, are queued for removal.
+"""
+
+import json
+import logging
+import threading
+import time
+from datetime import UTC, datetime
+from urllib.parse import quote
+from uuid import UUID, uuid4
+
+from dataanalix_engine import analytics
+from dataanalix_engine import verification as verifier
+
+from app.ai.service import AIService
+from app.db.database import Database, Row, Session
+from app.db.listing import Conditions, direction, fetch
+from app.errors import NotFound, ReportRejected, ServiceUnavailable
+from app.models import Principal
+from app.preview import index
+from app.preview.cache import PreviewCache
+from app.preview.service import indexed
+from app.reports import ai as report_ai
+from app.reports import collect, detect, findings, pdf, xlsx
+from app.reports.text import Words
+from app.schemas.reports import ReportCreate
+from app.services import datasets, projects
+from app.uploads.storage import REPORTS, Storage, StorageError
+from app.verification import service as verifying
+
+logger = logging.getLogger("dataanalix.reports")
+
+VERSION = "1"
+PDF_TYPE = "application/pdf"
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+MAX_CONTENT_BYTES = 900_000
+MAX_FILE_BYTES = 19 * 1024 * 1024
+WAIT_FOR_INDEX = 25.0
+# Rendering and checking use memory and a CPU: a few reports at a time are enough for one server.
+_slots = threading.BoundedSemaphore(2)
+
+COLUMNS = """
+  r.id, r.dataset_id, d.name as dataset_name, d.project_id, p.name as project_name, r.kind,
+  r.title, r.language, r.status, r.verification_status, r.ai_state, r.pdf_bytes, r.xlsx_bytes,
+  r.created_at
+"""
+SOURCE = """
+  public.reports r
+  join public.datasets d on d.id = r.dataset_id
+  join public.projects p on p.id = d.project_id
+"""
+SORTS = {"created": "r.created_at", "title": "r.title"}
+
+
+# --- reading the file ------------------------------------------------------------------------
+
+
+def _sheet(cache: PreviewCache, build, dataset: Row, sheet: int):
+    """The index of the dataset's file, waiting briefly while it is built."""
+    end = time.monotonic() + WAIT_FOR_INDEX
+    while True:
+        path, failure = indexed(cache, build, dataset)
+        if failure:
+            raise ReportRejected("report_nothing_to_show")
+        if path is not None:
+            break
+        if time.monotonic() >= end:
+            raise ReportRejected("report_not_ready")
+        time.sleep(0.5)
+    sheets = index.read_meta(path)
+    if sheet >= len(sheets) or not sheets[sheet]["columns"]:
+        raise ReportRejected("report_bad_columns")
+    return sheets[sheet]
+
+
+def guess_columns(cache: PreviewCache, build, dataset: Row, sheet: int) -> dict:
+    """What a sales report would use, shown to the user before they make one."""
+    path, failure = indexed(cache, build, dataset)
+    if failure:
+        raise ReportRejected("report_nothing_to_show")
+    if path is None:
+        return {"status": "preparing"}
+    sheets = index.read_meta(path)
+    if sheet >= len(sheets) or not sheets[sheet]["columns"]:
+        raise ReportRejected("report_bad_columns")
+    columns = sheets[sheet]["columns"]
+    found = detect.detect(columns)
+    return {
+        "status": "ready",
+        "columns": [
+            {"index": i, "name": str(c["name"])[:80], "type": c["type"]}
+            for i, c in enumerate(columns)
+        ],
+        "detected": {role: found[role] for role in detect.ROLES},
+        "amount_is_price": found["amount_is_price"],
+    }
+
+
+# --- making one ------------------------------------------------------------------------------
+
+
+def generate(
+    *,
+    database: Database,
+    principal: Principal,
+    token: str,
+    storage: Storage | None,
+    cache: PreviewCache,
+    build,
+    ai: AIService,
+    settings,
+    dataset: Row,
+    body: ReportCreate,
+) -> Row:
+    if storage is None:
+        raise ServiceUnavailable("File storage is not configured (SUPABASE_PUBLISHABLE_KEY).")
+    if not _slots.acquire(blocking=False):
+        raise ReportRejected("report_busy")
+    try:
+        return _generate(
+            database, principal, token, storage, cache, build, ai, settings, dataset, body
+        )
+    finally:
+        _slots.release()
+
+
+def _load_runs(db: Session, dataset: Row, run_ids: list[UUID]) -> list[Row]:
+    found = {
+        row["id"]: row
+        for row in db.all(
+            "select id, operation, parameters, status, result from public.analysis_runs"
+            " where dataset_id = :dataset and id = any(cast(:ids as uuid[]))",
+            dataset=dataset["id"],
+            ids=[str(i) for i in run_ids],
+        )  # fmt: skip
+    }
+    runs = [found.get(run_id) for run_id in dict.fromkeys(run_ids)]
+    if any(run is None or run["status"] != "succeeded" or run["result"] is None for run in runs):
+        raise ReportRejected("report_bad_runs")  # also for runs of someone else's dataset
+    for run in runs:
+        if run["operation"] not in collect.view.SUPPORTED:
+            raise ReportRejected("report_unsupported_run")
+    return runs
+
+
+def _generate(database, principal, token, storage, cache, build, ai, settings, dataset, body):
+    words = Words(body.language)
+    info = _sheet(cache, build, dataset, body.sheet)
+    columns_meta = info["columns"]
+    chosen: dict | None = None
+    runs: list[Row] = []
+    guessed = False
+    if body.kind == "sales":
+        found = detect.detect(columns_meta)
+        given = body.columns.model_dump(exclude_unset=True) if body.columns else {}
+        guessed = not given
+        chosen = {role: given[role] if role in given else found[role] for role in detect.ROLES}
+        chosen["amount_is_price"] = found["amount_is_price"] and "amount" not in given
+        problem = detect.check(columns_meta, {r: chosen[r] for r in detect.ROLES})
+        if problem == "amount" and chosen["amount"] is None:
+            raise ReportRejected("report_no_amount_column")
+        if problem:
+            raise ReportRejected("report_bad_columns")
+        if not body.allow_sensitive and collect.sensitive_columns(
+            [str(columns_meta[chosen[r]]["name"]) for r in detect.ROLES if chosen[r] is not None]
+        ):
+            raise ReportRejected("report_sensitive_column")
+    else:
+        with database.session(principal) as db:
+            runs = _load_runs(db, dataset, body.run_ids or [])
+        names = [c["name"] for run in runs for c in run["result"]["columns"]]
+        if not body.allow_sensitive and collect.sensitive_columns(names):
+            raise ReportRejected("report_sensitive_column")
+
+    kind_label = words(f"kind_{body.kind}")
+    title = body.title or f"{kind_label} · {dataset['name']}"[:120]
+    stem = uuid4().hex
+    pdf_path = f"{principal.user_id}/{stem}.pdf"
+    xlsx_path = f"{principal.user_id}/{stem}.xlsx"
+    with database.session(principal) as db, db.writer():
+        row = db.one(
+            "insert into public.reports (workspace_id, dataset_id, kind, title, language,"
+            " pdf_path, xlsx_path) values (:workspace, :dataset, :kind, :title, :language,"
+            " :pdf, :xlsx) returning id, created_at",
+            workspace=dataset["workspace_id"], dataset=dataset["id"], kind=body.kind,
+            title=title, language=body.language, pdf=pdf_path, xlsx=xlsx_path,
+        )  # fmt: skip
+    report_id = row["id"]
+    try:
+        content = _content(
+            database, principal, cache, build, ai, settings, dataset, body, info,
+            chosen, runs, guessed, title,
+        )  # fmt: skip
+        pdf_bytes = pdf.render(content, str(report_id))
+        xlsx_bytes = xlsx.render(content, str(report_id))
+        stored = json.dumps(content, ensure_ascii=False, default=str)
+        if (
+            len(stored.encode()) > MAX_CONTENT_BYTES
+            or len(pdf_bytes) > MAX_FILE_BYTES
+            or len(xlsx_bytes) > MAX_FILE_BYTES
+        ):
+            raise ReportRejected("report_too_large")
+        storage.upload_bytes(token, pdf_path, pdf_bytes, PDF_TYPE, REPORTS)
+        storage.upload_bytes(token, xlsx_path, xlsx_bytes, XLSX_TYPE, REPORTS)
+        with database.session(principal) as db, db.writer():
+            db.one(
+                "update public.reports set status = 'ready', verification_status = :verification,"
+                " ai_state = :ai, content = cast(:content as jsonb), generator_version = :version,"
+                " pdf_bytes = :pdf, xlsx_bytes = :xlsx where id = :id returning id",
+                id=report_id, verification=content["verification"]["overall"],
+                ai={"disabled": "off"}.get(content["ai"]["state"], content["ai"]["state"]),
+                content=stored, version=VERSION, pdf=len(pdf_bytes), xlsx=len(xlsx_bytes),
+            )  # fmt: skip
+    except StorageError as exc:
+        _discard(database, principal, token, storage, report_id, (pdf_path, xlsx_path))
+        raise ServiceUnavailable("The report could not be saved.") from exc
+    except BaseException:
+        _discard(database, principal, token, storage, report_id, (pdf_path, xlsx_path))
+        raise
+    with database.session(principal) as db:
+        return get(db, report_id)
+
+
+def _discard(database, principal, token, storage, report_id, paths) -> None:
+    """A report that could not be finished leaves nothing behind, as far as can be helped."""
+    try:
+        with database.session(principal) as db:
+            db.all("delete from public.reports where id = :id", id=report_id)
+        for path in paths:
+            storage.remove(token, path, REPORTS)  # the queue keeps them if this fails
+    except Exception as exc:
+        logger.error("Could not clean up a failed report: %s", type(exc).__name__)
+
+
+def _content(database, principal, cache, build, ai, settings, dataset, body, info, chosen, runs,
+             guessed, title) -> dict:  # fmt: skip
+    limits = analytics.Limits(
+        seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
+    )
+    collector = collect.Collector(
+        database, principal, cache, build, dataset, body.sheet, limits,
+        collect.Budget(settings.report_max_seconds),
+    )  # fmt: skip
+    limitations: list[str] = ["section_cap", "currency"]
+    columns_used: dict[str, str | None] = {}
+    if body.kind == "sales":
+        profile = _stored_profile(database, principal, dataset)
+        sections = collect.sales_sections(collector, chosen, profile)
+        names = info["columns"]
+        columns_used = {
+            role: (str(names[chosen[role]]["name"])[:80] if chosen[role] is not None else None)
+            for role in detect.ROLES
+        }
+        if guessed:
+            limitations.append("columns_guessed")
+        if chosen["amount_is_price"]:
+            limitations.append("amount_is_price")
+        if chosen["date"] is None:
+            limitations.append("no_date")
+        if any(s["id"] == "trend" and s["state"] == "ok" for s in sections):
+            limitations.append("partial_edge")
+        if any(s["id"] == "quality" and s.get("reason") == "profile_missing" for s in sections):
+            limitations.append("no_profile")
+    else:
+        sections = [collector.existing(f"run{i}", run) for i, run in enumerate(runs, start=1)]
+    if not any(s["state"] == "ok" for s in sections):
+        raise ReportRejected("report_nothing_to_show")
+
+    statuses = [s["verification"]["status"] for s in sections if "verification" in s]
+    counts = {
+        status: statuses.count(status)
+        for status in ("verified", "partially_verified", "unverified", "failed")
+    } | {"errors": sum(s["state"] in ("error", "skipped") for s in sections)}
+    found = findings.build(sections) if body.kind == "sales" else []
+    state, text = _ai_text(ai, principal, settings, dataset, body, sections, found)
+    if state == "written":
+        limitations.append("ai_numbers")
+    ds_columns = info["columns"]
+    return {
+        "version": 1,
+        "kind": body.kind,
+        "language": body.language,
+        "title": title,
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "dataset": {
+            "id": str(dataset["id"]),
+            "name": str(dataset["name"])[:120],
+            "filename": dataset.get("original_filename"),
+            "format": dataset["source_format"],
+            "version": "cleaned" if dataset.get("parent_id") else "original",
+            "sheet": body.sheet,
+            "sheet_name": str(info.get("name") or "")[:60] or None,
+            "rows": info.get("rows"),
+            "columns": len(ds_columns),
+            "sha256": dataset["content_sha256"],
+        },
+        "columns_used": columns_used,
+        "verification": {"overall": verifying.overall(statuses), "counts": counts},
+        "verifier": {"version": verifier.VERSION, "engine": analytics.VERSION},
+        "calculation": {"calculated": collector.calculated, "reused": collector.reused},
+        "sections": sections,
+        "findings": found,
+        "ai": {"state": state, **(text or {}), "model": ai.provider.model if text else None},
+        "limitations": limitations,
+    }
+
+
+def _ai_text(ai, principal, settings, dataset, body, sections, found) -> tuple[str, dict | None]:
+    if not body.include_ai:
+        return "off", None
+    if not settings.ai_explain_results:  # results are not allowed to leave the server
+        return "disabled", None
+    return report_ai.write(
+        ai, principal, dataset["workspace_id"], language=body.language, kind=body.kind,
+        dataset_name=dataset["name"], sections=sections, findings=found,
+    )  # fmt: skip
+
+
+def _stored_profile(database: Database, principal: Principal, dataset: Row) -> dict | None:
+    from app.analyst.service import _stored_profile as stored  # the stored copy only
+
+    return stored(database, principal, dataset)
+
+
+# --- history ---------------------------------------------------------------------------------
+
+
+def search(
+    db: Session,
+    *,
+    limit: int,
+    offset: int,
+    q: str | None = None,
+    dataset_id: UUID | None = None,
+    project_id: UUID | None = None,
+    kind: str | None = None,
+    sort: str = "created",
+    descending: bool = True,
+) -> tuple[list[Row], int]:
+    if dataset_id is not None:
+        datasets.get(db, dataset_id)
+    if project_id is not None:
+        projects.get(db, project_id)
+    conditions = Conditions()  # row level security keeps this to the caller's reports
+    conditions.add_if(dataset_id, "r.dataset_id = :dataset", "dataset")
+    conditions.add_if(project_id, "d.project_id = :project", "project")
+    conditions.add_if(kind, "r.kind = :kind", "kind")
+    conditions.search(q, "r.title", "d.name", "p.name")
+    return fetch(
+        db, columns=COLUMNS, source=SOURCE, conditions=conditions,
+        order=f"{SORTS.get(sort, SORTS['created'])} {direction(descending)}, r.id",
+        limit=limit, offset=offset,
+    )  # fmt: skip
+
+
+def get(db: Session, report_id: UUID) -> Row:
+    row = db.one(
+        f"select {COLUMNS}, r.content, r.generator_version from {SOURCE} where r.id = :id",
+        id=report_id,
+    )
+    if row is None:
+        raise NotFound()  # also for anyone else's: row level security hides it
+    return row
+
+
+def outline(content: dict | None, language: str) -> dict | None:
+    """What a page shows of a stored report, worded in the report's language.
+
+    Only wording is added here; every number and status is the stored one.
+    """
+    if not content:
+        return None
+    words = Words(language)
+    sections = []
+    for section in content.get("sections", []):
+        title = section["title"]
+        if title == "s_run":
+            columns = ", ".join(section.get("columns", []))
+            name = words.operation(section["operation"]) + (f": {columns}" if columns else "")
+        else:
+            name = words(title)
+        reason = section.get("reason")
+        sections.append(
+            {
+                "id": section["id"],
+                "title": name,
+                "state": section["state"],
+                "status": section["verification"]["status"] if "verification" in section else None,
+                "note": words.reason(reason) if reason else None,
+                "rows_used": section.get("rows_used"),
+                "reused": bool(section.get("reused")),
+            }
+        )
+    return {
+        "findings": [
+            {"text": findings.text(f, words), "status": f["status"], "section": f["section"]}
+            for f in content.get("findings", [])
+        ],
+        "sections": sections,
+        "limitations": [words(f"l_{code}") for code in content.get("limitations", [])],
+        "columns_used": content.get("columns_used"),
+        "ai": content.get("ai"),
+    }
+
+
+def delete(db: Session, report_id: UUID) -> None:
+    get(db, report_id)
+    db.all("delete from public.reports where id = :id", id=report_id)
+
+
+def open_file(db: Session, storage: Storage | None, token: str, report_id: UUID, form: str):
+    """The stored file in pieces, with the name to offer it under."""
+    row = db.one(
+        "select r.title, r.language, r.status, r.pdf_path, r.xlsx_path, r.created_at"
+        " from public.reports r where r.id = :id",
+        id=report_id,
+    )
+    if row is None:
+        raise NotFound()
+    path = row["pdf_path"] if form == "pdf" else row["xlsx_path"]
+    if row["status"] != "ready" or not path:
+        raise ReportRejected("report_not_available")
+    if storage is None:
+        raise ServiceUnavailable("File storage is not configured (SUPABASE_PUBLISHABLE_KEY).")
+    try:
+        chunks = storage.download(token, path, REPORTS)
+    except StorageError as exc:
+        raise ServiceUnavailable("The report file could not be read.") from exc
+    stem = "".join(c if c.isalnum() or c in "-_ ." else "_" for c in row["title"])[:80].strip()
+    name = quote(f"{stem or 'report'} {row['created_at']:%Y-%m-%d}.{form}", safe="")
+    return chunks, (PDF_TYPE if form == "pdf" else XLSX_TYPE), name

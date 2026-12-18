@@ -54,6 +54,7 @@ them, without removing or renumbering anything above**:
 | 17 (done) | Analytics Knowledge Base | Built in Phase 17 (keyword retrieval, no vector database). Not built: embeddings, an import screen, a screen for workspace-private entries, retrieval evaluation |
 | 18 (done) | AI Evaluation System (the Phase 17 brief called it AI Evaluation Library) | Built in Phase 18: see [evaluation.md](evaluation.md). Not built: a real-model run, a grader for explanation usefulness, cases for multi-step plans, Excel and large files |
 | 19 (done as a lab) | GPU and ML Lab | Built in Phase 19: see [ml-lab.md](ml-lab.md). Not done: real-provider baseline (attempted 2026-12-18, blocked by an empty account balance), GPU notebook run, fine-tuning (not justified yet) |
+| 20 (done) | Reports | Built in Phase 20: see [reports.md](reports.md). Not built: scheduled and e-mailed reports, team sharing, logo and templates, a screen to pick runs, background generation. The real-provider baseline of Phase 19 is still separate and blocked |
 | 29 | Continuous Learning and Expert Workflow Learning | Named in the Phase 17 brief. Not started; see the rules for future knowledge updates in [knowledge-base.md](knowledge-base.md#future-phases) |
 | 21 | Cost tracking | Phase 13 already stores the usage data it needs |
 

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [locale, { errors, messages, validation, errorPage, upload, preview, profile, cleaning, charts, ai, analyst, knowledge }] = await Promise.all([
+  const [locale, { errors, messages, validation, errorPage, upload, preview, profile, cleaning, charts, ai, analyst, knowledge, reports }] = await Promise.all([
     getLocale(),
     getMessages(),
   ]);
@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh font-sans antialiased">
         {/* Only the texts that client components need are sent to the browser. */}
         <BrowserNumbers>
-          <NextIntlClientProvider messages={{ errors, messages, validation, errorPage, upload, preview, profile, cleaning, charts, ai, analyst, knowledge }}>
+          <NextIntlClientProvider messages={{ errors, messages, validation, errorPage, upload, preview, profile, cleaning, charts, ai, analyst, knowledge, reports }}>
             {children}
           </NextIntlClientProvider>
         </BrowserNumbers>

@@ -23,6 +23,7 @@ TABLES = [
     "analysis_runs",
     "result_verifications",
     "charts",
+    "reports",
     "conversations",
     "messages",
     "usage_events",
@@ -65,6 +66,12 @@ def two_users(make_tree, admin):
     admin.run(
         "insert into public.charts (workspace_id, dataset_id, name, config)"
         " values (:w, :d, 'private', '{}'::jsonb)",
+        w=ids["w"],
+        d=alice.dataset["id"],
+    )
+    admin.run(
+        "insert into public.reports (workspace_id, dataset_id, kind, title, language)"
+        " values (:w, :d, 'sales', 'private', 'en')",
         w=ids["w"],
         d=alice.dataset["id"],
     )

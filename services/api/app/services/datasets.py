@@ -92,7 +92,8 @@ def update(db: Session, dataset_id: UUID, data: DatasetUpdate) -> Row:
 
 
 def impact(db: Session, dataset_id: UUID) -> Row:
-    """What deleting it takes with it: every cleaned version below it, their charts and runs."""
+    """What deleting it takes with it: the cleaned versions below it, with their charts, runs and
+    reports."""
     get(db, dataset_id)  # 404 for anyone else's
     row = db.one(
         """
@@ -107,7 +108,9 @@ def impact(db: Session, dataset_id: UUID) -> Row:
                (select count(*) from public.analysis_runs
                   where dataset_id in (select id from tree)) as analyses,
                (select count(*) from public.conversations
-                  where dataset_id in (select id from tree)) as conversations
+                  where dataset_id in (select id from tree)) as conversations,
+               (select count(*) from public.reports
+                  where dataset_id in (select id from tree)) as reports
         """,
         id=dataset_id,
     )

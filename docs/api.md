@@ -41,6 +41,8 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | POST, GET `/datasets/{id}/charts` | save a chart (201), list a dataset's charts |
 | GET `/charts` | all of the user's charts |
 | GET, PATCH, DELETE `/charts/{id}` | one saved chart |
+| GET `/datasets/{id}/report-columns`, POST `/datasets/{id}/reports` | columns a sales report would use; make a report (201) |
+| GET `/reports`, GET `/reports/{id}`, GET `/reports/{id}/file`, DELETE `/reports/{id}` | report history, one report, its PDF/Excel file, delete. See [reports.md](reports.md) |
 | GET `/datasets/{id}/analysis-runs` | history |
 | GET `/analysis-runs/{id}` | one run |
 | POST `/analysis-runs/{id}/verify` | check a run again from the file and record it (201) |

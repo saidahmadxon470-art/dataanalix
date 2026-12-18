@@ -91,18 +91,20 @@ def make_user(keys, publishable_key, admin):
     secret = keys["SECRET_KEY"]
     for user_id in created:
         # Test cleanup only: the application never uses the secret key.
-        files = admin.run(
-            "select name from storage.objects where bucket_id = 'datasets' and name like :p",
-            p=f"{user_id}/%",
-        )
-        if files:
-            httpx2.request(
-                "DELETE",
-                f"{SUPABASE_URL}/storage/v1/object/datasets",
-                headers={"apikey": secret, "Authorization": f"Bearer {secret}"},
-                json={"prefixes": [name for (name,) in files]},
-                timeout=20,
-            ).raise_for_status()
+        for bucket in ("datasets", "reports"):
+            files = admin.run(
+                "select name from storage.objects where bucket_id = :b and name like :p",
+                b=bucket,
+                p=f"{user_id}/%",
+            )
+            if files:
+                httpx2.request(
+                    "DELETE",
+                    f"{SUPABASE_URL}/storage/v1/object/{bucket}",
+                    headers={"apikey": secret, "Authorization": f"Bearer {secret}"},
+                    json={"prefixes": [name for (name,) in files]},
+                    timeout=20,
+                ).raise_for_status()
         owned = admin.run("select id from public.workspaces where owner_id = :u", u=user_id)
         admin.run("delete from auth.users where id = :u", u=user_id)
         admin.run("delete from public.audit_logs where actor_id = :u", u=user_id)

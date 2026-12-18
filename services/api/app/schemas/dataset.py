@@ -68,3 +68,4 @@ class DatasetImpact(BaseModel):
     charts: int
     analyses: int
     conversations: int = 0
+    reports: int = 0
