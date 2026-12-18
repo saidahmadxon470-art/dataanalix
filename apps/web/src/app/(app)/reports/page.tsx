@@ -33,6 +33,16 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
     api<Page<ReportListItem>>(`/reports${query({ limit: PAGE_SIZE, offset, ...filters })}`),
   ]);
   const filtered = Object.values(filters).some(Boolean);
+  // The default title already names the kind and the dataset; say each only once.
+  const meta = (report: ReportListItem) =>
+    [
+      !report.title.includes(t(`reports.kind.${report.kind}`)) && t(`reports.kind.${report.kind}`),
+      !report.title.includes(report.dataset_name) && report.dataset_name,
+      report.project_name,
+      format.dateTime(new Date(report.created_at), "date"),
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   return (
     <>
@@ -74,8 +84,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
                     {report.title}
                   </Link>
                   <p className="mt-1 text-sm break-words text-muted">
-                    {t(`reports.kind.${report.kind}`)} · {report.dataset_name} · {report.project_name} ·{" "}
-                    {format.dateTime(new Date(report.created_at), "date")}
+                    {meta(report)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
