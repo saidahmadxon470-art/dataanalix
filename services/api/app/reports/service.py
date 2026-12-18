@@ -392,7 +392,9 @@ def outline(content: dict | None, language: str) -> dict | None:
                 "title": name,
                 "state": section["state"],
                 "status": section["verification"]["status"] if "verification" in section else None,
-                "note": words.reason(reason) if reason else None,
+                "note": (words.reason(reason)[:1].upper() + words.reason(reason)[1:])
+                if reason
+                else None,
                 "rows_used": section.get("rows_used"),
                 "reused": bool(section.get("reused")),
             }
@@ -403,7 +405,12 @@ def outline(content: dict | None, language: str) -> dict | None:
             for f in content.get("findings", [])
         ],
         "sections": sections,
-        "limitations": [words(f"l_{code}") for code in content.get("limitations", [])],
+        "limitations": [
+            words(f"l_{code}", rows=pdf.PDF_ROWS, points=pdf.PDF_POINTS)
+            if code == "section_cap"
+            else words(f"l_{code}")
+            for code in content.get("limitations", [])
+        ],
         "columns_used": content.get("columns_used"),
         "ai": content.get("ai"),
     }

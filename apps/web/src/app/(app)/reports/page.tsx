@@ -48,10 +48,10 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
       ) : reports.data.items.length === 0 ? (
         filtered ? (
-          <EmptyState icon="datasets" title={t("workspace.noMatchTitle")} body={t("workspace.noMatchBody")} />
+          <EmptyState icon="report" title={t("workspace.noMatchTitle")} body={t("workspace.noMatchBody")} />
         ) : (
           <EmptyState
-            icon="datasets"
+            icon="report"
             title={t("reports.emptyTitle")}
             body={t("reports.emptyBody")}
             action={

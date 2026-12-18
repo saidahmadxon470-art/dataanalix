@@ -1344,6 +1344,25 @@
       "failed": "Failed"
     },
     "pdfSize": "PDF · {size}",
-    "xlsxSize": "Excel · {size}"
+    "xlsxSize": "Excel · {size}",
+    "preview": {
+      "empty": "(empty)",
+      "seriesLabel": "Bar chart of {count} periods",
+      "peak": "Highest: {value}",
+      "highest": "Highest",
+      "lowest": "Lowest",
+      "value": "Value",
+      "share": "Share, %",
+      "group": "Group",
+      "column": "Column",
+      "count": "Count",
+      "total": "Total",
+      "mean": "Average",
+      "median": "Median",
+      "rows": "Rows",
+      "duplicates": "Duplicate rows",
+      "duplicatePercent": "Duplicate rows, %",
+      "shown": "A short look. The PDF and Excel files hold the full tables."
+    }
   }
 }

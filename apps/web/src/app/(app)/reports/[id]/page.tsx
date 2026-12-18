@@ -10,6 +10,7 @@ import { Card, PageHeader, Section } from "@/components/card";
 import { Dialog } from "@/components/dialog";
 import { ErrorState } from "@/components/states";
 import { TextLink } from "@/components/ui";
+import { ReportPreview, type PreviewSection } from "@/components/report-preview";
 import { VerificationBadge } from "@/components/verification-view";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
@@ -59,6 +60,9 @@ export default async function ReportPage({
   const used = outline?.columns_used
     ? Object.entries(outline.columns_used).filter(([role, value]) => typeof value === "string" && role)
     : [];
+  const shown = new Map(
+    ((report.content?.sections ?? []) as PreviewSection[]).map((section) => [section.id, section]),
+  );
   const aiState = outline?.ai?.state ?? report.ai_state;
 
   return (
@@ -139,6 +143,7 @@ export default async function ReportPage({
 
       {outline && (
         <Section title={t("reports.sections")}>
+          <p className="text-sm text-muted">{t("reports.preview.shown")}</p>
           <ul className="flex flex-col gap-2">
             {outline.sections.map((section) => (
               <li
@@ -160,6 +165,11 @@ export default async function ReportPage({
                   </p>
                 </div>
                 {section.status && <VerificationBadge status={section.status} />}
+                {section.state === "ok" && shown.get(section.id)?.view && (
+                  <div className="mt-2 w-full">
+                    <ReportPreview view={shown.get(section.id)!.view!} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

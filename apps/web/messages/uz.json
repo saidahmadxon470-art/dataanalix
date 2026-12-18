@@ -1344,6 +1344,25 @@
       "failed": "Muvaffaqiyatsiz"
     },
     "pdfSize": "PDF · {size}",
-    "xlsxSize": "Excel · {size}"
+    "xlsxSize": "Excel · {size}",
+    "preview": {
+      "empty": "(bo'sh)",
+      "seriesLabel": "{count} davr uchun ustunli grafik",
+      "peak": "Eng yuqorisi: {value}",
+      "highest": "Eng yuqori",
+      "lowest": "Eng past",
+      "value": "Qiymat",
+      "share": "Ulush, %",
+      "group": "Guruh",
+      "column": "Ustun",
+      "count": "Soni",
+      "total": "Jami",
+      "mean": "O'rtacha",
+      "median": "Median",
+      "rows": "Qatorlar",
+      "duplicates": "Takroriy qatorlar",
+      "duplicatePercent": "Takroriy qatorlar, %",
+      "shown": "Qisqa ko'rinish. To'liq jadvallar PDF va Excel fayllarida."
+    }
   }
 }

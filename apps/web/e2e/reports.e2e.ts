@@ -84,6 +84,8 @@ describe("reports", () => {
     expect(opened.html).toContain("E2E sales");
     expect(opened.html).toContain("Verified");
     expect(opened.html).toContain("Total sales are 2,100");
+    expect(opened.html).toContain("Highest"); // the numbers preview of the ranking sections
+    expect(opened.html).toContain("Tables show up to 20 rows"); // the limitation wording is filled in
     const list = await owner.browser.get("/reports");
     expect(list.html).toContain("E2E sales");
   });

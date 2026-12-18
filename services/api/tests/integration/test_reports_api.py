@@ -592,3 +592,5 @@ def test_the_detail_carries_worded_findings_and_section_statuses(api, shop):
     statuses = {s["id"]: s["status"] for s in outline["sections"]}
     assert statuses["overview"] == "verified" and statuses["quality"] is None
     assert outline["limitations"] and "SECRET-NOTE" not in json.dumps(outline)
+    assert not any("{" in text for text in outline["limitations"])  # every placeholder filled
+    assert all(s["note"] is None or s["note"][0].isupper() for s in outline["sections"])
