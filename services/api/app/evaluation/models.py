@@ -6,8 +6,15 @@ provider is the same adapter the application uses; its key stays in the server's
 """
 
 import json
+import time
 
-from app.ai.base import AIProvider, CompletionRequest, CompletionResponse, Message
+from app.ai.base import (
+    AIProvider,
+    AIUnavailable,
+    CompletionRequest,
+    CompletionResponse,
+    Message,
+)
 from app.analyst import plan, prompts
 from app.analyst.service import EXPLAIN_TOKENS, PLAN_TOKENS
 
@@ -29,6 +36,37 @@ class Scripted:
         return CompletionResponse(
             text=json.dumps(self.next[request.schema_name]), provider=self.name, model=self.model
         )
+
+
+class Recorder:
+    """Wraps a real provider for a paid run: refuses every request past `max_requests`, so the
+    approved number can never be exceeded, and keeps what each call took and returned.
+    The questions and data are synthetic, so keeping the answers for review is safe."""
+
+    def __init__(self, provider: AIProvider, max_requests: int):
+        self._provider, self.max_requests = provider, max_requests
+        self.name, self.model = provider.name, provider.model
+        self.calls: list[dict] = []
+
+    async def complete(self, request: CompletionRequest) -> CompletionResponse:
+        if len(self.calls) >= self.max_requests:
+            raise AIUnavailable("The approved request limit was reached.")
+        started = time.perf_counter()
+        call = {"schema": request.schema_name, "ok": False}
+        self.calls.append(call)  # counted before it is sent: a failed request still counts
+        try:
+            answer = await self._provider.complete(request)
+        finally:
+            call["ms"] = round((time.perf_counter() - started) * 1000)
+        usage = answer.usage
+        call |= {
+            "ok": True,
+            "input_tokens": usage.input_tokens if usage else None,
+            "output_tokens": usage.output_tokens if usage else None,
+            "answer": answer.text[:4000],
+        }
+        self.model = answer.model
+        return answer
 
 
 class Meter:

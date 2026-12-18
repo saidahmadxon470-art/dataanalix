@@ -177,3 +177,25 @@ def test_memory_of_a_process_can_be_read():
         assert monitor.process_memory_mb(child.pid) > 1
     finally:
         child.communicate(b"\n", timeout=10)
+
+
+def test_a_paid_run_can_never_exceed_its_approved_request_count():
+    from app.ai.base import AIUnavailable, CompletionResponse, TokenUsage
+    from app.evaluation.models import Recorder
+
+    class Provider:
+        name, model, sent = "p", "m-1", 0
+
+        async def complete(self, request):
+            self.sent += 1
+            usage = TokenUsage(input_tokens=5, output_tokens=2)
+            return CompletionResponse(text="{}", provider="p", model="m-2", usage=usage)
+
+    inner = Provider()
+    recorder = Recorder(inner, max_requests=2)
+    for _ in range(2):
+        asyncio.run(recorder.complete(REQUEST))
+    with pytest.raises(AIUnavailable):
+        asyncio.run(recorder.complete(REQUEST))
+    assert inner.sent == 2 and len(recorder.calls) == 2
+    assert recorder.calls[0]["input_tokens"] == 5 and recorder.model == "m-2"

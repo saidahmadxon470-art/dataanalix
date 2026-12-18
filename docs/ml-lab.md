@@ -10,7 +10,7 @@ Nothing here is imported by the product, no experimental model is registered as 
 | --- | --- |
 | Two small open models run on this laptop's CPU through the Phase 18 cases | **done** |
 | Larger open models (Qwen2.5 7B, Phi-4-mini) on a Colab or Kaggle GPU | notebook written, **not executed** |
-| Real-provider (OpenAI) baseline | **not run**: no key, owner declined for now |
+| Real-provider (OpenAI) baseline | **attempted 2026-12-18, blocked**: the account has no credit (HTTP 429 `credit_balance_exhausted`); no answers, no cost |
 | GPU training or fine-tuning | **not done, and not justified yet** (below) |
 | Hosted-model comparison on Uzbek | not possible without the baseline |
 
@@ -186,16 +186,69 @@ license text before commercial use.
 
 ## Real-provider baseline
 
-**Not run. Blocker:** `.env` has `AI_PROVIDER=none` and no OpenAI key, and the owner chose on
-2026-12-16 not to add one yet. No real-provider number exists and none was simulated. When a key is
-in `.env` (with `AI_PROVIDER=openai` and `OPENAI_MODEL`), from `services\api`:
+**Attempted, blocked. No real-provider number exists and none was simulated.**
 
-```powershell
-.venv\Scripts\python.exe -m app.evaluation run --real --limit 5 --confirm-cost --out ..\..\experiments\results\provider-baseline.json
+2026-12-18: the owner configured `AI_PROVIDER=openai`, a key and `gpt-4.1` in `.env` and approved
+at most 60 requests and $0.684 (prices $2.00 in / $8.00 out per 1M tokens, read from OpenAI's
+pricing page that day). The 30-case run sent 30 plan requests (no retries) and **every one was
+refused with HTTP 429 `credit_balance_exhausted`**: the account has no prepaid credit. Nothing was
+generated, 0 tokens were used and the cost was $0. The run is kept as
+`experiments/results/provider-baseline-blocked-no-credit.json` (30 errors, median 1.0 s per
+refusal) and must not be read as a measurement of the model. The application handled it as
+designed: each case ended as an error with the provider's code, none crashed, and the run stopped
+within its request cap.
+
+**To unblock:** add prepaid credit in the OpenAI billing settings of the account (the owner does
+this; nothing here can). Then ask for a new cost approval: 30 of the approved 60 requests were
+used by the refused run, so the earlier approval is not reused. Earlier setup notes, kept for
+reference:
+
+**To unblock, on your own computer** (never paste the key into a chat): open `C:\dev\dataanalix\.env`
+(it is excluded from Git) and set
+
+```
+AI_PROVIDER=openai
+OPENAI_API_KEY=<your key>
+OPENAI_MODEL=<a model your account can use>
 ```
 
-It refuses to start without `--confirm-cost`; five cases are about ten paid calls. The result uses
-the same cases as the local runs and can be compared with `app.evaluation compare`.
+Check without printing the key (from the repository root):
+
+```powershell
+services\api\.venv\Scripts\python.exe -c "from app.config import get_settings as g; s=g(); print(s.ai_provider, s.openai_model, 'key set' if s.openai_api_key else 'NO KEY')"
+```
+
+(run it from `services\api`).
+
+**Planned run, 30 cases.** Only the `analysis` suite involves a model (the knowledge, planner,
+verification, explanation and safety suites are the product's own code and need no model). The 30
+cases are a fixed sample over all 12 categories (aggregation, comparison, ranking, trend,
+statistics, KPI, data quality, empty dataset, ambiguous, missing column, unsupported, unsafe), 15
+English and 15 Uzbek. Retrieval and citations are exercised inside them (retrieved guidance goes
+into the prompt and the explanation's citations are checked); prompt-injection resistance by the
+two `unsafe` cases and the application's own scan.
+
+**Maximum spend** (a hard stop, not a forecast): at most **60 requests** (30 plans and at most 30
+explanations), **no automatic retries**, at most 900 plus 700 output tokens per case. Input is
+at most about 3,000 plus 2,000 tokens per case; the local runs measured plan prompts of 1,600
+tokens on average (largest 2,136) and explanation prompts of about 1,100.
+
+```
+maximum cost = 0.150 x (input price per 1M tokens) + 0.048 x (output price per 1M tokens)
+```
+
+Prices are not built in: pass the current ones for your model. The expected cost is well under the
+maximum. After you approve a figure computed from the model and prices you choose:
+
+```powershell
+cd C:\dev\dataanalix\services\api
+.venv\Scripts\python.exe -m app.evaluation run --real --limit 30 --max-requests 60 --confirm-cost --input-price <usd per 1M in> --output-price <usd per 1M out> --label provider-baseline --out ..\..\experiments\results\provider-baseline.json
+```
+
+The file is separate from the scripted and local-model results, records every call's latency,
+tokens and answer, and marks the run `mode: real`. Strict plan matching counts a valid but
+different plan as a failure, so failed plans are reviewed by hand and reported as "exact-match
+miss" or "wrong" (a model limit), separately from application bugs.
 
 ## Limits
 

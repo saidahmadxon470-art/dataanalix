@@ -53,6 +53,13 @@ recommendation to reject stays proposed until the owner agrees.
 - Uploads to Colab or Kaggle are an allowlisted bundle of code and synthetic data only.
 - Roadmap: Phase 19 is recorded done for the lab only. The numbering conflict between the owner's briefs (18 evaluation, 19 GPU lab, 29 learning) and the *Proposed* table is unchanged and still waits for the owner's master list; no phase was renumbered.
 
+### Addendum 2026-12-18: real-provider validation attempt
+
+- Configured `gpt-4.1` with the owner's key and approval (at most 60 requests, $0.684). A hard request cap and a per-call log were added to the existing evaluation command first (`--max-requests`, no retries).
+- Result: all 30 requests were refused, `credit_balance_exhausted`. Cost $0, no answers. **The baseline is still missing; Phase 19 is not fully validated.**
+- Not an application bug: the failure was reported cleanly per case. Blocker: the account needs prepaid credit, then a new cost approval.
+- The owner's key was pasted into the chat once; the owner was told to revoke it. Keys are never written by the assistant; only the model name was set in `.env`.
+
 ## 2026-12-16, after Phase 18 (AI evaluation)
 
 ### Engineering improvements made (found by the evaluation)

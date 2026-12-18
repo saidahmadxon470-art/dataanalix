@@ -20,6 +20,7 @@ from app.config import get_settings
 from app.db.database import Database
 from app.evaluation import cases as library
 from app.evaluation import scoring, service
+from app.evaluation.models import Recorder
 from app.models import Principal
 
 REAL_DEFAULT, REAL_MAXIMUM = 5, 30
@@ -42,6 +43,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--user", type=UUID, help="the knowledge administrator storing the run")
     run.add_argument("--real", action="store_true", help="use the configured AI provider")
     run.add_argument("--confirm-cost", action="store_true")
+    run.add_argument(
+        "--max-requests", type=int, help="hard limit on paid requests (default 2 per case)"
+    )
     run.add_argument("--input-price", type=float, help="USD per million input tokens")
     run.add_argument("--output-price", type=float, help="USD per million output tokens")
     compare = sub.add_parser("compare")
@@ -60,7 +64,11 @@ def real_provider(args):
     settings = get_settings()
     if settings.ai_provider == "none":
         raise SystemExit("Set AI_PROVIDER, OPENAI_API_KEY and OPENAI_MODEL first.")
-    return create_provider(settings.ai_provider, settings)
+    # No automatic retries: every paid request is one the operator approved and can count.
+    settings = settings.model_copy(update={"ai_max_retries": 0})
+    return Recorder(
+        create_provider(settings.ai_provider, settings), args.max_requests or 2 * args.limit
+    )
 
 
 def show(done: dict) -> None:
@@ -130,6 +138,8 @@ def main(argv=None) -> int:
         **selection,
     )
     show(done)
+    if isinstance(provider, Recorder):
+        done["calls"] = provider.calls
     if args.out:
         args.out.write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
     if args.store:

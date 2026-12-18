@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 19 are done (19 only as a lab: no real-provider baseline, GPU run or training yet). **The *Proposed* table below (its own numbering) is a proposal**, ordered by what depends on what.
+Phases 1 to 19 are done (19 only as a lab: the real-provider baseline is blocked, and there is no GPU run or training yet). **The *Proposed* table below (its own numbering) is a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -26,7 +26,7 @@ promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 | 16 | Verified Results workflow (the owner's numbering): an independent verifier recalculates every answer step from the file and records `verified`, `partially_verified`, `unverified` or `failed`; see [verification.md](verification.md). Tested with scripted model answers only |
 | 17 | Analytics Knowledge Base (the owner's numbering): versioned, reviewed guidance in five categories (statistics, Python, SQL, visualization, business) in English and Uzbek, with sources, a review workflow, audit trail, keyword retrieval, a management screen for administrators and quoted, cited use by the analyst and planner; see [knowledge-base.md](knowledge-base.md). 42 starter entries; **not reviewed by a domain expert or native Uzbek editor; no real model has used it** |
 | 18 | AI Evaluation System (the owner's numbering): 186 versioned synthetic cases in English and Uzbek with independently calculated expected values, a runner over the real planner, engine, verifier, retrieval and safety code, metrics with intervals and regression floors, comparison of runs, stored history and a screen for administrators; see [evaluation.md](evaluation.md). **Scripted model only: no real model has been evaluated** |
-| 19 | GPU and ML Lab (the owner's numbering): experiments kept apart from the product with pinned models, hash checks, resumable runs and a resource monitor; two open models measured on CPU (Qwen2.5 0.5B 2/90 cases, 1.5B 0/30); Colab and Kaggle notebook written; fine-tuning judged not justified yet; see [ml-lab.md](ml-lab.md). **Not done: the real-provider baseline (no key), any GPU run, any training** |
+| 19 | GPU and ML Lab (the owner's numbering): experiments kept apart from the product with pinned models, hash checks, resumable runs and a resource monitor; two open models measured on CPU (Qwen2.5 0.5B 2/90 cases, 1.5B 0/30); Colab and Kaggle notebook written; fine-tuning judged not justified yet; see [ml-lab.md](ml-lab.md). **Not done: the real-provider baseline (attempted; the OpenAI account has no credit), any GPU run, any training** |
 
 ## Proposed
 
@@ -53,7 +53,7 @@ them, without removing or renumbering anything above**:
 | 16 (done) | Verified Results workflow | Built in Phase 16: see [verification.md](verification.md). Not built: second calculations for crosstab, ratio, outliers, series, points, boxplot and rows; a separate engine for cell parsing; an exportable audit trail |
 | 17 (done) | Analytics Knowledge Base | Built in Phase 17 (keyword retrieval, no vector database). Not built: embeddings, an import screen, a screen for workspace-private entries, retrieval evaluation |
 | 18 (done) | AI Evaluation System (the Phase 17 brief called it AI Evaluation Library) | Built in Phase 18: see [evaluation.md](evaluation.md). Not built: a real-model run, a grader for explanation usefulness, cases for multi-step plans, Excel and large files |
-| 19 (done as a lab) | GPU and ML Lab | Built in Phase 19: see [ml-lab.md](ml-lab.md). Not done: real-provider baseline, GPU notebook run, fine-tuning (not justified yet) |
+| 19 (done as a lab) | GPU and ML Lab | Built in Phase 19: see [ml-lab.md](ml-lab.md). Not done: real-provider baseline (attempted 2026-12-18, blocked by an empty account balance), GPU notebook run, fine-tuning (not justified yet) |
 | 29 | Continuous Learning and Expert Workflow Learning | Named in the Phase 17 brief. Not started; see the rules for future knowledge updates in [knowledge-base.md](knowledge-base.md#future-phases) |
 | 21 | Cost tracking | Phase 13 already stores the usage data it needs |
 
