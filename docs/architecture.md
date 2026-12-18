@@ -86,6 +86,13 @@ The evaluation runner calls the same planner, engine, verifier, explanation chec
 functions as the application; only the model is replaced (a script, or the configured provider).
 Expected values come from code that does not use the engine. See [evaluation.md](evaluation.md).
 
+## ML lab
+
+`experiments/` is outside the application: nothing in `services/` or `apps/` imports it and no
+experimental model is registered as a provider. It reuses the Phase 18 runner through the same
+`AIProvider` protocol, so any model can be measured without changing production code. See
+[ml-lab.md](ml-lab.md).
+
 ## Deferred on purpose
 
 CI, structured logging and request IDs, rate limiting, background jobs,

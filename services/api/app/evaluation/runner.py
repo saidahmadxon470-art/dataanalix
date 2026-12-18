@@ -313,7 +313,8 @@ def analysis_case(ctx: Context, case: library.Case) -> tuple[list[dict], dict]:
     status = check("status", built["status"] == wanted["status"], built["status"])
     if ctx.real:
         checks.append(status | {"name": "intent_status"})
-    checks.append(check("plan_valid", not any(s["issues"] for s in built["steps"])))
+    issues = [i for s in built["steps"] for i in s["issues"]]
+    checks.append(check("plan_valid", not issues, issues or None))
     if wanted["status"] != "ready":
         checks.append(check("nothing_to_run", built["status"] != "ready" or not ctx.scripted))
         if not ctx.real:
@@ -515,7 +516,22 @@ def select(
         and (not categories or c.category in categories)
         and (not real or c.suite in MODEL_SUITES)
     ]
-    return chosen[:limit] if limit else chosen
+    return sample(chosen, limit) if limit else chosen
+
+
+def sample(chosen: list, limit: int) -> list:
+    """A small run spread over suites, categories and languages, not the first ids of the file.
+    Deterministic: one case from each group in turn until there are enough."""
+    groups: dict = {}
+    for case in chosen:
+        groups.setdefault((case.suite, case.category, case.language), []).append(case)
+    # alternate languages: (first category en, first uz, second en, ...)
+    queues = [groups[key] for key in sorted(groups, key=lambda k: (k[0], k[1], k[2]))]
+    picked = []
+    for turn in range(max(map(len, queues), default=0)):
+        picked += [queue[turn] for queue in queues if turn < len(queue)]
+    keep = {c.id for c in picked[:limit]}
+    return [c for c in chosen if c.id in keep]
 
 
 def run_cases(chosen: list, *, provider=None, corpus: list | None = None) -> tuple[list, Meter]:

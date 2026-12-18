@@ -1,6 +1,6 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 18 (AI evaluation system).**
+AI-powered data analytics platform. **Current state: Phase 19 (GPU and ML lab).**
 Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
@@ -40,7 +40,7 @@ Records in the screenshots are test data.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md) |
 
 ## Requirements (Windows)
 
@@ -188,6 +188,12 @@ The AI evaluation (scripted model, no paid calls; from `services/api`):
 
 ```powershell
 .venv\Scripts\python.exe -m app.evaluation run
+```
+
+Model experiments (separate from the app; see [docs/ml-lab.md](docs/ml-lab.md) for the downloads, which need Docker):
+
+```powershell
+services\api\.venv\Scripts\python.exe experiments\lab\run.py --summary experiments\results
 ```
 
 ## Changing the database

@@ -8,6 +8,51 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-18, after Phase 19 (GPU and ML lab)
+
+### What was done and what was not
+
+- Done: an experiment environment kept apart from the product (`experiments/`, results, pinned models and runtime), a runner that records model, revision, hashes, prompts, settings, hardware, timing, memory and every case, and two open models measured on the laptop CPU (Qwen2.5 0.5B: 2/90 cases, 1.5B: 0/30).
+- Not done: the real-provider baseline (no key; the owner declined for now), any GPU run (the notebook is written and untested on Colab), any training. Nothing was simulated.
+- Fine-tuning is **not justified yet** and was not prepared; see [ml-lab.md](ml-lab.md).
+
+### Engineering improvements made
+
+| Improvement | Why |
+| --- | --- |
+| Every model answer is saved as it arrives and reused when a run is repeated | A run is hours long and the laptop slept and restarted twice; the first hour of results was lost once |
+| A limited run is a sample over categories and languages | `--limit 5` meant the first five ids, all one category; the real-provider run (5 cases by default) would have measured nothing representative |
+| Pinned artifacts: model revision and SHA-256, runtime image digest; a run refuses a changed file | Two downloads were cut short and would have produced silently wrong results; the hash check caught both |
+| The evaluation records the model's own output, the plan problems, memory and per-call timings | The first runs said 0%; without the raw answers there was no way to tell a broken harness from a weak model |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Real-provider baseline run | High: the bar every alternative is judged by | Low, small cost | High | Next | proposed |
+| 7B-class open models on a Colab GPU | Medium to high: a possible lower-cost, self-hosted path | Low (notebook exists) | Medium | Next | proposed |
+| Cap list sizes in the plan schema | Medium: stops runaway outputs on weak or slow models | Low, but changes what the real provider is sent | Low | Later, with the baseline to confirm no harm | proposed |
+| Fine-tuning a small model on analytics plans | Unknown until the baseline and a 7B result exist | High | Medium | Later, only if the conditions in ml-lab.md are met | proposed |
+| Replacing the production provider with an open model | None shown | High | Negative without evidence | Reject for now | rejected |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| No real-provider number exists, after phases 13 to 19 | The product's AI quality is unmeasured | Run the baseline before any real user | proposed |
+| Small samples (90 and 30 cases, synthetic, written by the implementer) | Wide intervals; blind spots shared with the product code | More cases and a second author | proposed |
+| Strict plan matching | A different valid plan counts as wrong; hosted models may score lower than they deserve | Accept alternatives for the baseline analysis | proposed |
+| Timings come from a laptop CPU sharing memory with database containers | Not server figures | Re-measure on the chosen hardware | accepted |
+| Windows blocked the native llama.cpp binary | The runner needs Docker on this machine | The container route is documented; the security policy was left unchanged | accepted |
+| Notebook untested on a GPU | May need small fixes | Run it once and fix | proposed |
+
+### Decisions taken in Phase 19
+
+- Experiments never register a provider in the application and never run against the database.
+- Models must be open-licensed (Apache-2.0 or MIT) to be run; the Qwen2.5 3B research license model was excluded.
+- Uploads to Colab or Kaggle are an allowlisted bundle of code and synthetic data only.
+- Roadmap: Phase 19 is recorded done for the lab only. The numbering conflict between the owner's briefs (18 evaluation, 19 GPU lab, 29 learning) and the *Proposed* table is unchanged and still waits for the owner's master list; no phase was renumbered.
+
 ## 2026-12-16, after Phase 18 (AI evaluation)
 
 ### Engineering improvements made (found by the evaluation)
@@ -405,3 +450,4 @@ recommendation to reject stays proposed until the owner agrees.
 - Saving requires a preview of exactly the same file and steps.
 - Ambiguous values (`03/04/2026`, `1,200`, numbers with leading zeros) are never guessed.
 - No Pandas for cleaning: the steps run on a throwaway copy of the preview index.
+
