@@ -94,6 +94,12 @@ experimental model is registered as a provider. It reuses the Phase 18 runner th
 `AIProvider` protocol, so any model can be measured without changing production code. See
 [ml-lab.md](ml-lab.md).
 
+## Usage and limits
+
+Every metered operation is reserved before it runs, under a per-user lock in the database, and
+settled or released after. Limits and plans are rows, windows are UTC, and the web Usage screen
+only displays what `GET /usage` says. See [usage.md](usage.md).
+
 ## Deferred on purpose
 
 CI, structured logging and request IDs, rate limiting, background jobs,

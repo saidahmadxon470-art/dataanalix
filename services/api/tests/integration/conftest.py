@@ -108,6 +108,9 @@ def make_user(keys, publishable_key, admin):
         owned = admin.run("select id from public.workspaces where owner_id = :u", u=user_id)
         admin.run("delete from auth.users where id = :u", u=user_id)
         admin.run("delete from public.audit_logs where actor_id = :u", u=user_id)
+        admin.run(
+            "delete from public.limit_changes where actor_id = :u or target_user_id = :u", u=user_id
+        )
         admin.run("delete from public.file_deletions where owner_id = :u", u=user_id)
         for (workspace_id,) in owned:
             admin.run("delete from public.audit_logs where workspace_id = :w", w=workspace_id)

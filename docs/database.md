@@ -151,6 +151,16 @@ usage; they still read only their own. Each AI call stores `event_type = 'ai_com
 latency, provider request id). Never prompts or answers. It also adds an index on
 `(user_id, event_type, created_at desc)` for reading usage later.
 
+## Usage and limits (Phase 21)
+
+Migration `20261225000001`: `usage_events` gains `state` (reserved, settled, released),
+`cost_micros`, `cost_basis`, `provider_request_id` (unique per user); the writer role loses plain
+insert and uses `usage_reserve`, `usage_settle`, `usage_release`. New tables `plans`,
+`usage_metrics`, `plan_limits`, `user_plans`, `user_limit_overrides`, `limit_changes`
+(append-only audit), `model_prices`. Triggers cap projects and datasets (SQLSTATE `DL001`).
+`usage_overview` returns what the Usage screen shows; `usage_admin_*` change limits;
+`usage_prune` is the retention job. Windows are UTC. Details: [usage.md](usage.md).
+
 ## Analyst conversations
 
 Migration `20261220000001` adds `conversations.dataset_id` (composite key with the workspace,

@@ -14,7 +14,7 @@ from starlette.requests import ClientDisconnect
 
 from app.db.database import Database
 from app.dependencies import AccessToken, get_database, get_principal
-from app.errors import FileRejected, NotFound, ServiceUnavailable
+from app.errors import FileRejected, LimitReached, NotFound, ServiceUnavailable
 from app.models import Principal
 from app.schemas.dataset import Dataset, UploadLimits
 from app.services import datasets, projects
@@ -64,6 +64,10 @@ async def upload_dataset(
     if content_length is not None and content_length > limit:
         raise FileRejected("file_too_large")
     await run_in_threadpool(_require_project, database, principal, project_id)
+    if content_length is not None:  # the plan's per-file size, before the file is read
+        allowed = await run_in_threadpool(state.meter.limit_of, principal, "file_bytes", "each")
+        if allowed is not None and content_length > allowed:
+            raise LimitReached("file_bytes", "each", content_length, allowed)
 
     if not state.upload_slots.acquire(blocking=False):
         raise FileRejected("upload_busy")
@@ -82,6 +86,7 @@ async def upload_dataset(
                 project_id,
                 received,
                 state.settings.user_storage_quota_mb * validation.MB,
+                meter=state.meter,
             )
     except ClientDisconnect:  # cancelled by the sender; the temporary file is gone already
         return Response(status_code=400)

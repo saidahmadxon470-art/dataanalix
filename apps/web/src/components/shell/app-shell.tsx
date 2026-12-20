@@ -28,6 +28,7 @@ export function AppShell({ email, name, knowledge = false, children }: Props) {
     { href: "/analyst", label: t("nav.analyst"), icon: "analyst" },
     { href: "/reports", label: t("nav.reports"), icon: "report" },
     { href: "/history", label: t("nav.history"), icon: "history" },
+    { href: "/usage", label: t("nav.usage"), icon: "usage" },
     ...(knowledge
       ? [
           { href: "/knowledge", label: t("nav.knowledge"), icon: "book" } satisfies NavItem,

@@ -47,6 +47,7 @@ class Recording(AIService):
         super().__init__(
             provider,
             None,
+            None,
             **{"max_input_chars": 50, "max_output_tokens": 100, "requests_per_minute": 3} | kwargs,
         )
         self.records = []
@@ -54,7 +55,7 @@ class Recording(AIService):
     async def _own_workspace(self, principal, workspace_id):
         return None
 
-    async def _record(self, principal, workspace_id, purpose, response, error):
+    async def _finish(self, principal, reservation, purpose, response, error):
         self.records.append((purpose, response, error))
 
 

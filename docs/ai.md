@@ -50,13 +50,15 @@ refuses to start and names the settings (never a value).
 - User content is data: it goes only into the `user` message, never into instructions, and no
   AI output is executed.
 
-## Usage records (cost tracking later)
+## Usage records
 
 Every call, including failed ones, adds a row to `usage_events`: `event_type = 'ai_completion'`,
 `quantity` = total tokens, and `metadata` with provider, model, purpose, status, error code,
 input/output tokens, latency and the provider's request id. Prompts and answers are never
-stored. Only the API's writer role can insert, so a user cannot add or hide usage; a user reads
-their own. Prices and quotas are not decided here.
+stored. Since Phase 21 a call is *reserved* before it runs (limits are checked then), then
+*settled* with the provider's real numbers or *released* if the provider never processed it. A
+user cannot add or hide usage; a user reads their own. Limits, counting rules and cost are in
+[usage.md](usage.md).
 
 The analyst built on this layer is described in [analyst.md](analyst.md). `AI_EXPLAIN_RESULTS`
 (default true) decides whether calculated results are sent to the provider for an explanation.

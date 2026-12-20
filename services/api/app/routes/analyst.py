@@ -5,7 +5,14 @@ from dataanalix_engine import analytics
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.analyst import service as analyst
-from app.dependencies import AccessToken, DbSession, PageParams, get_database, get_principal
+from app.dependencies import (
+    AccessToken,
+    DbSession,
+    PageParams,
+    get_database,
+    get_meter,
+    get_principal,
+)
 from app.errors import AnalystRejected
 from app.models import Principal
 from app.routes.preview import indexed_file
@@ -19,6 +26,7 @@ from app.schemas.analyst import (
 )
 from app.schemas.common import Listing
 from app.services import conversations
+from app.usage.meter import ANALYSIS
 from app.verification import service as verifying
 
 router = APIRouter(tags=["analyst"])
@@ -110,22 +118,28 @@ def _ask(
 ) -> dict:  # fmt: skip
     database, dataset, build = indexed_file(request, principal, token, dataset_id)
     settings = request.app.state.settings
-    done = analyst.ask(
-        database=database,
-        ai=request.app.state.ai,
-        cache=request.app.state.previews,
-        build=build,
-        principal=principal,
-        dataset=dataset,
-        conversation=conversation,
-        sheet=sheet,
-        question=question,
-        limits=analytics.Limits(
-            seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
-        ),
-        explain=settings.ai_explain_results,
-        review=review,
-    )
+    # Counted as one analysis only if something was calculated (not a question back or a plan).
+    with get_meter(request).charge(
+        principal, ANALYSIS, workspace_id=dataset["workspace_id"], metadata={"via": "analyst"}
+    ) as charge:
+        done = analyst.ask(
+            database=database,
+            ai=request.app.state.ai,
+            cache=request.app.state.previews,
+            build=build,
+            principal=principal,
+            dataset=dataset,
+            conversation=conversation,
+            sheet=sheet,
+            question=question,
+            limits=analytics.Limits(
+                seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
+            ),
+            explain=settings.ai_explain_results,
+            review=review,
+        )
+        if (done["assistant"]["metadata"] or {}).get("status") not in ("answered", "no_result"):
+            charge.release("nothing was calculated")
     with database.session(principal) as db:
         header = conversations.get(db, done["conversation_id"])
         pair = _with_results(db, [done["user"], done["assistant"]])
@@ -190,21 +204,24 @@ def run_plan(
         raise AnalystRejected("analyst_no_dataset")
     database, dataset, build = indexed_file(request, principal, token, conversation["dataset_id"])
     settings = request.app.state.settings
-    done = analyst.confirm(
-        database=database,
-        ai=request.app.state.ai,
-        cache=request.app.state.previews,
-        build=build,
-        principal=principal,
-        dataset=dataset,
-        conversation=conversation,
-        pending=pending,
-        already_run=already,
-        limits=analytics.Limits(
-            seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
-        ),
-        explain=settings.ai_explain_results,
-    )
+    with get_meter(request).charge(
+        principal, ANALYSIS, workspace_id=dataset["workspace_id"], metadata={"via": "analyst_plan"}
+    ):
+        done = analyst.confirm(
+            database=database,
+            ai=request.app.state.ai,
+            cache=request.app.state.previews,
+            build=build,
+            principal=principal,
+            dataset=dataset,
+            conversation=conversation,
+            pending=pending,
+            already_run=already,
+            limits=analytics.Limits(
+                seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
+            ),
+            explain=settings.ai_explain_results,
+        )
     with database.session(principal) as db:
         header = conversations.get(db, conversation_id)
         pending_item = _with_results(db, [pending], conversations.messages(db, conversation_id))

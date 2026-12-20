@@ -95,7 +95,8 @@ class Model:
 def use(api, monkeypatch):
     def install(model, per_minute=100):
         service = AIService(
-            model, api.app.state.database, max_input_chars=30000, max_output_tokens=1000,
+            model, api.app.state.database, api.app.state.meter, max_input_chars=30000,
+            max_output_tokens=1000,
             requests_per_minute=per_minute,
         )  # fmt: skip
         monkeypatch.setattr(api.app.state, "ai", service)
@@ -126,7 +127,7 @@ def runs(api, user, dataset_id):
 def usage(admin, user_id):
     return admin.run(
         "select metadata->>'purpose', metadata->>'status' from public.usage_events"
-        " where user_id = :u order by created_at",
+        " where user_id = :u and event_type = 'ai_completion' order by created_at",
         u=user_id,
     )
 

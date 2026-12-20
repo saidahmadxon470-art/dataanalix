@@ -81,3 +81,7 @@ export type EvaluationRun = Schemas["EvaluationRun"];
 export type EvaluationResult = Schemas["EvaluationResult"];
 export type EvaluationComparison = Schemas["EvaluationComparison"];
 export type EvaluationRate = Schemas["Rate"];
+export type Usage = Schemas["Usage"];
+export type UsageLimit = Schemas["UsageLimit"];
+export type UsageAI = Schemas["UsageAI"];
+export type UsageModel = Schemas["UsageModel"];

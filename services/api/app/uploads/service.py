@@ -19,6 +19,7 @@ from app.models import Principal
 from app.services import projects
 from app.uploads.storage import Storage, StorageError
 from app.uploads.validation import FORMATS
+from app.usage.meter import UPLOAD, Meter
 
 logger = logging.getLogger("dataanalix.api")
 
@@ -43,7 +44,19 @@ def store(
     *,
     name: str | None = None,
     parent_id: UUID | None = None,
+    meter: Meter | None = None,
 ) -> Row:
+    """Saves a file as a dataset. With a meter, it counts as one upload of `file.size` bytes."""
+    if meter is None:
+        return _store(database, principal, token, storage, project_id, file, quota_bytes,
+                      name, parent_id)  # fmt: skip
+    # Counted once it is finished; released if it was refused or failed on the way.
+    with meter.charge(principal, UPLOAD, quantity=file.size, metadata={"format": file.format}):
+        return _store(database, principal, token, storage, project_id, file, quota_bytes,
+                      name, parent_id)  # fmt: skip
+
+
+def _store(database, principal, token, storage, project_id, file, quota_bytes, name, parent_id):
     # The owner's id comes from the verified token, never from the request.
     storage_path = f"{principal.user_id}/{project_id}/{uuid4()}/original.{file.format}"
 

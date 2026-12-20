@@ -41,6 +41,7 @@ def use(api, monkeypatch):  # noqa: F811
         service = AIService(
             provider,
             api.app.state.database,
+            api.app.state.meter,
             max_input_chars=1000,
             max_output_tokens=100,
             requests_per_minute=per_minute,

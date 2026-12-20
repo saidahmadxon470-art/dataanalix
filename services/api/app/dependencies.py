@@ -68,3 +68,9 @@ PageParams = Annotated[Page, Depends()]
 
 
 Caller = Annotated[Principal, Depends(get_principal)]
+
+
+def get_meter(request: Request):
+    if request.app.state.meter is None:
+        raise ServiceUnavailable("The database is not configured (DATABASE_URL).")
+    return request.app.state.meter

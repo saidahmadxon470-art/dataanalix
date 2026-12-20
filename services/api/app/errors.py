@@ -189,6 +189,72 @@ class AIRejected(AppError):
         super().__init__(message)
 
 
+# Why a limit was reached. The web app has a message for each `limit_<metric>` code.
+_LIMITS: dict[str, str] = {
+    "ai_requests": "AI request",
+    "ai_tokens": "AI token",
+    "analyses": "analysis",
+    "reports": "report",
+    "uploads": "upload",
+    "upload_bytes": "upload size",
+    "file_bytes": "file size",
+    "projects": "project",
+    "datasets": "dataset",
+}
+LIMIT_SQLSTATE = "DL001"  # raised by the database when a project or dataset total is reached
+
+
+def _limit_message(metric: str) -> str:
+    if metric == "ai_global":
+        return "The service has reached its daily AI capacity. Try again tomorrow."
+    return f"Your {_LIMITS.get(metric, metric)} limit has been reached. See Usage for details."
+
+
+def _limit_details(metric, period, used, limit, resets_at) -> list[dict]:
+    # The operator-wide ceiling is made of other people's usage: only its reset time is shown.
+    shown = metric != "ai_global"
+    return [
+        {
+            "metric": metric,
+            "period": period,
+            "used": used if shown else None,
+            "limit": limit if shown else None,
+            "resets_at": resets_at.isoformat() if resets_at else None,
+        }
+    ]
+
+
+class LimitReached(AppError):
+    """A usage limit stopped this request before any work was done (429)."""
+
+    status_code = 429
+
+    def __init__(self, metric: str, period: str, used=None, limit=None, resets_at=None):
+        self.code = f"limit_{metric}"
+        self.details = _limit_details(metric, period, used, limit, resets_at)
+        super().__init__(_limit_message(metric))
+
+
+class AILimitReached(AIRejected):
+    """The same, for an AI call: optional AI steps catch AIRejected and carry on without it."""
+
+    def __init__(self, metric: str, period: str, used=None, limit=None, resets_at=None):
+        self.code = f"limit_{metric}"
+        self.status_code = 429
+        self.details = _limit_details(metric, period, used, limit, resets_at)
+        AppError.__init__(self, _limit_message(metric))
+
+
+def limit_from_database_error(exc: Exception) -> LimitReached:
+    """`limit_reached:<metric>:total:<used>:<limit>` as written by the database trigger."""
+    fields = exc.args[0] if exc.args else {}
+    parts = str(fields.get("M", "") if isinstance(fields, dict) else "").split(":")
+    try:
+        return LimitReached(parts[1], parts[2], int(parts[3]), int(parts[4]))
+    except (IndexError, ValueError):
+        return LimitReached("projects", "total")
+
+
 # PostgreSQL error codes (SQLSTATE) that a client can see.
 _CONFLICT = (409, "conflict")
 _INVALID = (422, "invalid_value", "A value is not allowed.")
@@ -221,7 +287,8 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
         headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
-        return JSONResponse(error_body(exc.code, exc.message), exc.status_code, headers)
+        details = getattr(exc, "details", None)
+        return JSONResponse(error_body(exc.code, exc.message, details), exc.status_code, headers)
 
     @app.exception_handler(RequestValidationError)
     def handle_validation(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -240,6 +307,9 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DatabaseError)
     def handle_database(_: Request, exc: DatabaseError) -> JSONResponse:
         code = sqlstate(exc)
+        if code == LIMIT_SQLSTATE:  # a total limit refused by the database itself
+            limit = limit_from_database_error(exc)
+            return JSONResponse(error_body(limit.code, limit.message, limit.details), 429)
         known = _SQLSTATES.get(code) or _SQLSTATE_CLASSES.get(code[:2])
         if known is None:
             logger.error("Unexpected database error", exc_info=exc)
@@ -278,3 +348,7 @@ class KnowledgeRejected(AppError):
         self.code = code
         self.status_code, message = _KNOWLEDGE[code]
         super().__init__(message)
+
+
+class Forbidden(AppError):
+    status_code, code, message = 403, "forbidden", "You are not allowed to do this."

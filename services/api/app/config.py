@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # answer shows the verified results without a written explanation.
     ai_explain_results: bool = True
     ai_requests_per_minute: int = Field(default=20, ge=1, le=600)
+    # Operator-wide ceiling: AI calls per UTC day across all users. Protects the provider account
+    # whatever the per-user limits add up to. Per-user limits live in the database (docs/usage.md).
+    ai_global_daily_requests: int = Field(default=2000, ge=1, le=10_000_000)
 
     # Database login for the API (the dataanalix_api role). Never postgres or a service key.
     database_url: SecretStr | None = None

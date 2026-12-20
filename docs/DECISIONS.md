@@ -8,6 +8,58 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-20, after Phase 21 (usage and limits)
+
+### What was done and what was not
+
+- Done: usage recorded per operation (AI calls with provider, model, tokens, latency; analyses; reports; uploads and their size), configurable limits enforced on the server (daily, monthly, total, per file), estimated cost from a price table, plan definitions (only the free beta is active), a Usage screen in English and Uzbek, a minimal administrator API with an audit trail; see [usage.md](usage.md).
+- Not done: payments, subscriptions or checkout (by design), an administrator screen, metering of charts, cleaning and previews, import of confirmed provider billing, a scheduler for `usage_prune`.
+- Still open from earlier phases and kept separate: the Phase 19 real-provider baseline (blocked by an empty account balance), real-provider validation of the Phase 20 AI summary, the Phase 20 large-file and 1 MiB boundary tests. No real provider was called in this phase.
+
+### Engineering improvements made
+
+| Improvement | Why |
+| --- | --- |
+| Reserve, then settle or release, in one row under a per-user lock | The limit is checked before the money is spent, parallel requests cannot all pass the last unit, and the quota ends up with the provider's real numbers. Tested with 16 parallel reservations |
+| An operator-wide daily ceiling on AI calls (`AI_GLOBAL_DAILY_REQUESTS`) | Per-user limits do not bound the total spend when many accounts exist. Its error reveals no numbers |
+| Cost is `unknown` unless the provider reported tokens and the exact model has a price; a dated suffix is matched, a prefix never | `gpt-4.1-mini` was being priced as `gpt-4.1` by prefix; invented costs are worse than a gap. Retention (`usage_prune`), indexes and a unique provider request id were added with it |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Import the provider's own billing to turn `estimated` into `confirmed` cost | Medium: honest numbers for the operator | Medium: needs a provider billing API key and a mapping by request id | High once paid plans exist | Later, with paid plans | proposed |
+| A limits screen for administrators (per user, per plan, change history) | Medium: support without SQL or API calls | Low to medium: the API exists | Medium | Later, with the admin phase; the shared admin list should replace `knowledge_admins` then | proposed |
+| Warn a user at 80% by e-mail or in the product before work stops | Medium to high: fewer surprises | Low for in-product, medium for e-mail (needs background jobs) | Medium: a natural moment to offer a larger plan | Later; the 80% state already shows on the screen | proposed |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The seeded price is unverified | The estimated cost may be wrong | Now (owner): check it against the provider's price page and set `verified` | proposed |
+| Charts, cleaning and previews are unmetered | Heavy use of these is invisible; only the datasets total applies | Later, when they cost something | proposed |
+| The global ceiling takes one lock for all AI reservations | A throughput limit at much larger scale | Revisit with background jobs | proposed |
+| Free beta numbers are a judgement, not measured | May be too tight or too loose | Review after real usage | proposed |
+| `usage_prune` is not scheduled | Table grows until someone runs it | With scheduled jobs | proposed |
+| Sizes in the UI stop at MB | 1 GiB shows as 1,024 MB | Small fix, any time | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Letting the browser report its own usage or enforce limits | A user could change it; the server must decide | proposed |
+| Charging per estimated token before the provider answers | The estimate is only a ceiling; settle with real numbers | proposed |
+| Guessing token counts when a provider reports none | It would put invented numbers into cost and limits | proposed |
+
+### Decisions taken in Phase 21
+
+- One row per operation with a lifecycle; refused work and work the provider never processed count for nothing.
+- Days and months are UTC; the screen shows UTC reset times.
+- Limits, plans and prices are database rows; `NULL` means unlimited and `0` means off.
+- Paid plans exist only as inactive definitions; no payment code.
+- The administrator list is the existing knowledge-base one until a general admin phase; every change needs a reason and is audited.
+- The numbering of Phases 0 to 30 is untouched; the roadmap row 21 was marked done with a note.
+
 ## 2026-12-18, after Phase 20 (reports)
 
 ### What was done and what was not

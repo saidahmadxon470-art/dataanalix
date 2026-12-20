@@ -18,7 +18,8 @@
     "charts": "Grafiklar",
     "knowledge": "Bilimlar bazasi",
     "evaluation": "AI baholash",
-    "reports": "Hisobotlar"
+    "reports": "Hisobotlar",
+    "usage": "Foydalanish"
   },
   "common": {
     "soon": "Tez kunda",
@@ -538,7 +539,17 @@
     "reportNothingToShow": "Bu hisobotga qo'shadigan narsa yo'q.",
     "reportTooLarge": "Hisobot juda katta.",
     "reportBusy": "Boshqa hisobotlar yaratilmoqda. Bir daqiqadan keyin urinib ko'ring.",
-    "reportNotAvailable": "Bu hisobot fayli mavjud emas."
+    "reportNotAvailable": "Bu hisobot fayli mavjud emas.",
+    "limitAiRequests": "AI so'rovlari limitiga yetdingiz. Qachon yangilanishini Foydalanish sahifasidan ko'ring.",
+    "limitAiTokens": "AI tokenlari limitiga yetdingiz. Qachon yangilanishini Foydalanish sahifasidan ko'ring.",
+    "limitAiGlobal": "Xizmat bugungi AI sig'imiga yetdi. Ertaga qayta urinib ko'ring.",
+    "limitAnalyses": "Tahlillar limitiga yetdingiz. Qachon yangilanishini Foydalanish sahifasidan ko'ring.",
+    "limitReports": "Hisobotlar limitiga yetdingiz. Qachon yangilanishini Foydalanish sahifasidan ko'ring.",
+    "limitUploads": "Yuklashlar limitiga yetdingiz. Qachon yangilanishini Foydalanish sahifasidan ko'ring.",
+    "limitUploadBytes": "Yuklangan ma'lumot limitiga yetdingiz. Qachon yangilanishini Foydalanish sahifasidan ko'ring.",
+    "limitFileBytes": "Bu fayl tarifingiz ruxsat etganidan katta. Eng katta hajmni Foydalanish sahifasidan ko'ring.",
+    "limitProjects": "Tarifingiz ruxsat etgan loyihalar soniga yetdingiz. Keraksizini o'chiring.",
+    "limitDatasets": "Tarifingiz ruxsat etgan datasetlar soniga yetdingiz. Keraksizini o'chiring."
   },
   "upload": {
     "drop": "Faylni shu yerga torting",
@@ -1363,6 +1374,101 @@
       "duplicates": "Takroriy qatorlar",
       "duplicatePercent": "Takroriy qatorlar, %",
       "shown": "Qisqa ko'rinish. To'liq jadvallar PDF va Excel fayllarida."
+    }
+  },
+  "usage": {
+    "title": "Foydalanish va limitlar",
+    "intro": "Nima ishlatilgani va nima qolgani. Kunlik hisob 00:00 UTC da, oylik hisob oyning birinchi kunida yangilanadi.",
+    "plan": "Tarif: {name}",
+    "planFreeBeta": "Bepul beta",
+    "reachedTitle": "Limitga yetdingiz",
+    "reachedBody": "Unga bog'liq ishlar yangilanguncha to'xtatiladi. Qolgan hamma narsa ishlayveradi.",
+    "reachedUntil": "{period} limit ({limit}) tugadi. {date} UTC da yangilanadi.",
+    "reachedTotal": "Sizda allaqachon {limit} ta bor. Joy ochish uchun keraksizini o'chiring.",
+    "windowTitle": "Kunlik va oylik limitlar",
+    "totalTitle": "Nimani saqlashingiz mumkin",
+    "eachTitle": "Bitta fayl hajmi",
+    "periods": {
+      "day": "Bugun",
+      "month": "Shu oy",
+      "total": "Hozir",
+      "each": "Eng katta fayl"
+    },
+    "periodsInline": {
+      "day": "Kunlik",
+      "month": "Oylik",
+      "total": "Umumiy",
+      "each": "Fayl uchun"
+    },
+    "noLimit": "Limit yo'q",
+    "upTo": "{size} gacha",
+    "usedNoLimit": "{used} ishlatildi, limit yo'q",
+    "usedOf": "{limit} dan {used}",
+    "percentUsed": "{percent}% ishlatildi",
+    "left": "{left} qoldi",
+    "resets": "{date} UTC da yangilanadi",
+    "reachedBadge": "Limitga yetildi",
+    "almostBadge": "Deyarli tugadi",
+    "custom": "Alohida limit",
+    "metrics": {
+      "ai_requests": {
+        "title": "AI so'rovlari",
+        "hint": "AI tahlilchiga savollar va hisobotlardagi AI xulosalari."
+      },
+      "ai_tokens": {
+        "title": "AI tokenlari",
+        "hint": "AIga yuborilgan va undan olingan matn hajmi. Uzunroq savol va javob ko'proq sarflaydi."
+      },
+      "analyses": {
+        "title": "Tahlillar",
+        "hint": "Ma'lumotlaringiz ustidagi hisob-kitoblar, AI tahlilchi siz uchun bajarganlari ham."
+      },
+      "reports": {
+        "title": "Hisobotlar",
+        "hint": "Yaratilgan PDF va Excel hisobotlar."
+      },
+      "uploads": {
+        "title": "Fayl yuklashlar",
+        "hint": "Loyihalaringizga qo'shilgan fayllar."
+      },
+      "upload_bytes": {
+        "title": "Yuklangan ma'lumot",
+        "hint": "Qo'shgan fayllaringizning umumiy hajmi."
+      },
+      "file_bytes": {
+        "title": "Fayl hajmi",
+        "hint": "Qo'shishingiz mumkin bo'lgan eng katta bitta fayl."
+      },
+      "projects": {
+        "title": "Loyihalar",
+        "hint": "Nechta loyiha saqlashingiz mumkin."
+      },
+      "datasets": {
+        "title": "Datasetlar",
+        "hint": "Nechta dataset saqlashingiz mumkin, tozalangan versiyalar bilan."
+      }
+    },
+    "ai": {
+      "title": "Shu oydagi AI",
+      "requests": "So'rovlar",
+      "failed": "Xato yoki tugallanmagan",
+      "tokens": "Tokenlar",
+      "tokensValue": "{input} kirish · {output} chiqish",
+      "cost": "Taxminiy narx",
+      "costNote": "AI provayder xabar qilgan token sonlari va modelning narx ro'yxatidan hisoblangan taxmin. Bu hisob-faktura emas.",
+      "unknown": "{count, plural, one {# ta so'rov} other {# ta so'rov}} narxlanmadi: provayder sarfni xabar qilmagan yoki narx belgilanmagan. Ular bu summaga kirmaydi.",
+      "withoutUsage": "{count, plural, one {# ta so'rovga} other {# ta so'rovga}} provayder nechta token sarflaganini aytmasdan javob berdi. Ular uchun hech narsa to'qilmadi.",
+      "empty": "Shu oyda AI so'rovlari yo'q.",
+      "byModel": "Modellar bo'yicha AI sarfi",
+      "model": "Provayder / model"
+    },
+    "how": {
+      "title": "Foydalanish qanday hisoblanadi",
+      "started": "Faqat haqiqatan boshlangan ish hisoblanadi. Limit tufayli rad etilgan so'rov, tekshiruvdan o'tmagan fayl va yaratib bo'lmagan hisobot hisoblanmaydi.",
+      "ai": "Provayder qayta ishlay olmagan AI so'rovi hisoblanmaydi. Qayta ishlangan bo'lishi mumkin bo'lgani (vaqt tugashi, yaroqsiz javob, bekor qilingan so'rov) so'rov sifatida hisoblanadi, lekin unga token to'qilmaydi.",
+      "cost": "Narxlar xabar qilingan tokenlar va model narxidan hisoblangan taxmin. Narxlarni operator belgilaydi va eskirgan bo'lishi mumkin.",
+      "reset": "Kun va oy UTC bo'yicha, shuning uchun yangilanish vaqti hamma joyda bir xil.",
+      "beta": "Bepul betada limitlar hamma xizmatdan foydalana olishi uchun qo'yilgan. Foydalanishni o'rganganimiz sari ular o'zgarishi mumkin."
     }
   }
 }

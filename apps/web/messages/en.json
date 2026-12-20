@@ -18,7 +18,8 @@
     "charts": "Charts",
     "knowledge": "Knowledge base",
     "evaluation": "AI evaluation",
-    "reports": "Reports"
+    "reports": "Reports",
+    "usage": "Usage"
   },
   "common": {
     "soon": "Coming soon",
@@ -538,7 +539,17 @@
     "reportNothingToShow": "There is nothing to put in this report.",
     "reportTooLarge": "The report is too large.",
     "reportBusy": "Other reports are being made. Try again in a minute.",
-    "reportNotAvailable": "This report file is not available."
+    "reportNotAvailable": "This report file is not available.",
+    "limitAiRequests": "You have reached your AI request limit. See Usage to find out when it resets.",
+    "limitAiTokens": "You have reached your AI token limit. See Usage to find out when it resets.",
+    "limitAiGlobal": "The service has reached its daily AI capacity. Try again tomorrow.",
+    "limitAnalyses": "You have reached your analysis limit. See Usage to find out when it resets.",
+    "limitReports": "You have reached your report limit. See Usage to find out when it resets.",
+    "limitUploads": "You have reached your upload limit. See Usage to find out when it resets.",
+    "limitUploadBytes": "You have reached your limit on uploaded data. See Usage to find out when it resets.",
+    "limitFileBytes": "This file is larger than your plan allows. See Usage for the largest size.",
+    "limitProjects": "You have reached the number of projects your plan allows. Delete one you no longer need.",
+    "limitDatasets": "You have reached the number of datasets your plan allows. Delete one you no longer need."
   },
   "upload": {
     "drop": "Drag a file here",
@@ -1363,6 +1374,101 @@
       "duplicates": "Duplicate rows",
       "duplicatePercent": "Duplicate rows, %",
       "shown": "A short look. The PDF and Excel files hold the full tables."
+    }
+  },
+  "usage": {
+    "title": "Usage and limits",
+    "intro": "What you have used and what is left. Daily counts reset at 00:00 UTC, monthly counts on the first day of the month.",
+    "plan": "Plan: {name}",
+    "planFreeBeta": "Free beta",
+    "reachedTitle": "You have reached a limit",
+    "reachedBody": "Work that needs it is paused until it resets. Everything else keeps working.",
+    "reachedUntil": "{period} limit of {limit} reached. It resets {date} UTC.",
+    "reachedTotal": "You have {limit} already. Delete one you no longer need to make room.",
+    "windowTitle": "Daily and monthly limits",
+    "totalTitle": "What you can keep",
+    "eachTitle": "Size of one file",
+    "periods": {
+      "day": "Today",
+      "month": "This month",
+      "total": "Right now",
+      "each": "Largest file"
+    },
+    "periodsInline": {
+      "day": "Daily",
+      "month": "Monthly",
+      "total": "Total",
+      "each": "Per file"
+    },
+    "noLimit": "No limit",
+    "upTo": "up to {size}",
+    "usedNoLimit": "{used} used, no limit",
+    "usedOf": "{used} of {limit}",
+    "percentUsed": "{percent}% used",
+    "left": "{left} left",
+    "resets": "Resets {date} UTC",
+    "reachedBadge": "Limit reached",
+    "almostBadge": "Almost used up",
+    "custom": "Custom limit",
+    "metrics": {
+      "ai_requests": {
+        "title": "AI requests",
+        "hint": "Questions to the AI analyst and AI summaries in reports."
+      },
+      "ai_tokens": {
+        "title": "AI tokens",
+        "hint": "The amount of text sent to and received from the AI. Longer questions and answers use more."
+      },
+      "analyses": {
+        "title": "Analyses",
+        "hint": "Calculations on your data, including those the AI analyst runs for you."
+      },
+      "reports": {
+        "title": "Reports",
+        "hint": "PDF and Excel reports made."
+      },
+      "uploads": {
+        "title": "File uploads",
+        "hint": "Files added to your projects."
+      },
+      "upload_bytes": {
+        "title": "Uploaded data",
+        "hint": "The total size of the files you add."
+      },
+      "file_bytes": {
+        "title": "File size",
+        "hint": "The largest single file you can add."
+      },
+      "projects": {
+        "title": "Projects",
+        "hint": "How many projects you can keep."
+      },
+      "datasets": {
+        "title": "Datasets",
+        "hint": "How many datasets you can keep, including cleaned versions."
+      }
+    },
+    "ai": {
+      "title": "AI this month",
+      "requests": "Requests",
+      "failed": "Failed or incomplete",
+      "tokens": "Tokens",
+      "tokensValue": "{input} in · {output} out",
+      "cost": "Estimated cost",
+      "costNote": "An estimate from the token counts the AI provider reported and our price list for the model. It is not an invoice.",
+      "unknown": "{count, plural, one {# request} other {# requests}} could not be priced, because the provider did not report its usage or no price is set. They are not in this figure.",
+      "withoutUsage": "{count, plural, one {# request was} other {# requests were}} answered without the provider saying how many tokens it used. Nothing was invented for them.",
+      "empty": "No AI requests this month.",
+      "byModel": "AI usage by model",
+      "model": "Provider / model"
+    },
+    "how": {
+      "title": "How usage is counted",
+      "started": "Only work that really started counts. A request refused because of a limit, a file that failed the checks and a report that could not be made are not counted.",
+      "ai": "An AI request the provider could not process is not counted. One that may have been processed (a timeout, an unusable answer, a cancelled request) counts as a request, but no tokens are made up for it.",
+      "cost": "Costs are estimates from reported tokens and a price per model. Prices are set by the operator and may be out of date.",
+      "reset": "Days and months follow UTC, so the reset moment is the same wherever you are.",
+      "beta": "The free beta has limits so that everyone can use the service. They may change while we learn how it is used."
     }
   }
 }

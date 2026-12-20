@@ -32,6 +32,7 @@ from app.reports.text import Words
 from app.schemas.reports import ReportCreate
 from app.services import datasets, projects
 from app.uploads.storage import REPORTS, Storage, StorageError
+from app.usage.meter import REPORT, Meter
 from app.verification import service as verifying
 
 logger = logging.getLogger("dataanalix.reports")
@@ -117,15 +118,27 @@ def generate(
     settings,
     dataset: Row,
     body: ReportCreate,
+    meter: Meter | None = None,
 ) -> Row:
     if storage is None:
         raise ServiceUnavailable("File storage is not configured (SUPABASE_PUBLISHABLE_KEY).")
     if not _slots.acquire(blocking=False):
-        raise ReportRejected("report_busy")
+        raise ReportRejected("report_busy")  # before anything is counted
     try:
-        return _generate(
-            database, principal, token, storage, cache, build, ai, settings, dataset, body
-        )
+        if meter is None:
+            return _generate(
+                database, principal, token, storage, cache, build, ai, settings, dataset, body
+            )
+        # Counted once the report exists; released when it could not be made (nothing is kept).
+        with meter.charge(
+            principal,
+            REPORT,
+            workspace_id=dataset["workspace_id"],
+            metadata={"kind": body.kind, "language": body.language},
+        ):
+            return _generate(
+                database, principal, token, storage, cache, build, ai, settings, dataset, body
+            )
     finally:
         _slots.release()
 

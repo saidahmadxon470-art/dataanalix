@@ -49,7 +49,7 @@ def create_report(
     return service.generate(
         database=database, principal=principal, token=token, storage=state.storage,
         cache=state.previews, build=build, ai=state.ai, settings=state.settings,
-        dataset=dataset, body=body,
+        dataset=dataset, body=body, meter=state.meter,
     )  # fmt: skip
 
 

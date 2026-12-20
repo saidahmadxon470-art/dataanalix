@@ -56,7 +56,7 @@ them, without removing or renumbering anything above**:
 | 19 (done as a lab) | GPU and ML Lab | Built in Phase 19: see [ml-lab.md](ml-lab.md). Not done: real-provider baseline (attempted 2026-12-18, blocked by an empty account balance), GPU notebook run, fine-tuning (not justified yet) |
 | 20 (done) | Reports | Built in Phase 20: see [reports.md](reports.md). Not built: scheduled and e-mailed reports, team sharing, logo and templates, a screen to pick runs, background generation. The real-provider baseline of Phase 19 is still separate and blocked |
 | 29 | Continuous Learning and Expert Workflow Learning | Named in the Phase 17 brief. Not started; see the rules for future knowledge updates in [knowledge-base.md](knowledge-base.md#future-phases) |
-| 21 | Cost tracking | Phase 13 already stores the usage data it needs |
+| 21 (done) | Cost tracking (the Phase 21 brief called it Usage & Limits) | Built in Phase 21: see [usage.md](usage.md). Usage reserve/settle accounting, configurable server-side limits, estimated cost, plan definitions (paid plans inactive), a Usage screen, minimal admin API. Not built: payments, a limits admin screen, metering of charts and cleaning, confirmed provider billing. Still open from earlier phases: the Phase 19 real-provider baseline, real-provider validation of the Phase 20 AI summary, the Phase 20 large-file and 1 MiB boundary tests |
 
 **Numbering conflict, to be settled by the owner.** The table above (Phases 14 to 20) differs
 from the numbers in the brief. In Phase 12 this file was renumbered (AI Mode moved from 12 to

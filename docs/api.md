@@ -314,6 +314,17 @@ Phase 15: `POST /conversations` and `.../messages` accept `review` (default fals
 `plan`. New errors: `analyst_plan_not_found` (404), `analyst_plan_already_run` (409),
 `analyst_plan_stale` (409).
 
+## Usage and limits
+
+`GET /api/v1/usage` returns the caller's plan, every limit (`metric`, `period`, `kind`, `unit`,
+`used`, `limit`, `remaining`, `resets_at` in UTC, `source` plan or override) and this month's AI
+numbers (requests, failed, tokens, estimated cost in millionths of USD, how many requests could
+not be priced, per-model rows). A refused call answers **429** with code `limit_<metric>`
+(`limit_ai_requests`, `limit_ai_tokens`, `limit_analyses`, `limit_reports`, `limit_uploads`,
+`limit_upload_bytes`, `limit_file_bytes`, `limit_projects`, `limit_datasets`, `limit_ai_global`)
+and `details` naming the metric, period, used, limit and reset. Administrator calls are under
+`/api/v1/admin/usage/...` and answer 403 to everyone else. See [usage.md](usage.md).
+
 ## Knowledge base
 
 Phase 17; details in [knowledge-base.md](knowledge-base.md). `GET /knowledge/access` and

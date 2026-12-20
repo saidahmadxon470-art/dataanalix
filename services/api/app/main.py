@@ -34,11 +34,13 @@ from app.routes import (
     projects,
     reports,
     uploads,
+    usage,
     verification,
     workspaces,
 )
 from app.schemas.common import ErrorResponse
 from app.uploads.storage import Storage
+from app.usage.meter import Meter
 
 API_PREFIX = "/api/v1"
 # Each holds up to MAX_UPLOAD_MB of temporary disk while it is checked.
@@ -91,9 +93,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.upload_slots = threading.BoundedSemaphore(MAX_PARALLEL_UPLOADS)
     # Built at startup so that a misconfigured provider fails immediately.
     app.state.ai_provider = create_provider(settings.ai_provider, settings)
+    app.state.meter = (
+        Meter(database, ai_global_daily=settings.ai_global_daily_requests) if database else None
+    )
     app.state.ai = AIService(
         app.state.ai_provider,
         database,
+        app.state.meter,
         max_input_chars=settings.ai_max_input_chars,
         max_output_tokens=settings.ai_max_output_tokens,
         requests_per_minute=settings.ai_requests_per_minute,
@@ -121,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         knowledge,
         verification,
         reports,
+        usage,
     ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app
