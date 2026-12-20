@@ -8,6 +8,54 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-21, after Phase 23 (security)
+
+### What was done and what was not
+
+- Done: an audit of Phases 1 to 22 and the fixes it justified; see [security.md](security.md). New: a per-user request limit, security headers on the API and the pages, a nonce-based Content-Security-Policy, one same-site rule for every state-changing web route, a cap on security-log writes, quieter HTTP logs, and security tests.
+- Not done: Python dependency audit (`pip-audit` not installed), penetration test, shared rate-limit store, token revocation, removal of `unsafe-inline` styles.
+- Still open from earlier phases and kept separate: the Phase 19 real-provider baseline, real-provider validation of the Phase 20 AI summary, the Phase 20 large-file and 1 MiB boundary tests. No real provider was called.
+
+### Engineering improvements made
+
+| Improvement | Why |
+| --- | --- |
+| The test that walks the OpenAPI document and expects 401 on every route | A new route cannot be added without authentication unnoticed |
+| A test that pins which database functions run with elevated rights and who may call them | A later migration cannot quietly widen access |
+| One origin check in the proxy instead of one per route | New routes are protected by default |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Shared rate-limit store (or gateway limit) for several API instances | Protects availability at scale | Low to medium | Needed before real traffic | Later, with deployment | proposed |
+| Short-lived token revocation on sign-out and deletion | Closes the one-hour window | Medium (lookup per request or key rotation) | Medium | Later | proposed |
+| Dependency audit and a secret scan in CI | Catches known issues early | Low | High for trust | Now, with the first CI | proposed |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Limits are per process | With two instances the ceiling doubles | Shared store or gateway | proposed |
+| Python dependencies not audited | Unknown known-CVEs | Run `pip-audit` before release | proposed |
+| `style-src 'unsafe-inline'` | Style injection is possible, script is not | Move inline styles to classes when touched | proposed |
+| Tokens outlive sign-out for up to an hour | Nothing readable, but a stale session looks alive | Revocation (above) | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| A regex filter as the main defence against prompt injection | It cannot be complete; structure (no tools, validated plan, checked numbers) is what bounds it | proposed |
+| Blocking by IP in the API | Shared addresses and proxies make it unreliable; the user id is the key | proposed |
+| Giving the API a service key to simplify deletion or admin work | It would remove the property that makes a bug in the API unable to read all data | proposed |
+
+### Decisions taken in Phase 23
+
+- The limit key is the user id, applied after the signature check; no limit is applied before sign-in.
+- The policy forbids script without a nonce and forbids the page from calling any other host.
+- Findings were fixed only when verified; no test was weakened.
+- No migration was needed; the database posture is pinned by a test.
+
 ## 2026-12-20, after Phase 22 (user settings)
 
 ### What was done and what was not

@@ -107,6 +107,12 @@ theme follow the user and the first paint is right. Account deletion is ordered 
 files, then the auth user) so that a failure leaves a retryable account instead of orphaned
 files; the API still holds no key that bypasses security. See [settings.md](settings.md).
 
+## Security
+
+Layers, outermost first: the page policy and same-site rule in the web proxy; the signed-in
+user's own token on every call; a per-user request limit; the API's authorization; row level
+security and storage policies. Each layer is tested alone. See [security.md](security.md).
+
 ## Deferred on purpose
 
 CI, structured logging and request IDs, rate limiting, background jobs,

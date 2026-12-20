@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { redirectFor } from "@/lib/auth/routes";
+import { contentSecurityPolicy, newNonce } from "@/lib/csp";
+import { isSameOrigin } from "@/lib/same-origin";
 import { supabaseConfig } from "@/lib/env";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/supabase/cookies";
 
@@ -12,7 +14,18 @@ import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/supabase/cookies";
 export async function proxy(request: NextRequest) {
   const hadSession = request.cookies.getAll().some((c) => c.name.startsWith(SESSION_COOKIE));
   const { url, publishableKey } = supabaseConfig();
+  // Only this site's own pages may change anything through /api with the visitor's cookie.
+  if (!["GET", "HEAD"].includes(request.method) && request.nextUrl.pathname.startsWith("/api/")) {
+    if (!isSameOrigin(request)) {
+      return NextResponse.json({ error: { code: "forbidden" } }, { status: 403 });
+    }
+  }
+
+  // Next.js reads the nonce from the policy on the request and puts it on its own scripts.
+  const policy = contentSecurityPolicy(newNonce(), process.env.NODE_ENV !== "production");
+  request.headers.set("content-security-policy", policy);
   let response = NextResponse.next({ request });
+  response.headers.set("Content-Security-Policy", policy);
 
   const supabase = createServerClient(url, publishableKey, {
     cookieOptions: sessionCookieOptions,
@@ -21,6 +34,7 @@ export async function proxy(request: NextRequest) {
       setAll(toSet, headers) {
         toSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
+        response.headers.set("Content-Security-Policy", policy);
         toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
       },

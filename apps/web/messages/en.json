@@ -569,6 +569,7 @@
     "aiUnavailable": "AI is not available right now. Try again shortly.",
     "aiMisconfigured": "The AI connection is not set up correctly. The administrator needs to check it.",
     "aiRateLimited": "The AI provider is busy. Try again in a moment.",
+    "rateLimited": "Too many requests in a short time. Wait a moment and try again.",
     "aiTimeout": "The AI provider took too long to answer. Try again.",
     "aiBadRequest": "The AI provider did not accept the request.",
     "aiBadResponse": "The AI provider sent an answer that cannot be used.",

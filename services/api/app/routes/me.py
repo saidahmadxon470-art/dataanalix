@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.dependencies import AccessToken, DbSession, get_database, get_principal
-from app.errors import SettingsRejected
+from app.errors import RateLimited, SettingsRejected
 from app.models import Principal
 from app.preview.service import file_id
 from app.schemas.profile import (
@@ -80,6 +80,8 @@ def list_my_events(user: CurrentUser, db: DbSession):
 @router.post("/events", status_code=204, operation_id="recordMySecurityEvent")
 def record_my_event(data: SecurityEventIn, request: Request, user: CurrentUser):
     """For events the web app performs itself with Supabase Auth; only two are accepted."""
+    if not request.app.state.event_limiter.allow(user.user_id):
+        raise RateLimited()
     account.record(get_database(request), user, data.event)
     return Response(status_code=204)
 

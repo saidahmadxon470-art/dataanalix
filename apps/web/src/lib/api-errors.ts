@@ -51,6 +51,7 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   ai_unavailable: "aiUnavailable",
   ai_misconfigured: "aiMisconfigured",
   ai_rate_limited: "aiRateLimited",
+  rate_limited: "rateLimited",
   ai_timeout: "aiTimeout",
   ai_bad_request: "aiBadRequest",
   ai_bad_response: "aiBadResponse",

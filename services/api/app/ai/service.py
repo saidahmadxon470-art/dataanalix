@@ -13,9 +13,6 @@ docs/usage.md for how failed and cancelled calls are counted.
 """
 
 import logging
-import threading
-import time
-from collections import deque
 from uuid import UUID
 
 import anyio
@@ -30,6 +27,7 @@ from app.ai.base import (
 from app.db.database import Database
 from app.errors import AIRejected
 from app.models import Principal
+from app.ratelimit import RateLimiter
 from app.services import workspaces
 from app.usage.meter import AI, Cost, Meter, Reservation
 
@@ -49,26 +47,6 @@ def estimate_tokens(request: CompletionRequest, max_output: int) -> int:
     if request.json_schema:
         chars += len(str(request.json_schema))
     return -(-chars // CHARS_PER_TOKEN) + max_output
-
-
-class RateLimiter:
-    """At most `limit` calls per user in any `window` seconds. In memory, per process."""
-
-    def __init__(self, limit: int, window: float = 60.0, clock=time.monotonic):
-        self._limit, self._window, self._clock = limit, window, clock
-        self._calls: dict[UUID, deque[float]] = {}
-        self._lock = threading.Lock()
-
-    def allow(self, user_id: UUID) -> bool:
-        now = self._clock()
-        with self._lock:
-            calls = self._calls.setdefault(user_id, deque())
-            while calls and now - calls[0] >= self._window:
-                calls.popleft()
-            if len(calls) >= self._limit:
-                return False
-            calls.append(now)
-            return True
 
 
 class AIService:

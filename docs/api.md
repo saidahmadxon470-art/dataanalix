@@ -13,6 +13,7 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | --- | --- |
 | GET `/health` | liveness |
 | GET `/health/ready` | database reachable, else 503 |
+| (every route but health) | needs a token; at most `API_REQUESTS_PER_MINUTE` (default 600) calls per user per minute, then `429 rate_limited` with `Retry-After`; every answer carries `nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store` and a `default-src 'none'` policy. See [security.md](security.md) |
 | GET, PATCH `/me` | the signed-in user's profile; `full_name`, `locale` (`uz`, `en`), `theme` (`system`, `light`, `dark`), `notify_product` and `notify_usage` (booleans) can change; anything else is refused |
 | GET, PUT, DELETE `/me/avatar` | the caller's picture: raw PNG, JPEG or WebP body up to 1 MB (`avatar_too_large` 413, `avatar_type` 415, `avatar_empty` 422) |
 | GET, POST `/me/events` | recent security events of the caller; POST accepts only `password_change_requested` and `other_sessions_signed_out` |

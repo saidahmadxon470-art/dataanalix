@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from jwt import PyJWKClient
 
-from app import __version__
+from app import __version__, security
 from app.ai.registry import create_provider
 from app.ai.service import AIService
 from app.auth.tokens import TokenVerifier
@@ -15,6 +15,7 @@ from app.config import Settings, get_settings
 from app.db.database import Database
 from app.errors import register_error_handlers
 from app.preview.cache import PreviewCache
+from app.ratelimit import RateLimiter
 from app.routes import (
     activity,
     ai,
@@ -51,6 +52,9 @@ ERROR_RESPONSES = {code: {"model": ErrorResponse} for code in (401, 404, 422, 50
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level)
+    # The HTTP client logs every address it calls; those carry user and file ids.
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     database = None
     if settings.database_url:
@@ -91,6 +95,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.storage = storage
     app.state.previews = previews
     app.state.upload_slots = threading.BoundedSemaphore(MAX_PARALLEL_UPLOADS)
+    app.state.request_limiter = RateLimiter(settings.api_requests_per_minute)
+    # Security events are written by the signed-in user's own call: a few a minute is plenty.
+    app.state.event_limiter = RateLimiter(10)
     # Built at startup so that a misconfigured provider fails immediately.
     app.state.ai_provider = create_provider(settings.ai_provider, settings)
     app.state.meter = (
@@ -106,6 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     register_error_handlers(app)
+    security.install(app)
     app.include_router(health.router, prefix=API_PREFIX)
     for module in (
         me,

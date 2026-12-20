@@ -1,6 +1,7 @@
 import { getAccessToken, getUser } from "@/lib/auth/session";
 import { apiUrl } from "@/lib/env";
 import { isUuid } from "@/lib/format";
+import { isSameOrigin } from "@/lib/same-origin";
 
 const refuse = (status: number, code: string) => Response.json({ error: { code } }, { status });
 
@@ -10,8 +11,7 @@ const refuse = (status: number, code: string) => Response.json({ error: { code }
  */
 export async function POST(request: Request, { params }: RouteContext<"/api/uploads/[projectId]">) {
   // Only this site's own pages may upload with the visitor's cookie.
-  const site = request.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin") return refuse(403, "forbidden");
+  if (!isSameOrigin(request)) return refuse(403, "forbidden");
   if (!(await getUser())) return refuse(401, "unauthorized");
 
   const { projectId } = await params;

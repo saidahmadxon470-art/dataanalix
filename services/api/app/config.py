@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # answer shows the verified results without a written explanation.
     ai_explain_results: bool = True
     ai_requests_per_minute: int = Field(default=20, ge=1, le=600)
+    # Calls of any kind one signed-in user may make to the API per minute. A page makes a handful,
+    # so this stops loops and scripts, not people. Counted per process (see docs/security.md).
+    api_requests_per_minute: int = Field(default=600, ge=10, le=100_000)
     # Operator-wide ceiling: AI calls per UTC day across all users. Protects the provider account
     # whatever the per-user limits add up to. Per-user limits live in the database (docs/usage.md).
     ai_global_daily_requests: int = Field(default=2000, ge=1, le=10_000_000)

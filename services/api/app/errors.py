@@ -30,6 +30,11 @@ class NotFound(AppError):
     status_code, code, message = 404, "not_found", "Resource not found."
 
 
+class RateLimited(AppError):
+    status_code, code = 429, "rate_limited"
+    message = "Too many requests. Wait a moment and try again."
+
+
 class ServiceUnavailable(AppError):
     status_code, code, message = 503, "service_unavailable", "The service is not available."
 
@@ -287,6 +292,8 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
         headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+        if exc.status_code == 429 and exc.code == "rate_limited":
+            headers = {"Retry-After": "30"}
         details = getattr(exc, "details", None)
         return JSONResponse(error_body(exc.code, exc.message, details), exc.status_code, headers)
 

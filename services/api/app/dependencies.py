@@ -7,7 +7,7 @@ from fastapi import Depends, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.db.database import Database, Session
-from app.errors import ServiceUnavailable, Unauthorized
+from app.errors import RateLimited, ServiceUnavailable, Unauthorized
 from app.models import Principal
 
 bearer = HTTPBearer(auto_error=False, description="Supabase Auth access token")
@@ -21,7 +21,10 @@ def get_principal(
         raise Unauthorized()
     if request.app.state.token_verifier is None:
         raise ServiceUnavailable("Authentication is not configured (SUPABASE_URL).")
-    return request.app.state.token_verifier.verify(credentials.credentials)
+    principal = request.app.state.token_verifier.verify(credentials.credentials)
+    if not request.app.state.request_limiter.allow(principal.user_id):
+        raise RateLimited()
+    return principal
 
 
 def get_access_token(

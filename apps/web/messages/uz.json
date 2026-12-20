@@ -569,6 +569,7 @@
     "aiUnavailable": "AI hozir mavjud emas. Birozdan keyin qayta urinib ko'ring.",
     "aiMisconfigured": "AI ulanishi to'g'ri sozlanmagan. Administrator tekshirishi kerak.",
     "aiRateLimited": "AI provayderi band. Birozdan keyin qayta urinib ko'ring.",
+    "rateLimited": "Qisqa vaqtda juda ko'p so'rov yuborildi. Birozdan keyin qayta urinib ko'ring.",
     "aiTimeout": "AI provayderi javob berishga haddan tashqari uzoq vaqt oldi. Qayta urinib ko'ring.",
     "aiBadRequest": "AI provayderi so'rovni qabul qilmadi.",
     "aiBadResponse": "AI provayderi yaroqsiz javob yubordi.",
