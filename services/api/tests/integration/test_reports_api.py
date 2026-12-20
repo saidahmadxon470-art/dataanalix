@@ -594,3 +594,83 @@ def test_the_detail_carries_worded_findings_and_section_statuses(api, shop):
     assert outline["limitations"] and "SECRET-NOTE" not in json.dumps(outline)
     assert not any("{" in text for text in outline["limitations"])  # every placeholder filled
     assert all(s["note"] is None or s["note"][0].isupper() for s in outline["sections"])
+
+
+# --- a shop's Excel workbook ---------------------------------------------------------------------
+
+
+def workbook() -> bytes:
+    """A workbook as a shop would keep it: a notes sheet first, the sales on the second."""
+    from datetime import date
+
+    from openpyxl import Workbook
+
+    book = Workbook()
+    notes = book.active
+    notes.title = "Notes"
+    notes.append(["remember", "to order"])
+    notes.append(["flour", "yeast"])
+    sales = book.create_sheet("Sales")
+    sales.append(["Sana", "Mahsulot", "Filial", "Soni", "Summa"])
+    rows = [
+        (date(2026, 1, 5), "Non", "Toshkent", 2, 10000),
+        (date(2026, 1, 20), "Sut", "Toshkent", 1, 8000),
+        (date(2026, 2, 3), "Non", "Samarqand", 3, 15000),
+        (date(2026, 2, 10), "Qand", "Samarqand", 4, 40000),
+        (date(2026, 3, 11), "Non", "Buxoro", 5, 25000),
+        (date(2026, 3, 12), "Sut", "Buxoro", 6, 48000),
+    ]
+    for row in rows:
+        sales.append(list(row))
+    buffer = io.BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@pytest.fixture
+def book(api, make_tree):
+    tree = make_tree()
+    dataset = upload(api, tree, workbook(), "dokon.xlsx", XLSX_TYPE)["id"]
+    preview(api, tree.user, dataset, sheet=1)
+    return tree, dataset
+
+
+def test_a_sales_report_is_made_from_the_chosen_sheet_of_an_excel_workbook(api, book):
+    tree, dataset = book
+    guess = api.get(
+        f"/api/v1/datasets/{dataset}/report-columns", params={"sheet": 1}, headers=tree.user.headers
+    ).json()
+    assert guess["status"] == "ready"
+    assert [c["name"] for c in guess["columns"]] == ["Sana", "Mahsulot", "Filial", "Soni", "Summa"]
+    assert guess["detected"] == {
+        "date": 0, "amount": 4, "product": 1, "category": None, "location": 2, "quantity": 3,
+    }  # fmt: skip
+
+    report = made(api, tree, dataset, sheet=1, language="uz", title="Dokon hisoboti")
+    content = report["content"]
+    assert content["dataset"]["format"] == "xlsx" and content["dataset"]["sheet"] == 1
+    assert content["dataset"]["sheet_name"] == "Sales"
+    assert content["columns_used"]["amount"] == "Summa"
+    assert report["verification_status"] == "verified"
+    states = {s["id"]: s["state"] for s in content["sections"]}
+    assert states["overview"] == states["trend"] == states["products"] == "ok"
+    overview = section(report, "overview")["view"]["columns"][0]
+    assert (overview["sum"], overview["count"]) == (146000, 6)  # the sales sheet, not the notes
+    top = section(report, "products")["view"]["top"][0]
+    assert (top["label"], top["value"]) == ("Sut", 56000)
+    assert "flour" not in json.dumps(report)  # nothing from the other sheet
+
+    pdf = fetch(api, tree, report["id"], "pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
+    out = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
+    assert out.sheetnames[0] == "Xulosa"
+
+
+def test_the_notes_sheet_of_the_workbook_has_no_amount_to_report_on(api, book):
+    tree, dataset = book
+    response = make(api, tree, dataset, sheet=0)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "report_no_amount_column"
