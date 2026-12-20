@@ -161,6 +161,17 @@ insert and uses `usage_reserve`, `usage_settle`, `usage_release`. New tables `pl
 `usage_overview` returns what the Usage screen shows; `usage_admin_*` change limits;
 `usage_prune` is the retention job. Windows are UTC. Details: [usage.md](usage.md).
 
+## User settings (Phase 22)
+
+Migration `20261226000001`: `profiles` gains `theme` (check: system, light, dark),
+`notify_product`, `notify_usage` and `avatar_updated_at`, all updatable by their owner. Private
+bucket `avatars` (1 MB, png/jpeg/webp) whose policies allow only `<user id>/avatar` to its
+owner. `account_events` (append-only, `user_ref` = SHA-256 of the user id, `user_id` cleared on
+deletion) written only by `record_account_event`. `delete_my_account()` refuses while the user's
+files are queued (`DL002`) or a workspace remains (`DL003`), records the event and deletes the
+auth user. Both functions are executable by the API's writer role only. See
+[settings.md](settings.md).
+
 ## Analyst conversations
 
 Migration `20261220000001` adds `conversations.dataset_id` (composite key with the workspace,

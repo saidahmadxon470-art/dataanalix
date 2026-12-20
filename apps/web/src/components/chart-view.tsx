@@ -136,7 +136,7 @@ export function ChartView({ drawing, name }: { drawing: Drawing; name: string })
         ))}
       </div>
       {/* The drawing stays in place while the table is shown, so downloads keep working. */}
-      <div ref={box} className="h-80 w-full sm:h-[28rem]" role="img" aria-label={name} />
+      <div ref={box} className="h-80 w-full rounded-lg bg-white sm:h-[28rem]" role="img" aria-label={name} />
       {drawing.zoomable && <p className="text-xs text-muted">{t("zoomHint")}</p>}
       {table && (
         <div className="max-h-96 overflow-auto rounded-lg border border-line">

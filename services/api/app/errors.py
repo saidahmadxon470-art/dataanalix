@@ -352,3 +352,23 @@ class KnowledgeRejected(AppError):
 
 class Forbidden(AppError):
     status_code, code, message = 403, "forbidden", "You are not allowed to do this."
+
+
+_SETTINGS: dict[str, tuple[int, str]] = {
+    "avatar_too_large": (413, "The picture is larger than 1 MB."),
+    "avatar_type": (415, "Use a PNG, JPEG or WebP picture."),
+    "avatar_empty": (422, "The picture is empty."),
+    "confirm_mismatch": (422, "The email you typed is not this account's email."),
+    "deletion_incomplete": (
+        503,
+        "Your data was removed but some files could not be deleted yet. Try again.",
+    ),
+    "no_avatar": (404, "There is no picture."),
+}
+
+
+class SettingsRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _SETTINGS[code]
+        super().__init__(message)

@@ -85,3 +85,4 @@ export type Usage = Schemas["Usage"];
 export type UsageLimit = Schemas["UsageLimit"];
 export type UsageAI = Schemas["UsageAI"];
 export type UsageModel = Schemas["UsageModel"];
+export type AccountEvent = Schemas["AccountEvent"];

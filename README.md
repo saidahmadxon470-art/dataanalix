@@ -16,7 +16,7 @@ with limits and usage records, and Settings shows its state and can test it
 ([AI](docs/ai.md)). Users can ask a dataset questions in English or Uzbek: the AI chooses the calculations, the
 analytics engine runs them, and the answer shows the verified numbers apart from the AI's
 explanation ([analyst](docs/analyst.md)). It needs a configured provider; it has been tested
-with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases; so far only with a scripted model. [Reports](docs/reports.md) turn a sales file into a PDF and Excel report in English or Uzbek, with every number labelled verified, partly verified or unverified. A [Usage screen](docs/usage.md) shows each user's limits and what is left; limits are enforced by the server and AI cost is only ever an estimate. There are no dashboards of charts yet.
+with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases; so far only with a scripted model. [Reports](docs/reports.md) turn a sales file into a PDF and Excel report in English or Uzbek, with every number labelled verified, partly verified or unverified. A [Settings page](docs/settings.md) manages profile, picture, language, theme, notification preferences (nothing is sent yet), security and account deletion. A [Usage screen](docs/usage.md) shows each user's limits and what is left; limits are enforced by the server and AI cost is only ever an estimate. There are no dashboards of charts yet.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
@@ -40,7 +40,7 @@ Records in the screenshots are test data.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md), [settings](docs/settings.md) |
 
 ## Requirements (Windows)
 

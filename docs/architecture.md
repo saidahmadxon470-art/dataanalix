@@ -100,6 +100,13 @@ Every metered operation is reserved before it runs, under a per-user lock in the
 settled or released after. Limits and plans are rows, windows are UTC, and the web Usage screen
 only displays what `GET /usage` says. See [usage.md](usage.md).
 
+## User settings
+
+Preferences live on `profiles` and are read by the server for every request, so language and
+theme follow the user and the first paint is right. Account deletion is ordered (rows, then
+files, then the auth user) so that a failure leaves a retryable account instead of orphaned
+files; the API still holds no key that bypasses security. See [settings.md](settings.md).
+
 ## Deferred on purpose
 
 CI, structured logging and request IDs, rate limiting, background jobs,

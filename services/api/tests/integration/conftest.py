@@ -4,6 +4,7 @@ They create real users through Supabase Auth and delete them afterwards. They on
 connect to this machine.
 """
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -84,6 +85,7 @@ def make_user(keys, publishable_key, admin):
         body = response.json()
         user = User(body["user"]["id"], body["access_token"], publishable_key)
         user.email = credentials["email"]
+        user.password = credentials["password"]
         return user
 
     yield make
@@ -91,7 +93,7 @@ def make_user(keys, publishable_key, admin):
     secret = keys["SECRET_KEY"]
     for user_id in created:
         # Test cleanup only: the application never uses the secret key.
-        for bucket in ("datasets", "reports"):
+        for bucket in ("datasets", "reports", "avatars"):
             files = admin.run(
                 "select name from storage.objects where bucket_id = :b and name like :p",
                 b=bucket,
@@ -112,6 +114,11 @@ def make_user(keys, publishable_key, admin):
             "delete from public.limit_changes where actor_id = :u or target_user_id = :u", u=user_id
         )
         admin.run("delete from public.file_deletions where owner_id = :u", u=user_id)
+        admin.run(
+            "delete from public.account_events where user_id = :u or user_ref = :r",
+            u=user_id,
+            r=hashlib.sha256(user_id.encode()).hexdigest(),
+        )
         for (workspace_id,) in owned:
             admin.run("delete from public.audit_logs where workspace_id = :w", w=workspace_id)
 

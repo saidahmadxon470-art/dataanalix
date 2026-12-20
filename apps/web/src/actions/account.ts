@@ -6,6 +6,9 @@ import { getTranslations } from "next-intl/server";
 
 import { isLocale } from "@/i18n/config";
 import { applyLocale } from "@/i18n/preference";
+import { createClient } from "@/lib/supabase/server";
+import { rememberTheme } from "@/lib/theme-server";
+import { isTheme } from "@/lib/theme";
 import { api } from "@/lib/api";
 import { apiErrorKey } from "@/lib/api-errors";
 import { requireUser } from "@/lib/auth/session";
@@ -20,17 +23,72 @@ import type { Page, Project, Workspace } from "@dataanalix/shared-types";
 export async function updateProfile(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const fullName = field(form, "fullName").trim();
-  const locale = field(form, "locale");
-  const values = { fullName, locale };
+  const values = { fullName };
   if (nameProblem(fullName)) return { error: "invalidName", values };
-  if (!isLocale(locale)) return { error: "invalidValue", values };
 
-  const result = await api("/me", { method: "PATCH", body: { full_name: fullName, locale } });
+  const result = await api("/me", { method: "PATCH", body: { full_name: fullName } });
+  if (!result.ok) return { error: apiErrorKey(result.code), values };
+
+  revalidatePath("/", "layout");
+  return { message: "saved", values };
+}
+
+/** Language and theme. Both are saved on the account, so they follow the user to every device. */
+export async function updatePreferences(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const locale = field(form, "locale");
+  const theme = field(form, "theme");
+  const values = { locale, theme };
+  if (!isLocale(locale) || !isTheme(theme)) return { error: "invalidValue", values };
+
+  const result = await api("/me", { method: "PATCH", body: { locale, theme } });
   if (!result.ok) return { error: apiErrorKey(result.code), values };
 
   await applyLocale(locale);
+  await rememberTheme(theme);
   revalidatePath("/", "layout");
   return { message: "saved", values };
+}
+
+/** Preferences only: nothing is sent yet (see docs/settings.md). */
+export async function updateNotifications(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const result = await api("/me", {
+    method: "PATCH",
+    body: {
+      notify_product: form.get("notifyProduct") === "on",
+      notify_usage: form.get("notifyUsage") === "on",
+    },
+  });
+  if (!result.ok) return { error: apiErrorKey(result.code) };
+  revalidatePath("/settings");
+  return { message: "saved" };
+}
+
+/** Ends every session except this one. Supabase Auth does it; the API only keeps the record. */
+export async function signOutOtherDevices(): Promise<FormState> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) return { error: "generic" };
+  await api("/me/events", { method: "POST", body: { event: "other_sessions_signed_out" } });
+  revalidatePath("/settings");
+  return { message: "otherSessionsEnded" };
+}
+
+/** Irreversible. The API checks the typed email against the account's own. */
+export async function deleteAccount(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const result = await api("/me/deletion", {
+    method: "POST",
+    body: { confirm_email: field(form, "confirmEmail") },
+    timeout: 120_000,
+  });
+  if (!result.ok) return { error: apiErrorKey(result.code) };
+
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" }); // the account is gone; clear this browser
+  redirect("/login?reason=deleted");
 }
 
 export async function createWorkspace(_: FormState, form: FormData): Promise<FormState> {

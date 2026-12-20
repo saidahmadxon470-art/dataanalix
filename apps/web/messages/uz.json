@@ -50,7 +50,8 @@
     "noAccount": "Hisobingiz yo'qmi?",
     "signup": "Ro'yxatdan o'tish",
     "expired": "Sessiya tugadi. Iltimos, qaytadan kiring.",
-    "signedOut": "Hisobdan chiqdingiz."
+    "signedOut": "Hisobdan chiqdingiz.",
+    "deleted": "Hisobingiz va undagi ma'lumotlar o'chirildi."
   },
   "signup": {
     "title": "Hisob yaratish",
@@ -374,14 +375,77 @@
   },
   "settings": {
     "title": "Sozlamalar",
-    "intro": "Profil, til va hisob xavfsizligi.",
+    "intro": "Profil, sozlamalar, bildirishnomalar, xavfsizlik va maxfiylik.",
     "profile": "Profil",
     "account": "Hisob",
     "security": "Xavfsizlik",
     "passwordHint": "Emailingizga havola yuboramiz, uni ochib yangi parol o'rnatasiz.",
     "changePassword": "Parol havolasini yuborish",
     "created": "Hisob yaratilgan sana",
-    "save": "Saqlash"
+    "save": "Saqlash",
+    "sections": "Sozlamalar bo'limlari",
+    "nav": {
+      "profile": "Profil",
+      "preferences": "Sozlamalar",
+      "notifications": "Bildirishnomalar",
+      "security": "Xavfsizlik",
+      "privacy": "Maxfiylik va ma'lumot"
+    },
+    "preferences": "Sozlamalar",
+    "notifications": "Bildirishnomalar",
+    "privacy": "Maxfiylik va ma'lumot",
+    "emailHint": "Emailingiz kirish xizmati orqali boshqariladi va bu yerda o'zgartirilmaydi.",
+    "avatarAlt": "Profil rasmingiz",
+    "avatarUpload": "Rasm yuklash",
+    "avatarReplace": "Rasmni almashtirish",
+    "avatarRemove": "O'chirish",
+    "avatarHint": "PNG, JPEG yoki WebP, 1 MB gacha. Uni faqat siz ko'rasiz.",
+    "avatarSaved": "Rasm saqlandi.",
+    "avatarRemoved": "Rasm o'chirildi.",
+    "theme": "Ko'rinish",
+    "themeHint": "Qurilma rejimi qurilmangizga ergashadi. Grafiklar ranglari o'qilishi uchun och fonda qoladi.",
+    "themes": {
+      "system": "Qurilmaniki bilan bir xil",
+      "light": "Och",
+      "dark": "Qora"
+    },
+    "notifyNotice": "Hozircha hech qanday bildirishnoma yuborilmaydi. Tanlovlaringiz saqlanadi va email bildirishnomalar qo'shilganda ishlatiladi.",
+    "notifySecurity": "Hisob va xavfsizlik xabarlari",
+    "notifySecurityHint": "Doim yoqilgan. Parol havolasi kabi kirish xatlarini kirish xizmati yuboradi.",
+    "notifyUsage": "Foydalanish va limit xabarlari",
+    "notifyUsageHint": "Limitga yaqinlashganda yoki yetganda.",
+    "notifyProduct": "Mahsulot yangiliklari",
+    "notifyProductHint": "Yangi imkoniyatlar haqida.",
+    "signInMethod": "Kirish usuli",
+    "methodPassword": "Email va parol",
+    "emailVerified": "Email tasdiqlangan",
+    "yes": "Ha, {date}",
+    "no": "Yo'q",
+    "lastSignIn": "Oxirgi kirish",
+    "sessionsHint": "Umumiy yoki yo'qolgan qurilmadan foydalangan bo'lsangiz, boshqa hamma joydan chiqing. Bu yerda kirgan holda qolasiz.",
+    "signOutOthers": "Boshqa qurilmalardan chiqish",
+    "activity": "So'nggi xavfsizlik faolligi",
+    "activityEmpty": "Hozircha hech narsa yo'q.",
+    "events": {
+      "password_change_requested": "Parol havolasi so'raldi",
+      "other_sessions_signed_out": "Boshqa qurilmalardan chiqildi",
+      "avatar_changed": "Profil rasmi o'zgartirildi",
+      "avatar_removed": "Profil rasmi o'chirildi",
+      "account_deleted": "Hisob o'chirildi"
+    },
+    "privacyIntro": "Loyihalar, datasetlar va hisobotlaringiz sizniki va faqat sizga ko'rinadi. Hisobni va undagi hamma narsani o'chirishingiz mumkin.",
+    "deleteTitle": "Hisobimni o'chirish",
+    "deleteLead": "Bu hisobingizni butunlay o'chiradi. Qaytarib bo'lmaydi va biz tiklay olmaymiz.",
+    "deleteList": {
+      "data": "Barcha ish maydonlari, loyihalar, datasetlar, grafiklar, tahlillar, suhbatlar va hisobotlar.",
+      "files": "Yuklangan va yaratilgan barcha fayllar hamda profil rasmingiz.",
+      "usage": "Foydalanish tarixi va sozlamalaringiz.",
+      "account": "Hisobning o'zi: tizimdan chiqarilasiz va qayta kira olmaysiz.",
+      "irreversible": "Kerakli hisobotlarni avval yuklab oling."
+    },
+    "deleteKept": "Hisob o'chirilgani haqidagi yozuv ismingiz va emailingizsiz qoladi, shunda o'chirish bo'lganini ko'rsata olamiz.",
+    "deleteConfirm": "Tasdiqlash uchun emailingizni ({email}) yozing",
+    "deleteSubmit": "Hisobimni butunlay o'chirish"
   },
   "workspace": {
     "back": "Dashboardga qaytish",
@@ -436,7 +500,8 @@
     "saved": "Saqlandi.",
     "verificationResent": "Agar hisob tasdiqlanishini kutayotgan bo'lsa, yangi havola yuborildi.",
     "resetSent": "Agar bu manzilda hisob bo'lsa, tiklash havolasi yuborildi.",
-    "passwordLinkSent": "Havola uchun emailingizni tekshiring."
+    "passwordLinkSent": "Havola uchun emailingizni tekshiring.",
+    "otherSessionsEnded": "Boshqa qurilmalaringizdan chiqildi."
   },
   "validation": {
     "required": "Ushbu maydonni to'ldiring.",
@@ -549,7 +614,12 @@
     "limitUploadBytes": "Yuklangan ma'lumot limitiga yetdingiz. Qachon yangilanishini Foydalanish sahifasidan ko'ring.",
     "limitFileBytes": "Bu fayl tarifingiz ruxsat etganidan katta. Eng katta hajmni Foydalanish sahifasidan ko'ring.",
     "limitProjects": "Tarifingiz ruxsat etgan loyihalar soniga yetdingiz. Keraksizini o'chiring.",
-    "limitDatasets": "Tarifingiz ruxsat etgan datasetlar soniga yetdingiz. Keraksizini o'chiring."
+    "limitDatasets": "Tarifingiz ruxsat etgan datasetlar soniga yetdingiz. Keraksizini o'chiring.",
+    "avatarTooLarge": "Rasm 1 MB dan katta.",
+    "avatarType": "PNG, JPEG yoki WebP rasm ishlating.",
+    "avatarEmpty": "Rasm bo'sh.",
+    "confirmMismatch": "Yozgan emailingiz bu hisobning emaili emas.",
+    "deletionIncomplete": "Ma'lumotlaringiz o'chirildi, lekin ba'zi fayllarni hozircha o'chirib bo'lmadi. Tugatish uchun tugmani yana bosing."
   },
   "upload": {
     "drop": "Faylni shu yerga torting",

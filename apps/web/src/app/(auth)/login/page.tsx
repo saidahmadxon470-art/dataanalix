@@ -10,6 +10,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard title={t("login.title")}>
       {params.reason === "expired" && <Notice>{t("login.expired")}</Notice>}
+      {params.reason === "deleted" && <Notice>{t("login.deleted")}</Notice>}
       {params.reason === "signedout" && <Notice>{t("login.signedOut")}</Notice>}
       <ActionForm
         action={logIn}

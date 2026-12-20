@@ -13,12 +13,14 @@ import { Nav, type NavItem } from "./nav";
 type Props = {
   email: string;
   name: string | null;
+  /** Version of the picture (cache key) when the user has one. */
+  avatar?: string | null;
   /** Shows the knowledge base menu; the API still checks every request. */
   knowledge?: boolean;
   children: ReactNode;
 };
 
-export function AppShell({ email, name, knowledge = false, children }: Props) {
+export function AppShell({ email, name, avatar = null, knowledge = false, children }: Props) {
   const t = useTranslations();
   const items: NavItem[] = [
     { href: "/dashboard", label: t("nav.dashboard"), icon: "dashboard" },
@@ -96,9 +98,20 @@ export function AppShell({ email, name, knowledge = false, children }: Props) {
           popoverTarget="user-menu"
           className="flex items-center gap-2 rounded-lg p-1.5 text-sm font-medium hover:bg-canvas"
         >
-          <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 font-semibold text-white">
-            {initial}
-          </span>
+          {avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a private image from our own route
+            <img
+              src={`/api/avatar?v=${encodeURIComponent(avatar)}`}
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 font-semibold text-white">
+              {initial}
+            </span>
+          )}
           <span className="hidden max-w-48 truncate sm:inline">{name || email}</span>
           <Icon name="chevron" className="size-4 text-muted" />
           <span className="sr-only">{t("nav.userMenu")}</span>

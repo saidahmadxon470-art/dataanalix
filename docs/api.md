@@ -13,7 +13,10 @@ Every endpoint except health needs `Authorization: Bearer <Supabase access token
 | --- | --- |
 | GET `/health` | liveness |
 | GET `/health/ready` | database reachable, else 503 |
-| GET, PATCH `/me` | the signed-in user's profile; `full_name` and `locale` (`uz`, `en`) can change |
+| GET, PATCH `/me` | the signed-in user's profile; `full_name`, `locale` (`uz`, `en`), `theme` (`system`, `light`, `dark`), `notify_product` and `notify_usage` (booleans) can change; anything else is refused |
+| GET, PUT, DELETE `/me/avatar` | the caller's picture: raw PNG, JPEG or WebP body up to 1 MB (`avatar_too_large` 413, `avatar_type` 415, `avatar_empty` 422) |
+| GET, POST `/me/events` | recent security events of the caller; POST accepts only `password_change_requested` and `other_sessions_signed_out` |
+| POST `/me/deletion` | `{confirm_email}`: irreversibly deletes the account and its data and files (`confirm_mismatch` 422, `deletion_incomplete` 503, retry). See [settings.md](settings.md) |
 | POST `/conversations/{id}/plans/{message_id}/run` | runs a plan that waited for confirmation (see [analyst.md](analyst.md)) |
 | POST `/conversations`, POST `/conversations/{id}/messages`, GET `/conversations`, GET and DELETE `/conversations/{id}` | the AI analyst (see [analyst.md](analyst.md)) |
 | GET `/ai/status` | whether an AI provider is configured; provider and model name only, never a key |

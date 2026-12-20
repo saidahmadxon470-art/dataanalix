@@ -115,7 +115,8 @@ describe("authentication", () => {
   });
 
   it("updates the profile and switches language", async () => {
-    await me.submit("/settings", 'name="fullName"', { fullName: "Aziza K.", locale: "en" });
+    await me.submit("/settings", 'name="fullName"', { fullName: "Aziza K." });
+    await me.submit("/settings", 'name="theme"', { locale: "en", theme: "system" });
     const page = await me.get("/settings");
     expect(page.html).toContain('<html lang="en"');
     expect(page.html).toContain("Account created");

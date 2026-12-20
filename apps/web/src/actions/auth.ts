@@ -122,6 +122,7 @@ export async function requestPasswordChange(): Promise<FormState> {
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(user.email);
   if (error) return { error: authErrorKey(error) };
+  await api("/me/events", { method: "POST", body: { event: "password_change_requested" } });
   return { message: "passwordLinkSent" };
 }
 

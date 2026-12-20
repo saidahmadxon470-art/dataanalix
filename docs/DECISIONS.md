@@ -8,6 +8,57 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-20, after Phase 22 (user settings)
+
+### What was done and what was not
+
+- Done: a Settings page with Profile (name, picture), Preferences (language, theme), Notifications (preferences), Security (sign-in details, sign out of other devices, activity record) and Privacy and data (account deletion); see [settings.md](settings.md).
+- Not done: notification delivery (no e-mail or push exists), a list of active sessions (Supabase Auth offers none), a deletion grace period, a data export, audit of dark theme on every screen.
+- Still open from earlier phases and kept separate: the Phase 19 real-provider baseline, real-provider validation of the Phase 20 AI summary, the Phase 20 large-file and 1 MiB boundary tests. No real provider was called.
+
+### Engineering improvements made
+
+| Improvement | Why |
+| --- | --- |
+| Account deletion in a fixed order (rows, then files, then the auth user) with guards in the database function | A storage failure leaves a retryable account, not files with no owner. Tested with a failing Storage |
+| Settings validated by the API (strict, no unknown fields) and by database checks | The Data API cannot store an invalid theme or write an avatar timestamp for someone else |
+| The theme is chosen by the server from the profile and written on `<html>` | No script, no flash, and the choice follows the user to every device |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| E-mail notifications (usage at 80%, weekly summary) that honour the saved preferences | Medium to high | Medium: a sender, templates in two languages, unsubscribe, background jobs | Medium to high: retention | Later, with scheduled reports (Phase 16 in the proposed table) | proposed |
+| Download my data before deleting | High for trust and for privacy rules | Medium: export of datasets, reports and results as a zip | Medium | Soon: the deletion screen already tells the user to download reports first | proposed |
+| A grace period (for example 7 days) with cancel on deletion | Medium: protects against a mistake | Medium: needs a scheduled purge job, which does not exist | Low | Later, with background jobs | proposed |
+
+### Weaknesses of the current implementation
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Notification choices do nothing yet | A user may expect e-mails; the page says plainly that none are sent | Keep the notice until a channel exists | done (notice shown) |
+| Deletion is immediate with no export | A mistaken confirmation loses everything | Data export first, then a grace period | proposed |
+| A deleted user's access token still passes signature checks for up to an hour | The API then finds no profile and refuses, but other devices are not signed out at once | Accept, or make the token check look up the profile | proposed |
+| Avatar bytes are not decoded | A file with a valid header and garbage body is stored; it only ever reaches its owner, as an image with `nosniff` | Decode and resize if avatars are shown to others | proposed |
+| Dark theme audited on Settings, Usage and Dashboard only | Other screens may have small contrast gaps | Audit when the next screens are touched | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Separate settings for retail, HR or students | One universal product; one settings page | proposed |
+| Showing a fake list of sessions or devices | Supabase Auth does not provide one; invented data would mislead | proposed |
+| Allowing SVG avatars | An SVG can carry script | proposed |
+
+### Decisions taken in Phase 22
+
+- Existing `profiles` is reused; four columns added, no new settings table.
+- Language and theme are account settings, not only browser cookies.
+- Security notices are shown as always on; they come from the sign-in service.
+- Account deletion is immediate, confirmed by typing the e-mail, and removes files before the account.
+- The API still holds no key that bypasses security; deleting the auth user goes through a guarded database function.
+- The numbering of Phases 0 to 30 is untouched; a row for 22 was added with a note.
+
 ## 2026-12-20, after Phase 21 (usage and limits)
 
 ### What was done and what was not

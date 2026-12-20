@@ -50,7 +50,8 @@
     "noAccount": "No account yet?",
     "signup": "Sign up",
     "expired": "Your session has ended. Please log in again.",
-    "signedOut": "You have logged out."
+    "signedOut": "You have logged out.",
+    "deleted": "Your account and its data were deleted."
   },
   "signup": {
     "title": "Create account",
@@ -374,14 +375,77 @@
   },
   "settings": {
     "title": "Settings",
-    "intro": "Your profile, language and account security.",
+    "intro": "Your profile, preferences, notifications, security and privacy.",
     "profile": "Profile",
     "account": "Account",
     "security": "Security",
     "passwordHint": "We email you a link; open it to set a new password.",
     "changePassword": "Email me a password link",
     "created": "Account created",
-    "save": "Save"
+    "save": "Save",
+    "sections": "Settings sections",
+    "nav": {
+      "profile": "Profile",
+      "preferences": "Preferences",
+      "notifications": "Notifications",
+      "security": "Security",
+      "privacy": "Privacy and data"
+    },
+    "preferences": "Preferences",
+    "notifications": "Notifications",
+    "privacy": "Privacy and data",
+    "emailHint": "Your email is managed by sign-in and cannot be changed here.",
+    "avatarAlt": "Your profile picture",
+    "avatarUpload": "Upload a picture",
+    "avatarReplace": "Replace picture",
+    "avatarRemove": "Remove",
+    "avatarHint": "PNG, JPEG or WebP, up to 1 MB. Only you can see it.",
+    "avatarSaved": "Picture saved.",
+    "avatarRemoved": "Picture removed.",
+    "theme": "Appearance",
+    "themeHint": "System follows your device. Charts stay on a light background so their colours remain readable.",
+    "themes": {
+      "system": "Same as device",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "notifyNotice": "No notifications are sent yet. These choices are saved and will be used when email notifications are added.",
+    "notifySecurity": "Account and security notices",
+    "notifySecurityHint": "Always on. Sign-in emails such as password links are sent by the sign-in service.",
+    "notifyUsage": "Usage and limit notices",
+    "notifyUsageHint": "When you are close to a limit or have reached it.",
+    "notifyProduct": "Product updates",
+    "notifyProductHint": "News about new features.",
+    "signInMethod": "Sign-in method",
+    "methodPassword": "Email and password",
+    "emailVerified": "Email verified",
+    "yes": "Yes, {date}",
+    "no": "No",
+    "lastSignIn": "Last sign-in",
+    "sessionsHint": "If you used a shared or lost device, sign out everywhere else. You stay signed in here.",
+    "signOutOthers": "Sign out of other devices",
+    "activity": "Recent security activity",
+    "activityEmpty": "Nothing yet.",
+    "events": {
+      "password_change_requested": "Password link requested",
+      "other_sessions_signed_out": "Signed out of other devices",
+      "avatar_changed": "Profile picture changed",
+      "avatar_removed": "Profile picture removed",
+      "account_deleted": "Account deleted"
+    },
+    "privacyIntro": "Your projects, datasets and reports belong to you and are visible only to you. You can delete the account and everything in it.",
+    "deleteTitle": "Delete my account",
+    "deleteLead": "This permanently deletes your account. It cannot be undone and we cannot restore it.",
+    "deleteList": {
+      "data": "All your workspaces, projects, datasets, charts, analyses, conversations and reports.",
+      "files": "Every uploaded and generated file and your profile picture.",
+      "usage": "Your usage history and settings.",
+      "account": "The account itself: you will be signed out and cannot sign in again.",
+      "irreversible": "Download any report you need first."
+    },
+    "deleteKept": "A record that an account was deleted stays, without your name or email, so we can show that the deletion happened.",
+    "deleteConfirm": "Type your email ({email}) to confirm",
+    "deleteSubmit": "Delete my account permanently"
   },
   "workspace": {
     "back": "Back to dashboard",
@@ -436,7 +500,8 @@
     "saved": "Saved.",
     "verificationResent": "If the account is waiting for confirmation, a new link is on its way.",
     "resetSent": "If an account exists for this address, a reset link is on its way.",
-    "passwordLinkSent": "Check your email for the link."
+    "passwordLinkSent": "Check your email for the link.",
+    "otherSessionsEnded": "Signed out of your other devices."
   },
   "validation": {
     "required": "Fill in this field.",
@@ -549,7 +614,12 @@
     "limitUploadBytes": "You have reached your limit on uploaded data. See Usage to find out when it resets.",
     "limitFileBytes": "This file is larger than your plan allows. See Usage for the largest size.",
     "limitProjects": "You have reached the number of projects your plan allows. Delete one you no longer need.",
-    "limitDatasets": "You have reached the number of datasets your plan allows. Delete one you no longer need."
+    "limitDatasets": "You have reached the number of datasets your plan allows. Delete one you no longer need.",
+    "avatarTooLarge": "The picture is larger than 1 MB.",
+    "avatarType": "Use a PNG, JPEG or WebP picture.",
+    "avatarEmpty": "The picture is empty.",
+    "confirmMismatch": "The email you typed is not this account's email.",
+    "deletionIncomplete": "Your data was removed but some files could not be deleted yet. Press the button again to finish."
   },
   "upload": {
     "drop": "Drag a file here",
