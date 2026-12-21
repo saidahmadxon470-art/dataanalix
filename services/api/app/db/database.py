@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
+from uuid import UUID
 
 from pg8000.exceptions import InterfaceError
 from pg8000.native import Connection
@@ -86,27 +87,23 @@ class Database:
             _discard(connection)
 
     def ping(self) -> None:
-        with self._transaction() as connection:
+        with self._transaction("begin") as connection:
             connection.run("select 1")
 
     @contextmanager
     def session(self, principal: Principal) -> Iterator[Session]:
         """One transaction as `principal`. Commits on success, rolls back on any error."""
-        claims = json.dumps({"sub": str(principal.user_id), "role": "authenticated"})
-        with self._transaction() as connection:
-            # Both settings end with the transaction, so nothing leaks to the next request.
-            connection.run("set local role authenticated")
-            connection.run("select set_config('request.jwt.claims', :claims, true)", claims=claims)
+        with self._transaction(_begin_as(principal)) as connection:
             yield Session(connection)
 
     @contextmanager
-    def _transaction(self) -> Iterator[Connection]:
+    def _transaction(self, opening: str) -> Iterator[Connection]:
         if not self._slots.acquire(timeout=self._acquire_timeout):
             raise ServiceUnavailable("The database is busy.")
         connection = None
         reusable = False
         try:
-            connection = self._begin()
+            connection = self._begin(opening)
             try:
                 yield connection
                 connection.run("commit")
@@ -123,20 +120,31 @@ class Database:
                     _discard(connection)
             self._slots.release()
 
-    def _begin(self) -> Connection:
+    def _begin(self, opening: str) -> Connection:
         """Start a transaction, replacing idle connections the server has since closed."""
         while True:
             with self._lock:
                 connection = self._idle.pop() if self._idle else None
             if connection is None:
                 connection = Connection(**self._arguments)
-                connection.run("begin")
+                connection.run(opening)
                 return connection
             try:
-                connection.run("begin")
+                connection.run(opening)
                 return connection
             except (InterfaceError, OSError):
                 _discard(connection)
+
+
+def _begin_as(principal: Principal) -> str:
+    """Opens a transaction as the user, in one round trip to the server.
+
+    Sent as text because a statement with parameters cannot be combined with others. The only
+    value in it is the user's id, which is parsed as a UUID first: it cannot hold a quote.
+    Both settings are local, so they end with the transaction and nothing leaks to the next one.
+    """
+    claims = json.dumps({"sub": str(UUID(str(principal.user_id))), "role": "authenticated"})
+    return f"begin; set local role authenticated; set local request.jwt.claims = '{claims}'"
 
 
 def _rollback(connection: Connection) -> bool:

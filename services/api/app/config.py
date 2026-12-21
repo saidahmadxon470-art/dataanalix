@@ -62,6 +62,15 @@ class Settings(BaseSettings):
     preview_cache_dir: Path = Path(tempfile.gettempdir()) / "dataanalix-preview-cache"
     preview_cache_mb: int = Field(default=1024, ge=1)
 
+    # How many heavy jobs of each kind run at once in this process; more are refused as busy (or,
+    # for a preview index, wait). Each can use hundreds of megabytes: see docs/performance.md.
+    analysis_parallel: int = Field(default=2, ge=1, le=64)
+    verification_parallel: int = Field(default=2, ge=1, le=64)
+    report_parallel: int = Field(default=2, ge=1, le=32)
+    cleaning_parallel: int = Field(default=2, ge=1, le=32)
+    upload_parallel: int = Field(default=4, ge=1, le=64)
+    preview_workers: int = Field(default=2, ge=1, le=16)
+
     # Limits of one analysis. Large tables are worked on disk within this memory.
     analysis_max_seconds: int = Field(default=60, ge=1, le=600)
     analysis_memory_mb: int = Field(default=384, ge=128, le=8192)

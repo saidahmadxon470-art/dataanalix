@@ -101,7 +101,11 @@ Least covered API modules: `reports/xlsx.py` 82 %, `reports/collect.py` 84 %, `r
 - Accessibility beyond labels and roles: no screen reader or contrast audit.
 - Backups, restores, migrations on production data.
 
-## Recommended for Phase 25
+## Phase 25 additions
+
+Performance guards and equivalence tests (engine 385 tests, API unit and integration) and the benchmark scripts are described in [performance.md](performance.md). The 50 MB file and load tests listed under *Not tested* above were run there on one machine.
+
+## Recommended for Phase 25 (written in Phase 24)
 
 1. Fix nothing new: first record the real-provider baseline when funding allows (it decides
    what the AI phases should improve).

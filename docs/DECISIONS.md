@@ -8,6 +8,51 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-22, after Phase 25 (performance)
+
+Method, commands and every number: [performance.md](performance.md). No commit was made. The project has no
+separate journal file; this section and the roadmap row are the record.
+
+### Bottlenecks found (by profiling, not by guess)
+
+| Bottleneck | Evidence | Fix |
+| --- | --- | --- |
+| Type detection checked every cell | Index of 300,000 rows 4.4 s | Remember seen values: 2.3 s |
+| Cleaning counted per column and tested blanks per cell in Python | Clean 7.1 s, 30.6 s at 50 MiB | One pass; SQL blank test: 4.8 s, 22.6 s |
+| Verifier parsed every cell again; `strip()` copies | Verifier 11.5 s of a report | Memo per distinct cell: 6.6 s |
+| Three statements to open every request's session | 7.2 ms of an 11 ms request | One statement: 2.1 ms |
+
+Not a bottleneck (measured, left alone): database queries under row-level security at 100,000 runs (≤ 22 ms), frontend payload and render, the AI prompt size for ordinary tables.
+
+### Decisions made
+
+- Answers must not change: a byte-identical comparison of the old and new pipeline is kept as `benchmarks/compare_results.py`.
+- The verifier stays independent: it shares only the cell-parsing convention, as before.
+- Limits for heavy jobs became settings with unchanged defaults. Rate limits, quotas and verification limits were not weakened.
+- Rejected: a native XLSX reader (`lxml`), a result cache, a cache in front of the database, microservices: no measured need.
+
+### Improvements and opportunities (2 or 3)
+
+| Idea | User value | Complexity | Business potential | Verdict |
+| --- | --- | --- | --- | --- |
+| Shared rate-limit store and several API workers (Redis or the database), decided together with deployment | High once more than one process runs: today limits are per process | Medium | Required for any real traffic | **Now**, as part of Phase 26 (Deployment) |
+| Prepared-statement cache for the API connection (2.3 → 0.6 ms a query) | Low to medium | Low, but breaks behind a transaction pooler, so behind a flag | Small | **Later**, after the deployment's pooler is chosen |
+| Load message namespaces per route; index the preview sort column; load the chart library lazily | Low: hard navigation only, 190–590 ms sorts, one chart page | Low to medium | Small | **Later**, when production metrics show it |
+| Native XLSX reader to cut the 7× slower index | Low | Medium; native dependency | Small | **Reject** for now |
+
+### Weaknesses
+
+- Measured on one busy laptop with one process: relative changes are reliable, absolute numbers are not a forecast.
+- A very wide table (about 100 columns) cannot use the analyst with the default `AI_MAX_INPUT_CHARS` (it fails cleanly, before any provider call).
+- A 50 MiB report takes 47 s and the verifier peaks at about 360 MB; with the default of 2 parallel reports a small server needs about 1 GB free.
+- Heavy jobs beyond their slots are refused (`503 busy`), not queued: simple and safe, but a burst of users sees errors.
+- Request limits are per process; with several workers a user's real limit is the sum.
+- No real provider was called, so AI latency, token cost and any prompt shortening are unmeasured. Phase 19 baseline and Phase 20 summary validation remain open.
+
+### Next: Phase 26 (Deployment)
+
+Choose the host and the database pooler first, then decide worker count, the shared rate-limit store, the memory sizing of the four heavy-job limits, and run the scripts in `services/api/benchmarks/` once on the real hardware.
+
 ## 2026-12-21, after Phase 24 (comprehensive testing)
 
 Details, commands and numbers: [testing.md](testing.md). No commit was made.

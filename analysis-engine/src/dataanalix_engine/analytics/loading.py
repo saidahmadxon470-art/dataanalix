@@ -57,7 +57,8 @@ class Loaded:
 
 
 def is_missing(value: str | None) -> bool:
-    return value is None or not value.strip()
+    # isspace() knows the same characters as strip() and makes no copy.
+    return value is None or not value or value.isspace()
 
 
 def parse(value: str, what: str, comma: bool):

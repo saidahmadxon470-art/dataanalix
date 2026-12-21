@@ -22,6 +22,12 @@ logger = logging.getLogger("dataanalix.api")
 _slots = threading.BoundedSemaphore(2)
 
 
+def set_parallel(count: int) -> None:
+    """Sets how many run at once. Called when the application is built, before any request."""
+    global _slots
+    _slots = threading.BoundedSemaphore(count)
+
+
 def run(
     database: Database,
     principal: Principal,

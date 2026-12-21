@@ -31,6 +31,14 @@ logger = logging.getLogger("dataanalix.verification")
 
 # Each verification reads the table again: a few at a time are enough for one server.
 _slots = threading.BoundedSemaphore(2)
+
+
+def set_parallel(count: int) -> None:
+    """Sets how many run at once. Called when the application is built, before any request."""
+    global _slots
+    _slots = threading.BoundedSemaphore(count)
+
+
 MAX_CHECKS_BYTES = 60_000  # the table accepts 64 KB
 
 

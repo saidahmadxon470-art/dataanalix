@@ -21,6 +21,12 @@ REMOVED_EXAMPLES = 10
 MAX_CELL = 100
 
 
+def _blank(column: str) -> str:
+    """`is_blank` in SQL. A cell starting with a visible ASCII character cannot be blank, so
+    Python is only asked about the rest (several times faster on large files)."""
+    return f"case when unicode({column}) between 33 and 127 then 0 else is_blank({column}) end"
+
+
 class Workspace:
     """One sheet being cleaned: `work` is changed, `original` is what it started as."""
 
@@ -142,7 +148,7 @@ def _fill(work: Workspace, step: dict) -> tuple[int, int]:
             (values.number_key(text, work.comma), count)
             for text, count in work.db.execute(
                 f"select c{column:d}, count(*) from {work.table}"
-                f" where not is_blank(c{column:d}) group by c{column:d}"
+                f" where not {_blank(f'c{column:d}')} group by c{column:d}"
             )
         )
         calculate = cleaning.mean if method == "mean" else cleaning.median
@@ -150,7 +156,7 @@ def _fill(work: Workspace, step: dict) -> tuple[int, int]:
         if value is None:
             raise CleanRejected("clean_wrong_type")
     changed = work.db.execute(
-        f"update {work.table} set c{column:d} = ? where is_blank(c{column:d})", (value,)
+        f"update {work.table} set c{column:d} = ? where {_blank(f'c{column:d}')}", (value,)
     ).rowcount
     if changed and kind == "integer" and work.type_of(column) == "decimal":
         work.warnings.add("becomes_decimal")
@@ -158,7 +164,7 @@ def _fill(work: Workspace, step: dict) -> tuple[int, int]:
 
 
 def _drop_missing(work: Workspace, step: dict) -> tuple[int, int]:
-    condition = " or ".join(f"is_blank(c{c:d})" for c in work.columns(step["columns"]))
+    condition = " or ".join(_blank(f"c{c:d}") for c in work.columns(step["columns"]))
     return 0, work.remove(condition)
 
 
@@ -238,10 +244,16 @@ def _compare(work: Workspace, original: str, info: dict) -> dict:
     rows_after = work.one(f"select count(*) from {table}")
     pairs = f"{table} w join {original} o using (n)"
 
+    # One pass for all columns: how many rows differ, then how many cells in each column.
+    differing = [f"w.c{i:d} is not o.c{i:d}" for i in range(work.width)]
+    rows_changed, *changes = _totals(db, [" or ".join(differing), *differing], pairs)
+    blanks = [_blank(f"c{i:d}") for i in range(work.width)]
+    missing_before = _totals(db, blanks, original)
+    missing_after = _totals(db, blanks, table)
+
     columns, examples = [], []
     for i, name in enumerate(work.names):
-        differs = f"w.c{i:d} is not o.c{i:d}"
-        changed = work.one(f"select count(*) from {pairs} where {differs}")
+        differs, changed = differing[i], changes[i]
         columns.append(
             {
                 "index": i,
@@ -249,8 +261,8 @@ def _compare(work: Workspace, original: str, info: dict) -> dict:
                 "changed": changed,
                 "type_before": work.types_before[i],
                 "type_after": work.type_of(i) if changed else work.types_before[i],
-                "missing_before": work.one(f"select sum(is_blank(c{i:d})) from {original}"),
-                "missing_after": work.one(f"select sum(is_blank(c{i:d})) from {table}"),
+                "missing_before": missing_before[i],
+                "missing_after": missing_after[i],
             }
         )
         room = CHANGED_EXAMPLES - len(examples)
@@ -270,18 +282,27 @@ def _compare(work: Workspace, original: str, info: dict) -> dict:
         {"row": row[0], "values": [_short(value) for value in row[1:]]}
         for row in db.execute(f"select o.n{every} {gone} order by o.n limit {REMOVED_EXAMPLES:d}")
     ]
-    any_change = " or ".join(f"w.c{i:d} is not o.c{i:d}" for i in range(work.width))
     return {
         "rows_before": rows_before,
         "rows_after": rows_after,
         "rows_removed": rows_before - rows_after,
-        "rows_changed": work.one(f"select count(*) from {pairs} where {any_change}"),
+        "rows_changed": rows_changed,
         "cells_changed": sum(column["changed"] for column in columns),
         "columns": columns,
         "changed_examples": examples,
         "removed_examples": removed,
         "warnings": sorted(work.warnings),
     }
+
+
+def _totals(db: sqlite3.Connection, conditions: list[str], source: str) -> list[int]:
+    """How many rows of `source` meet each condition, reading it once."""
+    found = []
+    # SQLite limits the columns of one result, and a table may have a thousand.
+    for start in range(0, len(conditions), 500):
+        sums = ", ".join(f"sum({c})" for c in conditions[start : start + 500])
+        found += [n or 0 for n in db.execute(f"select {sums} from {source}").fetchone()]
+    return found
 
 
 def _write(work: Workspace, output: Path, info: dict) -> None:

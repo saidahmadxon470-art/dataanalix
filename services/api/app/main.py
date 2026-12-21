@@ -10,12 +10,15 @@ from jwt import PyJWKClient
 from app import __version__, security
 from app.ai.registry import create_provider
 from app.ai.service import AIService
+from app.analysis import service as analysis_service
 from app.auth.tokens import TokenVerifier
+from app.cleaning import service as cleaning_service
 from app.config import Settings, get_settings
 from app.db.database import Database
 from app.errors import register_error_handlers
 from app.preview.cache import PreviewCache
 from app.ratelimit import RateLimiter
+from app.reports import service as reports_service
 from app.routes import (
     activity,
     ai,
@@ -42,10 +45,10 @@ from app.routes import (
 from app.schemas.common import ErrorResponse
 from app.uploads.storage import Storage
 from app.usage.meter import Meter
+from app.verification import service as verification_service
 
 API_PREFIX = "/api/v1"
-# Each holds up to MAX_UPLOAD_MB of temporary disk while it is checked.
-MAX_PARALLEL_UPLOADS = 4
+# An upload holds up to MAX_UPLOAD_MB of temporary disk while it is checked: UPLOAD_PARALLEL.
 ERROR_RESPONSES = {code: {"model": ErrorResponse} for code in (401, 404, 422, 503)}
 
 
@@ -69,7 +72,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.supabase_url and settings.supabase_publishable_key:
         storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
 
-    previews = PreviewCache(settings.preview_cache_dir, settings.preview_cache_mb * 1024 * 1024)
+    previews = PreviewCache(
+        settings.preview_cache_dir,
+        settings.preview_cache_mb * 1024 * 1024,
+        workers=settings.preview_workers,
+    )
+    analysis_service.set_parallel(settings.analysis_parallel)
+    verification_service.set_parallel(settings.verification_parallel)
+    reports_service.set_parallel(settings.report_parallel)
+    cleaning_service.set_parallel(settings.cleaning_parallel)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -94,7 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.token_verifier = token_verifier
     app.state.storage = storage
     app.state.previews = previews
-    app.state.upload_slots = threading.BoundedSemaphore(MAX_PARALLEL_UPLOADS)
+    app.state.upload_slots = threading.BoundedSemaphore(settings.upload_parallel)
     app.state.request_limiter = RateLimiter(settings.api_requests_per_minute)
     # Security events are written by the signed-in user's own call: a few a minute is plenty.
     app.state.event_limiter = RateLimiter(10)

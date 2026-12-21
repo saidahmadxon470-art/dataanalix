@@ -14,6 +14,8 @@ _ISO = re.compile(r"(\d{4})-(\d{2})-(\d{2})([ T](\d{2}):(\d{2})(:(\d{2})(\.\d+)?
 # Day.month.year, as written in Uzbekistan. Slashes are left alone: 03/04 means two things.
 _DOTTED = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
 _BOOLEANS = {"true": 1, "false": 0}
+# Distinct values a Detector remembers per column: dates, categories and quantities repeat.
+REMEMBERED = 1024
 
 
 def number_key(value: str | None, comma: bool = False) -> int | float | None:
@@ -64,14 +66,20 @@ class Detector:
         self._comma = comma
         self._possible = {"boolean", "integer", "decimal", "date", "datetime"}
         self._seen = False
+        self._known: set[str] = set()
 
     def add(self, value: str | None) -> None:
+        possible = self._possible
+        # A value met again cannot change the answer, and neither can anything once it is "text".
+        if (self._seen and not possible) or value in self._known:
+            return
         if value is None or not value.strip():
             return
         self._seen = True
-        possible = self._possible
         if not possible:
             return
+        if len(self._known) < REMEMBERED:
+            self._known.add(value)
         if "boolean" in possible and boolean_key(value) is None:
             possible.discard("boolean")
         if "integer" in possible and not _INTEGER.fullmatch(value.strip()):

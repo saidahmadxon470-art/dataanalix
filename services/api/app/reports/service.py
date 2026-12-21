@@ -47,6 +47,13 @@ WAIT_FOR_INDEX = 25.0
 # Rendering and checking use memory and a CPU: a few reports at a time are enough for one server.
 _slots = threading.BoundedSemaphore(2)
 
+
+def set_parallel(count: int) -> None:
+    """Sets how many run at once. Called when the application is built, before any request."""
+    global _slots
+    _slots = threading.BoundedSemaphore(count)
+
+
 COLUMNS = """
   r.id, r.dataset_id, d.name as dataset_name, d.project_id, p.name as project_name, r.kind,
   r.title, r.language, r.status, r.verification_status, r.ai_state, r.pdf_bytes, r.xlsx_bytes,

@@ -33,6 +33,8 @@ _KINDS = {
 }
 EXACT = 2**53
 BATCH = 20_000
+# Distinct cells remembered while reading one column: dates and categories repeat.
+REMEMBERED = 100_000
 MISMATCHES_SHOWN = 5
 
 
@@ -134,17 +136,24 @@ class Table:
         key = (column, kind, period)
         if key not in self._typed:
             position, out = self.at[column], []
+            # Reading a cell is a pure function of its text, so equal cells are read once.
+            seen: dict = {}
             for row in self.rows:
                 cell = row[position]
+                if cell in seen:
+                    out.append(seen[cell])
+                    continue
                 if is_missing(cell):
-                    out.append(None)
+                    value = None
                 elif kind == CATEGORY:
-                    out.append(cell)
+                    value = cell
                 else:
                     value = parse(cell, kind, self.source.comma)
                     if value is not None and period:
                         value = period_key(value, period)
-                    out.append(value)
+                if len(seen) < REMEMBERED:
+                    seen[cell] = value
+                out.append(value)
             self._typed[key] = out
         return self._typed[key]
 

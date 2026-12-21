@@ -28,6 +28,12 @@ OPERATION = "clean"
 _slots = threading.BoundedSemaphore(2)
 
 
+def set_parallel(count: int) -> None:
+    """Sets how many run at once. Called when the application is built, before any request."""
+    global _slots
+    _slots = threading.BoundedSemaphore(count)
+
+
 def token(dataset: Row, sheet: int, steps: list[dict]) -> str:
     """Ties a confirmation to the file and steps that were previewed."""
     seen = [cleaning.VERSION, str(dataset["id"]), dataset["content_sha256"], sheet, steps]
