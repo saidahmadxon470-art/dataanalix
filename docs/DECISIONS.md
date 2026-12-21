@@ -8,6 +8,39 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-21, after Phase 24 (comprehensive testing)
+
+Details, commands and numbers: [testing.md](testing.md). No commit was made.
+
+### What was done and what was not
+
+- Done: coverage measured; 64 new tests: 40 API (18 unusual files through the whole chain, 3 report size boundaries, 6 simultaneous-request cases, a 13 MB file, the exact upload limit, 11 picture-type cases) and 24 end-to-end page and session checks; two defects fixed; Phase 20 large-file and 1 MiB tests, Phase 23 dependency audit and the Phase 21 price check done.
+- Not done: any call to a real AI provider (Phase 19 baseline, Phase 20 summary validation), browser-driven tests of client components and mobile layouts, a 50 MB file run, load and penetration tests.
+
+### Defects found
+
+| Defect | Fix |
+| --- | --- |
+| A report that fits the app's 900,000-byte text limit but not the database's 1 MiB limit for the stored JSON ended as `422 invalid_value` | Mapped to `413 report_too_large`; nothing is left behind |
+| The dashboard showed a disabled "New analysis (Coming soon)" button and "AI usage: Not tracked yet" although both features exist | Button removed, card links to Usage and limits |
+
+### Improvements and opportunities (2 or 3)
+
+| Idea | User value | Complexity | Business potential | Verdict |
+| --- | --- | --- | --- | --- |
+| A browser-driven e2e (Playwright) for upload progress, charts, cleaning and mobile | High: the largest untested surface | Medium; new dependency | Fewer regressions | **Later** (Phase 25 or 26, needs approval to add the dependency) |
+| A CI file running lint, types, unit suites, `npm audit` and `pip-audit` | Medium | Low | Catches breakage without anyone remembering | **Now**, once a remote exists |
+| Run the real-provider baseline | High: decides what the AI work should improve | Low, but costs money | Evidence for pricing and quality | **Later**, when the account is funded and you approve cost, model and number of requests |
+| A synthetic "chaos" generator that mutates files at random | Low beyond the 18 cases | Medium | Low | **Reject** for now |
+
+### Weaknesses
+
+- Passing tests prove handling, not usefulness: every AI answer in the suite is scripted.
+- The web unit coverage figure (82 %) counts only files that unit tests import; the rest is covered by e2e, which is not instrumented.
+- e2e tests act like a browser without JavaScript: client-side behaviour is checked by hand only.
+- An interrupted run can leave `test-` or `e2e-` users in the local database.
+- The price flag remains unverified; cost accuracy against an invoice is untested.
+
 ## 2026-12-21, after Phase 23 (security)
 
 ### What was done and what was not

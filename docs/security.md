@@ -86,8 +86,9 @@ web socket; that is the only difference and it is development only.
   styles. Removing it needs a larger change.
 - **Image avatars are not decoded** (only the type is checked and the file is served with
   `nosniff` to its owner).
-- **Python dependencies were not audited** (`pip-audit` is not installed; installing it downloads
-  packages). Run `pip-audit` in `services/api` before a release.
+- **Python dependencies**: `pip-audit` (run in Phase 24, 2026-12-21, in a separate environment on the
+  49 pinned packages of the API environment) found no known vulnerabilities. It reads a database
+  that changes daily: run it again before each release.
 - **No third-party penetration test, no fuzzing campaign, no load test.**
 - **Prompt injection cannot be solved by wording.** What bounds it here is structure: the model
   cannot call tools, cannot reach other data, its plan is validated, and its numbers are checked.

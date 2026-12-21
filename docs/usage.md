@@ -112,8 +112,11 @@ These numbers were chosen for a beta, not measured from real users; expect to ch
 - `cost_basis`: `estimated` (tokens reported by the provider x our price), `unknown` (no usage
   reported, or no price, or a failed call), `confirmed` (reserved for a future import of the
   provider's own billing, matched by `provider_request_id`; not built).
-- The seeded price is **not verified** (`verified = false`): it was entered from memory of the
-  list price and must be checked against the provider's price page before it is relied on.
+- The seeded price is **not verified** (`verified = false`). It was compared on 2026-12-21 (Phase 24)
+  with OpenAI's public pricing page: gpt-4.1 at 2.00 USD per million input tokens and 8.00 USD per
+  million output tokens matches the seed (the page also lists gpt-4.1-mini at 0.40 / 1.60, which has
+  no row here on purpose). The page carries no date and it was one source, so the flag stays false;
+  set it with a migration after comparing against a real invoice.
 - The UI says "estimated" and shows how many requests could not be priced. Unknown costs are not
   added to the total and not guessed.
 - A provider request id is unique per user: the same provider request cannot be recorded twice.

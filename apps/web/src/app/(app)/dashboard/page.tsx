@@ -52,11 +52,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <Icon name="upload" className="size-4" />
             {t("dashboard.upload")}
           </Link>
-          <button disabled className={buttonClass("secondary")}>
-            <Icon name="chart" className="size-4" />
-            {t("dashboard.newAnalysis")}
-            <span className="text-xs font-normal">({t("common.soon")})</span>
-          </button>
           <Link href="/analyst" className={buttonClass("secondary")}>
             <Icon name="analyst" className="size-4" />
             {t("dashboard.openAnalyst")}
@@ -93,9 +88,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             />
             <StatCard
               label={t("dashboard.aiUsage")}
-              value={t("dashboard.notTracked")}
+              value={t("dashboard.usageLink")}
               icon="analyst"
-              muted
+              href="/usage"
             />
           </div>
         ) : (

@@ -1,0 +1,111 @@
+# Testing (Phase 24)
+
+What is tested, how to run it, what the numbers mean and what is not covered. Numbers are from
+the runs listed at the end; nothing here was assumed.
+
+## The suites
+
+| Suite | Where | What it needs | Command (from the repository root unless noted) |
+| --- | --- | --- | --- |
+| Engine | `analysis-engine/tests` | nothing | `cd analysis-engine && ../services/api/.venv/Scripts/python.exe -m pytest` |
+| API, unit | `services/api/tests/test_*.py` | nothing | `cd services/api && .venv/Scripts/python.exe -m pytest tests --ignore=tests/integration` |
+| API, integration | `services/api/tests/integration` | local Supabase (Docker Desktop running) | `cd services/api && .venv/Scripts/python.exe -m pytest` |
+| Web, unit | `apps/web/tests` | nothing | `npm run test:web` |
+| Web, end to end | `apps/web/e2e` | local Supabase, API on :8000 started with `AI_PROVIDER=none`, web dev server on :3000 | `npm run test:e2e` |
+| Static | everything | nothing | `npm run typecheck`, `npm run lint`, `ruff check app tests`, `ruff format --check app tests`, `npm run build` |
+
+Start the API for e2e as `AI_PROVIDER=none` (the root `.env` may configure a real provider; with it
+the "AI is not configured" test fails and, worse, a test could reach a paid provider). **No test
+calls a real AI provider**: the API tests use a scripted model or a local fake server, and the
+engine tests use no model at all.
+
+Run one area: `-k name`, one file by path. Coverage:
+`pytest --cov=app --cov-report=term-missing:skip-covered` (needs `pytest-cov`),
+`npx vitest run --coverage` in `apps/web` (needs `@vitest/coverage-v8`; added as a dev dependency
+in Phase 24).
+
+## Test data and isolation
+
+- All data is synthetic and built in code (`tests/files.py`, per-test CSV strings, a generator for
+  large files). No real user data is read.
+- Each integration test creates its own users through the Supabase admin API and the `make_user`
+  fixture deletes them, their rows, files and audit rows afterwards. e2e files create users with
+  `e2e-<uuid>@example.test` and delete them in `afterAll`.
+- A run that is stopped half way can leave `test-…` or `e2e-…` users; remove them with the admin
+  API (never `supabase db reset`, which would remove real local data).
+
+## What each area has (Phase 24 added the rows marked +)
+
+| Area | Covered by |
+| --- | --- |
+| Registration, login, logout, profile, settings, deletion | `auth.e2e`, `settings.e2e`, `test_settings_api`, `test_profile`; + expired, cut-off and altered session cookies (`ui.e2e`) |
+| Upload, preview, profiling, cleaning, access | `test_uploads`, `test_upload_validation`, `test_preview*`, `test_profiling_api`, `test_cleaning_api`; + 18 unusual files through the whole chain, an exact-to-the-byte upload limit, a 13 MB / 300,000-row file (`test_reliability_api`) |
+| Analytics, charts, history, verification | engine tests (379), `test_analysis_api`, `test_charts_api`, `test_verification_api` |
+| AI (understanding, planning, explanation, knowledge, errors) | `test_analyst*`, `test_planner*`, `test_ai_*`, `test_knowledge*`, `test_evaluation*`; scripted models only |
+| Reports (PDF, Excel, download, permissions) | `test_reports_api`, `test_reports_units`; + the size limit of a stored report (see Bugs found) |
+| Usage and limits | `test_usage_api` (parallel reservations, settling, caps), `test_usage_units`; + simultaneous uploads, deletes, edits, reports and account deletion (`test_reliability_api`) |
+| Security | `test_security_api`, `test_security_units`, `test_isolation`, `test_tokens`, `security.test.ts`, `security.e2e` |
+| UI in English and Uzbek, light and dark, empty and error states | + every main page in `en`/light and `uz`/dark checked for raw message keys, placeholders and empty shells; + all pages with the API stopped (`ui.e2e`, run with `API_DOWN=1`) |
+| Mobile | checked by hand in a browser at 375 px (see below); not automated |
+
+## Bugs found and fixed in Phase 24
+
+1. **A report just under the app's size limit could fail with a wrong message.** The generator
+   limits the stored text to 900,000 bytes, but the database measures the document in its own
+   JSON format, which takes about six times the text for small numbers, and refuses more than
+   1 MiB. A report between the two limits ended as `422 invalid_value "A value is not allowed"`
+   and was discarded. It is now `413 report_too_large`, with no report and no file left behind.
+   Tests: three boundary cases in `test_reliability_api.py`. A real report is far below the limit;
+   this is the Phase 20 "1 MiB boundary" task.
+2. **The dashboard promised things that exist.** It showed a disabled "New analysis (Coming soon)"
+   button and an "AI usage: Not tracked yet" card, although the analyst (Phase 12 to 15) and usage
+   tracking (Phase 21) are built. The button is removed (the analyst button is the entry) and the
+   card now leads to Usage and limits. Test: `ui.e2e`.
+
+No other defect was found by the new tests: the 18 unusual files, the simultaneous requests and the
+API-down pages all behaved as designed. A failed summary of a column of numbers beyond float range
+is a documented `analysis_wrong_type`, not a crash.
+
+## Outstanding tasks from earlier phases, assessed
+
+| Task | Status | Why |
+| --- | --- |
+| Phase 19: real AI provider baseline | Still open | Needs a funded provider account and your approval of cost, model and number of requests. Nothing was called |
+| Phase 20: real-provider validation of the AI report summary | Still open | Same |
+| Phase 20: large-file and 1 MiB boundary tests | **Done** | A 13 MB / 300,000-row file runs through upload, preview, analysis, report and removal in about 26 s; the report limit and the upload limit are tested at the boundary. Not tested: a file at the 50 MB maximum (about 2 minutes of upload and index time per run; run by hand before a release) |
+| Phase 21: model pricing and cost accuracy | **Partly done** | The seeded gpt-4.1 price (2.00 / 8.00 USD per million input / output tokens) matches OpenAI's public pricing page as read on 2026-12-21 (undated page, one source). The row is left `verified = false` because the page shows no date and changing it needs a migration. The arithmetic is unit tested (`test_usage_units`). Accuracy against real invoices is not tested |
+| Phase 23: Python dependency audit | **Done** | `pip-audit` on the 49 pinned packages of the API environment: no known vulnerabilities. Run again before each release |
+| Phase 23: remaining security checks | Still open | Penetration test, load test, shared rate-limit store, token revocation (see `security.md`) |
+
+## Coverage and results (measured 2026-12-21)
+
+| Suite | Result |
+| --- | --- |
+| API (unit + integration) | 807 passed in 11 min 15 s; line coverage of `app` 94 % (6,722 statements, 380 missed) |
+| Engine | 379 passed in 17 s; coverage 96 % |
+| Web unit | 145 passed (18 files); coverage of imported files: statements 81.7 %, branches 68.0 %, functions 76.6 %, lines 83.8 % |
+| End to end | 132 passed, 1 skipped (the API-down check, run by hand with `API_DOWN=1`, passed) |
+| Static | `ruff check` and `ruff format --check` clean, `npm run typecheck` 0 errors, `npm run lint` clean, `npm run build` compiled |
+
+Phase 23 baseline was 767 API, 145 web, 108 e2e tests; Phase 24 added 40 API, 24 e2e (one skipped) and no web unit tests.
+Least covered API modules: `reports/xlsx.py` 82 %, `reports/collect.py` 84 %, `reports/pdf.py` 87 %, `services/account.py` 81 % (rare branches of the renderers and of storage failures), `evaluation/__main__.py` 76 % (the command-line entry). Low numbers are not all gaps: code that runs in worker processes is under-reported by the tool. Coverage of the web app counts only files that unit tests import; pages and actions are exercised by the e2e suite, which is not instrumented.
+
+## Not tested, and risks
+
+- Real AI quality (no provider was called; scripted answers prove handling, not usefulness).
+- Mobile layouts with real data (only empty accounts were measured at 375 px: no horizontal
+  overflow on nine pages), touch input, slow networks, browsers other than the one in the app.
+- The browser behaviour of client components (upload progress, chart interaction, cleaning
+  workspace): e2e tests post forms the way a browser without JavaScript does.
+- Files at 50 MB; more than one API instance; long-running (soak) behaviour.
+- Accessibility beyond labels and roles: no screen reader or contrast audit.
+- Backups, restores, migrations on production data.
+
+## Recommended for Phase 25
+
+1. Fix nothing new: first record the real-provider baseline when funding allows (it decides
+   what the AI phases should improve).
+2. Add a browser-driven e2e (Playwright) for the client components and mobile, now that the server
+   behaviour is covered. This needs a new dependency and your approval.
+3. Put the five commands of the Static row, the unit suites and `pip-audit` into a CI file so the
+   checks run without anyone remembering.

@@ -17,11 +17,12 @@ from uuid import UUID, uuid4
 
 from dataanalix_engine import analytics
 from dataanalix_engine import verification as verifier
+from pg8000.exceptions import DatabaseError
 
 from app.ai.service import AIService
 from app.db.database import Database, Row, Session
 from app.db.listing import Conditions, direction, fetch
-from app.errors import NotFound, ReportRejected, ServiceUnavailable
+from app.errors import NotFound, ReportRejected, ServiceUnavailable, sqlstate
 from app.models import Principal
 from app.preview import index
 from app.preview.cache import PreviewCache
@@ -221,15 +222,14 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
             raise ReportRejected("report_too_large")
         storage.upload_bytes(token, pdf_path, pdf_bytes, PDF_TYPE, REPORTS)
         storage.upload_bytes(token, xlsx_path, xlsx_bytes, XLSX_TYPE, REPORTS)
-        with database.session(principal) as db, db.writer():
-            db.one(
-                "update public.reports set status = 'ready', verification_status = :verification,"
-                " ai_state = :ai, content = cast(:content as jsonb), generator_version = :version,"
-                " pdf_bytes = :pdf, xlsx_bytes = :xlsx where id = :id returning id",
-                id=report_id, verification=content["verification"]["overall"],
-                ai={"disabled": "off"}.get(content["ai"]["state"], content["ai"]["state"]),
-                content=stored, version=VERSION, pdf=len(pdf_bytes), xlsx=len(xlsx_bytes),
-            )  # fmt: skip
+        try:
+            _mark_ready(database, principal, report_id, content, stored, pdf_bytes, xlsx_bytes)
+        except DatabaseError as exc:
+            # The database measures the document in its own format, which can be several times
+            # the size of the text (numbers especially), and has its own 1 MiB limit.
+            if sqlstate(exc) == "23514":
+                raise ReportRejected("report_too_large") from exc
+            raise
     except StorageError as exc:
         _discard(database, principal, token, storage, report_id, (pdf_path, xlsx_path))
         raise ServiceUnavailable("The report could not be saved.") from exc
@@ -238,6 +238,18 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
         raise
     with database.session(principal) as db:
         return get(db, report_id)
+
+
+def _mark_ready(database, principal, report_id, content, stored, pdf_bytes, xlsx_bytes):
+    with database.session(principal) as db, db.writer():
+        db.one(
+            "update public.reports set status = 'ready', verification_status = :verification,"
+            " ai_state = :ai, content = cast(:content as jsonb), generator_version = :version,"
+            " pdf_bytes = :pdf, xlsx_bytes = :xlsx where id = :id returning id",
+            id=report_id, verification=content["verification"]["overall"],
+            ai={"disabled": "off"}.get(content["ai"]["state"], content["ai"]["state"]),
+            content=stored, version=VERSION, pdf=len(pdf_bytes), xlsx=len(xlsx_bytes),
+        )  # fmt: skip
 
 
 def _discard(database, principal, token, storage, report_id, paths) -> None:
