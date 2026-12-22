@@ -69,3 +69,33 @@ def test_configuring_logs_twice_adds_one_handler():
     after = len(logging.getLogger().handlers)
     logs.configure("INFO", "text")
     assert after - before <= 1
+
+
+def test_a_database_that_does_not_answer_is_unavailable_not_an_internal_error():
+    """Found in Phase 27 by freezing the database: the driver's socket timeout was a 500."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.errors import register_error_handlers
+
+    app = FastAPI()
+    register_error_handlers(app)
+
+    @app.get("/slow")
+    def slow():
+        raise TimeoutError("timed out")
+
+    @app.get("/reset")
+    def reset():
+        raise ConnectionResetError("reset")
+
+    @app.get("/disk")
+    def disk():
+        raise FileNotFoundError("not a database problem")
+
+    client = TestClient(app, raise_server_exceptions=False)
+    for path in ("/slow", "/reset"):
+        response = client.get(path)
+        assert response.status_code == 503, path
+        assert response.json()["error"]["code"] == "service_unavailable"
+    assert client.get("/disk").status_code == 500  # other errors are still internal errors

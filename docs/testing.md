@@ -109,6 +109,13 @@ Performance guards and equivalence tests (engine 385 tests, API unit and integra
 
 `tests/test_deployment_units.py` (production refuses an incomplete or sample configuration; JSON log format) and `scripts/smoke-test.mjs` (read-only checks of a running deployment). See [deployment.md](deployment.md).
 
+## Phase 27 additions
+
+Opt-in end-to-end files (they need the running containers, see
+[production-testing.md](production-testing.md)): `large.e2e.ts` (`E2E_LARGE=1`, a 52 MB upload) and
+`recovery.e2e.ts` (`E2E_RECOVERY=1`, restarts containers and pauses the local database). Scripts
+in `services/api/scripts`: `security_probe.py` and `storage_backup_drill.py`, both local only.
+
 ## Recommended for Phase 25 (written in Phase 24)
 
 1. Fix nothing new: first record the real-provider baseline when funding allows (it decides

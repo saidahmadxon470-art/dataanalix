@@ -1,0 +1,31 @@
+# A rehearsal of the production images on ONE machine against the LOCAL Supabase stack
+# (`npm run db:start`). Used in Phase 27; NOT a deployment and not for real users:
+#   docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.rehearsal.yaml \
+#     --env-file <file with SITE_ADDRESS, SUPABASE_PUBLISHABLE_KEY, AUTH_COOKIE_SECRET> up -d --build
+# What differs from production, and why it is only a rehearsal:
+#  - The API runs with APP_ENV=development, because production correctly refuses the local
+#    http Supabase address and the sample database password (unit tests cover that refusal).
+#  - Ports 3000 (web) and 8000 (api) are published on this machine's loopback for the test suites.
+#  - AI is off; the request limit is raised only when RATE overrides it.
+services:
+  api:
+    environment:
+      APP_ENV: development
+      LOG_FORMAT: json
+      AI_PROVIDER: none
+      OPENAI_API_KEY: ""
+      DATABASE_URL: postgresql://dataanalix_api:local-dev-only@host.docker.internal:55322/postgres
+      SUPABASE_URL: http://host.docker.internal:55321
+      SUPABASE_JWT_ISSUER: http://127.0.0.1:55321/auth/v1
+      API_REQUESTS_PER_MINUTE: ${RATE:-600}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
+  web:
+    environment:
+      SUPABASE_URL: http://host.docker.internal:55321
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:3000:3000"

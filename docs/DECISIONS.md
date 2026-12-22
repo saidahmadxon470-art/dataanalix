@@ -8,6 +8,34 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-23, after Phase 27 (production testing)
+
+Phase 27 tested the production images on one laptop against the local Supabase stack. Nothing
+is deployed. Launch decision: **not ready** ([production-testing.md](production-testing.md)).
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| A staging server and a hosted Free project, then rerun the Phase 27 checks there | High: nothing reaches users without it | Low to medium | Needed for any beta | Now, after approval of the cost | proposed |
+| A check that lists files in Storage whose user no longer exists | Medium: privacy promise kept | Low | Low | Now, before the first outside user | proposed |
+| Short database timeouts so a stuck database fails fast | Medium | Low, but needs hosted latencies | Low | Later, after staging measurements | proposed |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| No staging or production run | Hosted RLS, e-mail, TLS and backups are unproven | Staging before the beta | proposed |
+| No scheduled database or Storage backup | A lost server or project loses data | Schedule both and restore once | proposed |
+| Requests wait 20-30 s when the database is frozen | Slow failure, busy workers | See the timeouts above | proposed |
+| Real AI never validated | AI answers and summaries have unknown quality | Beta with AI off until checked | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Calling the beta ready on local results | Local Supabase, a self-signed certificate and one laptop are not the hosted system | proposed |
+
 ## 2026-12-22, after Phase 26 (deployment preparation)
 
 Details, files, commands and what was tested: [deployment.md](deployment.md). No commit was made. **Nothing was deployed; no account was created; nothing was bought; no AI provider was called.**

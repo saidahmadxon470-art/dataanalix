@@ -332,6 +332,15 @@ def register_error_handlers(app: FastAPI) -> None:
         status, error_code, message = _UNAVAILABLE
         return JSONResponse(error_body(error_code, message), status)
 
+    # A database that accepts the connection but does not answer (stopped, frozen, overloaded)
+    # ends in the driver's socket timeout, or a reset: also "unavailable", not an internal error.
+    @app.exception_handler(TimeoutError)
+    @app.exception_handler(ConnectionError)
+    def handle_unresponsive(_: Request, exc: Exception) -> JSONResponse:
+        logger.error("Database did not respond: %s", type(exc).__name__)
+        status, error_code, message = _UNAVAILABLE
+        return JSONResponse(error_body(error_code, message), status)
+
 
 # Why a knowledge action was refused. The web app has a message for each code.
 _KNOWLEDGE: dict[str, tuple[int, str]] = {

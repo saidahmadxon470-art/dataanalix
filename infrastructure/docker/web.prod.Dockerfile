@@ -33,4 +33,5 @@ EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=4 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 WORKDIR /srv/apps/web
-CMD ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
+# Node itself (not npx): a stop signal reaches Next.js, which finishes the requests in progress.
+CMD ["node", "/srv/node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]

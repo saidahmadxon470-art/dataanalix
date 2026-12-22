@@ -46,7 +46,11 @@ async function prepare(user: typeof owner, rows?: string) {
 async function formPage(browser: Browser, dataset: string) {
   for (let attempt = 0; attempt < 100; attempt++) {
     const page = await browser.get(`/datasets/${dataset}/reports/new`);
-    if (page.status === 200 && page.html.includes("Make report")) return page;
+    // "Make report" also appears in the page's data while the file is still being read, so wait
+    // for a column of the file itself.
+    if (page.status === 200 && page.html.includes("Make report") && page.html.includes("sold_on")) {
+      return page;
+    }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   throw new Error("the file was never read");

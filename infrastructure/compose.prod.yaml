@@ -36,6 +36,7 @@ services:
       dockerfile: infrastructure/docker/web.prod.Dockerfile
     image: dataanalix-web:${RELEASE:-local}
     restart: unless-stopped
+    init: true
     environment:
       API_URL: http://api:8000
       SUPABASE_URL: ${SUPABASE_URL:?}
@@ -60,6 +61,7 @@ services:
       dockerfile: infrastructure/docker/api.prod.Dockerfile
     image: dataanalix-api:${RELEASE:-local}
     restart: unless-stopped
+    init: true
     environment:
       APP_ENV: production
       LOG_FORMAT: json

@@ -143,6 +143,50 @@ def watch(server: subprocess.Popen, port: int, max_mb: int) -> None:
     threading.Thread(target=look, daemon=True).start()
 
 
+STATS_FORMAT = "{{.MemUsage}}|{{.CPUPerc}}"
+
+
+class ContainerStats:
+    """Peak memory and busiest CPU of a running container, sampled once a second."""
+
+    def __init__(self, name: str):
+        self.name, self.peak_mb, self.max_cpu, self._stop = name, 0.0, 0.0, threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        while not self._stop.wait(1):
+            out = subprocess.run(
+                ["docker", "stats", "--no-stream", "--format", STATS_FORMAT, self.name],
+                capture_output=True, text=True,
+            ).stdout.strip()  # fmt: skip
+            try:
+                memory, cpu = out.split("|")
+                used = memory.split("/")[0].strip()
+                scale = {"KiB": 1 / 1024, "MiB": 1, "GiB": 1024}
+                number = float(used.rstrip("KMGiB"))
+                self.peak_mb = max(self.peak_mb, number * scale[used[-3:]])
+                self.max_cpu = max(self.max_cpu, float(cpu.rstrip("%")))
+            except (ValueError, KeyError):
+                continue
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> dict:
+        self._stop.set()
+        self._thread.join(5)
+        killed = subprocess.run(
+            ["docker", "inspect", "-f", "{{.State.OOMKilled}} {{.RestartCount}}", self.name],
+            capture_output=True, text=True,
+        ).stdout.split()  # fmt: skip
+        return {
+            "peak_mb": round(self.peak_mb, 1),
+            "max_cpu_percent": self.max_cpu,
+            "oom_killed": killed[0] if killed else None,
+            "restarts": killed[1] if killed else None,
+        }
+
+
 def timed(call) -> tuple[float, httpx2.Response]:
     started = time.perf_counter()
     response = call()
@@ -284,6 +328,8 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=60)
     parser.add_argument("--max-mb", type=int, default=1500, help="stop the server above this")
     parser.add_argument("--json", type=Path)
+    parser.add_argument("--url", help="measure an API that is already running, e.g. a container")
+    parser.add_argument("--container", help="with --url: the container whose memory is sampled")
     args = parser.parse_args()
 
     found = keys()
@@ -306,17 +352,28 @@ def main() -> None:
                 timeout=20,
             ).raise_for_status().json()["access_token"]  # fmt: skip
             raise_upload_limits(created.json()["id"])
-            port = free_port()
-            server = start_server(args.code.resolve(), port, publishable, Path(folder) / "cache")
-            watch(server, port, args.max_mb)
+            stats = None
+            if args.url:
+                base = args.url.rstrip("/")
+                port = 0
+                if args.container:
+                    stats = ContainerStats(args.container)
+                    stats.start()
+            else:
+                port = free_port()
+                server = start_server(
+                    args.code.resolve(), port, publishable, Path(folder) / "cache"
+                )
+                watch(server, port, args.max_mb)
+                base = f"http://127.0.0.1:{port}"
             with httpx2.Client(
-                base_url=f"http://127.0.0.1:{port}/api/v1",
+                base_url=f"{base}/api/v1",
                 headers={"Authorization": f"Bearer {token}"},
                 timeout=300,
                 limits=httpx2.Limits(max_connections=64, max_keepalive_connections=64),
             ) as client:
                 results = measure(client, args.sizes.split(","), Path(folder), args.repeats)
-                results["server"] = process_usage(port)
+                results["server"] = stats.stop() if stats else process_usage(port)
                 print("server", results["server"])
                 client.post("/me/deletion", json={"confirm_email": credentials["email"]})
         finally:
