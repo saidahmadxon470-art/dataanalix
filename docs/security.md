@@ -107,7 +107,7 @@ web socket; that is the only difference and it is development only.
    `?sslmode=require`.
 5. Secrets (`OPENAI_API_KEY`, `AUTH_COOKIE_SECRET`) only in the host's secret store; never in the
    repository (`.env` is ignored).
-6. A shared rate-limit store or a gateway limit if more than one API instance runs.
+6. Run one API process (see [deployment.md](deployment.md): the rate limits, the preview cache and the heavy-job slots are per process). A shared rate-limit store or a gateway limit is needed before running more than one.
 7. Back up the database and Storage; test a restore.
 8. Run `npm audit` and `pip-audit` on every release.
 

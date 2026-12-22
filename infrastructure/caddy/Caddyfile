@@ -1,0 +1,26 @@
+# HTTPS certificates are obtained and renewed automatically for SITE_ADDRESS (a real domain
+# whose DNS points at this host; ports 80 and 443 must be reachable).
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Uploads reach the API through the web app: no body limit here beyond the API's own (50 MB
+	# plus the form overhead), and no buffering so a file streams through.
+	request_body {
+		max_size 55MB
+	}
+
+	# The Host header is passed on unchanged: the web app compares it with Origin to refuse
+	# state-changing requests from other sites.
+	reverse_proxy web:3000 {
+		flush_interval -1
+		transport http {
+			response_header_timeout 300s
+		}
+	}
+
+	header -Server
+	log {
+		output stdout
+		format json
+	}
+}

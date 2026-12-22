@@ -115,5 +115,5 @@ security and storage policies. Each layer is tested alone. See [security.md](sec
 
 ## Deferred on purpose
 
-CI, structured logging and request IDs, rate limiting, background jobs,
-production Dockerfiles, a typed columnar cache for analysis.
+Request IDs, a shared rate-limit store, background jobs, a typed columnar cache for analysis.
+Structured logs, production Dockerfiles and a CI file were added in Phase 26 (see [deployment.md](deployment.md)).

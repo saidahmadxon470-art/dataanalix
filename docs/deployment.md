@@ -1,0 +1,273 @@
+# Deployment (Phase 26)
+
+How to put DATAANALIX on the internet cheaply and safely. **Nothing has been deployed.** No account
+was created, nothing was bought, no real AI provider was called, no remote database was touched.
+Everything below marked *tested* was run on this machine against a local stack with placeholder
+values; everything marked *pending* needs a real host and project and your approval.
+
+## Recommended architecture
+
+```
+ visitor ──https──▶ Caddy (80/443, automatic certificate)
+                      │
+                      ▼
+                    web  (Next.js, port 3000, private)
+                      │  server-side only: session cookie → bearer token
+                      ▼
+                    api  (FastAPI, ONE process, port 8000, private)
+                      │                │
+                      ▼                ▼
+        hosted Supabase Postgres   hosted Supabase Storage / Auth
+```
+
+One small Linux server running `infrastructure/compose.prod.yaml` (three containers), plus a hosted
+Supabase project. The browser never talks to the API or to Supabase; only Caddy is published.
+
+### Why this and not the alternatives (facts checked 2026-12-22 on the providers' own pages)
+
+| Option | Finding | Verdict |
+| --- | --- | --- |
+| Web on Vercel | Vercel Functions accept request bodies up to 4.5 MB (a 20 MiB beta needs a Pro plan, 4 GB functions and a flag). Uploads here are up to 50 MB and stream through the web app (`/api/uploads`). | **Does not fit uploads** |
+| API on Vercel (serverless) | The API keeps per-file preview indexes on local disk, runs jobs of tens of seconds using about 360 MB, and holds limits in process memory. Functions are stateless and short. | **Does not fit** |
+| Container platform per service (Render, Fly.io) | Fits technically. Render: 2 GB web service is "$25/month" (1 CPU), no 1 GB size listed. Fly.io: Machine `shared-cpu-1x` 1 GB "$6.70/month", `shared-cpu-2x` 2 GB "$13.39/month" (two apps, a private network and a volume to set up). | **Valid alternative**, more moving parts; no files prepared for it |
+| One VM running Compose + Caddy | Simplest: one bill, private network between containers, automatic HTTPS, same files used locally. Hetzner Cloud lists a 2 vCPU / 4 GB server (CX23) "from € 5.99 per month, excl. VAT" but marked *currently unavailable* when read, so availability and price must be confirmed in their console. | **Recommended** (any provider's 2–4 GB Linux VM) |
+| Supabase Free | 500 MB database, 1 GB files, 50 MB file limit (matches our bucket), **paused after one week of inactivity, no automatic backups**, 2 active projects. | **Staging only** |
+| Supabase Pro | "$25/month": 8 GB database, 100 GB files, never paused, daily backups kept 7 days (point-in-time recovery is a paid add-on, "$100 per month per 7 days retention"), Micro compute with 200 pooler connections included. | **Production** |
+
+Estimated monthly cost, only from figures above: Supabase Pro **$25** plus one server. If the Hetzner
+4 GB server is available at the listed price, about **€ 6 + VAT**; a Fly.io 2 GB Machine for the API
+is **$13.39** plus a small one for the web app. Domain name, e-mail sending, error monitoring and AI
+usage are not priced here (not verified). Prices change; check the pages before buying.
+
+### Why exactly one API process (shared rate-limit store: evaluated, not built)
+
+The brief asks whether to share rate limits between instances. It is **not justified** now:
+
+- Rate limits are not the only thing that lives in the process. The **preview index** of every
+  uploaded file is a SQLite file on that process's disk, and the **heavy-job slots** (analyses,
+  reports, cleaning, uploads) are per process by design. A second instance would not share either,
+  so a shared limiter alone would not make a second instance correct.
+- One process is enough: Phase 25 measured 100 to 144 requests per second on a laptop with 32
+  clients and no errors (see [performance.md](performance.md)). The limit that matters is memory
+  for heavy jobs, which scales by size of the server, not by count.
+- The expensive resource is already shared: the AI **daily ceiling** (`AI_GLOBAL_DAILY_REQUESTS`) and
+  the per-user quotas are counted in the database. Only the per-minute request limits are local.
+- A shared store would add a service (Redis or a table written on every request) to operate and
+  pay for. That is the kind of infrastructure the brief says not to add without measured need.
+
+When one server is not enough, scale **up** first. Scaling out needs a shared preview store (for
+example rebuilding indexes on demand or object storage), sticky routing, and a shared limiter, and
+should be its own phase with its own measurements.
+
+## Files
+
+| File | Purpose | Status |
+| --- | --- | --- |
+| `infrastructure/docker/api.prod.Dockerfile` | API image: non-root, no reload, one worker, JSON logs, health check | built, run: tested |
+| `infrastructure/docker/web.prod.Dockerfile` | Web image: two stages, production dependencies only, secrets read at run time | built, run: tested (1.16 GB; see Limits) |
+| `infrastructure/compose.prod.yaml` | Caddy + web + api; only 80/443 published; memory limits; read-only web; log rotation | validated and run locally: tested |
+| `infrastructure/caddy/Caddyfile` | HTTPS, Host passthrough, 55 MB body cap, JSON access log | run locally with a local certificate: tested |
+| `.env.production.example` | Every setting, with placeholders | documented |
+| `scripts/smoke-test.mjs` | Read-only checks of a live deployment | run against the local stack: 9 of 9 |
+| `infrastructure/scripts/backup-db.sh` | Extra logical backup | restore procedure tested locally; script itself not run against a hosted project |
+| `.github/workflows/ci.yml` | Lint, tests, types, build, image builds, audits | written, YAML parsed; **not run on GitHub** (no remote) |
+| `services/api/app/logs.py`, `config.py` | `LOG_FORMAT=json`; production refuses an incomplete configuration | tested (13 unit tests) |
+
+## Environment variables
+
+Set them in `.env.production` on the server (copy `.env.production.example`; the file is ignored by
+git and Docker builds). **Secrets** are marked 🔒: they live only on the server, never in the
+repository, an image, a build log, or a browser. The web container receives only what it needs.
+
+| Variable | Container | Required | Meaning |
+| --- | --- | --- | --- |
+| `SITE_ADDRESS` | caddy | yes | Domain visitors use (DNS must point at the server) |
+| `SUPABASE_URL` | web, api | yes | `https://<ref>.supabase.co`; the API refuses `http://` in production |
+| `SUPABASE_PUBLISHABLE_KEY` | web, api | yes | The publishable key (`sb_publishable_…`), never the secret/service_role key |
+| `DATABASE_URL` 🔒 | api | yes | The restricted `dataanalix_api` role, own strong password, `?sslmode=require`. Refused if it still has the sample password |
+| `AUTH_COOKIE_SECRET` 🔒 | web | yes | Random, 32+ characters (`openssl rand -base64 48`) |
+| `OPENAI_API_KEY` 🔒, `OPENAI_MODEL` | api | only with `AI_PROVIDER=openai` | Server side only. Leave `AI_PROVIDER=none` until you approve cost |
+| `AI_PROVIDER`, `AI_REQUESTS_PER_MINUTE`, `AI_GLOBAL_DAILY_REQUESTS` | api | no | Default off; per-user and operator-wide AI ceilings |
+| `API_MEMORY`, `WEB_MEMORY` | compose | no | Container memory limits (defaults 2g, 512m) |
+| `MAX_UPLOAD_MB`, `USER_STORAGE_QUOTA_MB`, `PREVIEW_CACHE_MB` | api | no | 50, 500, 1024 |
+| `ANALYSIS_MEMORY_MB`, `*_PARALLEL`, `PREVIEW_WORKERS` | api | no | Heavy-job limits (see Sizing) |
+| `API_REQUESTS_PER_MINUTE`, `DATABASE_POOL_SIZE`, `LOG_LEVEL` | api | no | 600, 10, INFO |
+| `RELEASE` | compose | no | Image tag, used to roll back |
+
+Set by the images, not by you: `APP_ENV=production` (hides `/docs`, turns on the startup checks),
+`LOG_FORMAT=json`, `NODE_ENV=production` (secure cookies, HSTS, nonce-based CSP),
+`PREVIEW_CACHE_DIR=/var/cache/dataanalix` (a volume).
+
+**HTTPS, cookies, origins, headers.** Caddy obtains the certificate and redirects http to https.
+The web app sets `Secure`, `HttpOnly`, `SameSite=Lax` cookies and `Strict-Transport-Security`
+in production, and a per-request CSP with a nonce. State-changing requests are accepted only from
+the site's own origin (compares `Sec-Fetch-Site`, or `Origin` with `Host`; Caddy passes `Host`
+unchanged, which is why the proxy must not rewrite it). **There is no CORS setting** because the
+browser never calls the API or Supabase directly (`connect-src 'self'`); the API is not published.
+
+## Sizing (from the Phase 25 benchmarks)
+
+Measured: an idle API container used 119 MB, the web container 179 MB, Caddy 28 MB. A
+50 MiB file needs up to about 360 MB for the independent verification and the server peaked at
+423 MB while indexing, analysing and reporting on it; a 50 MiB report takes about 47 s. One process
+is enough for the request load.
+
+| Server | `API_MEMORY` | Settings | Notes |
+| --- | --- | --- | --- |
+| 4 GB | 2g | defaults (`*_PARALLEL=2`, `UPLOAD_PARALLEL=4`, `PREVIEW_WORKERS=2`) | The tested configuration |
+| 2 GB | 1g | `ANALYSIS_PARALLEL=1`, `VERIFICATION_PARALLEL=1`, `REPORT_PARALLEL=1`, `CLEANING_PARALLEL=1`, `UPLOAD_PARALLEL=2`, `PREVIEW_WORKERS=1` | Derived from the measurements, **not run at a 1 GB limit**. Busy moments return `503 busy` instead of using more memory |
+
+Disk: `PREVIEW_CACHE_MB` (default 1024) is the cap of the cache volume; leave 5 GB free for the
+images and logs (container logs rotate at 5 × 10 MB per container).
+
+## Supabase project checklist (pending: needs your project)
+
+1. Create the project (Free for staging, Pro for production) in the region closest to the server.
+2. Link and apply the migrations — **never `db reset` on a hosted project**:
+   ```powershell
+   npx supabase link --project-ref <ref>
+   npx supabase db push --dry-run     # read what would run
+   npx supabase db push
+   ```
+   Read `--dry-run` first. The migrations are forward-only: for a risky change, add columns first,
+   deploy code that uses them, and remove old ones in a later release.
+3. Set the API role's password once (`supabase/migrations/20261213000003_api_role.sql` explains):
+   `alter role dataanalix_api with password '<long random>';` — run it in the SQL editor, not in a file.
+   `supabase/seed.sql` is for the local stack only and must not be applied remotely.
+4. Connection: the API holds up to `DATABASE_POOL_SIZE` (10) connections, well under the Micro
+   plan's listed 200 pooler connections. Copy the connection string from the project's *Connect*
+   panel (use the pooler address if the direct one is not reachable over IPv4) and keep
+   `?sslmode=require`. The API opens each request with plain `begin; set local …` statements
+   and no named prepared statements, which is why it is compatible with a transaction-mode
+   pooler; this was **not tested against Supabase's pooler**.
+5. Auth settings (see [security.md](security.md)): site URL = your domain; redirect allow-list =
+   only your domain; confirm e-mail on; a minimum password length; the provider's sign-in and
+   e-mail rate limits; a custom SMTP sender before real users (the built-in sender is rate limited
+   and meant for tests).
+6. Storage: the migrations create the private `datasets` bucket (50 MB, CSV/XLSX only) and its
+   policies. Check in the dashboard that it is not public. Free projects cannot exceed 50 MB per
+   file, which matches `MAX_UPLOAD_MB=50`.
+7. RLS: every table is protected and verified by the isolation suite (`tests/integration`). After
+   the first `db push`, run the Supabase *Security Advisor* and read it.
+
+## Deploy: staging, then production
+
+Use the same steps twice: staging (a Free project, a test domain, `AI_PROVIDER=none`) and
+production. Do not point staging at the production project.
+
+1. Server: any Linux VM with Docker Engine and the Compose plugin, ports 80 and 443 open, DNS A/AAAA
+   record for `SITE_ADDRESS`. Keep SSH to keys only and enable the provider's firewall (only 22, 80, 443).
+2. `git clone` the repository on the server (or copy it), `cp .env.production.example .env.production`,
+   fill it, `chmod 600 .env.production`.
+3. Build and start:
+   ```
+   RELEASE=$(git rev-parse --short HEAD) docker compose -f infrastructure/compose.prod.yaml --env-file .env.production up -d --build
+   ```
+4. Wait until `docker compose … ps` shows `api` and `web` healthy, then run the smoke tests below.
+5. Create a first user by signing up in the browser. Make the account an administrator only if
+   needed (knowledge base review), by SQL in the dashboard.
+6. Turn on AI only when you approve the cost: set `AI_PROVIDER=openai`, the key and model, and
+   restart. Check the *Usage* screen after the first questions.
+
+## Smoke tests (production, read-only)
+
+```
+node scripts/smoke-test.mjs https://app.example.com
+```
+
+It checks: web liveness, public home and login pages, CSP with nonce and no `unsafe-eval`,
+frame/nosniff/HSTS headers, no `X-Powered-By`, a cross-site upload is refused (403), an upload with
+no session is refused (401), a private page redirects, http redirects to https, and the API is not
+reachable through the web address. It signs in as nobody and creates nothing. Then by hand:
+
+- `docker compose -f infrastructure/compose.prod.yaml exec api python -c "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').status)"` prints 200 only when the API reaches the database.
+- Sign up, confirm the e-mail, sign in, upload a small CSV, open its preview and profile, run one
+  analysis, confirm it shows *verified*, download a report, sign out.
+- Upload a file near 50 MB once (through the browser, to see the proxy and timeouts hold).
+- `curl -I http://<server-ip>:8000` and `…:3000` from outside must fail (not published).
+- Run [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory) or an equivalent header scan against the domain.
+
+Tested locally (placeholder values, local certificate): the 9 smoke checks pass; the API
+container runs as user 10001 and answers `/health`; `/docs` returns 404; `/health/ready` returns
+503 when the database is unreachable (fail closed); logs are one JSON object per line; the stack
+used 119 MB (api), 179 MB (web) and 28 MB (Caddy) at rest. **Not tested:** a real domain and
+certificate, sign-in against hosted Supabase, a real 50 MB upload through Caddy.
+
+## Monitoring and logs
+
+- **Logs.** `LOG_FORMAT=json`: one object per line (`time`, `level`, `logger`, `message`, and
+  `exception` when there is one) on the container's output; Caddy writes its own JSON access log. Logs
+  carry identifiers and counts, never file contents, tokens or e-mail addresses. The API's own access
+  log is off (its addresses contain user and file ids). Read them with
+  `docker compose -f infrastructure/compose.prod.yaml logs -f api`.
+- **Alerts to set up.** (1) An external uptime check on `https://<domain>/api/health` every minute; (2)
+  a disk and memory alert from the server provider; (3) a daily look for `"level": "ERROR"` in the API
+  logs. The ERROR lines that matter: `Database connection failed` (database or credentials),
+  `Unexpected database error`, and `analysis_busy`/`503` peaks (raise the server size or limits).
+- **Error monitoring.** No third-party monitoring service is integrated: none was chosen, priced or
+  approved, and sending errors outside needs a privacy decision. If you add one, scrub request
+  bodies and file names first.
+- **Supabase** has its own database and auth logs and advisors in the dashboard; read them weekly.
+
+## Backups and restore
+
+1. **Primary:** Supabase Pro daily backups (7 days). Free has none, so do not keep real data on Free.
+   Point-in-time recovery is a paid add-on; decide when users hold data you cannot re-create.
+2. **Extra copy:** `infrastructure/scripts/backup-db.sh` writes a `pg_dump -Fc` of the `public`, `auth`
+   and `private` schemas (run it from your own computer or a job with the owner connection string; the
+   file holds personal data: encrypt it and keep it off the server). Run it weekly and before every
+   migration.
+3. **Files:** uploaded files live in Supabase Storage, which is *not* in the database dump. Preview
+   indexes are copies and rebuild on demand. If files matter, copy the `datasets` bucket on a schedule
+   (Supabase Storage is S3 compatible) and test it.
+4. **Restore drill (tested locally, 2026-12-22):** a dump of the local database was restored into a
+   new empty database with `pg_restore --no-owner --no-privileges`: the user and all 29 `public`
+   tables came back. Two expected errors appeared (`schema "public" already exists`, and a trigger
+   that needs the `private` schema, which the drill did not dump; the script now includes it). To
+   restore for real, create a new Supabase project, apply the migrations (`db push`), then
+   `pg_restore --data-only --disable-triggers` the dump, then copy the Storage files. Do the drill on
+   a staging project before you need it. Never restore over production without a second copy of the
+   current state.
+
+## Rollback
+
+- **Code.** Every build is tagged with `RELEASE`. Keep the previous images on the host (do not run
+  `docker image prune -a` right after a deploy). Roll back with:
+  ```
+  RELEASE=<previous> docker compose -f infrastructure/compose.prod.yaml --env-file .env.production up -d --no-build
+  ```
+  then run the smoke test. If the previous image is gone, check out the previous commit and rebuild.
+- **Configuration.** Keep the previous `.env.production` (`cp` before editing); restart with
+  `up -d`.
+- **Database.** Migrations are forward-only. Rolling code back is safe only if the previous code works
+  with the new schema, so make schema changes additive (see Supabase checklist, step 2). If a migration
+  itself is wrong, write a new corrective migration; restore from backup only for data loss.
+- **Maintenance.** `docker compose … stop web` shows visitors nothing; a static page is not prepared.
+
+## CI/CD
+
+`.github/workflows/ci.yml` runs on every pull request and push to `main`: ruff (lint and format),
+engine tests, API unit tests, API integration tests on a real local Supabase stack with the AI provider
+off, web typecheck, lint, unit tests and build, validation of the production compose file, both
+production image builds, and `npm audit` and `pip-audit` (reported, not blocking). It uses no secrets
+and does not deploy. The browser e2e suite (132 tests) is not in CI because it needs the API, the web
+server and the database running together; run `npm run test:e2e` before a release. Continuous
+deployment is deliberately not set up: deploy by hand with the steps above until a staging
+environment has been used a few times.
+
+## Limits of this setup and remaining risks
+
+- **Single server, single API process.** A server or database outage is an outage. Fine for a launch,
+  and measured as sufficient for the request load, not for a heavy or global audience.
+- **Rate limits are per process** and restart with it; a restart also loses the preview indexes (they
+  rebuild when a file is opened).
+- **Heavy jobs are refused, not queued** (`503 busy`) when their slots are full.
+- **Web image is 1.16 GB** (production dependencies include the chart library). It works; a
+  standalone Next.js build would shrink it and is a later optimisation.
+- **Untested against hosted Supabase:** the pooler connection, the Auth e-mail flow, Storage limits on
+  a real project, and the hosted advisors. **Untested:** real certificate issuance, sizing at a 1 GB
+  memory limit, CI on GitHub, the backup script against a hosted database, a Storage backup.
+- **Not done in Phase 26:** penetration test, token revocation, external error monitoring, a
+  maintenance page, multi-region or multi-instance operation, Kubernetes (not justified), the Phase 19
+  real-provider baseline and the Phase 20 AI summary validation (both still need a funded account
+  and your approval).

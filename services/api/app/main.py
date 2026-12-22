@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from jwt import PyJWKClient
 
-from app import __version__, security
+from app import __version__, logs, security
 from app.ai.registry import create_provider
 from app.ai.service import AIService
 from app.analysis import service as analysis_service
@@ -54,7 +54,7 @@ ERROR_RESPONSES = {code: {"model": ErrorResponse} for code in (401, 404, 422, 50
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    logging.basicConfig(level=settings.log_level)
+    logs.configure(settings.log_level, settings.log_format)
     # The HTTP client logs every address it calls; those carry user and file ids.
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)

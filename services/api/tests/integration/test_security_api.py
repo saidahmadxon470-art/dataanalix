@@ -122,7 +122,13 @@ def test_the_api_allows_no_other_site_to_read_its_answers(api, make_user):
 
 
 def test_the_documentation_is_not_served_in_production(publishable_key):
-    settings = make_settings(app_env="production", supabase_url=SUPABASE_URL)
+    # Production refuses the local http address, so this uses placeholders (nothing connects).
+    settings = make_settings(
+        app_env="production",
+        database_url="postgresql://dataanalix_api:long-random@db.example.com:5432/postgres",
+        supabase_url="https://abc.supabase.co",
+        supabase_publishable_key="sb_publishable_example",
+    )
     with TestClient(create_app(settings)) as production:
         for path in ("/docs", "/redoc", "/openapi.json"):
             assert production.get(path).status_code == 404

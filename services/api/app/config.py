@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolved from this file, so it does not depend on the folder the API is started from.
@@ -21,6 +21,8 @@ class Settings(BaseSettings):
 
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # "json": one object per line, for a log service. "text": for a person at a terminal.
+    log_format: Literal["text", "json"] = "text"
     ai_provider: str = "none"
     # OpenAI. The key stays on the server: it is read here and nowhere else.
     openai_api_key: SecretStr | None = None
@@ -85,6 +87,24 @@ class Settings(BaseSettings):
     knowledge_self_approval: bool = False
     # Give the AI reviewed guidance (never rows or numbers) when a question is asked.
     knowledge_enabled: bool = True
+
+    @model_validator(mode="after")
+    def _complete_in_production(self) -> "Settings":
+        """A production start with a missing or sample setting is refused, not half-working."""
+        if self.app_env != "production":
+            return self
+        missing = [
+            name.upper()
+            for name in ("database_url", "supabase_url", "supabase_publishable_key")
+            if not getattr(self, name)
+        ]
+        if missing:
+            raise ValueError(f"APP_ENV=production needs {', '.join(missing)}")
+        if "local-dev-only" in self.database_url.get_secret_value():
+            raise ValueError("DATABASE_URL still has the sample development password")
+        if not self.supabase_url.startswith("https://"):
+            raise ValueError("SUPABASE_URL must be an https address in production")
+        return self
 
     @field_validator("openai_base_url")
     @classmethod

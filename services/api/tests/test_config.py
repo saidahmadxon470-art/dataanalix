@@ -7,7 +7,13 @@ from app.main import create_app
 
 
 def test_docs_are_hidden_in_production():
-    client = TestClient(create_app(make_settings(app_env="production")))
+    settings = make_settings(
+        app_env="production",
+        database_url="postgresql://dataanalix_api:long-random@db.example.com:5432/postgres",
+        supabase_url="https://abc.supabase.co",
+        supabase_publishable_key="sb_publishable_example",
+    )
+    client = TestClient(create_app(settings))
 
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404

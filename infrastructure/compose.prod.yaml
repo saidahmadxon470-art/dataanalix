@@ -1,0 +1,103 @@
+# Production / staging on ONE host: Caddy (HTTPS) -> web -> api. Supabase is hosted elsewhere.
+#   docker compose -f infrastructure/compose.prod.yaml --env-file .env.production up -d --build
+# Nothing is published except Caddy's ports 80 and 443. The API is reachable only from the web
+# container. Read docs/deployment.md before the first start.
+name: dataanalix-prod
+
+# Container logs are kept on this host: rotate them so they cannot fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS to your domain, e.g. app.example.com}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    mem_limit: 128m
+    logging: *logging
+
+  web:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/web.prod.Dockerfile
+    image: dataanalix-web:${RELEASE:-local}
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+      SUPABASE_URL: ${SUPABASE_URL:?}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
+      AUTH_COOKIE_SECRET: ${AUTH_COOKIE_SECRET:?}
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: ${WEB_MEMORY:-512m}
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /srv/apps/web/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging: *logging
+
+  api:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/api.prod.Dockerfile
+    image: dataanalix-api:${RELEASE:-local}
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      LOG_FORMAT: json
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:?}
+      DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-10}
+      SUPABASE_URL: ${SUPABASE_URL:?}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-20}
+      AI_GLOBAL_DAILY_REQUESTS: ${AI_GLOBAL_DAILY_REQUESTS:-2000}
+      API_REQUESTS_PER_MINUTE: ${API_REQUESTS_PER_MINUTE:-600}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      USER_STORAGE_QUOTA_MB: ${USER_STORAGE_QUOTA_MB:-500}
+      PREVIEW_CACHE_MB: ${PREVIEW_CACHE_MB:-1024}
+      ANALYSIS_MEMORY_MB: ${ANALYSIS_MEMORY_MB:-384}
+      ANALYSIS_PARALLEL: ${ANALYSIS_PARALLEL:-2}
+      VERIFICATION_PARALLEL: ${VERIFICATION_PARALLEL:-2}
+      REPORT_PARALLEL: ${REPORT_PARALLEL:-2}
+      CLEANING_PARALLEL: ${CLEANING_PARALLEL:-2}
+      UPLOAD_PARALLEL: ${UPLOAD_PARALLEL:-4}
+      PREVIEW_WORKERS: ${PREVIEW_WORKERS:-2}
+    volumes:
+      - preview-cache:/var/cache/dataanalix
+    # See "Sizing" in docs/deployment.md: 2 GB for the defaults, 1 GB with the *_PARALLEL
+    # values at 1.
+    mem_limit: ${API_MEMORY:-2g}
+    tmpfs:
+      - /tmp:size=600m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    stop_grace_period: 30s
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:
+  preview-cache:

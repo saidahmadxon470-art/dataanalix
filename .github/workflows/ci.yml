@@ -1,0 +1,117 @@
+# Checks that must pass before a change is merged. Nothing here deploys anything or needs a secret.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: services/api/constraints.txt
+      - name: Install
+        run: |
+          pip install -c services/api/constraints.txt -e analysis-engine -e "services/api[dev]"
+      - name: Lint and format
+        run: |
+          ruff check services/api analysis-engine
+          ruff format --check services/api analysis-engine
+      - name: Engine tests
+        run: python -m pytest -q analysis-engine/tests
+      - name: API unit tests (no database)
+        working-directory: services/api
+        run: python -m pytest -q -m "not integration"
+
+  api-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: services/api/constraints.txt
+      - run: npm ci
+      - name: Start the local Supabase stack
+        run: npm run db:start
+      - name: Install
+        run: pip install -c services/api/constraints.txt -e analysis-engine -e "services/api[dev]"
+      - name: API integration tests (real database, scripted AI, no provider)
+        working-directory: services/api
+        env:
+          AI_PROVIDER: none
+        run: python -m pytest -q -m integration
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:web
+      - name: Build
+        run: npm run build
+        env:
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          AUTH_COOKIE_SECRET: ci-placeholder-ci-placeholder-ci-placeholder
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production compose file is valid
+        run: |
+          printf '%s\n' SITE_ADDRESS=localhost SUPABASE_URL=https://example.supabase.co \
+            SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci AUTH_COOKIE_SECRET=ci-placeholder-ci-placeholder-ci-placeholder \
+            'DATABASE_URL=postgresql://dataanalix_api:ci-placeholder@db.example.com:5432/postgres?sslmode=require' > ci.env
+          docker compose -f infrastructure/compose.prod.yaml --env-file ci.env config -q
+      - name: Build the API image
+        run: docker build -f infrastructure/docker/api.prod.Dockerfile -t dataanalix-api:ci .
+      - name: Build the web image
+        run: docker build -f infrastructure/docker/web.prod.Dockerfile -t dataanalix-web:ci .
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Advisories change daily: this reports, and a person decides (it does not block a merge).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm audit --omit=dev --audit-level=high
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: |
+          pip install pip-audit
+          pip-audit -r services/api/constraints.txt

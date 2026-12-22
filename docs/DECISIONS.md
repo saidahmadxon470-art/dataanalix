@@ -8,6 +8,42 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-22, after Phase 26 (deployment preparation)
+
+Details, files, commands and what was tested: [deployment.md](deployment.md). No commit was made. **Nothing was deployed; no account was created; nothing was bought; no AI provider was called.**
+
+### Decisions made
+
+- **One small server, three containers, hosted Supabase** instead of splitting across platforms. Reasons found on the providers' pages: Vercel Functions take request bodies up to 4.5 MB (our uploads are up to 50 MB and stream through the web app) and cannot hold the API's preview files and 360 MB jobs; Supabase Free pauses after a week and has no backups, so it is for staging only; Pro is $25 a month.
+- **One API process, no shared rate-limit store.** The preview cache and the heavy-job slots are per process as well, so sharing only the limiter would not make a second instance correct, and one process measured sufficient (Phase 25). The AI daily ceiling and quotas are already in the database.
+- **No CORS setting, no public API:** the browser never calls the API or Supabase.
+- **Production refuses to start** with a missing database, Supabase address or key, a plain-http Supabase address, or the sample development password.
+- **No error-monitoring service integrated:** none chosen, priced or approved; sending errors outside needs a privacy decision.
+- **Rejected:** Kubernetes, microservices, a message queue, continuous deployment before a staging environment has been used.
+
+### Improvements and opportunities (2 or 3)
+
+| Idea | User value | Complexity | Business potential | Verdict |
+| --- | --- | --- | --- | --- |
+| First staging deploy on a Free Supabase project and a cheap server, run the smoke test, a real 50 MB upload, and the restore drill | High: turns prepared into proven | Low; needs your approval for an account and a domain | Required to launch | **Now** |
+| Standalone Next.js build (web image 1.16 GB to a few hundred MB) and a maintenance page | Low | Low | Faster deploys | **Later** |
+| Shared preview store plus shared limiter for more than one API instance | None until one server is not enough | High | Scale | **Later**, own phase with its own measurements |
+| Integrated error monitoring and uptime alerts as code | Medium | Low | Faster incident response | **Later**, after a privacy decision |
+| Kubernetes or a managed container platform per service | None measured | High | None | **Reject** |
+
+### Weaknesses
+
+- Nothing ran against a hosted Supabase project, a real domain or certificate, or GitHub; the CI file is parsed, not executed.
+- A single server and a single API process: an outage is an outage.
+- The recommended 2 GB settings are derived from measurements, not run at that limit.
+- The Storage files are not covered by the database backup; a Storage backup is described, not tested.
+- The restore drill worked locally but had two expected errors (documented); a real restore into a Supabase project is untested.
+- Prices come from the providers' pages read on 2026-12-22; one server option was marked unavailable, so its price is unconfirmed.
+
+### Next: Phase 27
+
+Phase 27 follows the roadmap's numbering. Before any launch: run the staging deploy above and fix what it finds.
+
 ## 2026-12-22, after Phase 25 (performance)
 
 Method, commands and every number: [performance.md](performance.md). No commit was made. The project has no
