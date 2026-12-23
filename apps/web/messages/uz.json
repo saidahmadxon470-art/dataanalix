@@ -19,7 +19,9 @@
     "knowledge": "Bilimlar bazasi",
     "evaluation": "AI baholash",
     "reports": "Hisobotlar",
-    "usage": "Foydalanish"
+    "usage": "Foydalanish",
+    "help": "Yordam",
+    "feedback": "Fikr bildirish"
   },
   "common": {
     "soon": "Tez kunda",
@@ -56,7 +58,9 @@
   "signup": {
     "title": "Hisob yaratish",
     "submit": "Ro'yxatdan o'tish",
-    "haveAccount": "Hisobingiz bormi?"
+    "haveAccount": "Hisobingiz bormi?",
+    "beta": "DATAANALIX cheklangan beta bosqichida: faqat taklif qilingan email bilan ro‘yxatdan o‘tish mumkin.",
+    "betaContact": "Taklif olish uchun {email} manziliga yozing."
   },
   "verify": {
     "title": "Emailingizni tekshiring",
@@ -501,7 +505,8 @@
     "verificationResent": "Agar hisob tasdiqlanishini kutayotgan bo'lsa, yangi havola yuborildi.",
     "resetSent": "Agar bu manzilda hisob bo'lsa, tiklash havolasi yuborildi.",
     "passwordLinkSent": "Havola uchun emailingizni tekshiring.",
-    "otherSessionsEnded": "Boshqa qurilmalaringizdan chiqildi."
+    "otherSessionsEnded": "Boshqa qurilmalaringizdan chiqildi.",
+    "feedbackSent": "Rahmat. Xabaringiz saqlandi."
   },
   "validation": {
     "required": "Ushbu maydonni to'ldiring.",
@@ -620,7 +625,9 @@
     "avatarType": "PNG, JPEG yoki WebP rasm ishlating.",
     "avatarEmpty": "Rasm bo'sh.",
     "confirmMismatch": "Yozgan emailingiz bu hisobning emaili emas.",
-    "deletionIncomplete": "Ma'lumotlaringiz o'chirildi, lekin ba'zi fayllarni hozircha o'chirib bo'lmadi. Tugatish uchun tugmani yana bosing."
+    "deletionIncomplete": "Ma'lumotlaringiz o'chirildi, lekin ba'zi fayllarni hozircha o'chirib bo'lmadi. Tugatish uchun tugmani yana bosing.",
+    "betaClosed": "Bu manzilni ro‘yxatdan o‘tkazib bo‘lmaydi: beta faqat taklif bilan va joylar cheklangan. Taklif qilingan email manzildan foydalaning.",
+    "feedbackEmpty": "Avval qisqa xabar yozing."
   },
   "upload": {
     "drop": "Faylni shu yerga torting",
@@ -1541,5 +1548,68 @@
       "reset": "Kun va oy UTC bo'yicha, shuning uchun yangilanish vaqti hamma joyda bir xil.",
       "beta": "Bepul betada limitlar hamma xizmatdan foydalana olishi uchun qo'yilgan. Foydalanishni o'rganganimiz sari ular o'zgarishi mumkin."
     }
+  },
+  "onboarding": {
+    "title": "Boshlash",
+    "step1": "Loyiha yarating, masalan “Do‘kon savdosi”.",
+    "step2": "Savdo faylingizni CSV yoki Excel (.xlsx) shaklida yuklang. POS yoki ERP ulash shart emas.",
+    "step3": "Datasetni oching: ustunlarni tekshiring, kerak bo‘lsa ma’lumotni tozalang, keyin grafik yoki hisobot tuzing.",
+    "help": "Fayl formatlari, limitlar va ma’lum cheklovlar"
+  },
+  "feedback": {
+    "title": "Fikr bildirish",
+    "intro": "Nima qiyin, noto‘g‘ri yoki yetishmayotganini yozing. Fikr yuborish ixtiyoriy.",
+    "category": "Mavzu",
+    "categories": {
+      "onboarding": "Ishni boshlash",
+      "usability": "Foydalanish qulayligi",
+      "accuracy": "Natijalar aniqligi",
+      "missing_feature": "Nimadir yetishmaydi",
+      "reliability": "Sekin yoki ishlamayapti",
+      "problem": "Muammo haqida xabar",
+      "other": "Boshqa"
+    },
+    "message": "Xabar",
+    "messageHint": "Biznes ma’lumotlaringiz yoki birovning shaxsiy ma’lumotlarini kiritmang.",
+    "mayContact": "Shu xabar bo‘yicha sizga email yozsak bo‘ladimi?",
+    "no": "Yo‘q",
+    "yes": "Ha",
+    "send": "Yuborish"
+  },
+  "help": {
+    "title": "Yordam",
+    "intro": "Qanday boshlash, hozir nima ishlaydi va nima hali yo‘q.",
+    "startTitle": "Dastlabki qadamlar",
+    "start1": "Loyiha yarating.",
+    "start2": "Unga CSV yoki Excel fayl yuklang.",
+    "start3": "Ko‘rish va ustunlar profilini ochish uchun datasetni oching.",
+    "start4": "Kerak bo‘lsa ma’lumotni tozalang, keyin tahlil, grafik yoki hisobot qiling.",
+    "filesTitle": "Fayllar",
+    "files1": "CSV (UTF-8) va Excel .xlsx. Eski .xls fayllar va parolli kitoblar qabul qilinmaydi.",
+    "files2": "Birinchi qatorda ustun nomlari bo‘lishi kerak. Har varaqda bitta jadval bo‘lgani ma’qul.",
+    "files3": "Ko‘pi bilan 1000 ta ustun.",
+    "files4": "Asl faylingiz hech qachon o‘zgarmaydi. Tozalash yangi versiya yaratadi.",
+    "limitsTitle": "Sizning limitlaringiz",
+    "seeUsage": "Foydalanish va limitlarni ko‘rish",
+    "canTitle": "Nima qilish mumkin",
+    "can1": "Ma’lumotni ko‘rish, qidirish, saralash va har bir ustun profilini ko‘rish.",
+    "can2": "Ma’lumotni tozalash: saqlashdan oldin qadamlar ko‘rsatiladi.",
+    "can3": "Tahlil dvigateli hisoblaydigan yig‘indi, o‘rtacha va guruhlar hamda grafiklar.",
+    "can4": "Ingliz yoki o‘zbek tilida PDF va Excel hisobotlar; har bir son qanday tekshirilgani ko‘rsatiladi.",
+    "knownTitle": "Beta: ma’lum cheklovlar",
+    "known1": "Bu beta: nimadir buzilishi yoki o‘zgarishi mumkin. Har bir faylning nusxasini o‘zingizda saqlang.",
+    "known2": "Operator yoqmagan bo‘lsa, AI imkoniyatlari o‘chiq. Ularning sifati haqiqiy AI provayder bilan hali tekshirilmagan.",
+    "known3": "POS yoki ERP bilan ulanish yo‘q; fayllarni o‘zingiz yuklaysiz.",
+    "known4": "Bir nechta grafikli dashboard, jadval bo‘yicha hisobot va jamoa bilan ulashish yo‘q.",
+    "known5": "Katta fayllar sekinroq: katta fayldan hisobot bir daqiqagacha olishi mumkin.",
+    "privacyTitle": "Sizning ma’lumotlaringiz",
+    "privacy1": "Fayllar, natijalar va hisobotlaringiz shaxsiy: boshqa foydalanuvchilar ko‘ra olmaydi.",
+    "privacy2": "Xizmat operatori uni ishlatish va tuzatish uchun saqlangan ma’lumotga texnik jihatdan kira oladi.",
+    "privacy3": "Ma’lumotlaringiz AI modellarini o‘qitishga ishlatilmaydi. Foydalanish sanaladi (yuklash, tahlil va hisobotlar soni), fayllar mazmuni emas.",
+    "privacy4": "Istalgan vaqtda faylni yoki butun akkauntingizni hamma narsasi bilan o‘chirishingiz mumkin.",
+    "deleteLink": "Ma’lumot yoki akkauntni Sozlamalarda o‘chirish",
+    "contactTitle": "Aloqa",
+    "feedbackLink": "Fikr yuborish yoki muammo haqida yozish",
+    "email": "Email:"
   }
 }

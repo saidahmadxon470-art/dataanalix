@@ -29,6 +29,7 @@ from app.routes import (
     cleaning,
     datasets,
     evaluation,
+    feedback,
     health,
     knowledge,
     me,
@@ -147,6 +148,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         verification,
         reports,
         usage,
+        feedback,
     ):
         app.include_router(module.router, prefix=API_PREFIX, responses=ERROR_RESPONSES)
     return app

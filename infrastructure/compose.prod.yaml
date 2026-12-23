@@ -42,6 +42,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL:?}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
       AUTH_COOKIE_SECRET: ${AUTH_COOKIE_SECRET:?}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
     depends_on:
       api:
         condition: service_healthy

@@ -304,7 +304,10 @@ def test_the_data_api_agrees_after_the_account_is_gone(api, make_user):
 # --- the database as migrations leave it ------------------------------------------------------
 
 # Functions a signed-in user may call through the Data API; each answers only about the caller.
-CALLABLE_BY_USERS = {"is_knowledge_admin", "is_usage_admin", "usage_overview"}
+CALLABLE_BY_USERS = {"is_knowledge_admin", "is_usage_admin", "usage_overview", "beta_invite_only"}
+# Callable without signing in: the sign-up page asks whether an invitation is needed. It returns
+# that one boolean and nothing about who is invited.
+CALLABLE_WITHOUT_SESSION = {"beta_invite_only"}
 
 
 def test_privileged_functions_are_pinned_and_not_callable_by_the_public(admin):
@@ -321,7 +324,8 @@ def test_privileged_functions_are_pinned_and_not_callable_by_the_public(admin):
     assert len(rows) > 10  # a guard against the query finding nothing
     for name, config, anon, public, authenticated in rows:
         assert "search_path=" in config, f"{name} can be redirected through search_path"
-        assert not anon and not public, f"{name} can be called without signing in"
+        assert not public, f"{name} is granted to everyone"
+        assert anon == (name in CALLABLE_WITHOUT_SESSION), f"{name}: unexpected anonymous access"
         assert authenticated == (name in CALLABLE_BY_USERS), f"{name}: unexpected user access"
 
 

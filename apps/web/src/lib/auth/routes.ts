@@ -8,6 +8,8 @@ const PROTECTED = [
   "/analyst",
   "/history",
   "/settings",
+  "/help",
+  "/feedback",
   "/workspaces",
   "/profile",
   "/reset-password",

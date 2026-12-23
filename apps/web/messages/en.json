@@ -19,7 +19,9 @@
     "knowledge": "Knowledge base",
     "evaluation": "AI evaluation",
     "reports": "Reports",
-    "usage": "Usage"
+    "usage": "Usage",
+    "help": "Help",
+    "feedback": "Feedback"
   },
   "common": {
     "soon": "Coming soon",
@@ -56,7 +58,9 @@
   "signup": {
     "title": "Create account",
     "submit": "Sign up",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "beta": "DATAANALIX is in a limited beta: you can register only with the e-mail address that was invited.",
+    "betaContact": "For an invitation write to {email}."
   },
   "verify": {
     "title": "Check your email",
@@ -501,7 +505,8 @@
     "verificationResent": "If the account is waiting for confirmation, a new link is on its way.",
     "resetSent": "If an account exists for this address, a reset link is on its way.",
     "passwordLinkSent": "Check your email for the link.",
-    "otherSessionsEnded": "Signed out of your other devices."
+    "otherSessionsEnded": "Signed out of your other devices.",
+    "feedbackSent": "Thank you. Your message was saved."
   },
   "validation": {
     "required": "Fill in this field.",
@@ -620,7 +625,9 @@
     "avatarType": "Use a PNG, JPEG or WebP picture.",
     "avatarEmpty": "The picture is empty.",
     "confirmMismatch": "The email you typed is not this account's email.",
-    "deletionIncomplete": "Your data was removed but some files could not be deleted yet. Press the button again to finish."
+    "deletionIncomplete": "Your data was removed but some files could not be deleted yet. Press the button again to finish.",
+    "betaClosed": "This address cannot be registered: the beta is by invitation, and places are limited. Use the e-mail address that was invited.",
+    "feedbackEmpty": "Write a short message first."
   },
   "upload": {
     "drop": "Drag a file here",
@@ -1541,5 +1548,68 @@
       "reset": "Days and months follow UTC, so the reset moment is the same wherever you are.",
       "beta": "The free beta has limits so that everyone can use the service. They may change while we learn how it is used."
     }
+  },
+  "onboarding": {
+    "title": "Get started",
+    "step1": "Create a project, for example “Shop sales”.",
+    "step2": "Upload your sales file as CSV or Excel (.xlsx). No POS or ERP connection is needed.",
+    "step3": "Open the dataset: check the columns, clean the data if needed, then make a chart or a report.",
+    "help": "File formats, limits and known limitations"
+  },
+  "feedback": {
+    "title": "Feedback",
+    "intro": "Tell us what was hard, wrong or missing. Sending feedback is voluntary.",
+    "category": "About",
+    "categories": {
+      "onboarding": "Getting started",
+      "usability": "Ease of use",
+      "accuracy": "Accuracy of results",
+      "missing_feature": "Something is missing",
+      "reliability": "Slow or not working",
+      "problem": "Report a problem",
+      "other": "Other"
+    },
+    "message": "Message",
+    "messageHint": "Do not paste your business data or anyone's personal details.",
+    "mayContact": "May we e-mail you about this message?",
+    "no": "No",
+    "yes": "Yes",
+    "send": "Send"
+  },
+  "help": {
+    "title": "Help",
+    "intro": "How to start, what works today and what does not yet.",
+    "startTitle": "First steps",
+    "start1": "Create a project.",
+    "start2": "Upload a CSV or Excel file to it.",
+    "start3": "Open the dataset to see the preview and the column profile.",
+    "start4": "Clean the data if needed, then run an analysis, make a chart or a report.",
+    "filesTitle": "Files",
+    "files1": "CSV (UTF-8) and Excel .xlsx. Old .xls files and password-protected workbooks are not accepted.",
+    "files2": "The first row must hold the column names. One table per sheet works best.",
+    "files3": "Up to 1,000 columns.",
+    "files4": "Your original file is never changed. Cleaning makes a new version.",
+    "limitsTitle": "Your limits",
+    "seeUsage": "See Usage and limits",
+    "canTitle": "What you can do",
+    "can1": "Preview, search and sort your data and see a profile of every column.",
+    "can2": "Clean data: the steps are shown before anything is saved.",
+    "can3": "Totals, averages and groups, calculated by the analysis engine, and charts.",
+    "can4": "PDF and Excel reports in English or Uzbek, with each number labelled by how it was checked.",
+    "knownTitle": "Beta: known limitations",
+    "known1": "This is a beta: things may break or change. Keep your own copy of every file.",
+    "known2": "AI features are off unless the operator has turned them on. Their quality has not yet been checked with a real AI provider.",
+    "known3": "There is no connection to POS or ERP systems; you upload files yourself.",
+    "known4": "There are no dashboards of several charts, scheduled reports or team sharing.",
+    "known5": "Large files take longer: a report on a big file can take up to a minute.",
+    "privacyTitle": "Your data",
+    "privacy1": "Your files, results and reports are private: other users cannot see them.",
+    "privacy2": "The operator of the service can technically access stored data to run and repair it.",
+    "privacy3": "Your data is not used to train AI models. Usage is counted (numbers of uploads, analyses and reports), not the contents of your files.",
+    "privacy4": "You can delete a file, or your whole account with everything in it, at any time.",
+    "deleteLink": "Delete data or your account in Settings",
+    "contactTitle": "Contact",
+    "feedbackLink": "Send feedback or report a problem",
+    "email": "E-mail:"
   }
 }

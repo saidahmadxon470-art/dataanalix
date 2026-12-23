@@ -8,6 +8,35 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-23, after Phase 28 (beta preparation)
+
+The beta features were built; nothing is deployed and nobody was invited ([beta.md](beta.md)).
+
+Decisions: invitation and the maximum are enforced by a trigger on `auth.users` (a web-only check
+could be bypassed); metrics are counted from existing rows, with no tracking added; no status page.
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| A sample sales file to try in one click | High for first use | Low | Better activation | Later, if beta users stall before uploading | proposed |
+| A small admin page for invitations and feedback | Low for users | Medium | Saves operator time | Later, above about 30 users | proposed |
+| Uptime and error alerts | High | Low | Required | Now, with staging | proposed |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Invitations are managed in SQL | Easy to mistype | Follow the runbook | proposed |
+| An invited address is told apart from an uninvited one at sign-up | Someone who guesses addresses could learn who was invited | Accept for a small beta | proposed |
+| Refused uploads leave no row | Upload success needs the logs too | Add a counter only if the logs prove unwieldy | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Third-party analytics scripts | Sends behaviour outside, needs consent, and the counts already exist | proposed |
+
 ## 2026-12-23, after Phase 27 (production testing)
 
 Phase 27 tested the production images on one laptop against the local Supabase stack. Nothing

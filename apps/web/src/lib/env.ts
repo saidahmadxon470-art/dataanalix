@@ -19,3 +19,8 @@ export function cookieSecret() {
 }
 
 export const apiUrl = () => process.env.API_URL || "http://127.0.0.1:8000";
+
+/** Where beta users can write. Optional: without it only the feedback form is offered. */
+export function supportEmail(): string | null {
+  return process.env.SUPPORT_EMAIL?.trim() || null;
+}

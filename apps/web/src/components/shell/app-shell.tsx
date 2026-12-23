@@ -37,6 +37,8 @@ export function AppShell({ email, name, avatar = null, knowledge = false, childr
           { href: "/evaluation", label: t("nav.evaluation"), icon: "chart" } satisfies NavItem,
         ]
       : []),
+    { href: "/help", label: t("nav.help"), icon: "book" },
+    { href: "/feedback", label: t("nav.feedback"), icon: "analyst" },
     { href: "/settings", label: t("nav.settings"), icon: "settings" },
   ];
   const sidebar = (

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { buttonClass } from "@/components/button";
-import { PageHeader, Section } from "@/components/card";
+import { Card, PageHeader, Section } from "@/components/card";
 import { ActivityFeed, AnalysisList, DatasetCard, ProjectCard, StatCard } from "@/components/cards";
 import { Icon } from "@/components/icons";
 import { NewProject } from "@/components/new-project";
@@ -44,6 +44,21 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         title={name ? t("dashboard.greetingName", { name }) : t("dashboard.greeting")}
         description={t("dashboard.intro")}
       />
+
+      {datasets.ok && datasets.data.items.length === 0 && (
+        <Section title={t("onboarding.title")}>
+          <Card>
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              <li>{t("onboarding.step1")}</li>
+              <li>{t("onboarding.step2")}</li>
+              <li>{t("onboarding.step3")}</li>
+            </ol>
+            <p className="text-sm">
+              <TextLink href="/help">{t("onboarding.help")}</TextLink>
+            </p>
+          </Card>
+        </Section>
+      )}
 
       <Section title={t("dashboard.quickActions")}>
         <div className="flex flex-wrap gap-2">

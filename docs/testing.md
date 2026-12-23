@@ -116,6 +116,12 @@ Opt-in end-to-end files (they need the running containers, see
 `recovery.e2e.ts` (`E2E_RECOVERY=1`, restarts containers and pauses the local database). Scripts
 in `services/api/scripts`: `security_probe.py` and `storage_backup_drill.py`, both local only.
 
+## Phase 28 additions
+
+`tests/integration/test_beta.py` (invitations, the maximum under simultaneous sign-ups, feedback
+privacy, validation and daily limit) and `apps/web/e2e/beta.e2e.ts` (sign-up refusal, first-use
+guide, Help, feedback). Both change the local beta setting and put it back.
+
 ## Recommended for Phase 25 (written in Phase 24)
 
 1. Fix nothing new: first record the real-provider baseline when funding allows (it decides

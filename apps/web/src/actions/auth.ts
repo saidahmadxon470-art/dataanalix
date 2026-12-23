@@ -17,6 +17,7 @@ import { safeNext } from "@/lib/auth/routes";
 import { canSetNewPassword, requireUser } from "@/lib/auth/session";
 import { emailProblem, field, nameProblem, passwordProblem } from "@/lib/auth/validation";
 import { cookieSecret } from "@/lib/env";
+import { inviteOnly } from "@/lib/supabase/beta";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/form-state";
 import type { Profile } from "@dataanalix/shared-types";
@@ -59,6 +60,11 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   });
   // An existing account gets the same answer as a new one.
   if (error && error.code !== "user_already_exists") {
+    // The database refuses an address that is not invited (or when the beta is full), and
+    // Supabase reports that only as a server error.
+    if ((error.status ?? 0) >= 500 && (await inviteOnly(supabase))) {
+      return { error: "betaClosed", values };
+    }
     return { error: authErrorKey(error), values };
   }
   await rememberPendingEmail(email);

@@ -723,6 +723,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Feedback */
+        post: operations["sendFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -3008,6 +3025,29 @@ export interface components {
             follow_ups: string[];
             /** Method */
             method: string;
+        };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "onboarding" | "usability" | "accuracy" | "missing_feature" | "reliability" | "problem" | "other";
+            /**
+             * May Contact
+             * @default false
+             */
+            may_contact: boolean;
+            /** Message */
+            message: string;
+        };
+        /** FeedbackSent */
+        FeedbackSent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** Fill */
         Fill: {
@@ -7703,6 +7743,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvaluationResult"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackSent"];
                 };
             };
             /** @description Unauthorized */
