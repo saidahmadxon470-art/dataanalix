@@ -11,13 +11,23 @@ the runs listed at the end; nothing here was assumed.
 | API, unit | `services/api/tests/test_*.py` | nothing | `cd services/api && .venv/Scripts/python.exe -m pytest tests --ignore=tests/integration` |
 | API, integration | `services/api/tests/integration` | local Supabase (Docker Desktop running) | `cd services/api && .venv/Scripts/python.exe -m pytest` |
 | Web, unit | `apps/web/tests` | nothing | `npm run test:web` |
-| Web, end to end | `apps/web/e2e` | local Supabase, API on :8000 started with `AI_PROVIDER=none`, web dev server on :3000 | `npm run test:e2e` |
+| Web, end to end | `apps/web/e2e` | local Supabase, the stand-in for Telegram, the API on :8000 started as below, the web app on :3000 | `npm run test:e2e` |
 | Static | everything | nothing | `npm run typecheck`, `npm run lint`, `ruff check app tests`, `ruff format --check app tests`, `npm run build` |
 
-Start the API for e2e as `AI_PROVIDER=none` (the root `.env` may configure a real provider; with it
-the "AI is not configured" test fails and, worse, a test could reach a paid provider). **No test
-calls a real AI provider**: the API tests use a scripted model or a local fake server, and the
-engine tests use no model at all.
+For e2e, start the stand-in for Telegram, and in another terminal the API without an AI provider and
+with that bot:
+
+```powershell
+services\api\.venv\Scripts\python.exe services\api\tests\fake_telegram_server.py
+```
+
+```powershell
+$env:AI_PROVIDER = "none"; $env:TELEGRAM_BOT_TOKEN = "stand-in"; $env:TELEGRAM_API_URL = "http://127.0.0.1:9912"; services\api\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir services\api --port 8000
+```
+
+The root `.env` may name a real provider and a real bot; with them tests fail and, worse, could
+reach a paid provider. **No test calls a real AI provider or the real Telegram**: the API tests use
+a scripted model or a local fake server, and the engine tests use no model at all.
 
 Run one area: `-k name`, one file by path. Coverage:
 `pytest --cov=app --cov-report=term-missing:skip-covered` (needs `pytest-cov`),
@@ -38,7 +48,7 @@ in Phase 24).
 
 | Area | Covered by |
 | --- | --- |
-| Registration, login, logout, profile, settings, deletion | `auth.e2e`, `settings.e2e`, `test_settings_api`, `test_profile`; + expired, cut-off and altered session cookies (`ui.e2e`) |
+| Signing in and out, profile, settings, deletion | `auth.e2e`, `settings.e2e`, `test_settings_api`, `test_profile`; + expired, cut-off and altered session cookies (`ui.e2e`) |
 | Upload, preview, profiling, cleaning, access | `test_uploads`, `test_upload_validation`, `test_preview*`, `test_profiling_api`, `test_cleaning_api`; + 18 unusual files through the whole chain, an exact-to-the-byte upload limit, a 13 MB / 300,000-row file (`test_reliability_api`) |
 | Analytics, charts, history, verification | engine tests (379), `test_analysis_api`, `test_charts_api`, `test_verification_api` |
 | AI (understanding, planning, explanation, knowledge, errors) | `test_analyst*`, `test_planner*`, `test_ai_*`, `test_knowledge*`, `test_evaluation*`; scripted models only |
@@ -119,8 +129,39 @@ in `services/api/scripts`: `security_probe.py` and `storage_backup_drill.py`, bo
 ## Phase 28 additions
 
 `tests/integration/test_beta.py` (invitations, the maximum under simultaneous sign-ups, feedback
-privacy, validation and daily limit) and `apps/web/e2e/beta.e2e.ts` (sign-up refusal, first-use
-guide, Help, feedback). Both change the local beta setting and put it back.
+privacy, validation and daily limit) and `apps/web/e2e/beta.e2e.ts` (someone not invited is refused,
+first-use guide, Help, feedback). Both change the local beta setting and put it back.
+
+## Sign-in with Google and a Telegram code
+
+Google and Telegram replaced passwords on 2026-12-24, and Telegram's own login page was replaced by
+a code from our bot the same day ([auth.md](auth.md)). After the last of these changes, on the local
+stack:
+
+| Check | Result |
+| --- | --- |
+| API, engine | 874 and 385 passed. In the full run one API test could not start (a request to the local Supabase took over 5 seconds, once in 553); its file then passed 49 of 49 three times |
+| Web unit, typecheck, lint, ruff, build | 152 passed; clean |
+| End to end | 152 passed; the API-stopped check passed when run by hand |
+| Security probe | 75 of 75 |
+| Smoke test | 10 of 10 with the owner's Google keys and bot |
+| Real Google, by hand in a browser | the owner signed in on 2026-12-24; their older password account went on, in its own language |
+| Real Telegram code, by hand in a browser | the owner signed in on 2026-12-24 with a code from their own bot; a new account was opened with a name, a username and the language of the page, without an email |
+| Opt-in end to end, storage drill | run before the codes: the 52 MB upload, the frozen database and the drill passed. The two tests that restart the production containers were **not run**: the images were not rebuilt |
+
+Real sign-ins ran on the owner's computer only, not on a public address.
+
+How the end-to-end tests sign in:
+
+- With a Telegram code they go the whole way (`telegram.e2e.ts`, `beta.e2e.ts`): the site, the API
+  and Supabase are real, and only Telegram is replaced by a small server
+  (`services/api/tests/fake_telegram_server.py`).
+- Everywhere else they open the real `/auth/google` and `/auth/callback`, and only what Supabase
+  stores once Google has confirmed someone is written into the local database (`e2e/support.ts`).
+  This works with or without Google keys in `.env`.
+
+Found on the way: `test_beta.py` and `test_overview.py` were not marked as needing the database, so
+CI would have left them out of both of its API jobs. They are marked now.
 
 ## Recommended for Phase 25 (written in Phase 24)
 

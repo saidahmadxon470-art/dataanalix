@@ -79,7 +79,7 @@ def list_my_events(user: CurrentUser, db: DbSession):
 
 @router.post("/events", status_code=204, operation_id="recordMySecurityEvent")
 def record_my_event(data: SecurityEventIn, request: Request, user: CurrentUser):
-    """For events the web app performs itself with Supabase Auth; only two are accepted."""
+    """For what the web app does itself with Supabase Auth; only one event is accepted."""
     if not request.app.state.event_limiter.allow(user.user_id):
         raise RateLimited()
     account.record(get_database(request), user, data.event)
@@ -95,7 +95,7 @@ def delete_my_account(data: DeleteAccount, request: Request, user: CurrentUser, 
         state.storage,
         user,
         token,
-        data.confirm_email,
+        data.confirmation,
         lambda path: state.previews.discard(file_id(path)),
     )
     return Response(status_code=204)

@@ -19,7 +19,7 @@ from uuid import uuid4
 import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from helpers import SUPABASE_URL  # noqa: E402
+from helpers import SUPABASE_URL, create_account, sign_in  # noqa: E402
 
 CSV = b"city,sales,sold_on\nTashkent,100,2026-01-05\nSamarkand,200,2026-02-03\n"
 results: list[tuple[bool, str]] = []
@@ -50,19 +50,9 @@ def main() -> int:
     admin = {"apikey": secret, "Authorization": f"Bearer {secret}"}
     users = {}
     for who in ("a", "b"):
-        creds = {
-            "email": f"test-probe-{who}-{uuid4().hex[:8]}@example.test",
-            "password": uuid4().hex,
-        }
-        created = httpx2.post(
-            f"{SUPABASE_URL}/auth/v1/admin/users", headers=admin,
-            json=creds | {"email_confirm": True}, timeout=20,
-        ).raise_for_status().json()  # fmt: skip
-        token = httpx2.post(
-            f"{SUPABASE_URL}/auth/v1/token?grant_type=password", headers={"apikey": publishable},
-            json=creds, timeout=20,
-        ).raise_for_status().json()["access_token"]  # fmt: skip
-        users[who] = {"id": created["id"], "token": token, "email": creds["email"]}
+        email = f"test-probe-{who}-{uuid4().hex[:8]}@example.test"
+        user_id = create_account(keys, email)
+        users[who] = {"id": user_id, "token": sign_in(keys, email)["access_token"], "email": email}
     api = args.api.rstrip("/") + "/api/v1"
     try:
         probe(api, users, args.web, publishable)
@@ -121,6 +111,28 @@ def probe(api: str, users: dict, web: str | None, publishable: str) -> None:
     check(r.status_code == 401, "an expired, unsigned token is refused", str(r.status_code))
     r = call(None, "GET", "/me", headers={"Authorization": "Basic abc"})
     check(r.status_code == 401, "a Basic authorization header is refused", str(r.status_code))
+
+    # --- who signed in with a Telegram code is for Supabase only (404: no bot is set up here)
+    services = {"API": f"{api}/auth/telegram"}
+    if web:
+        services["web"] = web.rstrip("/") + "/auth/telegram/protocol/openid-connect"
+    wrong = "Basic " + base64.b64encode(b"dataanalix:wrong").decode()
+    for name, address in services.items():
+        r = httpx2.post(
+            f"{address}/token",
+            headers={"Authorization": wrong},
+            data={"code": "x" * 43},
+            timeout=20,
+        )
+        check(r.status_code in (401, 404), f"{name}: /token needs the secret", str(r.status_code))
+        r = httpx2.get(
+            f"{address}/userinfo", headers={"Authorization": f"Bearer {real}"}, timeout=20
+        )
+        check(
+            r.status_code in (401, 404),
+            f"{name}: a user's token opens no /userinfo",
+            str(r.status_code),
+        )
 
     # --- cross-user access: B must see nothing of A's, and never a 200 or 403 that confirms existence
     mine = {

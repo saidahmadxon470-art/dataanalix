@@ -4,19 +4,15 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, loadKeys, logIn } from "./support";
+import { createUser, deleteUsers, loadKeys, logIn } from "./support";
 
-const password = randomUUID();
 const address = `e2e-${randomUUID()}@example.test`;
 const browser = new Browser();
 
 beforeAll(async () => {
   loadKeys();
-  await admin("/users", {
-    method: "POST",
-    body: JSON.stringify({ email: address, password, email_confirm: true }),
-  });
-  await logIn(browser, address, password);
+  await createUser(address);
+  await logIn(browser, address);
 });
 afterAll(() => deleteUsers([address]));
 

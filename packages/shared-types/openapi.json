@@ -3694,16 +3694,16 @@
       },
       "DeleteAccount": {
         "additionalProperties": false,
-        "description": "Typing the account's own email is the confirmation.",
+        "description": "The account's own email typed again, or DELETE for an account without one (Telegram).",
         "properties": {
-          "confirm_email": {
+          "confirmation": {
             "maxLength": 320,
-            "title": "Confirm Email",
+            "title": "Confirmation",
             "type": "string"
           }
         },
         "required": [
-          "confirm_email"
+          "confirmation"
         ],
         "title": "DeleteAccount",
         "type": "object"
@@ -7347,6 +7347,25 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "QrCode": {
+        "description": "`path` draws the dark squares in an SVG of `size` by `size`, without a margin.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size",
+          "path"
+        ],
+        "title": "QrCode",
+        "type": "object"
+      },
       "RankingRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8266,10 +8285,7 @@
         "additionalProperties": false,
         "properties": {
           "event": {
-            "enum": [
-              "password_change_requested",
-              "other_sessions_signed_out"
-            ],
+            "const": "other_sessions_signed_out",
             "title": "Event",
             "type": "string"
           }
@@ -8778,6 +8794,87 @@
           "columns"
         ],
         "title": "SummaryRequest",
+        "type": "object"
+      },
+      "TelegramCodeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[0-9]{6}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "secret": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "code"
+        ],
+        "title": "TelegramCodeIn",
+        "type": "object"
+      },
+      "TelegramGrant": {
+        "description": "For Supabase Auth only, once, within a minute.",
+        "properties": {
+          "grant": {
+            "title": "Grant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grant"
+        ],
+        "title": "TelegramGrant",
+        "type": "object"
+      },
+      "TelegramStart": {
+        "properties": {
+          "bot": {
+            "title": "Bot",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "qr": {
+            "$ref": "#/components/schemas/QrCode"
+          }
+        },
+        "required": [
+          "bot",
+          "link",
+          "qr"
+        ],
+        "title": "TelegramStart",
+        "type": "object"
+      },
+      "TelegramStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "locale": {
+            "enum": [
+              "uz",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "secret": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "locale"
+        ],
+        "title": "TelegramStartIn",
         "type": "object"
       },
       "Threshold": {
@@ -10746,6 +10843,149 @@
         "summary": "Verify Run",
         "tags": [
           "verification"
+        ]
+      }
+    },
+    "/api/v1/auth/telegram/code": {
+      "post": {
+        "operationId": "checkTelegramCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramGrant"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Check Code",
+        "tags": [
+          "sign-in"
+        ]
+      }
+    },
+    "/api/v1/auth/telegram/start": {
+      "post": {
+        "description": "The link one browser shows. Nothing is kept until someone presses Start in the bot.",
+        "operationId": "startTelegramSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "sign-in"
         ]
       }
     },
@@ -15818,7 +16058,7 @@
         ]
       },
       "post": {
-        "description": "For events the web app performs itself with Supabase Auth; only two are accepted.",
+        "description": "For what the web app does itself with Supabase Auth; only one event is accepted.",
         "operationId": "recordMySecurityEvent",
         "requestBody": {
           "content": {

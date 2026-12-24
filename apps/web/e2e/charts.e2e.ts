@@ -4,20 +4,16 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, grant, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
-const password = randomUUID();
 const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), dataset: "" };
 const other = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), dataset: "" };
 const config = { type: "bar", x: 0, y: { fn: "sum", column: 1 } };
 
 async function prepare(user: typeof owner, rows?: string) {
-  await admin("/users", {
-    method: "POST",
-    body: JSON.stringify({ email: user.address, password, email_confirm: true }),
-  });
-  const { access_token } = await (await grant("password", { email: user.address, password })).json();
+  await createUser(user.address);
+  const access_token = await accessToken(user.address);
   const post = async (path: string, name: string) => {
     const response = await fetch(`${API}${path}`, {
       method: "POST",
@@ -26,7 +22,7 @@ async function prepare(user: typeof owner, rows?: string) {
     });
     return (await response.json()).id as string;
   };
-  await logIn(user.browser, user.address, password);
+  await logIn(user.browser, user.address);
   if (!rows) return;
   const workspace = await post("/workspaces", "Sales");
   const project = await post(`/workspaces/${workspace}/projects`, "Q4");

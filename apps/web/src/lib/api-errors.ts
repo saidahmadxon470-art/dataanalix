@@ -13,6 +13,8 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   service_unavailable: "unavailable",
   internal_error: "generic",
   http_error: "generic",
+  code_wrong: "codeWrong",
+  code_expired: "codeExpired",
   unsupported_type: "unsupportedType",
   file_too_large: "fileTooLarge",
   empty_file: "emptyFile",

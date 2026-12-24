@@ -21,7 +21,7 @@ from uuid import uuid4
 import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from helpers import SUPABASE_URL  # noqa: E402
+from helpers import SUPABASE_URL, create_account, sign_in  # noqa: E402
 
 sha = lambda data: hashlib.sha256(data).hexdigest()  # noqa: E731
 
@@ -37,18 +37,12 @@ def main() -> int:
     ).stdout  # fmt: skip
     keys = json.loads(out[out.index("{") :])
     admin = {"apikey": keys["SECRET_KEY"], "Authorization": f"Bearer {keys['SECRET_KEY']}"}
-    creds = {"email": f"test-drill-{uuid4().hex[:8]}@example.test", "password": uuid4().hex}
-    user = httpx2.post(
-        f"{SUPABASE_URL}/auth/v1/admin/users", headers=admin,
-        json=creds | {"email_confirm": True}, timeout=20,
-    ).raise_for_status().json()  # fmt: skip
+    email = f"test-drill-{uuid4().hex[:8]}@example.test"
+    user_id = create_account(keys, email)
     storage = f"{SUPABASE_URL}/storage/v1"
     ok = True
     try:
-        token = httpx2.post(
-            f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
-            headers={"apikey": keys["PUBLISHABLE_KEY"]}, json=creds, timeout=20,
-        ).raise_for_status().json()["access_token"]  # fmt: skip
+        token = sign_in(keys, email)["access_token"]
         api = httpx2.Client(
             base_url=args.api.rstrip("/") + "/api/v1", timeout=120,
             headers={"Authorization": f"Bearer {token}"},
@@ -68,12 +62,12 @@ def main() -> int:
         started = time.perf_counter()
         listing = httpx2.post(
             f"{storage}/object/list/datasets", headers=admin, timeout=60,
-            json={"prefix": f"{user['id']}/{pr['id']}", "limit": 1000},
+            json={"prefix": f"{user_id}/{pr['id']}", "limit": 1000},
         ).json()  # fmt: skip
         # one more level down: the dataset folder, then the file
         copies: dict[str, bytes] = {}
         for folder in listing:
-            sub = f"{user['id']}/{pr['id']}/{folder['name']}"
+            sub = f"{user_id}/{pr['id']}/{folder['name']}"
             for item in httpx2.post(
                 f"{storage}/object/list/datasets", headers=admin, json={"prefix": sub, "limit": 1000}, timeout=60,
             ).json():  # fmt: skip
@@ -117,9 +111,9 @@ def main() -> int:
                     json={"prefixes": [path]}, timeout=20,
                 )  # fmt: skip
             httpx2.delete(f"{storage}/bucket/restore-drill", headers=admin, timeout=20)
-        api.post("/me/deletion", json={"confirm_email": creds["email"]})
+        api.post("/me/deletion", json={"confirmation": email})
     finally:
-        httpx2.delete(f"{SUPABASE_URL}/auth/v1/admin/users/{user['id']}", headers=admin, timeout=20)
+        httpx2.delete(f"{SUPABASE_URL}/auth/v1/admin/users/{user_id}", headers=admin, timeout=20)
     print("DRILL " + ("PASSED" if ok else "FAILED"))
     return 0 if ok else 1
 

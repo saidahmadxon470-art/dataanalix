@@ -11,7 +11,8 @@ import { MenuLink } from "./menu-link";
 import { Nav, type NavItem } from "./nav";
 
 type Props = {
-  email: string;
+  /** Telegram accounts have none. */
+  email: string | null;
   name: string | null;
   /** Version of the picture (cache key) when the user has one. */
   avatar?: string | null;
@@ -49,7 +50,8 @@ export function AppShell({ email, name, avatar = null, knowledge = false, childr
       <Nav items={items} label={t("nav.main")} />
     </div>
   );
-  const initial = (name || email).trim().charAt(0).toUpperCase();
+  const label = name || email || t("nav.profile");
+  const initial = label.trim().charAt(0).toUpperCase();
 
   return (
     <div className="min-h-dvh lg:pl-64">
@@ -114,7 +116,7 @@ export function AppShell({ email, name, avatar = null, knowledge = false, childr
               {initial}
             </span>
           )}
-          <span className="hidden max-w-48 truncate sm:inline">{name || email}</span>
+          <span className="hidden max-w-48 truncate sm:inline">{label}</span>
           <Icon name="chevron" className="size-4 text-muted" />
           <span className="sr-only">{t("nav.userMenu")}</span>
         </button>
@@ -126,8 +128,8 @@ export function AppShell({ email, name, avatar = null, knowledge = false, childr
         className="fixed inset-auto top-14 right-4 m-0 w-64 rounded-card border border-line bg-surface p-2 text-sm text-ink shadow-lg"
       >
         <div className="border-b border-line px-2 py-2">
-          {name && <p className="truncate font-semibold">{name}</p>}
-          <p className="truncate text-muted">{email}</p>
+          <p className="truncate font-semibold">{label}</p>
+          {email && email !== label && <p className="truncate text-muted">{email}</p>}
         </div>
         <MenuLink
           href="/settings"

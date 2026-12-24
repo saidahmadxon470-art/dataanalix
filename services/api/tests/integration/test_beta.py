@@ -3,12 +3,16 @@
 These change one row of local settings; it is always put back.
 """
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import httpx2
 import pytest
 from helpers import SUPABASE_URL
+from pg8000.native import DatabaseError
+
+pytestmark = pytest.mark.integration
 
 FEEDBACK = "/api/v1/feedback"
 
@@ -22,12 +26,14 @@ def beta(admin, keys):
     created: list[str] = []
 
     class Beta:
+        def invite(self, who: str) -> str:
+            admin.run("insert into private.beta_invites (invitee) values (:w)", w=who)
+            invited.append(who)
+            return who
+
         def address(self, invite: bool = True) -> str:
             email = f"test-beta-{uuid4().hex}@example.test"
-            if invite:
-                admin.run("insert into private.beta_invites (email) values (:e)", e=email)
-                invited.append(email)
-            return email
+            return self.invite(email) if invite else email
 
         def limit(self, extra: int) -> None:
             """Allow this many accounts on top of those that exist now."""
@@ -41,12 +47,30 @@ def beta(admin, keys):
             response = httpx2.post(
                 f"{SUPABASE_URL}/auth/v1/admin/users",
                 headers=headers,
-                json={"email": email, "password": uuid4().hex, "email_confirm": True},
+                json={"email": email, "email_confirm": True},
                 timeout=20,
             )
             if response.status_code < 300:
                 created.append(response.json()["id"])
             return response.status_code
+
+        def telegram(self, username: str | None, provider: str = "keycloak") -> bool:
+            """The row Supabase Auth writes when someone signs in with Telegram the first time."""
+            user_id, claims = str(uuid4()), {"preferred_username": username}
+            said = {"name": "Ali", "sub": uuid4().hex, "custom_claims": claims}
+            try:
+                admin.run(
+                    "insert into auth.users (id, aud, role, raw_app_meta_data, raw_user_meta_data)"
+                    " values (:i, 'authenticated', 'authenticated', :a, :u)",
+                    i=user_id,
+                    a=json.dumps({"provider": provider, "providers": [provider]}),
+                    u=json.dumps(said),
+                )
+            except DatabaseError as exc:
+                assert "beta_" in str(exc)
+                return False
+            created.append(user_id)
+            return True
 
     before = admin.run("select invite_only, max_users from private.beta_settings")[0]
     try:
@@ -59,8 +83,8 @@ def beta(admin, keys):
         )
         for user_id in created:
             admin.run("delete from auth.users where id = :u", u=user_id)
-        for email in invited:
-            admin.run("delete from private.beta_invites where email = :e", e=email)
+        for who in invited:
+            admin.run("delete from private.beta_invites where invitee = :w", w=who)
 
 
 def test_only_an_invited_address_can_register_and_only_up_to_the_maximum(beta):
@@ -69,6 +93,22 @@ def test_only_an_invited_address_can_register_and_only_up_to_the_maximum(beta):
     first, second = beta.address(), beta.address()
     assert beta.register(first.upper()) < 300  # the invitation does not depend on capitals
     assert beta.register(second) >= 400  # invited, but the beta is full
+
+
+def test_a_telegram_user_is_invited_by_username(beta):
+    name = f"ali_{uuid4().hex[:12]}"
+    beta.limit(5)
+    beta.invite(f"@{name}")
+    assert not beta.telegram(f"someone_{uuid4().hex[:8]}")
+    assert not beta.telegram(None)  # no username: nothing to be invited by
+    assert not beta.telegram(name, provider="google")  # only Telegram may speak of usernames
+    assert beta.telegram(name.upper())  # the invitation does not depend on capitals
+
+
+def test_an_invitation_is_an_email_or_a_username(beta):
+    for wrong in ("ali", "@ab", "@Ali_Valiyev", "@ali valiyev", "Ali@example.test", "a@b@c", ""):
+        with pytest.raises(DatabaseError, match="beta_invites_invitee_check"):
+            beta.invite(wrong)
 
 
 def test_simultaneous_registrations_cannot_pass_the_maximum(beta):

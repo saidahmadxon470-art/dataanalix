@@ -32,7 +32,13 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[1] / "tests"))
 
 import bench_files  # noqa: E402
-from helpers import ADMIN_DB_URL, API_DB_URL, SUPABASE_URL  # noqa: E402
+from helpers import (  # noqa: E402
+    ADMIN_DB_URL,
+    API_DB_URL,
+    SUPABASE_URL,
+    create_account,
+    sign_in,
+)
 
 REPO = HERE.parents[3]
 
@@ -335,23 +341,13 @@ def main() -> None:
     found = keys()
     secret, publishable = found["SECRET_KEY"], found["PUBLISHABLE_KEY"]
     admin_headers = {"apikey": secret, "Authorization": f"Bearer {secret}"}
-    credentials = {"email": f"test-bench-{uuid4().hex}@example.test", "password": uuid4().hex}
-    created = httpx2.post(
-        f"{SUPABASE_URL}/auth/v1/admin/users",
-        headers=admin_headers,
-        json=credentials | {"email_confirm": True},
-        timeout=20,
-    ).raise_for_status()
+    email = f"test-bench-{uuid4().hex}@example.test"
+    user_id = create_account(found, email)
     server = None
     with tempfile.TemporaryDirectory(prefix="dataanalix-bench-") as folder:
         try:
-            token = httpx2.post(
-                f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
-                headers={"apikey": publishable},
-                json=credentials,
-                timeout=20,
-            ).raise_for_status().json()["access_token"]  # fmt: skip
-            raise_upload_limits(created.json()["id"])
+            token = sign_in(found, email)["access_token"]
+            raise_upload_limits(user_id)
             stats = None
             if args.url:
                 base = args.url.rstrip("/")
@@ -375,14 +371,14 @@ def main() -> None:
                 results = measure(client, args.sizes.split(","), Path(folder), args.repeats)
                 results["server"] = stats.stop() if stats else process_usage(port)
                 print("server", results["server"])
-                client.post("/me/deletion", json={"confirm_email": credentials["email"]})
+                client.post("/me/deletion", json={"confirmation": email})
         finally:
             if server:
                 server.terminate()
                 server.wait(10)
             # A no-op when the account was already deleted through the API.
             httpx2.delete(
-                f"{SUPABASE_URL}/auth/v1/admin/users/{created.json()['id']}",
+                f"{SUPABASE_URL}/auth/v1/admin/users/{user_id}",
                 headers=admin_headers,
                 timeout=20,
             )

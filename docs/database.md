@@ -82,7 +82,8 @@ background job planned under production foundations.
 4. Use asymmetric JWT signing keys; the API does not accept HS256.
 5. Give the API `SUPABASE_PUBLISHABLE_KEY`; check that the `datasets` bucket is private.
    The upload migration has only been run on the local stack.
-6. In Auth settings keep anonymous sign-ins off and require email confirmation.
+6. In Auth settings keep anonymous sign-ins and the Email provider off, and set up Google and
+   Telegram: [checklist](auth.md#hosted-project-checklist).
 
 ## Notes
 

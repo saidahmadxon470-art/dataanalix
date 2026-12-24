@@ -4,9 +4,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, loadKeys, logIn } from "./support";
+import { createUser, deleteUsers, loadKeys, logIn } from "./support";
 
-const password = randomUUID();
 const address = `e2e-${randomUUID()}@example.test`;
 const PAGES = [
   "/dashboard", "/projects", "/datasets", "/charts", "/analyst", "/reports", "/history",
@@ -25,11 +24,8 @@ const FAULTS = /MISSING_MESSAGE|\bundefined\b|\[object |\bNaN\b|\{[a-zA-Z]+\}|\b
 
 beforeAll(async () => {
   loadKeys();
-  await admin("/users", {
-    method: "POST",
-    body: JSON.stringify({ email: address, password, email_confirm: true }),
-  });
-  await logIn(user, address, password);
+  await createUser(address);
+  await logIn(user, address);
 });
 afterAll(async () => {
   await deleteUsers([address]);
@@ -115,5 +111,9 @@ describe("when the API is not reachable", () => {
       expect(visible(page.html)).not.toMatch(/Traceback|ECONNREFUSED|fetch failed/);
     }
     expect((await user.get("/api/health")).status).toBeLessThan(600);
+    // Codes from the Telegram bot go through the API; without it the login page says so.
+    const guest = new Browser("en-US");
+    const code = await guest.get((await guest.get("/auth/telegram?next=/datasets")).location!);
+    expect(code.location).toBe("/login?problem=unavailable&next=%2Fdatasets");
   });
 });

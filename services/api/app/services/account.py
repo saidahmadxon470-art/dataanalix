@@ -20,6 +20,8 @@ logger = logging.getLogger("dataanalix.account")
 
 AVATAR_BUCKET = "avatars"
 MAX_AVATAR_BYTES = 1024 * 1024
+# Typed to delete an account that has no email; the settings page shows the same word.
+DELETE_WORD = "DELETE"
 # What the file is, from its first bytes. The declared type is never trusted, and SVG (which
 # can carry script) is not accepted at all.
 _SIGNATURES = (
@@ -113,7 +115,7 @@ def delete_account(
     storage: Storage | None,
     principal: Principal,
     token: str,
-    confirm_email: str,
+    confirmation: str,
     forget: Callable[[str], None] = lambda path: None,
 ) -> None:
     """Removes the user's data, then their files, then the account itself.
@@ -122,7 +124,7 @@ def delete_account(
     deleted once that queue is empty, so a storage failure stops here with the account still
     there and a retry finishes the job. Nothing is left in storage with no owner to retry it.
     """
-    if not principal.email or confirm_email.casefold() != principal.email.casefold():
+    if confirmation.casefold() != (principal.email or DELETE_WORD).casefold():
         raise SettingsRejected("confirm_mismatch")
     store = _storage(storage)
     try:

@@ -10,6 +10,7 @@ class Principal:
     """The signed-in user, taken from a verified access token."""
 
     user_id: UUID
+    # Telegram accounts have none.
     email: str | None = None
 
 

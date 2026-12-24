@@ -24,14 +24,9 @@ export default async function Home() {
               {t("nav.dashboard")}
             </Link>
           ) : (
-            <>
-              <Link href="/signup" className={buttonClass()}>
-                {t("login.signup")}
-              </Link>
-              <Link href="/login" className={buttonClass("secondary")}>
-                {t("login.title")}
-              </Link>
-            </>
+            <Link href="/login" className={buttonClass()}>
+              {t("login.title")}
+            </Link>
           )}
         </nav>
         <ApiStatus health={health} />

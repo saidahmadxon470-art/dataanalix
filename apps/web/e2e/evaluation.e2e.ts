@@ -6,12 +6,11 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, loadKeys, logIn } from "./support";
+import { createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const api = fileURLToPath(new URL("../../../services/api/", import.meta.url));
 const python = `${api}.venv/Scripts/python.exe`;
 const helper = fileURLToPath(new URL("./knowledge_admin.py", import.meta.url));
-const password = randomUUID();
 const label = `e2e-${randomUUID().slice(0, 8)}`;
 const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), id: "" };
 const plain = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), id: "" };
@@ -20,12 +19,8 @@ let run = "";
 beforeAll(async () => {
   loadKeys();
   for (const user of [owner, plain]) {
-    const created = await admin("/users", {
-      method: "POST",
-      body: JSON.stringify({ email: user.address, password, email_confirm: true }),
-    });
-    user.id = (await created.json()).id;
-    await logIn(user.browser, user.address, password);
+    user.id = await createUser(user.address);
+    await logIn(user.browser, user.address);
   }
   execFileSync(python, ["-I", helper, "add", owner.id]);
   const out = execFileSync(

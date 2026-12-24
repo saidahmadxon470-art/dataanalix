@@ -68,7 +68,7 @@ should be its own phase with its own measurements.
 | `infrastructure/compose.prod.yaml` | Caddy + web + api; only 80/443 published; memory limits; read-only web; log rotation | validated and run locally: tested |
 | `infrastructure/caddy/Caddyfile` | HTTPS, Host passthrough, 55 MB body cap, JSON access log | run locally with a local certificate: tested |
 | `.env.production.example` | Every setting, with placeholders | documented |
-| `scripts/smoke-test.mjs` | Read-only checks of a live deployment | run against the local stack: 9 of 9 |
+| `scripts/smoke-test.mjs` | Read-only checks of a live deployment | run against the local stack; the two sign-in checks can pass only with real Google keys and a real bot |
 | `infrastructure/scripts/backup-db.sh` | Extra logical backup | restore procedure tested locally; script itself not run against a hosted project |
 | `.github/workflows/ci.yml` | Lint, tests, types, build, image builds, audits | written, YAML parsed; **not run on GitHub** (no remote) |
 | `services/api/app/logs.py`, `config.py` | `LOG_FORMAT=json`; production refuses an incomplete configuration | tested (13 unit tests) |
@@ -85,7 +85,8 @@ repository, an image, a build log, or a browser. The web container receives only
 | `SUPABASE_URL` | web, api | yes | `https://<ref>.supabase.co`; the API refuses `http://` in production |
 | `SUPABASE_PUBLISHABLE_KEY` | web, api | yes | The publishable key (`sb_publishable_…`), never the secret/service_role key |
 | `DATABASE_URL` 🔒 | api | yes | The restricted `dataanalix_api` role, own strong password, `?sslmode=require`. Refused if it still has the sample password |
-| `AUTH_COOKIE_SECRET` 🔒 | web | yes | Random, 32+ characters (`openssl rand -base64 48`) |
+| `TELEGRAM_BOT_TOKEN` 🔒 | api | for the Telegram button | A bot made for this site only ([steps](auth.md#telegram)). Without it the button answers "not set up yet" |
+| `TELEGRAM_LOGIN_SECRET` 🔒 | api | with the bot token | At least 32 random characters, the same as in Supabase's Keycloak provider. The sample value is refused |
 | `OPENAI_API_KEY` 🔒, `OPENAI_MODEL` | api | only with `AI_PROVIDER=openai` | Server side only. Leave `AI_PROVIDER=none` until you approve cost |
 | `AI_PROVIDER`, `AI_REQUESTS_PER_MINUTE`, `AI_GLOBAL_DAILY_REQUESTS` | api | no | Default off; per-user and operator-wide AI ceilings |
 | `API_MEMORY`, `WEB_MEMORY` | compose | no | Container memory limits (defaults 2g, 512m) |
@@ -140,10 +141,11 @@ images and logs (container logs rotate at 5 × 10 MB per container).
    `?sslmode=require`. The API opens each request with plain `begin; set local …` statements
    and no named prepared statements, which is why it is compatible with a transaction-mode
    pooler; this was **not tested against Supabase's pooler**.
-5. Auth settings (see [security.md](security.md)): site URL = your domain; redirect allow-list =
-   only your domain; confirm e-mail on; a minimum password length; the provider's sign-in and
-   e-mail rate limits; a custom SMTP sender before real users (the built-in sender is rate limited
-   and meant for tests).
+5. Auth settings: follow the [hosted project checklist](auth.md#hosted-project-checklist). In
+   short: site URL and one redirect address on your domain, the **Email provider off**, Google on with
+   its own keys (they live in Supabase only, not in `.env.production`), and Keycloak on for the
+   Telegram codes. Supabase calls the site for those, so it must be reachable from the internet. The
+   app sends no e-mail, so no SMTP sender is needed.
 6. Storage: the migrations create the private `datasets` bucket (50 MB, CSV/XLSX only) and its
    policies. Check in the dashboard that it is not public. Free projects cannot exceed 50 MB per
    file, which matches `MAX_UPLOAD_MB=50`.
@@ -164,7 +166,7 @@ production. Do not point staging at the production project.
    RELEASE=$(git rev-parse --short HEAD) docker compose -f infrastructure/compose.prod.yaml --env-file .env.production up -d --build
    ```
 4. Wait until `docker compose … ps` shows `api` and `web` healthy, then run the smoke tests below.
-5. Create a first user by signing up in the browser. Make the account an administrator only if
+5. Create a first user by signing in with Google in the browser. Make the account an administrator only if
    needed (knowledge base review), by SQL in the dashboard.
 6. Turn on AI only when you approve the cost: set `AI_PROVIDER=openai`, the key and model, and
    restart. Check the *Usage* screen after the first questions.
@@ -175,23 +177,25 @@ production. Do not point staging at the production project.
 node scripts/smoke-test.mjs https://app.example.com
 ```
 
-It checks: web liveness, public home and login pages, CSP with nonce and no `unsafe-eval`,
+It checks: web liveness, public home and login pages, that Google and the Telegram bot are set up
+(left out with `--insecure`), CSP with nonce and no `unsafe-eval`,
 frame/nosniff/HSTS headers, no `X-Powered-By`, a cross-site upload is refused (403), an upload with
 no session is refused (401), a private page redirects, http redirects to https, and the API is not
 reachable through the web address. It signs in as nobody and creates nothing. Then by hand:
 
 - `docker compose -f infrastructure/compose.prod.yaml exec api python -c "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').status)"` prints 200 only when the API reaches the database.
-- Sign up, confirm the e-mail, sign in, upload a small CSV, open its preview and profile, run one
-  analysis, confirm it shows *verified*, download a report, sign out.
+- Sign in with Google and, in another browser, with a Telegram code. With one of them upload a small CSV,
+  open its preview and profile, run one analysis, confirm it shows *verified*, download a report,
+  sign out.
 - Upload a file near 50 MB once (through the browser, to see the proxy and timeouts hold).
 - `curl -I http://<server-ip>:8000` and `…:3000` from outside must fail (not published).
 - Run [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory) or an equivalent header scan against the domain.
 
-Tested locally (placeholder values, local certificate): the 9 smoke checks pass; the API
+Tested locally in Phase 26 (placeholder values, local certificate): the 9 smoke checks of that time passed; the API
 container runs as user 10001 and answers `/health`; `/docs` returns 404; `/health/ready` returns
 503 when the database is unreachable (fail closed); logs are one JSON object per line; the stack
 used 119 MB (api), 179 MB (web) and 28 MB (Caddy) at rest. **Not tested:** a real domain and
-certificate, sign-in against hosted Supabase, a real 50 MB upload through Caddy.
+certificate, sign-in with the real Google and Telegram, a real 50 MB upload through Caddy.
 
 ## Monitoring and logs
 
@@ -260,11 +264,11 @@ environment has been used a few times.
 - **Single server, single API process.** A server or database outage is an outage. Fine for a launch,
   and measured as sufficient for the request load, not for a heavy or global audience.
 - **Rate limits are per process** and restart with it; a restart also loses the preview indexes (they
-  rebuild when a file is opened).
+  rebuild when a file is opened) and the Telegram codes on their way (people ask for a new one).
 - **Heavy jobs are refused, not queued** (`503 busy`) when their slots are full.
 - **Web image is 1.16 GB** (production dependencies include the chart library). It works; a
   standalone Next.js build would shrink it and is a later optimisation.
-- **Untested against hosted Supabase:** the pooler connection, the Auth e-mail flow, Storage limits on
+- **Untested against hosted Supabase:** the pooler connection, Google and Telegram sign-in, Storage limits on
   a real project, and the hosted advisors. **Untested:** real certificate issuance, sizing at a 1 GB
   memory limit, CI on GitHub, the backup script against a hosted database, a Storage backup.
 - **Not done in Phase 26:** penetration test, token revocation, external error monitoring, a

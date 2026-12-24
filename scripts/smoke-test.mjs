@@ -43,9 +43,29 @@ await check("the login page renders in a browser-safe way", async () => {
   const response = await get("/login");
   expect(response.status === 200, `status ${response.status}`);
   const html = await response.text();
-  expect(/<form/i.test(html), "no form on the login page");
+  for (const way of ["google", "telegram"]) {
+    expect(html.includes(`href="/auth/${way}?`), `no ${way} button on the login page`);
+  }
   expect(!/Internal Server Error|Application error/i.test(html), "error page");
 });
+
+// A rehearsal with a local certificate has no real Google or Telegram settings.
+if (!insecure) {
+  await check("signing in with google is set up", async () => {
+    const address = (await get("/auth/google")).headers.get("location") ?? "";
+    expect(address.startsWith("https://accounts.google.com/"), "it does not lead there: see docs/deployment.md");
+  });
+
+  await check("signing in with a telegram code is set up", async () => {
+    const response = await get("/auth/telegram");
+    const address = response.headers.get("location") ?? "";
+    expect(address.includes("/login/telegram"), "Supabase does not know it: see docs/deployment.md");
+    const cookie = response.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const page = await get(new URL(address, base).pathname, { headers: { cookie } });
+    expect(page.status === 200, "the bot does not answer: see docs/deployment.md");
+    expect(/href="https:\/\/t\.me\/\w+\?start=/.test(await page.text()), "no link to the bot");
+  });
+}
 
 await check("security headers are present", async () => {
   const headers = (await get("/login")).headers;

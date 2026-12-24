@@ -34,9 +34,6 @@
   "fields": {
     "fullName": "Full name",
     "email": "Email",
-    "password": "Password",
-    "newPassword": "New password",
-    "confirmPassword": "Repeat password",
     "preferredLanguage": "Preferred language",
     "workspaceName": "Workspace name",
     "projectName": "Project name",
@@ -44,45 +41,38 @@
     "workspace": "Workspace",
     "datasetName": "Dataset name"
   },
-  "passwordHint": "At least {min, plural, one {# character} other {# characters}}.",
   "login": {
     "title": "Log in",
-    "submit": "Log in",
-    "forgot": "Forgot password?",
-    "noAccount": "No account yet?",
-    "signup": "Sign up",
+    "with": {
+      "google": "Continue with Google",
+      "telegram": "Continue with a Telegram code"
+    },
+    "hint": "First time here? Your account is created when you sign in. Use the same button each time: Google and Telegram open separate accounts.",
+    "telegram": {
+      "title": "Sign in with a Telegram code",
+      "open": "Open {bot} in Telegram and press Start.",
+      "openButton": "Open Telegram",
+      "scan": "Is Telegram on your phone? Point the phone's camera at this code.",
+      "qr": "QR code that opens {bot} in Telegram",
+      "type": "Type the 6-digit code the bot sends you.",
+      "code": "Code",
+      "submit": "Sign in",
+      "noCode": "No code, or it does not work? Open the bot again with the button above and press Start.",
+      "back": "Choose another way"
+    },
     "expired": "Your session has ended. Please log in again.",
     "signedOut": "You have logged out.",
-    "deleted": "Your account and its data were deleted."
-  },
-  "signup": {
-    "title": "Create account",
-    "submit": "Sign up",
-    "haveAccount": "Already have an account?",
-    "beta": "DATAANALIX is in a limited beta: you can register only with the e-mail address that was invited.",
-    "betaContact": "For an invitation write to {email}."
-  },
-  "verify": {
-    "title": "Check your email",
-    "body": "If this address can be registered, we have sent it a confirmation link.",
-    "unconfirmed": "Confirm your email before logging in.",
-    "resend": "Send again"
-  },
-  "forgot": {
-    "title": "Forgot password",
-    "submit": "Send reset link",
-    "back": "Back to login"
-  },
-  "reset": {
-    "title": "Set a new password",
-    "submit": "Save password",
-    "needLink": "To change your password, open a fresh reset link from your email.",
-    "done": "Your password has been changed."
-  },
-  "confirm": {
-    "emailTitle": "Confirm your email",
-    "recoveryTitle": "Reset your password",
-    "button": "Continue"
+    "deleted": "Your account and its data were deleted.",
+    "beta": "DATAANALIX is in a limited beta: a new account can be opened only with the Google or Telegram account that was invited.",
+    "betaContact": "For an invitation write to {email}.",
+    "problems": {
+      "cancelled": "Signing in was cancelled. You can try again.",
+      "failed": "Signing in did not finish. Try again.",
+      "notSetUp": "This way of signing in is not set up yet. Use the other button.",
+      "unavailable": "The service is not available right now. Try again shortly.",
+      "invitation": "This account cannot be opened: the beta is by invitation, and places are limited. Use the Google or Telegram account that was invited.",
+      "closed": "New accounts cannot be opened right now."
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -383,8 +373,6 @@
     "profile": "Profile",
     "account": "Account",
     "security": "Security",
-    "passwordHint": "We email you a link; open it to set a new password.",
-    "changePassword": "Email me a password link",
     "created": "Account created",
     "save": "Save",
     "sections": "Settings sections",
@@ -398,7 +386,7 @@
     "preferences": "Preferences",
     "notifications": "Notifications",
     "privacy": "Privacy and data",
-    "emailHint": "Your email is managed by sign-in and cannot be changed here.",
+    "emailHint": "Your email comes from the account you sign in with and cannot be changed here.",
     "avatarAlt": "Your profile picture",
     "avatarUpload": "Upload a picture",
     "avatarReplace": "Replace picture",
@@ -415,16 +403,12 @@
     },
     "notifyNotice": "No notifications are sent yet. These choices are saved and will be used when email notifications are added.",
     "notifySecurity": "Account and security notices",
-    "notifySecurityHint": "Always on. Sign-in emails such as password links are sent by the sign-in service.",
+    "notifySecurityHint": "Always on.",
     "notifyUsage": "Usage and limit notices",
     "notifyUsageHint": "When you are close to a limit or have reached it.",
     "notifyProduct": "Product updates",
     "notifyProductHint": "News about new features.",
     "signInMethod": "Sign-in method",
-    "methodPassword": "Email and password",
-    "emailVerified": "Email verified",
-    "yes": "Yes, {date}",
-    "no": "No",
     "lastSignIn": "Last sign-in",
     "sessionsHint": "If you used a shared or lost device, sign out everywhere else. You stay signed in here.",
     "signOutOthers": "Sign out of other devices",
@@ -444,11 +428,11 @@
       "data": "All your workspaces, projects, datasets, charts, analyses, conversations and reports.",
       "files": "Every uploaded and generated file and your profile picture.",
       "usage": "Your usage history and settings.",
-      "account": "The account itself: you will be signed out and cannot sign in again.",
+      "account": "The account itself: you will be signed out. Signing in again opens a new, empty account.",
       "irreversible": "Download any report you need first."
     },
     "deleteKept": "A record that an account was deleted stays, without your name or email, so we can show that the deletion happened.",
-    "deleteConfirm": "Type your email ({email}) to confirm",
+    "deleteConfirm": "Type {word} to confirm",
     "deleteSubmit": "Delete my account permanently"
   },
   "workspace": {
@@ -502,33 +486,18 @@
   },
   "messages": {
     "saved": "Saved.",
-    "verificationResent": "If the account is waiting for confirmation, a new link is on its way.",
-    "resetSent": "If an account exists for this address, a reset link is on its way.",
-    "passwordLinkSent": "Check your email for the link.",
     "otherSessionsEnded": "Signed out of your other devices.",
     "feedbackSent": "Thank you. Your message was saved."
   },
   "validation": {
     "required": "Fill in this field.",
     "select": "Choose an option.",
-    "email": "Enter a valid email address.",
-    "tooShort": "Use at least {min, plural, one {# character} other {# characters}}.",
     "invalid": "Check this value."
   },
   "errors": {
-    "invalidCredentials": "Email or password is incorrect.",
-    "invalidEmail": "Enter a valid email address.",
     "invalidName": "Enter your name (up to {max} characters).",
     "invalidTitle": "Enter a name (up to {max} characters).",
-    "passwordShort": "The password must be at least {min, plural, one {# character} other {# characters}}.",
-    "passwordLong": "The password is too long.",
-    "passwordMismatch": "The passwords do not match.",
-    "weakPassword": "Choose a stronger password.",
-    "samePassword": "Choose a password you have not been using.",
     "rateLimit": "Too many attempts. Wait a few minutes and try again.",
-    "linkInvalid": "This link is invalid or has expired. Request a new one.",
-    "needResetLink": "To change your password, open a fresh reset link from your email.",
-    "signupDisabled": "Sign-up is currently closed.",
     "unavailable": "The service is not available right now. Try again shortly.",
     "sessionExpired": "Your session has ended. Please log in again.",
     "forbidden": "You are not allowed to do this.",
@@ -624,10 +593,11 @@
     "avatarTooLarge": "The picture is larger than 1 MB.",
     "avatarType": "Use a PNG, JPEG or WebP picture.",
     "avatarEmpty": "The picture is empty.",
-    "confirmMismatch": "The email you typed is not this account's email.",
+    "confirmMismatch": "What you typed does not match. Type it exactly as shown.",
     "deletionIncomplete": "Your data was removed but some files could not be deleted yet. Press the button again to finish.",
-    "betaClosed": "This address cannot be registered: the beta is by invitation, and places are limited. Use the e-mail address that was invited.",
-    "feedbackEmpty": "Write a short message first."
+    "feedbackEmpty": "Write a short message first.",
+    "codeWrong": "That code is not right. Type the latest code from the bot.",
+    "codeExpired": "This code no longer works, or none has been sent yet. Open the bot again and press Start to get a new one."
   },
   "upload": {
     "drop": "Drag a file here",
@@ -1571,7 +1541,7 @@
     },
     "message": "Message",
     "messageHint": "Do not paste your business data or anyone's personal details.",
-    "mayContact": "May we e-mail you about this message?",
+    "mayContact": "May we contact you about this message?",
     "no": "No",
     "yes": "Yes",
     "send": "Send"

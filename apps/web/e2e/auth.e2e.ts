@@ -2,85 +2,172 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
-import { admin, deleteUsers, emailedLink, grant, keys, loadKeys, logIn, MAIL, SUPABASE } from "./support";
+import { APP, Browser } from "./browser";
+import {
+  auth, confirmed, createUser, deleteUsers, keys, loadKeys, logIn, sql, SUPABASE,
+} from "./support"; // fmt: skip
 
 const email = `e2e-${randomUUID()}@example.test`;
 const otherEmail = `e2e-${randomUUID()}@example.test`;
-const password = randomUUID();
-const newPassword = randomUUID();
+const stranger = `e2e-${randomUUID()}@example.test`;
 
-beforeAll(loadKeys);
-afterAll(() => deleteUsers([email, otherEmail]));
+beforeAll(async () => {
+  loadKeys();
+  await createUser(email, { full_name: "Aziza Karimova" });
+  await createUser(otherEmail);
+});
+afterAll(() => deleteUsers([email, otherEmail, stranger]));
 
-describe("authentication", () => {
+const alert = (html: string) => /role="alert"[^>]*>([^<]*)</.exec(html)?.[1];
+
+describe("before signing in", () => {
+  it("sends guests from protected pages to login without rendering them", async () => {
+    for (const path of ["/dashboard", "/projects", "/analyst", "/settings"]) {
+      const page = await new Browser().get(path);
+      expect(page.status).toBe(307);
+      expect(page.location).toBe(`/login?next=${encodeURIComponent(path)}`);
+    }
+  });
+
+  it("offers Google first, then Telegram, and nothing to type", async () => {
+    const { html } = await new Browser("en-US").get("/login?next=/datasets");
+    const at = (text: string) => html.indexOf(text);
+    expect(at("Continue with Google")).toBeGreaterThan(0);
+    expect(at("Continue with a Telegram code")).toBeGreaterThan(at("Continue with Google"));
+    expect(html).toContain('href="/auth/google?next=%2Fdatasets"');
+    expect(html).toContain('href="/auth/telegram?next=%2Fdatasets"');
+    expect(html).not.toMatch(/type="(password|email|text)"/);
+  });
+
+  // Whether the local Supabase has keys for it depends on .env: both answers are checked.
+  // Signing in with Telegram: telegram.e2e.ts.
+  it("leads to Google, or says that it is not set up", async () => {
+    const supabase = await fetch(`${SUPABASE}/auth/v1/authorize?provider=google`, {
+      redirect: "manual",
+    });
+    const browser = new Browser("en-US");
+    const page = await browser.get("/auth/google?next=/datasets");
+    expect(page.status).toBe(307);
+    if (supabase.status === 302) {
+      const address = new URL(page.location!);
+      expect(address.href.startsWith("https://accounts.google.com/")).toBe(true);
+      expect(address.searchParams.get("redirect_uri")).toBe(`${SUPABASE}/auth/v1/callback`);
+      expect(address.searchParams.get("redirect_to")).toBe(`${APP}/auth/callback`);
+      expect(decodeURIComponent(address.href)).not.toContain("/datasets"); // stays with us
+    } else {
+      expect(page.location).toBe("/login?problem=notSetUp&next=%2Fdatasets");
+      expect(alert((await browser.get(page.location!)).html)).toContain("not set up yet");
+    }
+  });
+
+  it("knows no other way: not another provider, and not the old password pages", async () => {
+    for (const path of [
+      "/auth/facebook", "/auth/keycloak", "/auth/email", "/auth/confirm", "/signup",
+      "/verify-email", "/forgot-password", "/reset-password",
+    ]) { // fmt: skip
+      expect([path, (await new Browser().get(path)).status]).toEqual([path, 404]);
+    }
+  });
+
+  it("cannot be gone around by asking Supabase for a password or an emailed link", async () => {
+    const password = randomUUID();
+    for (const [path, body] of [
+      ["/signup", { email: stranger, password }],
+      ["/token?grant_type=password", { email, password }],
+      ["/otp", { email }],
+      ["/recover", { email }],
+    ] as const) {
+      const answer = await auth(path, body);
+      expect([path, answer.ok]).toEqual([path, false]);
+    }
+    expect(sql(`select count(*) from auth.users where email = '${stranger}'`)).toBe("0");
+  });
+});
+
+describe("coming back from Google", () => {
+  it("opens the page that was asked for", async () => {
+    const browser = new Browser();
+    expect((await logIn(browser, email, "/datasets?page=2")).location).toBe("/datasets?page=2");
+    expect((await browser.get("/datasets")).status).toBe(200);
+  });
+
+  it("never leads to another site", async () => {
+    for (const next of ["https://evil.test/", "//evil.test", "/\\evil.test"]) {
+      expect((await logIn(new Browser(), email, next)).location).toBe("/dashboard");
+    }
+    const forged = new Browser();
+    const back = await confirmed(forged, email);
+    forged.cookies.set("dataanalix-next", encodeURIComponent("https://evil.test/"));
+    expect((await forged.get(back)).location).toBe("/dashboard");
+  });
+
+  it("works only in the browser that started, and only once", async () => {
+    const mine = new Browser();
+    const back = await confirmed(mine, email);
+    // The address in someone else's browser, one that is itself in the middle of signing in.
+    const victim = new Browser();
+    await confirmed(victim, otherEmail);
+    for (const other of [new Browser(), victim]) {
+      expect((await other.get(back)).location).toBe("/login?problem=failed&next=%2Fdashboard");
+      expect((await other.get("/dashboard")).status).toBe(307);
+    }
+    const again = new Browser();
+    const second = await confirmed(again, email);
+    expect((await again.get(second)).location).toBe("/dashboard");
+    expect((await again.get(second)).location).toContain("problem=failed");
+    expect((await again.get("/dashboard")).status).toBe(200); // still signed in
+  });
+
+  it("says why there is no session, in its own words, and lets the visitor try again", async () => {
+    const browser = new Browser("en-US");
+    for (const [answer, text] of [
+      ["error=access_denied&error_description=user+denied", "Signing in was cancelled."],
+      ["error=server_error&error_description=Database+error+saving+new+user", "did not finish"],
+      ["error=access_denied&error_code=signup_disabled", "New accounts cannot be opened"],
+      ["", "did not finish"],
+    ]) {
+      await browser.get("/auth/google?next=/datasets");
+      const { location } = await browser.get(`/auth/callback?${answer}`);
+      const page = await browser.get(location!);
+      expect(alert(page.html)).toContain(text);
+      expect(page.html).not.toMatch(/user denied|Database error/);
+      expect(page.html).toContain('href="/auth/google?next=%2Fdatasets"');
+    }
+    const forged = await browser.get("/login?problem=Your+account+is+blocked");
+    expect(alert(forged.html)).toBeUndefined();
+  });
+
+  it("an unfinished attempt is not an expired session", async () => {
+    const browser = new Browser();
+    await browser.get("/auth/google");
+    expect([...browser.cookies.keys()]).toContain("dataanalix-auth-code-verifier");
+    expect((await browser.get("/dashboard")).location).toBe("/login?next=%2Fdashboard");
+  });
+});
+
+describe("signed in", () => {
   const me = new Browser("uz-UZ,uz;q=0.9");
-  let recoveryForm: [string, string][];
   let workspaceUrl: string;
   let projectUrl: string;
 
-  it("sends guests from protected pages to login without rendering them", async () => {
-    for (const path of ["/dashboard", "/projects", "/analyst", "/settings", "/reset-password"]) {
-      const page = await new Browser().get(path);
-      expect(page.status).toBe(307);
-      expect(page.location?.startsWith("/login")).toBe(true);
-    }
-  });
-
-  it("rejects bad sign-up input", async () => {
-    const page = await me.submit("/signup", 'name="confirmPassword"', {
-      fullName: "Test",
-      email,
-      password: "long-enough-1",
-      confirmPassword: "long-enough-2",
-    });
-    expect(page.status).toBe(200);
-    expect(page.html).toContain('role="alert"');
-  });
-
-  it("signs up and asks to confirm the email", async () => {
-    const page = await me.submit("/signup", 'name="confirmPassword"', {
-      fullName: "Aziza Karimova",
-      email,
-      password,
-      confirmPassword: password,
-    });
-    expect([page.status, page.location]).toEqual([303, "/verify-email"]);
-    expect((await me.get("/dashboard")).status).toBe(307);
-  });
-
-  it("does not sign in before the email is confirmed", async () => {
-    const page = await logIn(me, email, password);
-    expect(page.location).toBe("/verify-email?reason=unconfirmed");
-  });
-
-  it("confirms only when the button is pressed, and only once", async () => {
-    const link = await emailedLink(email, "email");
-    // Opening the link (as a mail scanner would) changes nothing.
-    await new Browser().get(link);
-
-    const confirmed = await me.submit(link, 'name="token_hash"');
-    expect([confirmed.status, confirmed.location]).toEqual([303, "/dashboard"]);
-
-    const again = await new Browser().submit(link, 'name="token_hash"');
-    expect(again.status).toBe(200);
-    expect(again.html).toContain('role="alert"');
-  });
-
-  it("keeps the session in cookies that scripts cannot read", () => {
-    const session = me.setCookieHeaders.filter((h) => /^dataanalix-auth[^=]*=base64/.test(h));
-    expect(session.length).toBeGreaterThan(0);
-    for (const header of session) {
-      expect(header.toLowerCase()).toContain("httponly");
-      expect(header.toLowerCase()).toContain("samesite=lax");
-    }
-  });
-
-  it("shows an empty dashboard with real counts to a new user", async () => {
+  it("a first sign-in opens an empty dashboard, in the language of the browser", async () => {
+    sql(`update auth.users set created_at = now() where email = '${email}'`);
+    expect((await logIn(me, email)).location).toBe("/dashboard");
     const page = await me.get("/dashboard");
     expect(page.status).toBe(200);
     expect(page.html).toContain("Aziza Karimova");
     expect(page.html).toContain("Hozircha loyiha yo");
+  });
+
+  it("keeps every sign-in cookie out of reach of scripts", () => {
+    const session = me.setCookieHeaders.filter((h) => /^dataanalix-(auth|next)[^=]*=[^;]/.test(h));
+    expect(session.length).toBeGreaterThan(2); // the session, the one-time key, the next page
+    for (const header of session) {
+      expect(header.toLowerCase()).toContain("httponly");
+      expect(header.toLowerCase()).toContain("samesite=lax");
+    }
+    const left = [...me.cookies.keys()].filter((name) => /verifier|next/.test(name));
+    expect(left).toEqual([]);
   });
 
   it("creates a first project, and the workspace it needs", async () => {
@@ -124,25 +211,13 @@ describe("authentication", () => {
     expect(page.html).toContain(email);
   });
 
-  it("keeps signed-in users away from login and sign-up", async () => {
-    for (const path of ["/login", "/signup", "/forgot-password"]) {
-      expect((await me.get(path)).location).toBe("/dashboard");
-    }
-  });
-
-  it("does not let a password session set a new password", async () => {
-    const page = await me.get("/reset-password");
-    expect(page.status).toBe(200);
-    expect(page.html).not.toContain('name="confirmPassword"');
+  it("keeps signed-in users away from the login page", async () => {
+    expect((await me.get("/login")).location).toBe("/dashboard");
   });
 
   it("hides one user's projects and workspaces from another", async () => {
-    await admin("/users", {
-      method: "POST",
-      body: JSON.stringify({ email: otherEmail, password, email_confirm: true }),
-    });
     const other = new Browser();
-    expect((await logIn(other, otherEmail, password, projectUrl)).location).toBe(projectUrl);
+    expect((await logIn(other, otherEmail, projectUrl)).location).toBe(projectUrl);
     for (const path of [projectUrl, workspaceUrl, "/dashboard", "/projects"]) {
       const page = await other.get(path);
       expect(page.html).not.toContain("Savdo tahlili");
@@ -150,96 +225,19 @@ describe("authentication", () => {
     }
   });
 
-  it("sends a signed-in user a password link from settings", async () => {
-    const page = await me.submit("/settings", "Email me a password link");
-    expect(page.status).toBe(200);
-    expect(page.html).toContain("Check your email for the link.");
-    const link = await emailedLink(email, "recovery");
-    expect((await me.submit(link, 'name="token_hash"')).location).toBe("/reset-password");
-  });
-
-  it("logs out", async () => {
+  it("logs out here, and the session is gone at Supabase too", async () => {
+    const [cookie] = [...me.cookies].filter(([name]) => name.startsWith("dataanalix-auth"));
+    const session = JSON.parse(
+      Buffer.from(cookie[1].replace("base64-", ""), "base64url").toString(),
+    );
     const page = await me.submit("/dashboard", "Log out");
     expect(page.location).toBe("/login?reason=signedout");
     expect([...me.cookies.keys()].filter((k) => k.startsWith("dataanalix-auth"))).toEqual([]);
     expect((await me.get("/dashboard")).status).toBe(307);
-  });
-
-  it("gives the same answer for a wrong password and an unknown account", async () => {
-    const message = (html: string) => /role="alert"[^>]*>([^<]*)</.exec(html)?.[1];
-    const wrong = await logIn(new Browser(), email, "not-the-password");
-    const unknown = await logIn(new Browser(), `nobody-${randomUUID()}@example.test`, password);
-    expect(message(wrong.html)).toBeTruthy();
-    expect(message(wrong.html)).toBe(message(unknown.html));
-  });
-
-  it("never redirects to another site after login", async () => {
-    const page = await logIn(new Browser(), email, password, "https://evil.test/");
-    expect(page.location).toBe("/dashboard");
-  });
-
-  it("resets a forgotten password and ends other sessions", async () => {
-    const elsewhere = await (await grant("password", { email, password })).json();
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await fetch(`${MAIL}/messages`, { method: "DELETE" });
-    const recovering = new Browser();
-    await recovering.submit("/forgot-password", 'name="email"', { email });
-
-    const link = await emailedLink(email, "recovery");
-    // Opened on a different device from the one that asked for it.
-    const otherDevice = new Browser();
-    const confirmed = await otherDevice.submit(link, 'name="token_hash"');
-    expect(confirmed.location).toBe("/reset-password");
-
-    const form = await otherDevice.get("/reset-password");
-    recoveryForm = Browser.hiddenFields(form.html, 'name="confirmPassword"');
-    const saved = await otherDevice.post("/reset-password", [
-      ...recoveryForm,
-      ["password", newPassword],
-      ["confirmPassword", newPassword],
-    ]);
-    expect(saved.location).toBe("/dashboard?notice=password-updated");
-
-    expect((await grant("password", { email, password })).status).toBe(400);
-    expect((await grant("password", { email, password: newPassword })).status).toBe(200);
-    const revoked = await grant("refresh_token", { refresh_token: elsewhere.refresh_token });
-    expect(revoked.status).toBe(400);
-  });
-
-  it("refuses the reset action itself when replayed from a password session", async () => {
-    const browser = new Browser();
-    await logIn(browser, email, newPassword);
-    browser.cookies.set("dataanalix-recovery", `9999999999.${"forged".repeat(7)}`);
-    const page = await browser.post("/reset-password", [
-      ...recoveryForm,
-      ["password", "attacker-chosen-1"],
-      ["confirmPassword", "attacker-chosen-1"],
-    ]);
-    expect(page.status).toBe(200);
-    expect((await grant("password", { email, password: newPassword })).status).toBe(200);
-  });
-
-  it("does not let a password session change the password through Supabase itself", async () => {
-    const session = await (await grant("password", { email, password: newPassword })).json();
-    const response = await fetch(`${SUPABASE}/auth/v1/user`, {
-      method: "PUT",
-      headers: {
-        apikey: keys.PUBLISHABLE_KEY,
-        Authorization: `Bearer ${session.access_token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ password: "attacker-chosen-2" }),
+    const revoked = await auth("/token?grant_type=refresh_token", {
+      refresh_token: session.refresh_token,
     });
-    expect(response.status).toBe(400);
-    expect((await grant("password", { email, password: newPassword })).status).toBe(200);
-  });
-
-  it("emails a working reset link to an account created without sign-up details", async () => {
-    const browser = new Browser();
-    await browser.submit("/forgot-password", 'name="email"', { email: otherEmail });
-    const link = await emailedLink(otherEmail, "recovery");
-    const confirmed = await browser.submit(link, 'name="token_hash"');
-    expect(confirmed.location).toBe("/reset-password");
+    expect(revoked.status).toBe(400);
   });
 
   it("handles an expired session", async () => {
@@ -258,5 +256,9 @@ describe("authentication", () => {
     expect(page.status).toBe(307);
     expect(page.location).toBe("/login?next=%2Fdashboard&reason=expired");
     expect(stale.cookies.has("dataanalix-auth")).toBe(false);
+  });
+
+  it("does not show the secret key anywhere on the login page", async () => {
+    expect((await new Browser().get("/login")).html).not.toContain(keys.SECRET_KEY);
   });
 });

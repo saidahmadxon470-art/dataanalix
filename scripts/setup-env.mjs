@@ -1,10 +1,10 @@
 // Writes the local Supabase address and publishable key where the web app and Docker read
 // them. The publishable key is meant to be public; no Supabase secret key is written anywhere.
 import { execSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const output = execSync("npx supabase status -o json", { cwd: root, encoding: "utf8" });
@@ -23,17 +23,15 @@ function upsert(file, values) {
 }
 
 const env = join(root, ".env");
-const webEnv = join(root, "apps/web/.env.local");
-// Kept if one exists already, so running this again does not invalidate anything.
-const read = (file) => (existsSync(file) ? readFileSync(file, "utf8") : "");
-const secret =
-  /^AUTH_COOKIE_SECRET=(.{32,})$/m.exec(read(webEnv))?.[1].trim() ??
-  randomBytes(32).toString("base64url");
 if (!existsSync(env)) copyFileSync(join(root, ".env.example"), env);
-upsert(env, { SUPABASE_PUBLISHABLE_KEY: key, AUTH_COOKIE_SECRET: secret });
-upsert(webEnv, {
+// Lines about signing in, for a .env made before Google and Telegram.
+const saved = parseEnv(readFileSync(env, "utf8"));
+const missing = Object.entries(parseEnv(readFileSync(join(root, ".env.example"), "utf8"))).filter(
+  ([name]) => /^(GOOGLE|TELEGRAM)_/.test(name) && !(name in saved),
+);
+upsert(env, { SUPABASE_PUBLISHABLE_KEY: key, ...Object.fromEntries(missing) });
+upsert(join(root, "apps/web/.env.local"), {
   SUPABASE_URL: status.API_URL,
   SUPABASE_PUBLISHABLE_KEY: key,
   API_URL: "http://127.0.0.1:8000",
-  AUTH_COOKIE_SECRET: secret,
 });

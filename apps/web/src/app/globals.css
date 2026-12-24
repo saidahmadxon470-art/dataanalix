@@ -61,7 +61,8 @@ html[data-theme="dark"] {
   --color-night-soft: #101a2b;
 }
 html[data-theme="dark"] .text-brand-600,
-html[data-theme="dark"] .text-brand-700 { color: #5eead4; }
+html[data-theme="dark"] .text-brand-700,
+html[data-theme="dark"] .aria-pressed\:text-brand-700[aria-pressed="true"] { color: #5eead4; }
 html[data-theme="dark"] .text-red-700,
 html[data-theme="dark"] .text-red-800,
 html[data-theme="dark"] .text-red-900 { color: #fca5a5; }
@@ -90,7 +91,8 @@ html[data-theme="dark"] .border-green-200 { border-color: #1f6b3f; }
     --color-night-soft: #101a2b;
   }
   html[data-theme="system"] .text-brand-600,
-  html[data-theme="system"] .text-brand-700 { color: #5eead4; }
+  html[data-theme="system"] .text-brand-700,
+  html[data-theme="system"] .aria-pressed\:text-brand-700[aria-pressed="true"] { color: #5eead4; }
   html[data-theme="system"] .text-red-700,
   html[data-theme="system"] .text-red-800,
   html[data-theme="system"] .text-red-900 { color: #fca5a5; }

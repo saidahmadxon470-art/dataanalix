@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { deleteAccount, updatePreferences, updateProfile } from "@/actions/account";
-import { requestPasswordChange } from "@/actions/auth";
 import { ActionForm } from "@/components/action-form";
 import { AIConnection } from "@/components/ai-connection";
 import { AvatarEditor } from "@/components/avatar-editor";
@@ -12,6 +11,7 @@ import { SignOutOthers } from "@/components/sign-out-others";
 import { ErrorState } from "@/components/states";
 import { LOCALE_NAMES, LOCALES } from "@/i18n/config";
 import { api } from "@/lib/api";
+import { providerNames } from "@/lib/auth/providers";
 import { requireUser } from "@/lib/auth/session";
 import { getAIStatus, getProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
@@ -21,6 +21,9 @@ import type { AccountEvent } from "@dataanalix/shared-types";
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("settings"))("title") };
 }
+
+/** What someone without an email types to delete the account; the API expects the same word. */
+const DELETE_WORD = "DELETE";
 
 const SECTIONS = ["profile", "preferences", "notifications", "security", "privacy"] as const;
 
@@ -76,12 +79,16 @@ export default async function SettingsPage() {
                 ]}
               />
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 border-t border-line pt-4 text-sm">
-                <dt className="text-muted">{t("fields.email")}</dt>
-                <dd className="break-words">{me.email}</dd>
+                {me.email && (
+                  <>
+                    <dt className="text-muted">{t("fields.email")}</dt>
+                    <dd className="break-words">{me.email}</dd>
+                  </>
+                )}
                 <dt className="text-muted">{t("settings.created")}</dt>
                 <dd>{format.dateTime(new Date(me.created_at), "date")}</dd>
               </dl>
-              <p className="text-xs text-muted">{t("settings.emailHint")}</p>
+              {me.email && <p className="text-xs text-muted">{t("settings.emailHint")}</p>}
             </Card>
           </Section>
         </div>
@@ -134,24 +141,10 @@ export default async function SettingsPage() {
             <Card className="flex flex-col gap-6">
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                 <dt className="text-muted">{t("settings.signInMethod")}</dt>
-                <dd>{t("settings.methodPassword")}</dd>
-                <dt className="text-muted">{t("settings.emailVerified")}</dt>
-                <dd>
-                  {authUser?.email_confirmed_at
-                    ? t("settings.yes", { date: when(authUser.email_confirmed_at) })
-                    : t("settings.no")}
-                </dd>
+                <dd>{providerNames(authUser?.app_metadata.providers ?? []) || "—"}</dd>
                 <dt className="text-muted">{t("settings.lastSignIn")}</dt>
                 <dd>{authUser?.last_sign_in_at ? when(authUser.last_sign_in_at) : "—"}</dd>
               </dl>
-              <div className="flex flex-col gap-3 border-t border-line pt-4">
-                <p className="text-sm text-muted">{t("settings.passwordHint")}</p>
-                <ActionForm
-                  action={requestPasswordChange}
-                  variant="secondary"
-                  submitLabel={t("settings.changePassword")}
-                />
-              </div>
               <div className="flex flex-col gap-3 border-t border-line pt-4">
                 <p className="text-sm text-muted">{t("settings.sessionsHint")}</p>
                 <SignOutOthers />
@@ -199,9 +192,8 @@ export default async function SettingsPage() {
                     submitLabel={t("settings.deleteSubmit")}
                     fields={[
                       {
-                        name: "confirmEmail",
-                        label: t("settings.deleteConfirm", { email: user.email }),
-                        type: "email",
+                        name: "confirmation",
+                        label: t("settings.deleteConfirm", { word: user.email ?? DELETE_WORD }),
                         autoComplete: "off",
                       },
                     ]}

@@ -80,7 +80,6 @@ jobs:
         env:
           SUPABASE_URL: https://example.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
-          AUTH_COOKIE_SECRET: ci-placeholder-ci-placeholder-ci-placeholder
 
   images:
     runs-on: ubuntu-latest
@@ -90,7 +89,7 @@ jobs:
       - name: Production compose file is valid
         run: |
           printf '%s\n' SITE_ADDRESS=localhost SUPABASE_URL=https://example.supabase.co \
-            SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci AUTH_COOKIE_SECRET=ci-placeholder-ci-placeholder-ci-placeholder \
+            SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci \
             'DATABASE_URL=postgresql://dataanalix_api:ci-placeholder@db.example.com:5432/postgres?sslmode=require' > ci.env
           docker compose -f infrastructure/compose.prod.yaml --env-file ci.env config -q
       - name: Build the API image

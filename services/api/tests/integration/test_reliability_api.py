@@ -223,7 +223,7 @@ def test_deleting_an_account_twice_at_once_ends_with_no_account_and_no_server_er
     responses = together(
         3,
         lambda i: api.post(
-            f"{V1}/me/deletion", json={"confirm_email": user.email}, headers=user.headers
+            f"{V1}/me/deletion", json={"confirmation": user.email}, headers=user.headers
         ),
     )
     codes = [r.status_code for r in responses]
@@ -235,7 +235,7 @@ def test_deleting_an_account_twice_at_once_ends_with_no_account_and_no_server_er
         left = admin.run("select count(*) from auth.users where id = :u", u=user.id)[0][0]
         if left == 0:
             break
-        api.post(f"{V1}/me/deletion", json={"confirm_email": user.email}, headers=user.headers)
+        api.post(f"{V1}/me/deletion", json={"confirmation": user.email}, headers=user.headers)
     assert admin.run("select count(*) from auth.users where id = :u", u=user.id)[0][0] == 0
     assert dataset_rows(admin, user.id) == 0 and stored_files(admin, user.id) == 0
 

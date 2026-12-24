@@ -5,14 +5,14 @@ import { redirectFor } from "@/lib/auth/routes";
 import { contentSecurityPolicy, newNonce } from "@/lib/csp";
 import { isSameOrigin } from "@/lib/same-origin";
 import { supabaseConfig } from "@/lib/env";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/supabase/cookies";
+import { hasSessionCookie, sessionCookieOptions } from "@/lib/supabase/cookies";
 
 /**
  * Refreshes an expiring session and redirects early. Pages and actions still check the user
  * themselves (lib/auth/session), and the API and database check again.
  */
 export async function proxy(request: NextRequest) {
-  const hadSession = request.cookies.getAll().some((c) => c.name.startsWith(SESSION_COOKIE));
+  const hadSession = hasSessionCookie(request.cookies.getAll());
   const { url, publishableKey } = supabaseConfig();
   // Only this site's own pages may change anything through /api with the visitor's cookie.
   if (!["GET", "HEAD"].includes(request.method) && request.nextUrl.pathname.startsWith("/api/")) {

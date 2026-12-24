@@ -3,7 +3,7 @@
 import threading
 import time
 from collections import deque
-from uuid import UUID
+from collections.abc import Hashable
 
 
 class RateLimiter:
@@ -11,11 +11,11 @@ class RateLimiter:
 
     def __init__(self, limit: int, window: float = 60.0, clock=time.monotonic):
         self._limit, self._window, self._clock = limit, window, clock
-        self._calls: dict[UUID, deque[float]] = {}
+        self._calls: dict[Hashable, deque[float]] = {}
         self._lock = threading.Lock()
         self._swept = clock()
 
-    def allow(self, user_id: UUID) -> bool:
+    def allow(self, user_id: Hashable) -> bool:
         now = self._clock()
         with self._lock:
             if now - self._swept >= self._window:  # forget users who went quiet

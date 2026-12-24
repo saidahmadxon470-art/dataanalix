@@ -10,9 +10,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, grant, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
 
-const password = randomUUID();
 const address = `e2e-${randomUUID()}@example.test`;
 const browser = new Browser();
 const sh = (command: string) => execSync(command, { encoding: "utf8", stdio: "pipe" });
@@ -51,11 +50,8 @@ async function until(done: () => Promise<boolean>, limitMs: number) {
 describe.skipIf(!process.env.E2E_RECOVERY)("recovery after interruptions", () => {
   beforeAll(async () => {
     loadKeys();
-    await admin("/users", {
-      method: "POST",
-      body: JSON.stringify({ email: address, password, email_confirm: true }),
-    });
-    await logIn(browser, address, password);
+    await createUser(address);
+    await logIn(browser, address);
   });
   afterAll(async () => {
     try {
@@ -79,7 +75,7 @@ describe.skipIf(!process.env.E2E_RECOVERY)("recovery after interruptions", () =>
       seen.push(`${l.status}${l.errorState ? "e" : ""}@${l.ms}`);
       return l.status === 404;
     }, 25_000).catch(async (error) => {
-      const { access_token } = await (await grant("password", { email: address, password })).json();
+      const access_token = await accessToken(address);
       const direct = await fetch("http://127.0.0.1:8000/api/v1/datasets", {
         headers: { Authorization: `Bearer ${access_token}` },
       });

@@ -20,11 +20,7 @@ export function LocalizedForm(props: ComponentProps<"form">) {
     control.setCustomValidity(
       validity.valueMissing
         ? t(control instanceof HTMLSelectElement ? "select" : "required")
-        : validity.typeMismatch && control.type === "email"
-          ? t("email")
-          : validity.tooShort
-            ? t("tooShort", { min: (control as HTMLInputElement).minLength })
-            : t("invalid"),
+        : t("invalid"),
     );
   }
 

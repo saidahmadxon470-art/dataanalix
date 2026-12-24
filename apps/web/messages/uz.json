@@ -34,9 +34,6 @@
   "fields": {
     "fullName": "To'liq ism",
     "email": "Email",
-    "password": "Parol",
-    "newPassword": "Yangi parol",
-    "confirmPassword": "Parolni takrorlang",
     "preferredLanguage": "Interfeys tili",
     "workspaceName": "Ish maydoni nomi",
     "projectName": "Loyiha nomi",
@@ -44,45 +41,38 @@
     "workspace": "Ish maydoni",
     "datasetName": "Dataset nomi"
   },
-  "passwordHint": "Kamida {min, plural, other {# ta belgi}}.",
   "login": {
     "title": "Kirish",
-    "submit": "Kirish",
-    "forgot": "Parolni unutdingizmi?",
-    "noAccount": "Hisobingiz yo'qmi?",
-    "signup": "Ro'yxatdan o'tish",
+    "with": {
+      "google": "Google orqali kirish",
+      "telegram": "Telegram kodi bilan kirish"
+    },
+    "hint": "Birinchi marta kiryapsizmi? Hisobingiz kirganingizda o'zi ochiladi. Har safar bir xil tugmadan foydalaning: Google va Telegram alohida hisob ochadi.",
+    "telegram": {
+      "title": "Telegram kodi bilan kirish",
+      "open": "Telegram'da {bot} botini oching va Start tugmasini bosing.",
+      "openButton": "Telegram'ni ochish",
+      "scan": "Telegram telefoningizdami? Telefon kamerasini shu kodga tuting.",
+      "qr": "{bot} botini Telegram'da ochadigan QR kod",
+      "type": "Bot yuborgan 6 xonali kodni yozing.",
+      "code": "Kod",
+      "submit": "Kirish",
+      "noCode": "Kod kelmadimi yoki ishlamayaptimi? Yuqoridagi tugma bilan botni yana oching va Start'ni bosing.",
+      "back": "Boshqa usulni tanlash"
+    },
     "expired": "Sessiya tugadi. Iltimos, qaytadan kiring.",
     "signedOut": "Hisobdan chiqdingiz.",
-    "deleted": "Hisobingiz va undagi ma'lumotlar o'chirildi."
-  },
-  "signup": {
-    "title": "Hisob yaratish",
-    "submit": "Ro'yxatdan o'tish",
-    "haveAccount": "Hisobingiz bormi?",
-    "beta": "DATAANALIX cheklangan beta bosqichida: faqat taklif qilingan email bilan ro‘yxatdan o‘tish mumkin.",
-    "betaContact": "Taklif olish uchun {email} manziliga yozing."
-  },
-  "verify": {
-    "title": "Emailingizni tekshiring",
-    "body": "Agar bu manzilni ro'yxatdan o'tkazish mumkin bo'lsa, unga tasdiqlash havolasi yuborildi.",
-    "unconfirmed": "Kirishdan oldin emailingizni tasdiqlang.",
-    "resend": "Qayta yuborish"
-  },
-  "forgot": {
-    "title": "Parolni tiklash",
-    "submit": "Havola yuborish",
-    "back": "Kirishga qaytish"
-  },
-  "reset": {
-    "title": "Yangi parol o'rnatish",
-    "submit": "Parolni saqlash",
-    "needLink": "Parolni o'zgartirish uchun emailingizdagi yangi tiklash havolasini oching.",
-    "done": "Parolingiz o'zgartirildi."
-  },
-  "confirm": {
-    "emailTitle": "Emailingizni tasdiqlang",
-    "recoveryTitle": "Parolni tiklash",
-    "button": "Davom etish"
+    "deleted": "Hisobingiz va undagi ma'lumotlar o'chirildi.",
+    "beta": "DATAANALIX cheklangan beta bosqichida: yangi hisobni faqat taklif qilingan Google yoki Telegram hisobi bilan ochish mumkin.",
+    "betaContact": "Taklif olish uchun {email} manziliga yozing.",
+    "problems": {
+      "cancelled": "Kirish bekor qilindi. Qayta urinib ko'rishingiz mumkin.",
+      "failed": "Kirish yakunlanmadi. Qayta urinib ko'ring.",
+      "notSetUp": "Bu kirish usuli hali sozlanmagan. Boshqa tugmadan foydalaning.",
+      "unavailable": "Xizmat hozir ishlamayapti. Birozdan so'ng qayta urinib ko'ring.",
+      "invitation": "Bu hisobni ochib bo'lmaydi: beta faqat taklif bilan va joylar cheklangan. Taklif qilingan Google yoki Telegram hisobidan foydalaning.",
+      "closed": "Hozircha yangi hisob ochib bo'lmaydi."
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -383,8 +373,6 @@
     "profile": "Profil",
     "account": "Hisob",
     "security": "Xavfsizlik",
-    "passwordHint": "Emailingizga havola yuboramiz, uni ochib yangi parol o'rnatasiz.",
-    "changePassword": "Parol havolasini yuborish",
     "created": "Hisob yaratilgan sana",
     "save": "Saqlash",
     "sections": "Sozlamalar bo'limlari",
@@ -398,7 +386,7 @@
     "preferences": "Sozlamalar",
     "notifications": "Bildirishnomalar",
     "privacy": "Maxfiylik va ma'lumot",
-    "emailHint": "Emailingiz kirish xizmati orqali boshqariladi va bu yerda o'zgartirilmaydi.",
+    "emailHint": "Email siz kirgan hisobdan olinadi va bu yerda o'zgartirilmaydi.",
     "avatarAlt": "Profil rasmingiz",
     "avatarUpload": "Rasm yuklash",
     "avatarReplace": "Rasmni almashtirish",
@@ -415,16 +403,12 @@
     },
     "notifyNotice": "Hozircha hech qanday bildirishnoma yuborilmaydi. Tanlovlaringiz saqlanadi va email bildirishnomalar qo'shilganda ishlatiladi.",
     "notifySecurity": "Hisob va xavfsizlik xabarlari",
-    "notifySecurityHint": "Doim yoqilgan. Parol havolasi kabi kirish xatlarini kirish xizmati yuboradi.",
+    "notifySecurityHint": "Doim yoqilgan.",
     "notifyUsage": "Foydalanish va limit xabarlari",
     "notifyUsageHint": "Limitga yaqinlashganda yoki yetganda.",
     "notifyProduct": "Mahsulot yangiliklari",
     "notifyProductHint": "Yangi imkoniyatlar haqida.",
     "signInMethod": "Kirish usuli",
-    "methodPassword": "Email va parol",
-    "emailVerified": "Email tasdiqlangan",
-    "yes": "Ha, {date}",
-    "no": "Yo'q",
     "lastSignIn": "Oxirgi kirish",
     "sessionsHint": "Umumiy yoki yo'qolgan qurilmadan foydalangan bo'lsangiz, boshqa hamma joydan chiqing. Bu yerda kirgan holda qolasiz.",
     "signOutOthers": "Boshqa qurilmalardan chiqish",
@@ -444,11 +428,11 @@
       "data": "Barcha ish maydonlari, loyihalar, datasetlar, grafiklar, tahlillar, suhbatlar va hisobotlar.",
       "files": "Yuklangan va yaratilgan barcha fayllar hamda profil rasmingiz.",
       "usage": "Foydalanish tarixi va sozlamalaringiz.",
-      "account": "Hisobning o'zi: tizimdan chiqarilasiz va qayta kira olmaysiz.",
+      "account": "Hisobning o'zi: tizimdan chiqarilasiz. Qayta kirsangiz, yangi bo'sh hisob ochiladi.",
       "irreversible": "Kerakli hisobotlarni avval yuklab oling."
     },
     "deleteKept": "Hisob o'chirilgani haqidagi yozuv ismingiz va emailingizsiz qoladi, shunda o'chirish bo'lganini ko'rsata olamiz.",
-    "deleteConfirm": "Tasdiqlash uchun emailingizni ({email}) yozing",
+    "deleteConfirm": "Tasdiqlash uchun {word} deb yozing",
     "deleteSubmit": "Hisobimni butunlay o'chirish"
   },
   "workspace": {
@@ -502,33 +486,18 @@
   },
   "messages": {
     "saved": "Saqlandi.",
-    "verificationResent": "Agar hisob tasdiqlanishini kutayotgan bo'lsa, yangi havola yuborildi.",
-    "resetSent": "Agar bu manzilda hisob bo'lsa, tiklash havolasi yuborildi.",
-    "passwordLinkSent": "Havola uchun emailingizni tekshiring.",
     "otherSessionsEnded": "Boshqa qurilmalaringizdan chiqildi.",
     "feedbackSent": "Rahmat. Xabaringiz saqlandi."
   },
   "validation": {
     "required": "Ushbu maydonni to'ldiring.",
     "select": "Variantlardan birini tanlang.",
-    "email": "To'g'ri email manzilini kiriting.",
-    "tooShort": "Kamida {min, plural, other {# ta belgi}} kiriting.",
     "invalid": "Kiritilgan qiymatni tekshiring."
   },
   "errors": {
-    "invalidCredentials": "Email yoki parol noto'g'ri.",
-    "invalidEmail": "To'g'ri email manzilini kiriting.",
     "invalidName": "Ismingizni kiriting ({max} belgigacha).",
     "invalidTitle": "Nom kiriting ({max} belgigacha).",
-    "passwordShort": "Parol kamida {min, plural, other {# ta belgidan}} iborat bo'lishi kerak.",
-    "passwordLong": "Parol juda uzun.",
-    "passwordMismatch": "Parollar mos kelmadi.",
-    "weakPassword": "Kuchliroq parol tanlang.",
-    "samePassword": "Avval ishlatmagan parolni tanlang.",
     "rateLimit": "Urinishlar juda ko'p. Bir necha daqiqadan so'ng qayta urinib ko'ring.",
-    "linkInvalid": "Havola yaroqsiz yoki muddati o'tgan. Yangisini so'rang.",
-    "needResetLink": "Parolni o'zgartirish uchun emailingizdagi yangi tiklash havolasini oching.",
-    "signupDisabled": "Ro'yxatdan o'tish hozircha yopiq.",
     "unavailable": "Xizmat hozir ishlamayapti. Birozdan so'ng qayta urinib ko'ring.",
     "sessionExpired": "Sessiya tugadi. Iltimos, qaytadan kiring.",
     "forbidden": "Bu amalni bajarishga ruxsatingiz yo'q.",
@@ -624,10 +593,11 @@
     "avatarTooLarge": "Rasm 1 MB dan katta.",
     "avatarType": "PNG, JPEG yoki WebP rasm ishlating.",
     "avatarEmpty": "Rasm bo'sh.",
-    "confirmMismatch": "Yozgan emailingiz bu hisobning emaili emas.",
+    "confirmMismatch": "Yozganingiz mos kelmadi. Aynan ko'rsatilgandek yozing.",
     "deletionIncomplete": "Ma'lumotlaringiz o'chirildi, lekin ba'zi fayllarni hozircha o'chirib bo'lmadi. Tugatish uchun tugmani yana bosing.",
-    "betaClosed": "Bu manzilni ro‘yxatdan o‘tkazib bo‘lmaydi: beta faqat taklif bilan va joylar cheklangan. Taklif qilingan email manzildan foydalaning.",
-    "feedbackEmpty": "Avval qisqa xabar yozing."
+    "feedbackEmpty": "Avval qisqa xabar yozing.",
+    "codeWrong": "Kod noto'g'ri. Bot yuborgan oxirgi kodni yozing.",
+    "codeExpired": "Bu kod endi ishlamaydi yoki hali yuborilmagan. Yangi kod olish uchun botni yana oching va Start'ni bosing."
   },
   "upload": {
     "drop": "Faylni shu yerga torting",
@@ -1571,7 +1541,7 @@
     },
     "message": "Xabar",
     "messageHint": "Biznes ma’lumotlaringiz yoki birovning shaxsiy ma’lumotlarini kiritmang.",
-    "mayContact": "Shu xabar bo‘yicha sizga email yozsak bo‘ladimi?",
+    "mayContact": "Shu xabar bo‘yicha siz bilan bog‘lansak bo‘ladimi?",
     "no": "Yo‘q",
     "yes": "Ha",
     "send": "Yuborish"

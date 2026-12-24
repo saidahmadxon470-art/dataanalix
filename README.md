@@ -1,7 +1,7 @@
 # DATAANALIX
 
 AI-powered data analytics platform. **Current state: Phase 20 (reports).**
-Users can register and sign in, create workspaces and projects, upload CSV and Excel files,
+Users sign in with Google or a Telegram code, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
 changed), and download or delete them. They can draw charts from them (bar, line, area, pie,
@@ -74,7 +74,8 @@ Calling the virtual environment's `python.exe` directly means you never need to 
 ## Run
 
 Start the database and file storage (ports 55321 and 55322; other Supabase projects are not
-affected). The first start applies the migrations.
+affected). The first start applies the migrations. It also says whether signing in with Google and
+Telegram is ready.
 
 ```powershell
 npm run db:start
@@ -125,9 +126,9 @@ docker compose --env-file .env -f infrastructure/compose.yaml down
 
 ## Try it
 
-Open http://localhost:3000/signup. Local emails are not sent anywhere: read them at
-http://127.0.0.1:55324 and open the link from there. How it works:
-[authentication](docs/auth.md).
+Open http://localhost:3000/login and choose Google or a Telegram code; the first sign-in creates the
+account. Until their keys are in `.env` the page answers "not set up yet": see
+[how to get them](docs/auth.md#setting-it-up-on-your-machine).
 
 ## Upload settings
 

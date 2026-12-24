@@ -9,6 +9,9 @@ type Schemas = components["schemas"];
 export type HealthResponse = Schemas["HealthResponse"];
 export type ApiError = Schemas["ErrorResponse"];
 
+export type TelegramStart = Schemas["TelegramStart"];
+export type TelegramGrant = Schemas["TelegramGrant"];
+
 export type Workspace = Schemas["Workspace"];
 export type WorkspaceCreate = Schemas["WorkspaceCreate"];
 export type WorkspaceUpdate = Schemas["WorkspaceUpdate"];

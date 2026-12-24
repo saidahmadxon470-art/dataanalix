@@ -7,23 +7,23 @@ and data. Everything is about the signed-in user; no route takes another user's 
 
 | Section | What it does | Where it is stored |
 | --- | --- | --- |
-| Profile | Name, picture. Email is shown but managed by Supabase Auth | `profiles.full_name`, `profiles.avatar_updated_at`, private bucket `avatars` |
+| Profile | Name, picture. The email is shown when there is one: it comes from Google; Telegram gives none | `profiles.full_name`, `profiles.avatar_updated_at`, private bucket `avatars` |
 | Preferences | Language (`en`, `uz`) and theme (`system`, `light`, `dark`) | `profiles.locale`, `profiles.theme` |
 | Notifications | Choices for usage notices and product updates | `profiles.notify_usage`, `profiles.notify_product` |
-| Security | Sign-in details, password link, sign out of other devices, recent security activity | Supabase Auth; `account_events` |
+| Security | Sign-in method, last sign-in, sign out of other devices, recent security activity | Supabase Auth; `account_events` |
 | Privacy and data | Delete the account and everything it owns | see below |
 
 The language and the theme are saved on the account, so they follow the user to every device.
 The server writes `<html lang data-theme>`, so the first paint is already right. Guests (login
-page) use a cookie, then the device. Existing code is reused: `/me`, `applyLocale`, the
+page) use a cookie, then the device. Existing code is reused: `/me`, `rememberLocale`, the
 `ActionForm` and the same design tokens.
 
 ## Notifications: what is real
 
 **No notification is sent by this product yet.** There is no e-mail or push delivery. The
 preferences are stored so they can be honoured once a channel exists, and the page says so
-above the choices. "Account and security notices" is shown on and cannot be switched off: the
-sign-in e-mails (password link, confirmation) are sent by Supabase Auth, not by us.
+above the choices. "Account and security notices" is shown on and cannot be switched off. An
+account opened with Telegram has no e-mail, so an e-mail channel could never reach it.
 
 ## Theme
 
@@ -43,21 +43,21 @@ dimensions, or that the bytes after the header are a valid image.
 
 ## Security
 
-- Password: the existing e-mail link flow. Nothing here handles a password.
+- There is no password: people sign in with Google or Telegram ([authentication](auth.md)).
 - Sessions: Supabase Auth offers no list of a user's sessions to the user, so there is none to
-  show. What the page shows is the sign-in method, whether the e-mail is verified and the last
-  sign-in. **Sign out of other devices** ends every other session (existing refresh tokens stop
+  show. What the page shows is the sign-in method and the last sign-in. **Sign out of other devices** ends every other session (existing refresh tokens stop
   working). Access tokens already issued stay valid until they expire (about an hour).
-- `account_events` records: password link requested, other devices signed out, picture changed
-  or removed, account deleted. Append-only, no personal data (a SHA-256 of the user id), readable
-  only by its owner while the account exists. Two of the events are reported by the web app
-  itself (it performs them with Supabase Auth), so the API accepts exactly those two from a
-  client and nothing else.
+- `account_events` records: other devices signed out, picture changed or removed, account deleted
+  (older accounts may also have "password link requested"). Append-only, no personal data (a
+  SHA-256 of the user id), readable only by its owner while the account exists. Signing out other
+  devices is reported by the web app itself (it does that with Supabase Auth), so the API accepts
+  exactly that one from a client and nothing else.
 
 ## Account deletion
 
-Typing the account's own e-mail confirms it. It is immediate and irreversible; there is no grace
-period. `POST /api/v1/me/deletion` does, in this order:
+Typing the account's own e-mail confirms it, or the word `DELETE` when the account has none. It is
+immediate and irreversible; there is no grace period. Signing in again opens a new, empty account.
+`POST /api/v1/me/deletion` does, in this order:
 
 1. remove the picture;
 2. delete the user's workspaces, which cascades to projects, datasets, charts, analyses,

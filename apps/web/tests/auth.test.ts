@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { authErrorKey } from "@/lib/auth/errors";
-import { createRecoveryTicket, isRecoveryTicket } from "@/lib/auth/recovery";
+import { isSignInProblem, loginWith, signInProblem } from "@/lib/auth/errors";
+import { providerNames } from "@/lib/auth/providers";
 import { redirectFor, safeNext } from "@/lib/auth/routes";
-import { emailProblem, nameProblem, passwordProblem } from "@/lib/auth/validation";
+import { nameProblem } from "@/lib/auth/validation";
 import { isUuid } from "@/lib/format";
+import { siteOrigin } from "@/lib/site-origin";
+import { hasSessionCookie, isSignInKey } from "@/lib/supabase/cookies";
 
 describe("redirectFor", () => {
   it.each(["/dashboard", "/projects/abc", "/datasets", "/analyst", "/history", "/settings"])("sends a guest from %s to login", (path) => {
@@ -13,17 +15,18 @@ describe("redirectFor", () => {
 
   it("says when a session has expired", () => {
     expect(redirectFor("/dashboard", "", false, true)).toBe("/login?next=%2Fdashboard&reason=expired");
-    expect(redirectFor("/reset-password", "", false, false)).toBe("/login");
   });
 
-  it.each(["/login", "/signup", "/forgot-password", "/verify-email"])(
-    "keeps a signed-in user away from %s",
-    (path) => expect(redirectFor(path, "", true, true)).toBe("/dashboard"),
-  );
+  it("keeps a signed-in user away from the login pages", () => {
+    expect(redirectFor("/login", "", true, true)).toBe("/dashboard");
+    expect(redirectFor("/login/telegram", "?next=%2F", true, true)).toBe("/dashboard");
+    expect(redirectFor("/login/telegram", "?next=%2F", false, false)).toBeNull();
+  });
 
   it("leaves other pages alone", () => {
-    for (const path of ["/", "/auth/confirm", "/dashboards-are-nice"]) {
+    for (const path of ["/", "/auth/google", "/auth/callback", "/dashboards-are-nice"]) {
       expect(redirectFor(path, "", false, false)).toBeNull();
+      expect(redirectFor(path, "", true, true)).toBeNull();
     }
     expect(redirectFor("/dashboard", "", true, true)).toBeNull();
     expect(redirectFor("/login", "", false, true)).toBeNull();
@@ -51,49 +54,71 @@ describe("safeNext", () => {
     "javascript:alert(1)",
     "/\tevil",
     "",
+    null,
     undefined,
     ["/profile"],
   ])("replaces %j with the dashboard", (value) => expect(safeNext(value)).toBe("/dashboard"));
 });
 
-describe("password reset ticket", () => {
-  const secret = "a".repeat(32);
-  const now = 1_000_000;
-  const ticket = createRecoveryTicket("session-1", secret, now);
-
-  it("is accepted for its own session, for a short time", () => {
-    expect(isRecoveryTicket(ticket, "session-1", secret, now + 60)).toBe(true);
-    expect(isRecoveryTicket(ticket, "session-1", secret, now + 3600)).toBe(false);
+describe("signing in with Google or Telegram", () => {
+  it("names what Supabase stores as people know it", () => {
+    expect(providerNames(["keycloak", "google"])).toBe("Google, Telegram");
+    expect(providerNames(["email", "google"])).toBe("Google"); // had a password once
+    expect(providerNames([])).toBe("");
   });
 
-  it("cannot be moved, extended or forged", () => {
-    const [expires, signature] = ticket.split(".");
-    expect(isRecoveryTicket(ticket, "session-2", secret, now)).toBe(false);
-    expect(isRecoveryTicket(`${Number(expires) + 999}.${signature}`, "session-1", secret, now)).toBe(false);
-    expect(isRecoveryTicket(ticket, "session-1", "b".repeat(32), now)).toBe(false);
-    expect(isRecoveryTicket(undefined, "session-1", secret, now)).toBe(false);
-    expect(isRecoveryTicket(ticket, "", secret, now)).toBe(false);
+  it.each([
+    ["error=access_denied&error_description=The+user+denied", true, "cancelled"],
+    ["error=access_denied&error_code=signup_disabled", false, "closed"],
+    ["error=access_denied&error_code=user_banned", true, "failed"],
+    ["error=server_error&error_description=Database+error+saving+new+user", true, "invitation"],
+    ["error=server_error&error_description=Database+error+saving+new+user", false, "failed"],
+    ["error=server_error&error_description=Unable+to+exchange+external+code", true, "failed"],
+    ["error=invalid_request&error_code=bad_oauth_state", true, "failed"],
+    ["", true, "failed"],
+  ])("explains %j (invitations: %s) as %s", (answer, inviteOnly, problem) => {
+    expect(signInProblem(new URLSearchParams(answer), inviteOnly)).toBe(problem);
+  });
+
+  it("shows only problems it has a text for, and keeps the page to open next", () => {
+    expect(isSignInProblem("cancelled")).toBe(true);
+    for (const forged of ["constructor", "Your account is blocked", ["failed"], undefined]) {
+      expect(isSignInProblem(forged)).toBe(false);
+    }
+    expect(loginWith("failed", "/datasets?page=2")).toBe(
+      "/login?problem=failed&next=%2Fdatasets%3Fpage%3D2",
+    );
+  });
+
+  it("does not take the one-time key of an attempt for a session", () => {
+    const names = (...list: string[]) => list.map((name) => ({ name }));
+    expect(hasSessionCookie(names("dataanalix-auth"))).toBe(true);
+    expect(hasSessionCookie(names("other", "dataanalix-auth.0"))).toBe(true);
+    expect(hasSessionCookie(names("dataanalix-auth-code-verifier", "other"))).toBe(false);
+    expect(isSignInKey("dataanalix-auth-code-verifier")).toBe(true);
+    expect(isSignInKey("dataanalix-auth-flow-1234abcd-code-verifier")).toBe(true);
+    for (const other of ["dataanalix-auth", "dataanalix-auth.0", "other-code-verifier"]) {
+      expect(isSignInKey(other)).toBe(false);
+    }
+  });
+});
+
+describe("siteOrigin", () => {
+  it("is the address the visitor uses, also behind the proxy", () => {
+    expect(siteOrigin(new Headers({ host: "localhost:3000" }))).toBe("http://localhost:3000");
+    const behindCaddy = {
+      host: "web:3000",
+      "x-forwarded-host": "app.example.com",
+      "x-forwarded-proto": "https, http",
+    };
+    expect(siteOrigin(new Headers(behindCaddy))).toBe("https://app.example.com");
   });
 });
 
 describe("validation", () => {
-  it("checks email, name and password", () => {
-    expect(emailProblem("a@b.test")).toBeNull();
-    expect(emailProblem("a@b")).toBe("invalidEmail");
+  it("checks the name", () => {
+    expect(nameProblem("Ali")).toBeNull();
     expect(nameProblem("")).toBe("invalidName");
-    expect(passwordProblem("long-enough", "long-enough")).toBeNull();
-    expect(passwordProblem("short", "short")).toBe("passwordShort");
-    expect(passwordProblem("x".repeat(73), "x".repeat(73))).toBe("passwordLong");
-    expect(passwordProblem("long-enough", "different-one")).toBe("passwordMismatch");
-  });
-});
-
-describe("authErrorKey", () => {
-  it("maps Supabase errors without repeating their text", () => {
-    expect(authErrorKey({ code: "invalid_credentials", status: 400 })).toBe("invalidCredentials");
-    expect(authErrorKey({ status: 429 })).toBe("rateLimit");
-    expect(authErrorKey({ status: 500 })).toBe("unavailable");
-    expect(authErrorKey({})).toBe("unavailable");
-    expect(authErrorKey({ code: "something_new", status: 400 })).toBe("generic");
+    expect(nameProblem("x".repeat(121))).toBe("invalidName");
   });
 });

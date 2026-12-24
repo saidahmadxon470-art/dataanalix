@@ -1,7 +1,7 @@
 # A rehearsal of the production images on ONE machine against the LOCAL Supabase stack
 # (`npm run db:start`). Used in Phase 27; NOT a deployment and not for real users:
 #   docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.rehearsal.yaml \
-#     --env-file <file with SITE_ADDRESS, SUPABASE_PUBLISHABLE_KEY, AUTH_COOKIE_SECRET> up -d --build
+#     --env-file <file with SITE_ADDRESS, SUPABASE_PUBLISHABLE_KEY> up -d --build
 # What differs from production, and why it is only a rehearsal:
 #  - The API runs with APP_ENV=development, because production correctly refuses the local
 #    http Supabase address and the sample database password (unit tests cover that refusal).

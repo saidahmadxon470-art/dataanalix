@@ -10,6 +10,9 @@ RAM shared with the local Supabase stack and an unrelated project).
 **Launch decision: NOT READY** for beta users. No code defect that blocks a launch is known, but
 the deployment itself has never been run. See [Before Phase 28](#before-phase-28).
 
+Since 2026-12-24 people sign in with Google or Telegram only. What this page says about sign-up and
+passwords describes the app before that; the images were not rebuilt since.
+
 ## Environment
 
 Caddy (HTTPS, self-signed, `https://localhost`) → web (`web.prod.Dockerfile`) → API
@@ -119,8 +122,9 @@ is not scheduled anywhere, so today the window is unlimited.
 ## Not tested (blocked or out of reach)
 
 - Real domain and certificate, firewall, server hardening, the CI workflow on GitHub.
-- Hosted Supabase: migrations, RLS and Supabase advisors, private Storage, confirmation and reset
-  e-mails through real SMTP, connection limits, hosted backups and point-in-time recovery.
+- Hosted Supabase: migrations, RLS and Supabase advisors, private Storage, connection limits,
+  hosted backups and point-in-time recovery.
+- Signing in with the real Google and Telegram.
 - Penetration test and external scanners. The probe is our own and shares our assumptions.
 - Load from several machines, a soak test, 50 MiB XLSX.
 - **Real AI.** AI was off throughout. The Phase 19 real-provider baseline and the Phase 20 AI
@@ -132,7 +136,7 @@ is not scheduled anywhere, so today the window is unlimited.
 2. Deploy to staging; run the smoke test, the security probe (adapted to hosted keys, with
    throwaway users) and a 50 MB upload there.
 3. Run CI on GitHub, and audit the packages inside the API image.
-4. Configure real SMTP and test sign-up and password reset.
+4. Set up Google and Telegram ([checklist](auth.md#hosted-project-checklist)) and sign in with both.
 5. Schedule database and Storage backups off the server, and restore from them once.
 6. Set up uptime and error alerts.
 7. Decide whether the beta runs with AI off; if not, finish the Phase 19 and 20 checks first.

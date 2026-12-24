@@ -2,6 +2,8 @@
 
 import pytest
 
+pytestmark = pytest.mark.integration
+
 LISTS = ["/api/v1/projects", "/api/v1/datasets", "/api/v1/analysis-runs"]
 
 

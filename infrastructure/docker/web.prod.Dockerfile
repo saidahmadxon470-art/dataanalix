@@ -1,6 +1,6 @@
 # Production web image. Build from the repository root:
 #   docker build -f infrastructure/docker/web.prod.Dockerfile -t dataanalix-web:<tag> .
-# Secrets are read at run time (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, AUTH_COOKIE_SECRET,
+# Secrets are read at run time (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
 # API_URL); none is needed, or stored, at build time.
 FROM node:26-slim AS build
 ENV NEXT_TELEMETRY_DISABLED=1

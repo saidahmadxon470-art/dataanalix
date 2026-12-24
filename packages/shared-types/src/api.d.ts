@@ -246,6 +246,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/telegram/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Code */
+        post: operations["checkTelegramCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description The link one browser shows. Nothing is kept until someone presses Start in the bot.
+         */
+        post: operations["startTelegramSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/charts": {
         parameters: {
             query?: never;
@@ -1076,7 +1113,7 @@ export interface paths {
         put?: never;
         /**
          * Record My Event
-         * @description For events the web app performs itself with Supabase Auth; only two are accepted.
+         * @description For what the web app does itself with Supabase Auth; only one event is accepted.
          */
         post: operations["recordMySecurityEvent"];
         delete?: never;
@@ -2718,11 +2755,11 @@ export interface components {
         };
         /**
          * DeleteAccount
-         * @description Typing the account's own email is the confirmation.
+         * @description The account's own email typed again, or DELETE for an account without one (Telegram).
          */
         DeleteAccount: {
-            /** Confirm Email */
-            confirm_email: string;
+            /** Confirmation */
+            confirmation: string;
         };
         /** Delta */
         Delta: {
@@ -4174,6 +4211,16 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /**
+         * QrCode
+         * @description `path` draws the dark squares in an SVG of `size` by `size`, without a margin.
+         */
+        QrCode: {
+            /** Path */
+            path: string;
+            /** Size */
+            size: number;
+        };
         /** RankingRequest */
         RankingRequest: {
             /**
@@ -4571,9 +4618,9 @@ export interface components {
         SecurityEventIn: {
             /**
              * Event
-             * @enum {string}
+             * @constant
              */
-            event: "password_change_requested" | "other_sessions_signed_out";
+            event: "other_sessions_signed_out";
         };
         /**
          * ShareChart
@@ -4761,6 +4808,39 @@ export interface components {
              * @default 0
              */
             sheet: number;
+        };
+        /** TelegramCodeIn */
+        TelegramCodeIn: {
+            /** Code */
+            code: string;
+            /** Secret */
+            secret: string;
+        };
+        /**
+         * TelegramGrant
+         * @description For Supabase Auth only, once, within a minute.
+         */
+        TelegramGrant: {
+            /** Grant */
+            grant: string;
+        };
+        /** TelegramStart */
+        TelegramStart: {
+            /** Bot */
+            bot: string;
+            /** Link */
+            link: string;
+            qr: components["schemas"]["QrCode"];
+        };
+        /** TelegramStartIn */
+        TelegramStartIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "uz" | "en";
+            /** Secret */
+            secret: string;
         };
         /** Threshold */
         Threshold: {
@@ -5807,6 +5887,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    checkTelegramCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramGrant"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    startTelegramSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramStart"];
                 };
             };
             /** @description Unauthorized */

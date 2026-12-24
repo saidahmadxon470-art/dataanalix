@@ -4,10 +4,9 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { APP, Browser } from "./browser";
-import { admin, deleteUsers, grant, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
-const password = randomUUID();
 const one = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser("en-US"), token: "" };
 const two = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser("en-US"), token: "" };
 const SECRET = `Samarkand-${randomUUID()}`;
@@ -16,13 +15,9 @@ let projectId = "";
 let datasetId = "";
 
 async function prepare(user: typeof one) {
-  await admin("/users", {
-    method: "POST",
-    body: JSON.stringify({ email: user.address, password, email_confirm: true }),
-  });
-  const { access_token } = await (await grant("password", { email: user.address, password })).json();
-  user.token = access_token;
-  await logIn(user.browser, user.address, password);
+  await createUser(user.address);
+  user.token = await accessToken(user.address);
+  await logIn(user.browser, user.address);
 }
 
 const api = async (user: typeof one, path: string, body?: object) =>

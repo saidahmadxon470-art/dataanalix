@@ -33,6 +33,9 @@ Registration, email verification, login, logout, password reset, protected pages
 (name, language) and workspace creation, in Uzbek and English. Out of scope: payments,
 subscriptions, social login, file uploads and AI features.
 
+Changed on 2026-12-24 at the owner's request: people sign in with Google or a Telegram code only.
+Registration, email verification and passwords are gone. See [auth.md](auth.md).
+
 ## Phase 4 scope (done)
 
 Main interface: sidebar and responsive navigation, dashboard with real counts and recent
@@ -51,7 +54,7 @@ Chosen by the lead engineer at the owner's request. Change them here if they are
 | Question | Default |
 | --- | --- |
 | Accounts | One user per account; no team workspaces yet |
-| Sign-in | Supabase Auth with email and password |
+| Sign-in | Supabase Auth with Google or a Telegram code (first planned with email and password) |
 | Files | CSV and Excel (.xlsx), up to 50 MB each, 500 MB per user |
 | Interface languages | English (default) and Uzbek since Phase 5 (first planned as Uzbek first); keep UI text out of components |
 | Privacy | Each user sees only their own data; dataset contents are not sent to any AI provider |

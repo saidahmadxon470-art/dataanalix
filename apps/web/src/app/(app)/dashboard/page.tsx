@@ -8,7 +8,7 @@ import { ActivityFeed, AnalysisList, DatasetCard, ProjectCard, StatCard } from "
 import { Icon } from "@/components/icons";
 import { NewProject } from "@/components/new-project";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Notice, TextLink } from "@/components/ui";
+import { TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { getDatasets, getProfile, getProjects, getWorkspaces } from "@/lib/data";
@@ -18,12 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("dashboard"))("title") };
 }
 
-export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
+export default async function DashboardPage() {
   await requireUser();
-  const [t, params, profile, overview, workspaces, projects, datasets, runs, activity] =
+  const [t, profile, overview, workspaces, projects, datasets, runs, activity] =
     await Promise.all([
       getTranslations(),
-        searchParams,
       getProfile(),
       api<Overview>("/overview"),
       getWorkspaces(),
@@ -39,7 +38,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   return (
     <>
-      {params.notice === "password-updated" && <Notice>{t("reset.done")}</Notice>}
       <PageHeader
         title={name ? t("dashboard.greetingName", { name }) : t("dashboard.greeting")}
         description={t("dashboard.intro")}

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { isLocale } from "@/i18n/config";
-import { applyLocale } from "@/i18n/preference";
+import { rememberLocale } from "@/i18n/preference";
 import { createClient } from "@/lib/supabase/server";
 import { rememberTheme } from "@/lib/theme-server";
 import { isTheme } from "@/lib/theme";
@@ -44,7 +44,7 @@ export async function updatePreferences(_: FormState, form: FormData): Promise<F
   const result = await api("/me", { method: "PATCH", body: { locale, theme } });
   if (!result.ok) return { error: apiErrorKey(result.code), values };
 
-  await applyLocale(locale);
+  await rememberLocale(locale);
   await rememberTheme(theme);
   revalidatePath("/", "layout");
   return { message: "saved", values };
@@ -76,12 +76,12 @@ export async function signOutOtherDevices(): Promise<FormState> {
   return { message: "otherSessionsEnded" };
 }
 
-/** Irreversible. The API checks the typed email against the account's own. */
+/** Irreversible. The API checks what was typed (settings page: DELETE_WORD). */
 export async function deleteAccount(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const result = await api("/me/deletion", {
     method: "POST",
-    body: { confirm_email: field(form, "confirmEmail") },
+    body: { confirmation: field(form, "confirmation") },
     timeout: 120_000,
   });
   if (!result.ok) return { error: apiErrorKey(result.code) };

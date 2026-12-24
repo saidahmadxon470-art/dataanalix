@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolved from this file, so it does not depend on the folder the API is started from.
@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     # Only when tokens name a different issuer than SUPABASE_URL (for example inside Docker).
     supabase_jwt_issuer: str | None = None
 
+    # Signing in with a code from a Telegram bot (docs/auth.md). Off without a token.
+    telegram_bot_token: SecretStr | None = None
+    # Known to Supabase Auth and this API only: it shows that Supabase asks who signed in.
+    telegram_login_secret: SecretStr | None = Field(default=None, min_length=32)
+    telegram_api_url: str = "https://api.telegram.org"
+
     # The project's public key, needed to talk to Storage. Never a secret/service_role key.
     supabase_publishable_key: str | None = None
     # The bucket refuses more than 50 MB, so this can only be lowered.
@@ -100,22 +106,31 @@ class Settings(BaseSettings):
         ]
         if missing:
             raise ValueError(f"APP_ENV=production needs {', '.join(missing)}")
-        if "local-dev-only" in self.database_url.get_secret_value():
-            raise ValueError("DATABASE_URL still has the sample development password")
+        for name in ("database_url", "telegram_login_secret"):
+            value = getattr(self, name)
+            if value and "local-dev-only" in value.get_secret_value():
+                raise ValueError(f"{name.upper()} still has the sample development value")
         if not self.supabase_url.startswith("https://"):
             raise ValueError("SUPABASE_URL must be an https address in production")
         return self
 
-    @field_validator("openai_base_url")
+    @model_validator(mode="after")
+    def _complete_telegram(self) -> "Settings":
+        if self.telegram_bot_token and not self.telegram_login_secret:
+            raise ValueError("TELEGRAM_BOT_TOKEN also needs TELEGRAM_LOGIN_SECRET")
+        return self
+
+    @field_validator("openai_base_url", "telegram_api_url")
     @classmethod
-    def _secure_base_url(cls, value: str) -> str:
+    def _secure_base_url(cls, value: str, field: ValidationInfo) -> str:
         """The key is sent here, so it travels over TLS (plain http only to this machine)."""
+        name = field.field_name.upper()
         parts = urlsplit(value)
         local = parts.hostname in ("localhost", "127.0.0.1", "::1")
         if parts.scheme != "https" and not (parts.scheme == "http" and local):
-            raise ValueError("OPENAI_BASE_URL must be an https address")
+            raise ValueError(f"{name} must be an https address")
         if parts.username or parts.password:
-            raise ValueError("OPENAI_BASE_URL must not contain credentials")
+            raise ValueError(f"{name} must not contain credentials")
         return value
 
     @property

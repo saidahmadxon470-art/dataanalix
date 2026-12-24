@@ -63,7 +63,7 @@ them, without removing or renumbering anything above**:
 | 25 (done) | Performance optimization | Built in Phase 25: see [performance.md](performance.md). Profiled first; type detection, cleaning, verifier parsing and the database session were the measured bottlenecks. On the same machine: index of a 13 MB / 300,000-row file 4.4 → 2.3 s, a report 37 → 14 s, a 50 MiB file indexed 14.7 → 7.2 s and cleaned 30.6 → 22.6 s, a request's database session 7.2 → 2.1 ms; results are byte-identical (checked). Heavy-job limits are now settings. Benchmarks and performance tests added. Not done: any real-provider call, several API processes or a shared rate-limit store, production hardware, a 50 MiB XLSX, browser Lighthouse, a prepared-statement cache (LATER, behind a flag), per-route message loading (LATER). The Dashboard Builder and the Intelligence Optimization System stay separate roadmap extensions and were not started. Still open from earlier phases: the Phase 19 real-provider baseline and the real-provider validation of the Phase 20 AI summary |
 | 26 (prepared, not deployed) | Deployment | Prepared in Phase 26: see [deployment.md](deployment.md). Recommended: one small Linux server running three containers (Caddy for HTTPS, the web app, the API as one process) plus a hosted Supabase project (Free for staging, Pro for production). Production Dockerfiles, a production Compose file, an environment template, startup checks that refuse an incomplete production configuration, JSON logs, a smoke-test script, a GitHub CI workflow, a backup script, a tested restore drill and rollback steps. A shared rate-limit store was evaluated and not built (the preview cache and heavy-job slots are per process too; one process measured sufficient). **Nothing was deployed, no account was created, nothing was bought.** Pending: choosing a host and domain, creating the Supabase project, the first staging deploy, running CI on GitHub, sign-in and a 50 MB upload against hosted services, a Storage backup. Vercel was found unsuitable for the web app (4.5 MB request body limit against 50 MB uploads). Still open from earlier phases: the Phase 19 real-provider baseline and the Phase 20 AI summary validation |
 | 27 (local only; staging blocked) | Production testing | See [production-testing.md](production-testing.md). The production images were tested on one laptop against the local Supabase: end-to-end, a 52 MB upload, restarts and a frozen database, a security probe, database and Storage restore drills. Two defects fixed. **Decision: not ready for beta** until staging is deployed and tested. Still open: the Phase 19 real-provider baseline and the Phase 20 AI summary validation |
-| 28 (prepared, not launched) | Beta launch | See [beta.md](beta.md). Built: invitation-only registration with a maximum, first-use guide, Help, feedback, metrics from existing data, runbook and success criteria. **Decision: not ready to invite**: no deployment, e-mail, backups or monitoring. Nobody was invited |
+| 28 (prepared, not launched) | Beta launch | See [beta.md](beta.md). Built: invitation-only registration with a maximum, first-use guide, Help, feedback, metrics from existing data, runbook and success criteria. Since 2026-12-24 people sign in with Google or a Telegram code only, see [auth.md](auth.md). **Decision: not ready to invite**: no deployment, Google and Telegram keys, backups or monitoring. Nobody was invited |
 
 **Numbering conflict, to be settled by the owner.** The table above (Phases 14 to 20) differs
 from the numbers in the brief. In Phase 12 this file was renumbered (AI Mode moved from 12 to
@@ -98,7 +98,7 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 
 Deferred on purpose so far ([architecture](architecture.md#deferred-on-purpose)): CI,
 structured logging and request IDs, rate limiting, background jobs and production
-Dockerfiles. Also a hosted database with backups, email delivery and monitoring.
+Dockerfiles. Also a hosted database with backups and monitoring.
 Recommended no later than the first release to people outside the team, and in any case
 before Phases 16 to 19.
 
@@ -113,7 +113,7 @@ before Phases 16 to 19.
 | AI Mode / AI Data Analyst | 14 (done) | Analyst service over the engine; `conversations`, `messages`, `usage_events` |
 | Automated analytics | 14 | - |
 | Code Studio | 15 | - |
-| Scheduled reports and alerts | 16 | Emails in the user's language (sign-in emails only today) |
+| Scheduled reports and alerts | 16 | The user's language is saved; nothing is sent today. Telegram accounts have no email |
 | Public API and SDK | 17 | Versioned `/api/v1`, stable error codes, types generated from OpenAPI, `audit_logs` table |
 | Embedded dashboards | 18 | - (pages currently refuse to be framed) |
 | MCP server | 19 | - |

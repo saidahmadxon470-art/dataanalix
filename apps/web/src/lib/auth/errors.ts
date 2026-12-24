@@ -1,24 +1,33 @@
-import type { ErrorKey } from "@/lib/api-errors";
+/** Why signing in did not finish. Each has a text in messages/*.json under `login.problems`. */
+export const SIGN_IN_PROBLEMS = [
+  "cancelled",
+  "failed",
+  "notSetUp",
+  "unavailable",
+  "invitation",
+  "closed",
+] as const;
+export type SignInProblem = (typeof SIGN_IN_PROBLEMS)[number];
 
-const BY_CODE: Record<string, ErrorKey> = {
-  invalid_credentials: "invalidCredentials",
-  weak_password: "weakPassword",
-  same_password: "samePassword",
-  over_email_send_rate_limit: "rateLimit",
-  over_request_rate_limit: "rateLimit",
-  otp_expired: "linkInvalid",
-  signup_disabled: "signupDisabled",
-  email_address_invalid: "invalidEmail",
-  validation_failed: "invalidEmail",
-  user_already_exists: "generic",
-  reauthentication_needed: "linkInvalid",
-};
+export const isSignInProblem = (value: unknown): value is SignInProblem =>
+  SIGN_IN_PROBLEMS.includes(value as SignInProblem);
 
-/** Supabase messages are never shown as they are: they can reveal whether an account exists. */
-export function authErrorKey(error: { code?: string; status?: number }): ErrorKey {
-  if (error.code && error.code in BY_CODE) return BY_CODE[error.code];
-  if (error.status === 429) return "rateLimit";
-  // Network failures have no status; 5xx means the auth service is unwell.
-  if (!error.status || error.status >= 500) return "unavailable";
-  return "generic";
+/** The login page, saying what went wrong. It keeps the page to open once signing in works. */
+export const loginWith = (problem: SignInProblem, next: string) =>
+  `/login?${new URLSearchParams({ problem, next })}`;
+
+/**
+ * What Supabase says when it sends the visitor back without a code. Its own text is never
+ * shown: it is in English, and it describes our database.
+ */
+export function signInProblem(answer: URLSearchParams, inviteOnly: boolean): SignInProblem {
+  const code = answer.get("error_code");
+  if (code === "signup_disabled") return "closed";
+  // Without a code of Supabase's own, this is what Google answered.
+  if (answer.get("error") === "access_denied" && !code) return "cancelled";
+  // The database refuses an account that is not invited (or when the beta is full). For that
+  // Supabase has no code, only these words, which it also uses for any other refusal there.
+  const refused = answer.get("error_description") === "Database error saving new user";
+  if (refused && inviteOnly) return "invitation";
+  return "failed";
 }

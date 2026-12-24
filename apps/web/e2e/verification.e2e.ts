@@ -4,10 +4,9 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, grant, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
-const password = randomUUID();
 const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser() };
 const other = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser() };
 let token = "";
@@ -23,18 +22,15 @@ const call = async (path: string, init: RequestInit = {}) =>
 beforeAll(async () => {
   loadKeys();
   for (const user of [owner, other]) {
-    await admin("/users", {
-      method: "POST",
-      body: JSON.stringify({ email: user.address, password, email_confirm: true }),
-    });
+    await createUser(user.address);
   }
-  token = (await (await grant("password", { email: owner.address, password })).json()).access_token;
+  token = await accessToken(owner.address);
   const post = async (path: string, name: string) =>
     ((await (await call(path, { method: "POST", body: JSON.stringify({ name }) })).json()).id as string);
   const workspace = await post("/workspaces", "Sales");
   const project = await post(`/workspaces/${workspace}/projects`, "Q4");
-  await logIn(owner.browser, owner.address, password);
-  await logIn(other.browser, other.address, password);
+  await logIn(owner.browser, owner.address);
+  await logIn(other.browser, other.address);
   const csv = "city,sales\nBuxoro,10\nBuxoro,20\nNamangan,5\nNamangan,\n";
   const uploaded = await owner.browser.request(`/api/uploads/${project}`, {
     method: "POST",

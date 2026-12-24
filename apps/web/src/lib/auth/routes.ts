@@ -12,9 +12,7 @@ const PROTECTED = [
   "/feedback",
   "/workspaces",
   "/profile",
-  "/reset-password",
 ];
-const GUEST_ONLY = ["/login", "/signup", "/forgot-password", "/verify-email"];
 const HOME = "/dashboard";
 
 const matches = (pathname: string, routes: string[]) =>
@@ -36,10 +34,9 @@ export function redirectFor(
   hadSession: boolean,
 ): string | null {
   if (!signedIn && matches(pathname, PROTECTED)) {
-    const params = new URLSearchParams();
-    if (pathname !== "/reset-password") params.set("next", pathname + search);
+    const params = new URLSearchParams({ next: pathname + search });
     if (hadSession) params.set("reason", "expired");
-    return params.size ? `/login?${params}` : "/login";
+    return `/login?${params}`;
   }
-  return signedIn && matches(pathname, GUEST_ONLY) ? HOME : null;
+  return signedIn && matches(pathname, ["/login"]) ? HOME : null;
 }

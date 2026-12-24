@@ -1,5 +1,6 @@
 """Application factory."""
 
+import asyncio
 import logging
 import threading
 from contextlib import asynccontextmanager
@@ -11,6 +12,8 @@ from app import __version__, logs, security
 from app.ai.registry import create_provider
 from app.ai.service import AIService
 from app.analysis import service as analysis_service
+from app.auth.codes import SignInCodes
+from app.auth.telegram import TelegramBot
 from app.auth.tokens import TokenVerifier
 from app.cleaning import service as cleaning_service
 from app.config import Settings, get_settings
@@ -38,6 +41,7 @@ from app.routes import (
     profiling,
     projects,
     reports,
+    telegram,
     uploads,
     usage,
     verification,
@@ -56,7 +60,8 @@ ERROR_RESPONSES = {code: {"model": ErrorResponse} for code in (401, 404, 422, 50
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     logs.configure(settings.log_level, settings.log_format)
-    # The HTTP client logs every address it calls; those carry user and file ids.
+    # The HTTP client logs every address it calls; those carry user and file ids and, for
+    # Telegram, the token of the bot.
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
@@ -73,6 +78,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.supabase_url and settings.supabase_publishable_key:
         storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
 
+    bot = None
+    if settings.telegram_bot_token:
+        token = settings.telegram_bot_token.get_secret_value()
+        bot = TelegramBot(token, SignInCodes(), settings.telegram_api_url)
+
     previews = PreviewCache(
         settings.preview_cache_dir,
         settings.preview_cache_mb * 1024 * 1024,
@@ -85,7 +95,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        listening = asyncio.create_task(bot.run()) if bot else None
         yield
+        if listening:
+            listening.cancel()
+            await asyncio.wait([listening])
         previews.close()  # before what a build in progress still uses
         if database:
             database.close()
@@ -106,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.token_verifier = token_verifier
     app.state.storage = storage
     app.state.previews = previews
+    app.state.telegram = bot
     app.state.upload_slots = threading.BoundedSemaphore(settings.upload_parallel)
     app.state.request_limiter = RateLimiter(settings.api_requests_per_minute)
     # Security events are written by the signed-in user's own call: a few a minute is plenty.
@@ -128,6 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     security.install(app)
     app.include_router(health.router, prefix=API_PREFIX)
     for module in (
+        telegram,
         me,
         overview,
         activity,

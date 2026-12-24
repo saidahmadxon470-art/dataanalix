@@ -1,66 +1,79 @@
 /**
- * The limited beta through the web app: invitation-only sign-up, first-use guidance, Help and
+ * The limited beta through the web app: accounts by invitation only, first-use guidance, Help and
  * feedback. Changes the local beta setting and puts it back.
  */
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, loadKeys, logIn } from "./support";
+import {
+  accountsOf, admin, askForCode, createUser, deleteUsers, loadKeys, logIn, needStandIn, newPerson, sql,
+} from "./support"; // fmt: skip
 
-const password = randomUUID();
 const invited = `e2e-${randomUUID()}@example.test`;
 const stranger = `e2e-${randomUUID()}@example.test`;
 const member = `e2e-${randomUUID()}@example.test`;
+const olim = newPerson("Olim", { username: `Olim_${randomUUID().slice(0, 8)}` });
+const olimInvite = `@${olim.username!.toLowerCase()}`;
 const browser = new Browser("en-US");
 
-const sql = (query: string) =>
-  execFileSync(
-    "docker",
-    ["exec", "supabase_db_dataanalix", "psql", "-U", "postgres", "-tAc", query],
-    { encoding: "utf8" },
-  ).trim();
-
-const signUp = (email: string) =>
-  new Browser("en-US").submit("/signup", 'name="confirmPassword"', {
-    fullName: "Beta Tester",
-    email,
-    password,
-    confirmPassword: password,
-  });
+/** Supabase opening an account, as it does when someone signs in for the first time. */
+const open = (email: string) =>
+  admin("/users", { method: "POST", body: JSON.stringify({ email, email_confirm: true }) });
 
 beforeAll(async () => {
   loadKeys();
-  await admin("/users", {
-    method: "POST",
-    body: JSON.stringify({ email: member, password, email_confirm: true }),
-  });
-  await logIn(browser, member, password);
-  sql(`insert into private.beta_invites (email) values ('${invited}')`);
+  await createUser(member);
+  await logIn(browser, member);
+  sql(`insert into private.beta_invites (invitee) values ('${invited}')`);
   sql("update private.beta_settings set invite_only = true, max_users = 10000");
 });
 afterAll(async () => {
   sql("update private.beta_settings set invite_only = false, max_users = 10");
-  sql(`delete from private.beta_invites where email = '${invited}'`);
-  await deleteUsers([invited, stranger, member]);
+  sql(`delete from private.beta_invites where invitee in ('${invited}', '${olimInvite}')`);
+  await deleteUsers([invited, stranger, member, ...accountsOf(olim)]);
 });
 
-describe("invitation-only sign-up", () => {
-  it("says so on the sign-up page", async () => {
-    expect((await new Browser("en-US").get("/signup")).html).toContain("limited beta");
+describe("accounts by invitation only", () => {
+  it("says so on the login page", async () => {
+    expect((await new Browser("en-US").get("/login")).html).toContain("limited beta");
   });
 
-  it("refuses an address that was not invited, with a clear message", async () => {
-    const answer = await signUp(stranger);
-    expect(answer.html).toContain("This address cannot be registered");
+  it("opens an account only for someone who was invited", async () => {
+    expect((await open(stranger)).ok).toBe(false);
     expect(sql(`select count(*) from auth.users where email = '${stranger}'`)).toBe("0");
+    expect((await open(invited)).ok).toBe(true);
   });
 
-  it("lets an invited address register", async () => {
-    expect((await signUp(invited)).location).toContain("/verify-email");
-    expect(sql(`select count(*) from auth.users where email = '${invited}'`)).toBe("1");
+  it("tells someone who was refused why", async () => {
+    // What Supabase answers when the database refuses the account.
+    const back =
+      "/auth/callback?error=server_error&error_description=Database+error+saving+new+user";
+    const guest = new Browser("en-US");
+    const page = await guest.get((await guest.get(back)).location!);
+    expect(page.html).toContain("the beta is by invitation");
+  });
+
+  it("knows someone in Telegram by their username", async () => {
+    await needStandIn();
+    const guest = new Browser("en-US");
+    const uninvited = await askForCode(guest, olim, "/datasets");
+    const refused = await uninvited.type(uninvited.code);
+    expect(refused.location).toBe("/login?problem=invitation&next=%2Fdatasets");
+    expect((await guest.get(refused.location!)).html).toContain("the beta is by invitation");
+    expect(accountsOf(olim)).toEqual([]);
+
+    sql(`insert into private.beta_invites (invitee) values ('${olimInvite}')`);
+    const welcome = await askForCode(guest, olim, "/datasets");
+    expect((await welcome.type(welcome.code)).location).toBe("/datasets");
+    expect(accountsOf(olim)).toHaveLength(1);
+  });
+
+  it("still lets members in", async () => {
+    const again = new Browser("en-US");
+    expect((await logIn(again, member)).location).toBe("/dashboard");
+    expect((await again.get("/dashboard")).status).toBe(200);
   });
 });
 

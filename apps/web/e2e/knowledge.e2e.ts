@@ -6,12 +6,11 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, loadKeys, logIn } from "./support";
+import { createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const python = `${root}services/api/.venv/Scripts/python.exe`;
 const helper = fileURLToPath(new URL("./knowledge_admin.py", import.meta.url));
-const password = randomUUID();
 const slug = `e2e-${randomUUID().slice(0, 8)}`;
 const writer = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), id: "" };
 const reviewer = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), id: "" };
@@ -24,12 +23,8 @@ const helperRun = (action: string, id: string) =>
 beforeAll(async () => {
   loadKeys();
   for (const user of [writer, reviewer, plain]) {
-    const created = await admin("/users", {
-      method: "POST",
-      body: JSON.stringify({ email: user.address, password, email_confirm: true }),
-    });
-    user.id = (await created.json()).id;
-    await logIn(user.browser, user.address, password);
+    user.id = await createUser(user.address);
+    await logIn(user.browser, user.address);
   }
   helperRun("add", writer.id);
   helperRun("add", reviewer.id);
@@ -131,7 +126,7 @@ describe("writing and reviewing", () => {
 
   it("shows the same screens in Uzbek", async () => {
     const uzbek = new Browser();
-    await logIn(uzbek, writer.address, password);
+    await logIn(uzbek, writer.address);
     await uzbek.submit("/dashboard", 'aria-label="Language"', { locale: "uz" });
     const page = await uzbek.get("/knowledge");
     expect(page.html).toContain("Bilimlar bazasi");

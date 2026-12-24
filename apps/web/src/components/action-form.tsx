@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
-import { MAX_NAME, MIN_PASSWORD } from "@/lib/auth/validation";
+import { MAX_NAME } from "@/lib/auth/validation";
 import type { FormState } from "@/lib/form-state";
 
 import { buttonClass } from "./button";
@@ -12,10 +12,9 @@ import { LocalizedForm } from "./localized-form";
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "select" | "textarea";
+  type?: "text" | "select" | "textarea" | "code";
   autoComplete?: string;
   defaultValue?: string;
-  minLength?: number;
   maxLength?: number;
   hint?: string;
   optional?: boolean;
@@ -43,7 +42,6 @@ export function ActionForm({
 }: Props) {
   const [state, submit, pending] = useActionState(action, {});
   const t = useTranslations();
-  const limits = { min: MIN_PASSWORD, max: MAX_NAME };
 
   return (
     <LocalizedForm action={submit} className="flex flex-col gap-4">
@@ -72,13 +70,15 @@ export function ActionForm({
               </select>
             ) : f.type === "textarea" ? (
               <textarea {...shared} rows={3} />
-            ) : (
+            ) : f.type === "code" ? (
               <input
                 {...shared}
-                type={f.type ?? "text"}
-                autoComplete={f.autoComplete}
-                minLength={f.minLength}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                className={`${control} text-center !text-xl tracking-[0.3em] tabular-nums`}
               />
+            ) : (
+              <input {...shared} type="text" autoComplete={f.autoComplete} />
             )}
             {f.hint && <span className="font-normal text-muted">{f.hint}</span>}
           </label>
@@ -86,7 +86,7 @@ export function ActionForm({
       })}
       {state.error && (
         <p role="alert" className="text-sm text-red-700">
-          {t(`errors.${state.error}`, limits)}
+          {t(`errors.${state.error}`, { max: MAX_NAME })}
         </p>
       )}
       {state.message && (

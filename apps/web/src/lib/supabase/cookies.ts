@@ -5,6 +5,17 @@
  */
 export const SESSION_COOKIE = "dataanalix-auth";
 
+/**
+ * Whether the browser holds a session, current or expired. Starting to sign in leaves a cookie
+ * of a similar name (the one-time key of that attempt), which is not a session.
+ */
+export const hasSessionCookie = (cookies: { name: string }[]) =>
+  cookies.some(({ name }) => name === SESSION_COOKIE || name.startsWith(`${SESSION_COOKIE}.`));
+
+/** The one-time key of an attempt to sign in. The library keeps those of the last five. */
+export const isSignInKey = (name: string) =>
+  name.startsWith(`${SESSION_COOKIE}-`) && name.endsWith("-code-verifier");
+
 export const sessionCookieOptions = {
   name: SESSION_COOKIE,
   path: "/",

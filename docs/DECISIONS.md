@@ -8,6 +8,55 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-24, sign-in with Google and a Telegram code
+
+The owner asked for Google and Telegram in place of the password login, and for Telegram to work
+with a code. How it works and how to set it up: [auth.md](auth.md). Results:
+[testing.md](testing.md#sign-in-with-google-and-a-telegram-code). The real Google and the real bot
+work on the owner's computer; on a public address they are untried.
+
+Decisions:
+
+- Both go through Supabase Auth, so sessions, tokens and row level security did not change.
+  Passwords are switched off in Supabase itself, not only hidden.
+- An older account with the same Google email goes on with its data. The beta invites a Google email
+  or a Telegram username.
+- Telegram's own login page was built first and worked. It asks people to confirm and gives no code,
+  so it was replaced the same day.
+- A code works only in the browser that asked for it. Codes are kept in memory, because the API runs
+  as one process and nothing about a person has to be written down for five minutes.
+- To Supabase our API is a Keycloak server. That needs no administrator key and no change to
+  Supabase, and it works on a developer's computer too.
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| A hosted Supabase project for staging | High: beta users need a public address | Low | Needed for any beta | Now, after approval | proposed |
+| A message in Telegram after each new sign-in | Medium: a stolen account is noticed at once | Low | Trust | Later, before a wider launch | proposed |
+| Join Google and Telegram to one account in Settings | Medium: a second way in, and no second empty account by mistake | Medium | Fewer lost accounts | Later, before a wider launch | proposed |
+| Notices through the bot, such as "your report is ready" | Medium: reaches people without an email; whoever has signed in already has the bot | Medium | More returning users | Later, once there is something to send | proposed |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| A person can be talked into passing the code on | A stranger gets into the account | The bot warns with every code; add the message above | proposed |
+| Whoever loses the Google or Telegram account loses this one | Support cannot safely give it back | Join the two (above) | proposed |
+| A Telegram account has no email | It can be reached only on Telegram | Ask for a contact in Feedback if needed | proposed |
+| Codes need Telegram and the one API process | While either is down nobody signs in with a code; open sessions go on | Accept | proposed |
+| All sign-ins reach Supabase from the address of the web server | Its limit per address is shared by all users | Raise it before launch | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| A code that works in any browser | With many people signing in at once, guessing would hit someone's code | proposed |
+| Codes by SMS or through Telegram's paid service | Each code costs money, and people would have to give a phone number | proposed |
+| Opening sessions with Supabase's administrator key | That key opens everyone's data and does not belong in the app | proposed |
+| Made-up email addresses for Telegram users | They look real and reach nobody | proposed |
+| Putting the local Supabase behind a public tunnel | Its administrator key is the same on every computer | proposed |
+
 ## 2026-12-23, after Phase 28 (beta preparation)
 
 The beta features were built; nothing is deployed and nobody was invited ([beta.md](beta.md)).

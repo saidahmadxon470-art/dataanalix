@@ -190,7 +190,11 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": [],
+    // Where Google and Telegram send people back to (apps/web/src/app/auth/callback).
+    "additional_redirect_urls": [
+      "http://localhost:3000/auth/callback",
+      "http://127.0.0.1:3000/auth/callback"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -253,7 +257,8 @@
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": true,
+      // Off: people sign in with Google or Telegram only (docs/auth.md).
+      "enabled": false,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
@@ -281,17 +286,6 @@
       //   "admin_email": "admin@email.com",
       //   "sender_name": "Admin"
       // },
-
-      "template": {
-        "confirmation": {
-          "subject": "{{ if eq (printf \"%v\" .Data.locale) \"uz\" }}DATAANALIX: emailingizni tasdiqlang{{ else }}DATAANALIX: confirm your email{{ end }}",
-          "content_path": "./supabase/templates/confirmation.html"
-        },
-        "recovery": {
-          "subject": "{{ if eq (printf \"%v\" .Data.locale) \"uz\" }}DATAANALIX: parolni tiklash{{ else }}DATAANALIX: reset your password{{ end }}",
-          "content_path": "./supabase/templates/recovery.html"
-        }
-      },
 
       // Uncomment to customize email template
       // "template": {
@@ -390,6 +384,25 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      // Turned on by scripts/db-start.mjs when .env has the two values.
+      "google": {
+        "enabled": false,
+        "client_id": "",
+        "secret": "",
+        // Only matters for tokens handed over by a Google button on the page, which is not used.
+        "skip_nonce_check": true
+      },
+      // Signing in with a Telegram code. Supabase has no such provider, so its Keycloak one is
+      // pointed at our own small sign-in service (docs/auth.md). host.docker.internal is this
+      // computer, seen from inside Docker. The secret is the sample in .env.example: it opens
+      // nothing but this local stack, and the API refuses it in production.
+      "keycloak": {
+        "enabled": true,
+        "client_id": "dataanalix",
+        "secret": "local-dev-only-telegram-sign-in-secret",
+        "url": "http://host.docker.internal:3000/auth/telegram",
+        "email_optional": true
+      },
       "apple": {
         "enabled": false,
         "client_id": "",

@@ -36,9 +36,10 @@ class TokenVerifier:
             # Rejects other roles (anon, service_role) and anonymous sign-ins.
             if claims.get("role") != "authenticated" or claims.get("is_anonymous"):
                 raise Unauthorized()
-            email = claims.get("email")
+            email = claims.get("email")  # empty for accounts opened with Telegram
             return Principal(
-                user_id=UUID(claims["sub"]), email=email if isinstance(email, str) else None
+                user_id=UUID(claims["sub"]),
+                email=email if isinstance(email, str) and email else None,
             )
         except jwt.PyJWKClientConnectionError as exc:
             raise ServiceUnavailable("Sign-in keys could not be fetched.") from exc

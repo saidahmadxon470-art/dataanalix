@@ -12,11 +12,10 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, grant, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3000";
 const API = "http://127.0.0.1:8000/api/v1";
-const password = randomUUID();
 const address = `e2e-${randomUUID()}@example.test`;
 const browser = new Browser();
 let userId = "";
@@ -45,13 +44,7 @@ const upload = (body: string) =>
 describe.skipIf(!process.env.E2E_LARGE)("large files through the deployment", () => {
   beforeAll(async () => {
     loadKeys();
-    const created = await (
-      await admin("/users", {
-        method: "POST",
-        body: JSON.stringify({ email: address, password, email_confirm: true }),
-      })
-    ).json();
-    userId = created.id;
+    userId = await createUser(address);
     for (const [metric, period, value] of [
       ["file_bytes", "each", 52428800],
       ["upload_bytes", "day", 2147483648],
@@ -61,8 +54,8 @@ describe.skipIf(!process.env.E2E_LARGE)("large files through the deployment", ()
         `docker exec supabase_db_dataanalix psql -U postgres -q -c "insert into public.user_limit_overrides (user_id, metric, period, limit_value, reason, set_by) values ('${userId}', '${metric}', '${period}', ${value}, 'large e2e', '${userId}')"`,
       );
     }
-    token = (await (await grant("password", { email: address, password })).json()).access_token;
-    await logIn(browser, address, password);
+    token = await accessToken(address);
+    await logIn(browser, address);
     const post = async (path: string, name: string) =>
       (
         await (
@@ -81,7 +74,7 @@ describe.skipIf(!process.env.E2E_LARGE)("large files through the deployment", ()
     await fetch(`${API}/me/deletion`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ confirm_email: address }),
+      body: JSON.stringify({ confirmation: address }),
     });
     await deleteUsers([address]);
   });

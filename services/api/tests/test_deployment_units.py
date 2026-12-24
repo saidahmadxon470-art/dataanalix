@@ -28,10 +28,13 @@ def test_production_without_a_required_setting_does_not_start(name):
         make_settings(**GOOD | {name: None})
 
 
-def test_production_with_the_sample_database_password_does_not_start():
-    sample = "postgresql://dataanalix_api:local-dev-only@127.0.0.1:55322/postgres"
-    with pytest.raises(ValidationError, match="sample development password"):
-        make_settings(**GOOD | {"database_url": sample})
+def test_production_with_a_sample_secret_does_not_start():
+    for name, sample in {
+        "database_url": "postgresql://dataanalix_api:local-dev-only@127.0.0.1:55322/postgres",
+        "telegram_login_secret": "local-dev-only-telegram-sign-in-secret",
+    }.items():
+        with pytest.raises(ValidationError, match=f"{name.upper()} still has the sample"):
+            make_settings(**GOOD | {name: sample})
 
 
 def test_production_with_a_plain_http_supabase_address_does_not_start():

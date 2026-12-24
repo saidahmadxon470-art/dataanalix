@@ -8,7 +8,7 @@ import { DEFAULT_THEME, isTheme, THEME_COOKIE, type Theme } from "@/lib/theme";
 
 /**
  * Signed in: the profile's theme, so it follows the user to every device. Otherwise the last
- * choice made in this browser (login and sign-up pages), else the device's own setting.
+ * choice made in this browser (the login page), else the device's own setting.
  */
 export async function resolveTheme(): Promise<Theme> {
   if (await getUser()) {

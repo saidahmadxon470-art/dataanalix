@@ -8,7 +8,7 @@ from uuid import UUID
 
 import httpx2
 import pytest
-from helpers import SUPABASE_URL
+from helpers import SUPABASE_URL, sign_in
 from pg8000.exceptions import DatabaseError
 from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
 from test_reports_api import DATA as SHOP_DATA
@@ -74,7 +74,7 @@ def test_the_profile_never_carries_secrets(api, make_user):
     }  # fmt: skip
 
 
-def test_preferences_are_saved_and_read_back_from_another_session(api, make_user, publishable_key):
+def test_preferences_are_saved_and_read_back_from_another_session(api, make_user, keys):
     user = make_user()
     saved = api.patch(
         ME,
@@ -83,14 +83,7 @@ def test_preferences_are_saved_and_read_back_from_another_session(api, make_user
     )
     assert saved.status_code == 200
     # A second device is just another token for the same account: it reads the same row.
-    other_device = httpx2.post(
-        f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
-        headers={"apikey": publishable_key},
-        json={"email": user.email, "password": user.password},
-        timeout=20,
-    )
-    assert other_device.status_code == 200
-    headers = {"Authorization": f"Bearer {other_device.json()['access_token']}"}
+    headers = {"Authorization": f"Bearer {sign_in(keys, user.email)['access_token']}"}
     profile = api.get(ME, headers=headers).json()
     assert (profile["theme"], profile["locale"]) == ("dark", "uz")
     assert (profile["notify_product"], profile["notify_usage"]) == (True, False)
@@ -165,7 +158,7 @@ def test_the_signed_out_cannot_reach_settings(api):
     assert api.get(ME).status_code == 401
     assert api.patch(ME, json={"theme": "dark"}).status_code == 401
     assert api.put(f"{ME}/avatar", content=png()).status_code == 401
-    assert api.post(f"{ME}/deletion", json={"confirm_email": "a@b.c"}).status_code == 401
+    assert api.post(f"{ME}/deletion", json={"confirmation": "a@b.c"}).status_code == 401
 
 
 # --- avatar ----------------------------------------------------------------------------------
@@ -265,16 +258,17 @@ def test_avatars_are_private_to_their_owner(api, make_user, publishable_key):
 # --- security events -------------------------------------------------------------------------
 
 
-def test_only_the_two_web_events_can_be_recorded_and_each_user_sees_their_own(api, make_user):
+def test_only_the_web_event_can_be_recorded_and_each_user_sees_their_own(api, make_user):
     alice, bob = make_user(), make_user()
-    for event in ("password_change_requested", "other_sessions_signed_out"):
-        sent = api.post(f"{ME}/events", json={"event": event}, headers=alice.headers)
-        assert sent.status_code == 204
-    for forged in ("account_deleted", "avatar_changed", "anything"):
+    sent = api.post(
+        f"{ME}/events", json={"event": "other_sessions_signed_out"}, headers=alice.headers
+    )
+    assert sent.status_code == 204
+    for forged in ("account_deleted", "avatar_changed", "password_change_requested", "anything"):
         response = api.post(f"{ME}/events", json={"event": forged}, headers=alice.headers)
         assert response.status_code == 422
     mine = api.get(f"{ME}/events", headers=alice.headers).json()
-    assert [e["event"] for e in mine] == ["other_sessions_signed_out", "password_change_requested"]
+    assert [e["event"] for e in mine] == ["other_sessions_signed_out"]
     assert api.get(f"{ME}/events", headers=bob.headers).json() == []
 
 
@@ -288,7 +282,7 @@ def test_avatar_changes_leave_events(api, make_user):
 
 def test_events_cannot_be_written_or_changed_from_the_data_api(api, make_user):
     alice, bob = make_user(), make_user()
-    api.post(f"{ME}/events", json={"event": "password_change_requested"}, headers=alice.headers)
+    api.post(f"{ME}/events", json={"event": "other_sessions_signed_out"}, headers=alice.headers)
     forged = {"user_id": alice.id, "user_ref": "x", "event": "account_deleted"}
     assert data_api(bob, "POST", "account_events", json=forged).status_code in (401, 403)
     assert data_api(alice, "DELETE", "account_events").status_code in (400, 401, 403, 404)
@@ -296,7 +290,7 @@ def test_events_cannot_be_written_or_changed_from_the_data_api(api, make_user):
         alice, "PATCH", "account_events", json={"event": "avatar_removed"}
     ).status_code in (400, 401, 403, 404)
     rows = data_api(alice, "GET", "account_events").json()
-    assert [r["event"] for r in rows] == ["password_change_requested"]  # nothing was changed
+    assert [r["event"] for r in rows] == ["other_sessions_signed_out"]  # nothing was changed
     assert data_api(bob, "GET", "account_events").json() == []
     for function, payload in (
         ("record_account_event", {"p_event": "account_deleted"}),
@@ -336,7 +330,7 @@ def test_deleting_an_account_removes_every_row_and_file_it_owned(api, admin, mak
     before = stored(admin, user.id)
     assert before["datasets"] >= 1 and before["reports"] >= 1 and before["avatars"] == 1
 
-    response = api.post(f"{ME}/deletion", json={"confirm_email": user.email}, headers=user.headers)
+    response = api.post(f"{ME}/deletion", json={"confirmation": user.email}, headers=user.headers)
     assert response.status_code == 204, response.text
 
     assert stored(admin, user.id) == {"datasets": 0, "reports": 0, "avatars": 0}
@@ -375,16 +369,27 @@ def test_the_confirmation_must_be_the_accounts_own_email(api, admin, make_tree):
     tree, _ = full_account(api, make_tree)
     user = tree.user
     for typed in ("", "someone@example.test", user.email + "x", "DELETE"):
-        response = api.post(f"{ME}/deletion", json={"confirm_email": typed}, headers=user.headers)
+        response = api.post(f"{ME}/deletion", json={"confirmation": typed}, headers=user.headers)
         assert response.status_code == 422
         assert response.json()["error"]["code"] == "confirm_mismatch"
     assert me(api, user)["id"] == user.id
     assert stored(admin, user.id)["datasets"] >= 1
     # Case does not matter, as with sign-in.
     ok = api.post(
-        f"{ME}/deletion", json={"confirm_email": f"  {user.email.upper()} "}, headers=user.headers
+        f"{ME}/deletion", json={"confirmation": f"  {user.email.upper()} "}, headers=user.headers
     )
     assert ok.status_code == 204
+
+
+def test_an_account_without_an_email_is_deleted_by_typing_the_word(api, admin, make_user):
+    user = make_user(telegram=True)
+    assert me(api, user)["email"] is None
+    for typed in ("", "None", "someone@example.test"):
+        refused = api.post(f"{ME}/deletion", json={"confirmation": typed}, headers=user.headers)
+        assert refused.json()["error"]["code"] == "confirm_mismatch"
+    ok = api.post(f"{ME}/deletion", json={"confirmation": " delete "}, headers=user.headers)
+    assert ok.status_code == 204, ok.text
+    assert admin.run("select count(*) from auth.users where id = :u", u=user.id) == [[0]]
 
 
 def test_a_storage_failure_leaves_the_account_so_that_nothing_is_orphaned(
@@ -400,7 +405,7 @@ def test_a_storage_failure_leaves_the_account_so_that_nothing_is_orphaned(
         return real(self, token, path, bucket)
 
     monkeypatch.setattr(Storage, "remove", broken)
-    response = api.post(f"{ME}/deletion", json={"confirm_email": user.email}, headers=user.headers)
+    response = api.post(f"{ME}/deletion", json={"confirmation": user.email}, headers=user.headers)
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "deletion_incomplete"
     # The account is still there, and the files are still queued for removal.
@@ -410,7 +415,7 @@ def test_a_storage_failure_leaves_the_account_so_that_nothing_is_orphaned(
     assert stored(admin, user.id)["datasets"] >= 1
 
     monkeypatch.undo()
-    retry = api.post(f"{ME}/deletion", json={"confirm_email": user.email}, headers=user.headers)
+    retry = api.post(f"{ME}/deletion", json={"confirmation": user.email}, headers=user.headers)
     assert retry.status_code == 204, retry.text
     assert stored(admin, user.id) == {"datasets": 0, "reports": 0, "avatars": 0}
     assert admin.run("select count(*) from auth.users where id = :u", u=user.id)[0][0] == 0
@@ -445,6 +450,6 @@ def test_the_database_function_refuses_while_files_or_workspaces_remain(api, adm
 
 def test_one_user_cannot_delete_another_through_the_function(api, admin, make_user):
     alice, bob = make_user(), make_user()
-    api.post(f"{ME}/deletion", json={"confirm_email": bob.email}, headers=bob.headers)
+    api.post(f"{ME}/deletion", json={"confirmation": bob.email}, headers=bob.headers)
     assert admin.run("select count(*) from auth.users where id = :u", u=alice.id)[0][0] == 1
     assert me(api, alice)["id"] == alice.id

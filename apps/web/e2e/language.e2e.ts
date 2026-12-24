@@ -3,12 +3,14 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { deleteUsers, email, loadKeys, logIn, MAIL } from "./support";
+import { createUser, deleteUsers, loadKeys, logIn, sql } from "./support";
 
 const address = `e2e-${randomUUID()}@example.test`;
-const password = randomUUID();
 
-beforeAll(loadKeys);
+beforeAll(async () => {
+  loadKeys();
+  await createUser(address);
+});
 afterAll(() => deleteUsers([address]));
 
 const lang = (html: string) => /<html lang="([^"]+)"/.exec(html)?.[1];
@@ -34,16 +36,13 @@ describe("guests", () => {
     for (const [path, title] of [
       ["/login", "Kirish"],
       ["/login", "Kirish"],
-      ["/signup", "Hisob yaratish"],
-      ["/forgot-password", "Parolni tiklash"],
-      ["/verify-email", "Emailingizni tekshiring"],
       ["/", "Ma'lumotni qarorga aylantiring."],
     ]) {
       const page = await browser.get(path);
       expect([path, lang(page.html), heading(page.html)]).toEqual([path, "uz", title]);
     }
     await choose(browser, "/login", "en", "Til");
-    expect(heading((await browser.get("/signup")).html)).toBe("Create account");
+    expect(heading((await browser.get("/login")).html)).toBe("Log in");
   });
 
   it("ignore a language that is not supported", async () => {
@@ -52,10 +51,10 @@ describe("guests", () => {
     expect(lang((await browser.get("/login")).html)).toBe("en");
   });
 
-  it("see server-side errors and missing pages in their language", async () => {
+  it("see what went wrong, and missing pages, in their language", async () => {
     const browser = new Browser("uz");
-    const failed = await logIn(browser, `nobody-${randomUUID()}@example.test`, password);
-    expect(failed.html).toContain("Email yoki parol noto&#x27;g&#x27;ri.");
+    const { location } = await browser.get("/auth/callback?error=access_denied");
+    expect((await browser.get(location!)).html).toContain("Kirish bekor qilindi.");
     const missing = await browser.get("/no-such-page");
     expect(missing.status).toBe(404);
     expect(heading(missing.html) ?? missing.html).toContain("Sahifa topilmadi");
@@ -66,25 +65,17 @@ describe("signed-in users", () => {
   const phone = new Browser("en-US");
   const laptop = new Browser("en-US");
 
-  it("sign up in their language and get the email in it", async () => {
-    await choose(phone, "/signup", "uz");
-    await phone.submit("/signup", 'name="confirmPassword"', {
-      fullName: "Aziza Karimova",
-      email: address,
-      password,
-      confirmPassword: password,
-    });
-    const message = await email(address, "email");
-    expect(message.subject).toBe("DATAANALIX: emailingizni tasdiqlang");
-    expect(message.html).toContain("Emailni tasdiqlash");
-
-    await phone.submit(message.link, 'name="token_hash"');
+  it("start in the language they chose on the login page", async () => {
+    sql(`update auth.users set created_at = now() where email = '${address}'`); // the first time
+    await choose(phone, "/login", "uz");
+    await logIn(phone, address);
     expect(lang((await phone.get("/dashboard")).html)).toBe("uz");
   });
 
   it("get their profile language on another device", async () => {
+    sql(`update auth.users set created_at = now() - interval '1 day' where email = '${address}'`);
     await choose(laptop, "/login", "en"); // this device was last used in English
-    await logIn(laptop, address, password);
+    await logIn(laptop, address);
     expect(lang((await laptop.get("/dashboard")).html)).toBe("uz");
   });
 
@@ -96,15 +87,6 @@ describe("signed-in users", () => {
     }
     const settings = await phone.get("/settings");
     expect(settings.html).toMatch(/<option value="en" selected/);
-  });
-
-  it("get later emails in the newly chosen language", async () => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await fetch(`${MAIL}/messages`, { method: "DELETE" });
-    await new Browser().submit("/forgot-password", 'name="email"', { email: address });
-    const message = await email(address, "recovery");
-    expect(message.subject).toBe("DATAANALIX: reset your password");
-    expect(message.html).toContain("Choose a new password");
   });
 
   it("keep the language after logging out", async () => {

@@ -18,7 +18,12 @@ from app.main import create_app
 
 pytestmark = pytest.mark.integration
 V1 = "/api/v1"
-OPEN = {f"{V1}/health", f"{V1}/health/ready"}  # no user data; for load balancers
+OPEN = {
+    f"{V1}/health",  # no user data; for load balancers
+    f"{V1}/health/ready",
+    f"{V1}/auth/telegram/start",  # signing in: there is no user yet (test_telegram_sign_in.py)
+    f"{V1}/auth/telegram/code",
+}
 SECURITY_HEADERS = {
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
@@ -44,7 +49,7 @@ class Fill(dict):
 # --- authentication ---------------------------------------------------------------------------
 
 
-def test_every_route_but_health_refuses_a_request_without_a_token(api):
+def test_every_route_but_health_and_sign_in_refuses_a_request_without_a_token(api):
     served = list(routes(api))
     assert len(served) > 80  # a guard against the walk silently finding nothing
     for method, path in served:
@@ -168,7 +173,7 @@ def test_the_limit_counts_requests_that_fail_too(strict_api, make_user):
 
 def test_security_events_cannot_be_used_to_fill_the_log(api, make_user, admin):
     user = make_user()
-    body = {"event": "password_change_requested"}
+    body = {"event": "other_sessions_signed_out"}
     codes = [
         api.post(f"{V1}/me/events", json=body, headers=user.headers).status_code for _ in range(14)
     ]
@@ -224,7 +229,7 @@ def test_a_rejected_request_does_not_echo_what_was_sent(api, make_user):
     for response in (
         api.post(f"{V1}/workspaces", json={"name": 5, "note": SECRET}, headers=user.headers),
         api.patch(f"{V1}/me", json={"full_name": [SECRET], "theme": SECRET}, headers=user.headers),
-        api.post(f"{V1}/me/deletion", json={"confirm_email": SECRET}, headers=user.headers),
+        api.post(f"{V1}/me/deletion", json={"confirmation": SECRET}, headers=user.headers),
     ):
         assert response.status_code in (422,)
         assert SECRET not in response.text
@@ -267,9 +272,7 @@ def test_a_token_that_outlives_its_account_can_neither_read_nor_write(api, make_
     assert (
         api.post(f"{V1}/workspaces", json={"name": "Mine"}, headers=user.headers).status_code == 201
     )
-    deleted = api.post(
-        f"{V1}/me/deletion", json={"confirm_email": user.email}, headers=user.headers
-    )
+    deleted = api.post(f"{V1}/me/deletion", json={"confirmation": user.email}, headers=user.headers)
     assert deleted.status_code == 204
 
     # The old access token still has a valid signature until it expires; the data is gone.
@@ -292,7 +295,7 @@ def test_a_token_that_outlives_its_account_can_neither_read_nor_write(api, make_
 
 def test_the_data_api_agrees_after_the_account_is_gone(api, make_user):
     user = make_user()
-    api.post(f"{V1}/me/deletion", json={"confirm_email": user.email}, headers=user.headers)
+    api.post(f"{V1}/me/deletion", json={"confirmation": user.email}, headers=user.headers)
     response = httpx2.post(
         f"{SUPABASE_URL}/rest/v1/workspaces",
         json={"name": "Ghost", "owner_id": user.id},

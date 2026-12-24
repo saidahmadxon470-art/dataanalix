@@ -39,6 +39,18 @@ class ServiceUnavailable(AppError):
     status_code, code, message = 503, "service_unavailable", "The service is not available."
 
 
+class CodeRejected(AppError):
+    """Why a sign-in code did not work. The web app has a message for each code."""
+
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = {
+            "code_wrong": (422, "The code is not right."),
+            "code_expired": (409, "The code no longer works. Ask the bot for a new one."),
+        }[code]
+        super().__init__(message)
+
+
 # Why a file was refused. The web app has a message for each code.
 _REJECTIONS: dict[str, tuple[int, str]] = {
     "unsupported_type": (415, "Only CSV (.csv) and Excel (.xlsx) files are accepted."),
@@ -374,7 +386,7 @@ _SETTINGS: dict[str, tuple[int, str]] = {
     "avatar_too_large": (413, "The picture is larger than 1 MB."),
     "avatar_type": (415, "Use a PNG, JPEG or WebP picture."),
     "avatar_empty": (422, "The picture is empty."),
-    "confirm_mismatch": (422, "The email you typed is not this account's email."),
+    "confirm_mismatch": (422, "What you typed does not confirm deleting this account."),
     "deletion_incomplete": (
         503,
         "Your data was removed but some files could not be deleted yet. Try again.",

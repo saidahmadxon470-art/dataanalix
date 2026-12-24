@@ -12,7 +12,7 @@ checked**. Nothing here is a certification.
 | Uploaded files | Any user | Malformed or hostile CSV/XLSX, ZIP bombs, macros, oversized files, path tricks |
 | Analytics engine | A user (through parameters), a file (through its contents), the AI (through its plans) | SQL or code injection, runaway queries, reading another dataset |
 | AI provider key and prompts | A user (prompt injection), a dataset (column names and cells), the knowledge base | Key exposure, the model being talked into acting, invented numbers, data sent out |
-| Accounts | Attackers with a stolen or old token | Use after sign-out or deletion, password reset abuse, session theft |
+| Accounts | Attackers with a stolen or old token | Use after sign-out or deletion, a forged or replayed return from Google, a guessed or stolen Telegram code, session theft |
 | The service | Scripts and loops | Exhausting the database, disk, provider budget |
 
 Not in scope: attacks on the hosting platform, on Supabase itself, physical access, social
@@ -55,7 +55,7 @@ No critical or high issue was found. Nothing in the audit was "fixed" by looseni
 
 | Area | What was verified | How |
 | --- | --- | --- |
-| Authentication | Every route but `/health` and `/health/ready` answers 401 without a token and with an invalid one; malformed headers, `alg: none`, a changed signature or body, the publishable key, a service-role token are refused | Tested (walks the OpenAPI document, so a new route is covered automatically) |
+| Authentication | Every route but `/health`, `/health/ready` and the two for a [Telegram code](#codes-from-the-telegram-bot) answers 401 without a token and with an invalid one; malformed headers, `alg: none`, a changed signature or body, the publishable key, a service-role token are refused | Tested (walks the OpenAPI document, so a new route is covered automatically) |
 | Cross-user isolation | API and Data API return and change nothing of another user's | Tested (`test_isolation.py`, `test_security_api.py`) |
 | Database | Every security-definer function has a pinned `search_path`; none is callable by `anon` or `public`; only three answer signed-in users (about the caller) | Tested, and the list is pinned so a new migration that widens it fails |
 | Storage | All buckets private, with size and type limits; another user cannot list, read, sign or overwrite a file; no public address works | Tested |
@@ -65,6 +65,25 @@ No critical or high issue was found. Nothing in the audit was "fixed" by looseni
 | Errors | The rejected input is not echoed; an unexpected error is a generic 500 | Tested |
 | Dependencies | `npm audit --omit=dev`: 0 vulnerabilities | Run |
 | After deletion | A token that outlives its account cannot read or write; no files or rows remain | Tested |
+
+## Codes from the Telegram bot
+
+Added on 2026-12-24 ([how it works](auth.md#signing-in-with-a-telegram-code)). `POST
+/auth/telegram/start` and `/code` are the only API routes for people without a session.
+
+| Risk | What stops it | How checked |
+| --- | --- | --- |
+| Guessing a code | It works only with the random 256-bit secret of the browser that asked (`HttpOnly` cookie), and ends after 5 wrong attempts | Tested |
+| Someone sees the code, the link or the QR code | Useless without that cookie; the link carries only its SHA-256 | Tested |
+| Using a code or grant again | Each works once; 5 minutes and 1 minute | Tested |
+| Calling the two addresses meant for Supabase | They need the shared secret, or a one-time token that only the first of them gives; nothing over 4 KB is passed on | Tested |
+| The bot token in a log | The address that contains it is never logged, nor is an error that could name it | Tested |
+| Flooding the bot | 5 answers a minute per person; groups and other bots get none | Tested |
+
+What stays: **someone who passes the code on gives the account away.** A stranger can send a person
+the bot link of the stranger's own browser and ask for the code; the bot therefore says with every
+code not to give it to anyone. Whoever holds the bot token can write to people as the bot, and read
+what they send it, but cannot make a working code.
 
 ## Evidence from a real browser
 
@@ -79,7 +98,8 @@ web socket; that is the only difference and it is development only.
   one API instance each has its own count. A shared store (or the platform's firewall) is needed
   for a hard limit. See Production requirements.
 - **No limit before authentication.** Sign-in attempts are limited by Supabase Auth (its settings
-  must be reviewed, see below); the API only does a signature check for a bad token, which is cheap.
+  must be reviewed, see below); the API only does a signature check for a bad token, which is cheap,
+  and draws a QR code (12 ms) for each opening of the page for a Telegram code.
 - **Access tokens outlive sign-out and deletion until they expire (about an hour).** Nothing is
   readable or writable with them, but the signature still verifies. A revocation list was not built.
 - **`style-src 'unsafe-inline'`.** Styles cannot run code; Next.js and the charts set inline
@@ -100,14 +120,15 @@ web socket; that is the only difference and it is development only.
    `APP_ENV=production` (hides the API docs).
 2. Do not expose the API publicly; only the web server needs to reach it. If it is exposed, put
    it behind the platform's firewall and rate limiting.
-3. Supabase Auth settings: confirm e-mail, minimum password length, rate limits for sign-in and
-   e-mail sending, redirect URL allow-list, short JWT expiry if revocation matters more than
-   convenience.
+3. Supabase Auth settings: the Email provider off (the app has no passwords), only your own
+   address in the redirect list, the sign-in rate limits, short JWT expiry if revocation matters
+   more than convenience. See the [checklist](auth.md#hosted-project-checklist).
 4. Keep `DATABASE_URL` on the restricted `dataanalix_api` role, never `postgres`; use
    `?sslmode=require`.
-5. Secrets (`OPENAI_API_KEY`, `AUTH_COOKIE_SECRET`) only in the host's secret store; never in the
-   repository (`.env` is ignored).
-6. Run one API process (see [deployment.md](deployment.md): the rate limits, the preview cache and the heavy-job slots are per process). A shared rate-limit store or a gateway limit is needed before running more than one.
+5. Secrets only in the host's secret store (`OPENAI_API_KEY`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`,
+   `TELEGRAM_LOGIN_SECRET`) or in Supabase (the Google client secret, and the login secret again);
+   never in the repository (`.env` is ignored).
+6. Run one API process (see [deployment.md](deployment.md): the rate limits, the preview cache, the heavy-job slots and the Telegram codes are per process). A shared rate-limit store or a gateway limit is needed before running more than one.
 7. Back up the database and Storage; test a restore.
 8. Run `npm audit` and `pip-audit` on every release.
 

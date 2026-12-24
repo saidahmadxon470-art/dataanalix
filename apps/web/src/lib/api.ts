@@ -5,15 +5,24 @@ import { apiUrl } from "@/lib/env";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
 
-type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; token?: string; timeout?: number };
+type Options = {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  /** Of someone else than the signed-in user; null while nobody has signed in yet. */
+  token?: string | null;
+  timeout?: number;
+};
 
 /** Calls the FastAPI backend as the signed-in user. The API decides whose data that is. */
 export async function api<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
-  const token = options.token ?? (await getAccessToken());
+  const token = options.token === undefined ? await getAccessToken() : options.token;
   try {
     const response = await fetch(new URL(`/api/v1${path}`, apiUrl()), {
       method: options.method ?? "GET",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+        "Content-Type": "application/json",
+      },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: "no-store",
       signal: AbortSignal.timeout(options.timeout ?? 5000),

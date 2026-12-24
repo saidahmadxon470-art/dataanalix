@@ -14,7 +14,15 @@ from uuid import uuid4
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from helpers import ADMIN_DB_URL, API_DB_URL, SUPABASE_URL, make_settings
+from helpers import (
+    ADMIN_DB_URL,
+    API_DB_URL,
+    AUTH_URL,
+    SUPABASE_URL,
+    create_account,
+    make_settings,
+    sign_in,
+)
 from pg8000.native import Connection
 
 from app.db.database import connection_arguments
@@ -64,28 +72,22 @@ class User:
 def make_user(keys, publishable_key, admin):
     created: list[str] = []
 
-    def make(data: dict | None = None) -> User:
-        credentials = {"email": f"test-{uuid4().hex}@example.test", "password": uuid4().hex}
-        secret = keys["SECRET_KEY"]
-        response = httpx2.post(
-            f"{SUPABASE_URL}/auth/v1/admin/users",
-            headers={"apikey": secret, "Authorization": f"Bearer {secret}"},
-            json=credentials | {"email_confirm": True, "user_metadata": data or {}},
-            timeout=20,
-        )
-        response.raise_for_status()
-        created.append(response.json()["id"])
-        response = httpx2.post(
-            f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
-            headers={"apikey": publishable_key},
-            json=credentials,
-            timeout=20,
-        )
-        response.raise_for_status()
-        body = response.json()
-        user = User(body["user"]["id"], body["access_token"], publishable_key)
-        user.email = credentials["email"]
-        user.password = credentials["password"]
+    def make(data: dict | None = None, telegram: bool = False) -> User:
+        email = f"test-{uuid4().hex}@example.test"
+        user_id = create_account(keys, email, data)
+        created.append(user_id)
+        session = sign_in(keys, email)
+        if telegram:  # Telegram gives no email; the next token then has none either
+            admin.run("update auth.users set email = null where id = :u", u=user_id)
+            response = httpx2.post(
+                f"{AUTH_URL}/token?grant_type=refresh_token",
+                headers={"apikey": publishable_key},
+                json={"refresh_token": session["refresh_token"]},
+                timeout=20,
+            )
+            session = response.raise_for_status().json()
+        user = User(user_id, session["access_token"], publishable_key)
+        user.email = None if telegram else email
         return user
 
     yield make

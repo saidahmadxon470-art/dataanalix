@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import httpx2
 import pytest
 from helpers import SUPABASE_URL
@@ -5,7 +7,7 @@ from helpers import SUPABASE_URL
 pytestmark = pytest.mark.integration
 
 
-def test_profile_is_filled_from_the_sign_up_form(api, make_user):
+def test_profile_is_filled_from_what_the_provider_says(api, make_user):
     user = make_user(data={"full_name": "  Aziza Karimova  ", "locale": "en"})
 
     profile = api.get("/api/v1/me", headers=user.headers).json()
@@ -22,9 +24,11 @@ def test_profile_is_filled_from_the_sign_up_form(api, make_user):
         ({}, (None, "en")),
         ({"full_name": "   ", "locale": "fr"}, (None, "en")),
         ({"full_name": "x" * 500, "locale": ["en"]}, ("x" * 120, "en")),
+        ({"name": "Ali Valiyev"}, ("Ali Valiyev", "en")),  # Telegram has only this one
+        ({"full_name": " ", "name": "Ali"}, ("Ali", "en")),
     ],
 )
-def test_bad_sign_up_metadata_never_blocks_the_account(api, make_user, metadata, expected):
+def test_odd_provider_data_never_blocks_the_account(api, make_user, metadata, expected):
     profile = api.get("/api/v1/me", headers=make_user(data=metadata).headers).json()
 
     assert (profile["full_name"], profile["locale"]) == expected
@@ -73,16 +77,16 @@ def test_data_api_cannot_reach_another_profile(make_user):
     assert mine[0]["full_name"] == "Alice"
 
 
-def test_unconfirmed_accounts_cannot_sign_in(publishable_key, admin):
-    credentials = {"email": "unconfirmed@example.test", "password": "not-confirmed-yet"}
-    headers = {"apikey": publishable_key}
-    admin.run("delete from auth.users where email = :e", e=credentials["email"])
-    try:
-        signup = httpx2.post(f"{SUPABASE_URL}/auth/v1/signup", headers=headers, json=credentials)
-        assert "access_token" not in signup.json()
-        login = httpx2.post(
-            f"{SUPABASE_URL}/auth/v1/token?grant_type=password", headers=headers, json=credentials
+def test_nobody_can_sign_up_or_in_with_an_email_and_password(publishable_key, make_user, admin):
+    """Going around the web app, straight to Supabase, as the publishable key allows."""
+    stranger = f"test-{uuid4().hex}@example.test"
+    for path, body in (
+        ("signup", {"email": stranger, "password": uuid4().hex}),
+        ("token?grant_type=password", {"email": make_user().email, "password": uuid4().hex}),
+        ("otp", {"email": stranger, "create_user": True}),
+    ):
+        response = httpx2.post(
+            f"{SUPABASE_URL}/auth/v1/{path}", headers={"apikey": publishable_key}, json=body
         )
-        assert login.json()["error_code"] == "email_not_confirmed"
-    finally:
-        admin.run("delete from auth.users where email = :e", e=credentials["email"])
+        assert response.json()["error_code"] == "email_provider_disabled", path
+    assert admin.run("select count(*) from auth.users where email = :e", e=stranger) == [[0]]

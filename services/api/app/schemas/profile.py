@@ -9,7 +9,7 @@ from app.schemas.common import Input, Patch
 FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Locale = Literal["en", "uz"]
 Theme = Literal["system", "light", "dark"]
-SecurityEvent = Literal["password_change_requested", "other_sessions_signed_out"]
+SecurityEvent = Literal["other_sessions_signed_out"]
 
 
 class ProfileUpdate(Patch):
@@ -45,7 +45,7 @@ class SecurityEventIn(Input):
 
 class AccountEvent(BaseModel):
     event: Literal[
-        "password_change_requested",
+        "password_change_requested",  # no longer recorded; older accounts may still have it
         "other_sessions_signed_out",
         "avatar_changed",
         "avatar_removed",
@@ -55,6 +55,6 @@ class AccountEvent(BaseModel):
 
 
 class DeleteAccount(Input):
-    """Typing the account's own email is the confirmation."""
+    """The account's own email typed again, or DELETE for an account without one (Telegram)."""
 
-    confirm_email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=320)]
+    confirmation: Annotated[str, StringConstraints(strip_whitespace=True, max_length=320)]

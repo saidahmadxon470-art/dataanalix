@@ -4,21 +4,16 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { admin, deleteUsers, grant, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
-const password = randomUUID();
 const one = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), token: "" };
 const two = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), token: "" };
 
 async function prepare(user: typeof one) {
-  await admin("/users", {
-    method: "POST",
-    body: JSON.stringify({ email: user.address, password, email_confirm: true }),
-  });
-  const { access_token } = await (await grant("password", { email: user.address, password })).json();
-  user.token = access_token;
-  await logIn(user.browser, user.address, password);
+  await createUser(user.address);
+  user.token = await accessToken(user.address);
+  await logIn(user.browser, user.address);
 }
 
 const post = async (user: typeof one, path: string, body: object) =>
@@ -59,7 +54,7 @@ describe("usage page", () => {
     const page = await one.browser.get("/dashboard");
     expect(page.html).toContain('href="/usage"');
     const uzbek = new Browser("en-US");
-    await logIn(uzbek, one.address, password);
+    await logIn(uzbek, one.address);
     await uzbek.submit("/usage", 'aria-label="Language"', { locale: "uz" });
     const uz = await uzbek.get("/usage");
     expect(uz.html).toContain("Foydalanish va limitlar");
