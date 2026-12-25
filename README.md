@@ -4,7 +4,8 @@ AI-powered data analytics platform. **Current state: Phase 20 (reports).**
 Users sign in with Google or a Telegram code, create workspaces and projects, upload CSV and Excel files,
 browse their rows with search and sorting, see a profile of each file (missing values, duplicate
 rows, column statistics, quality findings), clean them into new versions (the original is never
-changed), and download or delete them. They can draw charts from them (bar, line, area, pie,
+changed), and download or delete them. Files are read the way shops write them: titles, totals,
+`52 000,00 so'm`, a sheet for each month ([how](docs/reading-files.md)). They can draw charts from them (bar, line, area, pie,
 scatter, histogram, box plot, correlation and more), save those and export them as PNG or SVG
 ([charts](docs/charts.md)). The API also calculates analyses (statistics, grouping, trends,
 outliers, correlation; see [API](docs/api.md#analysis)); tables of those have no screen yet.
@@ -16,7 +17,7 @@ with limits and usage records, and Settings shows its state and can test it
 ([AI](docs/ai.md)). Users can ask a dataset questions in English or Uzbek: the AI chooses the calculations, the
 analytics engine runs them, and the answer shows the verified numbers apart from the AI's
 explanation ([analyst](docs/analyst.md)). It needs a configured provider; it has been tested
-with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases; so far only with a scripted model. [Reports](docs/reports.md) turn a sales file into a PDF and Excel report in English or Uzbek, with every number labelled verified, partly verified or unverified. [Security](docs/security.md) covers the threat model, protections, tests and production requirements. A [Settings page](docs/settings.md) manages profile, picture, language, theme, notification preferences (nothing is sent yet), security and account deletion. A [Usage screen](docs/usage.md) shows each user's limits and what is left; limits are enforced by the server and AI cost is only ever an estimate. [Deployment](docs/deployment.md) describes the recommended hosting (one small server with Caddy, the web app and the API, plus hosted Supabase), every production setting, smoke tests, backups, rollback and what is still pending; nothing has been deployed. [Production testing](docs/production-testing.md) records the local production-like tests of Phase 27 and why the app is not yet ready for a beta. The [limited beta](docs/beta.md) is prepared (invitations, Help, feedback) but not launched. [Performance](docs/performance.md) records what was measured and sped up in Phase 25, with benchmark commands and the configurable limits for heavy jobs. [Testing](docs/testing.md) lists the suites, how to run them, coverage and what is not tested. There are no dashboards of charts yet.
+with scripted model answers only, never a real model. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases; so far only with a scripted model. [Reports](docs/reports.md) turn a sales file into a PDF and Excel report in English or Uzbek, with every number labelled verified, partly verified or unverified. [Security](docs/security.md) covers the threat model, protections, tests and production requirements. A [Settings page](docs/settings.md) manages profile, picture, language, theme, notification preferences (nothing is sent yet), security and account deletion. A [Usage screen](docs/usage.md) shows each user's limits and what is left; limits are enforced by the server and AI cost is only ever an estimate. [Deployment](docs/deployment.md) describes the two ways prepared to host it (Vercel, free, or one small server; both with hosted Supabase), every production setting, smoke tests, backups, rollback and what is still pending; nothing has been deployed. [Production testing](docs/production-testing.md) records the local production-like tests of Phase 27 and why the app is not yet ready for a beta. The [limited beta](docs/beta.md) is prepared (invitations, Help, feedback) but not launched. [Performance](docs/performance.md) records what was measured and sped up in Phase 25, with benchmark commands and the configurable limits for heavy jobs. [Testing](docs/testing.md) lists the suites, how to run them, coverage and what is not tested. There are no dashboards of charts yet.
 
 ![Dashboard](docs/screenshots/dashboard-en.jpg)
 
@@ -40,7 +41,7 @@ Records in the screenshots are test data.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md), [settings](docs/settings.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [how files are read](docs/reading-files.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md), [settings](docs/settings.md) |
 
 ## Requirements (Windows)
 
@@ -88,7 +89,7 @@ npx supabase migration up --local
 ```
 
 Then write the local settings: `apps/web/.env.local`, and the publishable key in `.env`, which
-the API needs for uploads (run once, or again after the Supabase keys change):
+the API needs for files (run once, or again after the Supabase keys change):
 
 ```powershell
 npm run setup:env
@@ -123,6 +124,30 @@ docker compose --env-file .env -f infrastructure/compose.yaml up --build --watch
 ```powershell
 docker compose --env-file .env -f infrastructure/compose.yaml down
 ```
+
+### Always on, on this computer
+
+To use the site rather than develop it. One command starts the database, the API with the Telegram
+bot, and the web app (http://localhost:3000) as one set in Docker:
+
+```powershell
+npm run site:start
+```
+
+They need no open terminal, start again after a crash, and come back whenever Docker starts. Run the
+command again after changing the code: it rebuilds first. AI stays off. This stops the site and its
+bot, and leaves the database on:
+
+```powershell
+npm run site:stop
+```
+
+- Stop it before developing or running e2e: it uses the same ports, and Telegram gives the messages
+  of a bot to one program at a time.
+- For the site to come back after the computer restarts, switch on **Start Docker Desktop when you
+  sign in to your computer** (Docker Desktop, Settings, General).
+- While the computer is off or asleep, the site and the bot are off. Always on in the full sense
+  needs a host: [Vercel and hosted Supabase](docs/deployment.md#vercel-and-hosted-supabase).
 
 ## Try it
 

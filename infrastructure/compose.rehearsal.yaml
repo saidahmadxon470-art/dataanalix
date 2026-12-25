@@ -1,12 +1,18 @@
-# A rehearsal of the production images on ONE machine against the LOCAL Supabase stack
-# (`npm run db:start`). Used in Phase 27; NOT a deployment and not for real users:
-#   docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.rehearsal.yaml \
-#     --env-file <file with SITE_ADDRESS, SUPABASE_PUBLISHABLE_KEY> up -d --build
+# The production images on ONE machine, with the LOCAL Supabase stack (`npm run db:start`).
+# NOT a deployment and not for real users. Two uses:
+#  - `npm run site:start`: the always-on site on the owner's computer, without Caddy.
+#  - A rehearsal of production, as in Phase 27 (its RELEASE, SITE_ADDRESS and keys in a file):
+#      docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.rehearsal.yaml \
+#        --env-file <file> up -d --build
 # What differs from production, and why it is only a rehearsal:
 #  - The API runs with APP_ENV=development, because production correctly refuses the local
 #    http Supabase address and the sample database password (unit tests cover that refusal).
 #  - Ports 3000 (web) and 8000 (api) are published on this machine's loopback for the test suites.
 #  - AI is off; the request limit is raised only when RATE overrides it.
+#  - The site joins the network of the Supabase stack. The way around, through
+#    host.docker.internal, lost requests: 40 of 3,000 were never answered (2026-12-24).
+#  - Addresses end in .internal. While a service is stopped its name is unknown, and Windows
+#    takes 4 s to say so for a name of one word: every page would wait for it.
 services:
   api:
     environment:
@@ -14,18 +20,31 @@ services:
       LOG_FORMAT: json
       AI_PROVIDER: none
       OPENAI_API_KEY: ""
-      DATABASE_URL: postgresql://dataanalix_api:local-dev-only@host.docker.internal:55322/postgres
-      SUPABASE_URL: http://host.docker.internal:55321
+      DATABASE_URL: postgresql://dataanalix_api:local-dev-only@db.supabase.internal:5432/postgres
+      SUPABASE_URL: http://api.supabase.internal:8000
       SUPABASE_JWT_ISSUER: http://127.0.0.1:55321/auth/v1
       API_REQUESTS_PER_MINUTE: ${RATE:-600}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks:
+      default:
+        aliases: [api.internal]
+      supabase:
     ports:
       - "127.0.0.1:8000:8000"
   web:
     environment:
-      SUPABASE_URL: http://host.docker.internal:55321
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      API_URL: http://api.internal:8000
+      SUPABASE_URL: http://api.supabase.internal:8000
+      SUPABASE_PUBLIC_URL: http://127.0.0.1:55321
+    networks:
+      default:
+      supabase:
+        # Supabase calls the site at this name for Telegram codes (supabase/config.jsonc). While
+        # this container runs, the name leads straight to it; without it, to the computer.
+        aliases: [host.docker.internal]
     ports:
       - "127.0.0.1:3000:3000"
+
+networks:
+  supabase:
+    name: supabase_network_dataanalix
+    external: true

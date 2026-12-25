@@ -167,15 +167,11 @@ describe("the two addresses only Supabase calls", () => {
     ]) { // fmt: skip
       expect([method, path, (await call(path, { method })).status]).toEqual([method, path, 404]);
     }
-    const large = await call("/token", { method: "POST", body: "x".repeat(5000) });
-    expect(large.status).toBe(413);
-    const unknown = new ReadableStream({
-      start(stream) {
-        stream.enqueue(new TextEncoder().encode("code=x"));
-        stream.close();
-      },
-    });
-    const init = { method: "POST", body: unknown, duplex: "half" } as RequestInit;
-    expect((await call("/token", init)).status).toBe(413); // a body of a size it does not tell
+    const large = "x".repeat(5000);
+    const untold = new Blob([large]).stream(); // sent in pieces, without saying how long it is
+    for (const body of [large, untold]) {
+      const init = { method: "POST", body, duplex: "half" } as RequestInit;
+      expect((await call("/token", init)).status).toBe(413);
+    }
   });
 });

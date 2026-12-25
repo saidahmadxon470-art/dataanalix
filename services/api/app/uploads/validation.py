@@ -5,12 +5,19 @@ in a file is executed, extracted to disk or followed. Only the standard library 
 memory use does not grow with the number of rows.
 """
 
+import codecs
 import csv
 import re
 import zipfile
 import zlib
+from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
+from itertools import chain, islice
 from pathlib import Path, PurePosixPath
 from xml.parsers import expat
+
+from dataanalix_engine import layout
 
 from app.errors import FileRejected
 
@@ -44,6 +51,15 @@ _BINARY = (b"PK\x03\x04", b"%PDF", b"MZ", _OLE, b"\x7fELF", b"\x89PNG", b"GIF8",
 _MARKUP = ("<!doctype", "<html", "<?xml", "<script", "<svg")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 _QUOTED = re.compile(r'"[^"]*"')
+DELIMITERS = ",;\t|"
+# Excel may write its separator on a line of its own, above the table.
+_SEP_LINE = re.compile(r"sep=(.?)\s*", re.IGNORECASE)
+# How many lines are looked at to find what separates the columns.
+_SNIFFED_LINES = 20
+_WORD = re.compile(r"[^\W\d_]{3,}")
+_CYRILLIC_WORD = re.compile(r"[А-ЯЁЎ]?[а-яёў]+|[А-ЯЁЎ]+")  # as people write: not "уХННБ"
+# Signs that are the same in each of Windows' old encodings, the hard space above all.
+_SHARED = frozenset("\u00a0‘’“”„«»–—…•")
 
 csv.field_size_limit(MAX_FIELD_CHARS)
 
@@ -76,31 +92,82 @@ def _check_csv(path: Path, head: bytes) -> None:
         raise FileRejected("unsupported_type")
     if head.startswith((b"\xff\xfe", b"\xfe\xff")):
         raise FileRejected("not_utf8")
+    with open_csv(path, unknown=True) as (rows, _):
+        filled = (row for row in rows if any(row))
+        first = list(islice(filled, layout.HEAD_ROWS))
+        if not first or not any(cell.strip() for cell in first[0]):
+            raise FileRejected("empty_file")
+        header_at = layout.header_at(first)  # the same rule as when the table is read
+        width = len(first[header_at])
+        if max(map(len, first[: header_at + 1])) > MAX_COLUMNS:
+            raise FileRejected("too_many_columns")
+        for row in chain(first[header_at + 1 :], filled):
+            if len(row) > width:
+                raise FileRejected("malformed_csv")
+
+
+@contextmanager
+def open_csv(path: Path, *, unknown: bool = False) -> Iterator[tuple[Iterator[list[str]], str]]:
+    """The lines of a CSV file as lists of cells, and what separates its columns. An `unknown`
+    file, not checked before, is refused when it holds control characters."""
     try:
-        with path.open(encoding="utf-8-sig", newline="") as text:
-            first = text.readline(MAX_FIELD_CHARS)
-            if first.lstrip().lower().startswith(_MARKUP):
+        with path.open(encoding=_encoding(path), newline="") as text:
+            lines = [text.readline(MAX_FIELD_CHARS) for _ in range(_SNIFFED_LINES)]
+            if lines[0].lstrip().lower().startswith(_MARKUP):
                 raise FileRejected("unsupported_type")
-            delimiter = sniff_delimiter(first)
             text.seek(0)
-            rows = csv.reader(_printable(text), delimiter=delimiter, strict=True)
-            header = next(rows, None)
-            if not header or not any(cell.strip() for cell in header):
-                raise FileRejected("empty_file")
-            if len(header) > MAX_COLUMNS:
-                raise FileRejected("too_many_columns")
-            for row in rows:
-                if len(row) > len(header):
-                    raise FileRejected("malformed_csv")
+            delimiter = sniff_delimiter(lines)
+            if said := _SEP_LINE.fullmatch(lines[0]):
+                text.readline()
+                delimiter = said[1] if said[1] in tuple(DELIMITERS) else delimiter
+            content = _printable(text) if unknown else text
+            yield csv.reader(content, delimiter=delimiter, strict=True), delimiter
     except UnicodeDecodeError:
         raise FileRejected("not_utf8") from None
     except csv.Error:
         raise FileRejected("malformed_csv") from None
 
 
-def sniff_delimiter(first_line: str) -> str:
-    """The separator used most in the header, ignoring what is inside quotes."""
-    return max(",;\t|", key=_QUOTED.sub("", first_line).count)
+def _encoding(path: Path) -> str:
+    """UTF-8, unless the bytes cannot be that and make sense in Windows' old encoding, in which
+    Excel still saves an ordinary CSV file: as Russian words, or as signs beside plain letters."""
+    if _is_utf8(path):
+        return "utf-8-sig"
+    words: Counter[bool] = Counter()
+    signs: set[str] = set()
+    with path.open("rb") as file:
+        while (chunk := file.read(MB)) and words.total() < 1000:
+            text = chunk.decode("cp1251", "replace")
+            signs |= {sign for sign in set(text) if not sign.isascii()}
+            found = _WORD.findall(text)
+            words.update(bool(_CYRILLIC_WORD.fullmatch(w)) for w in found if not w.isascii())
+    russian = words[True] and words[True] >= 0.9 * words.total()
+    return "cp1251" if russian or signs <= _SHARED else "utf-8-sig"
+
+
+def _is_utf8(path: Path) -> bool:
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    try:
+        with path.open("rb") as file:
+            while chunk := file.read(MB):
+                decoder.decode(chunk)
+        decoder.decode(b"", final=True)
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def sniff_delimiter(lines: list[str]) -> str:
+    """The separator that the most lines have, and have the same number of; inside quotes it is
+    only text. A decimal comma is on many lines too, but not in the header."""
+
+    def steadiness(delimiter: str) -> tuple[int, int, bool]:
+        counts = Counter(_QUOTED.sub("", line).count(delimiter) for line in lines if line.strip())
+        del counts[0]
+        times, count = max(((times, n) for n, times in counts.items()), default=(0, 0))
+        return times, count, count > 0 and delimiter != ","  # a comma may be part of the text
+
+    return max(DELIMITERS, key=steadiness)
 
 
 def _printable(lines):

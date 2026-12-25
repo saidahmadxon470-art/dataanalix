@@ -1,0 +1,37 @@
+# What `vercel deploy` sends from this computer: only what the site is built from. The command
+# does not read .gitignore, so without this file it would also send .env with the real keys.
+/*
+!/analysis-engine
+!/apps
+!/packages
+!/services
+!/package.json
+!/package-lock.json
+!/vercel.json
+
+# Inside these folders: never keys or data, nor what tools and tests keep there.
+.env*
+*.pem
+*.key
+*.duckdb
+*.parquet
+*.pt
+*.safetensors
+.venv
+node_modules
+.next
+__pycache__
+*.egg-info
+.pytest_cache
+.ruff_cache
+*.tsbuildinfo
+next-env.d.ts
+.coverage
+coverage
+/analysis-engine/tests
+/apps/*/e2e
+/apps/*/tests
+/services/api/benchmarks
+/services/api/evaluation
+/services/api/scripts
+/services/api/tests

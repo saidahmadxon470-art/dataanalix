@@ -4,6 +4,71 @@ A place to compare open-source models with the Phase 18 cases, kept apart from t
 Nothing here is imported by the product, no experimental model is registered as a provider
 (`app.ai.registry` is unchanged), and no customer data is used.
 
+## An open model of our own (proposed 2026-12-24)
+
+The owner wants open models that do a data analyst's work, trained and adapted for it. This section
+is reading, not measuring: nothing was downloaded, run, trained or paid for.
+
+**What it would learn.** Not arithmetic: the engine calculates and a second calculation checks it.
+The model turns a question into a plan (`app/analyst/plan.py`), asks back when the question is
+unclear, refuses what the data cannot answer, and puts the result into words.
+
+**Which one.** [UzBLiMP](https://arxiv.org/abs/2612.01807) (December 2026) lets open models tell
+correct Uzbek sentences from wrong ones. 50 % is guessing. It is about grammar, not analysis; how
+well any of them writes our plans is not known.
+
+| Model | Latin | Cyrillic | New Latin (2027) | License | Hosts that charge by use, in dollars per million tokens in / out |
+| --- | --- | --- | --- | --- | --- |
+| Gemma 4 31B | 97.3 | 98.1 | 90.5 | Apache-2.0 | [DeepInfra](https://deepinfra.com/google/gemma-4-31B-it) 0.20 / 0.40; [Google](https://gemma.ai/deployment/gemini-api/), unpaid tier |
+| Gemma 4 26B A4B | 94.8 | 97.5 | 86.2 | Apache-2.0 | [Cloudflare](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) 0.10 / 0.30; Google, unpaid tier |
+| Qwen3.8 27B | 92.9 | 94.4 | 81.0 | Apache-2.0 | [Fireworks](https://docs.fireworks.ai/serverless/pricing.md) 0.35 / 1.50, **also with an adapter we trained** |
+| alloma 8B Instruct (adapted to Uzbek) | 92.5 | drops the letters | 74.8 | Llama 3.1 | none found |
+| Gemma 4 E4B | 91.9 | 95.9 | 78.3 | Apache-2.0 | not looked for |
+| Qwen2.5 1.5B / 0.5B, tried below | 55.0 / 50.4 | not noted | 49.7 / 46.8 | Apache-2.0 | |
+
+The two models tried here guess at Uzbek, which explains part of what went wrong with them.
+
+**Steps**
+
+1. The files and the wrong conclusions first ([decisions](DECISIONS.md)). A model would explain a
+   wrong total as politely as a right one. Done 2026-12-25 ([reading files](reading-files.md)).
+2. Connect without training. The product's adapter speaks OpenAI's Responses API and sends
+   `store`, which [Groq](https://console.groq.com/docs/responses-api) lists as unsupported. DeepInfra,
+   Fireworks, Google and Cloudflare document `/chat/completions`; the product has no adapter for it,
+   and the lab's (`OpenAICompatible`) sends no key. The owner opens one account and types its key
+   into `.env`.
+3. Measure the first three models with the 90 cases, whose tables are invented: free at Google, or
+   under $0.20 a model elsewhere (about 0.2 million tokens in and 0.04 out). Uzbek and English are
+   read separately, and a plan that differs from the expected one is looked at by hand.
+4. If a model is good enough, switch it on for the owner alone.
+5. Make training pairs, question and plan, for tables shaped like a shop's, in Uzbek (three
+   alphabets), Russian and English. The engine runs every plan, and a pair is kept only when the
+   answer equals the truth counted another way. [At least 100, better more than
+   1,000](https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/datasets-guide). None of them may
+   come from the 90 cases. A second exam comes from questions of real owners, with their consent.
+6. Train a small adapter (LoRA) for Qwen3.8 27B: on Kaggle's free GPUs with
+   [Unsloth's notebook](https://unsloth.ai/docs/models/qwen3.8/train.md) (24 GB), or at
+   [Fireworks](https://docs.fireworks.ai/fine-tuning/training-api/serverless.md) for $4.10 per million
+   tokens, about $25 for 1,500 examples of 2,000 tokens read twice.
+7. Use it only if it beats the untrained one in both exams. Fireworks
+   [runs such an adapter](https://docs.fireworks.ai/serverless/specialized-model-inference/overview.md)
+   at the price of the base model, with no charge while nobody asks.
+
+**In use** a question takes about 4,000 tokens in and 700 out (estimated; the exam's plan prompts
+are 1,616 on average and its explanations 1,100). A thousand questions would cost about $0.60 to
+$2.50 with the prices above.
+
+**Whose data.** Google may use what is sent to its unpaid tier to improve its products, people may
+read it, and its [terms](https://aistudio.google.com/docs/terms) forbid personal or confidential
+data there: right for the invented exam, never for a customer's file.
+[DeepInfra](https://docs.deepinfra.com/account/data-privacy) and
+[Fireworks](https://docs.fireworks.ai/guides/security_compliance/data_handling) say they do not keep
+prompts for open models. No customer's file or question is used for training without consent.
+
+**Not confirmed:** answers forced into our JSON schema with Gemma at Google or DeepInfra; paying
+Fireworks from Uzbekistan; DeepInfra's exception for "Google models" (does it cover Gemma?);
+Kaggle's allowance, about 30 hours a week according to others.
+
 ## What was actually done (2026-12-16 to 18)
 
 | Item | State |
@@ -76,6 +141,9 @@ of it on a Colab GPU; and its failures are consistent and learnable (format, ope
 refusing) rather than knowledge it lacks.
 
 ## Recommended next steps
+
+The order proposed on 2026-12-24 ([above](#an-open-model-of-our-own-proposed-2026-12-24)) replaces
+points 1 to 3.
 
 1. Run the real-provider baseline (below) once, with a spending limit you choose.
 2. Execute the notebook on Colab for Qwen2.5 7B and Phi-4-mini, and the Uzbek-adapted Llama

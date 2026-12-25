@@ -1,19 +1,20 @@
 """Signing in with a code from the Telegram bot (docs/auth.md). The only routes without a user.
 
-The web server calls `start` and `code` for a visitor. Supabase Auth calls `token` and `userinfo`,
-through the web server, to learn who signed in: the two calls of OAuth 2.0.
+The web server calls `start` and `code` for a visitor. The others are called from outside, through
+the web server: Telegram brings messages to `updates`, and Supabase Auth asks `token` and
+`userinfo` who signed in (the two calls of OAuth 2.0). Each of them proves who it is.
 """
 
 import secrets
 from itertools import groupby
-from typing import Annotated
+from typing import Annotated, Any
 from urllib.parse import parse_qs
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials
 from reportlab.graphics.barcode.qrencoder import QRCode, QRErrorCorrectLevel
 
-from app.auth.codes import TICKET_SECONDS, start_value
+from app.auth.codes import TICKET_SECONDS, fingerprint
 from app.auth.telegram import TelegramBot
 from app.dependencies import bearer
 from app.errors import NotFound, ServiceUnavailable, Unauthorized
@@ -40,6 +41,16 @@ def get_bot(request: Request) -> TelegramBot:
 Bot = Annotated[TelegramBot, Depends(get_bot)]
 
 
+async def get_ready_bot(bot: Bot) -> TelegramBot:
+    if not await bot.ready():
+        raise ServiceUnavailable("Telegram does not answer.")
+    return bot
+
+
+async def get_form(request: Request) -> dict[str, list[str]]:
+    return parse_qs((await request.body()).decode("ascii", "replace"))
+
+
 def draw_qr(text: str) -> QrCode:
     code = QRCode(None, QRErrorCorrectLevel.M)
     code.addData(text)
@@ -55,24 +66,37 @@ def draw_qr(text: str) -> QrCode:
 
 
 @router.post("/start", response_model=TelegramStart, operation_id="startTelegramSignIn")
-def start(data: TelegramStartIn, bot: Bot):
+def start(data: TelegramStartIn, bot: Annotated[TelegramBot, Depends(get_ready_bot)]):
     """The link one browser shows. Nothing is kept until someone presses Start in the bot."""
-    if bot.username is None:
-        raise ServiceUnavailable("Telegram does not answer.")
-    link = f"https://t.me/{bot.username}?start={data.locale}-{start_value(data.secret)}"
+    link = f"https://t.me/{bot.username}?start={data.locale}-{fingerprint(data.secret)}"
     return TelegramStart(bot=bot.username, link=link, qr=draw_qr(link))
 
 
 @router.post("/code", response_model=TelegramGrant, operation_id="checkTelegramCode")
-async def check_code(data: TelegramCodeIn, bot: Bot):
+def check_code(data: TelegramCodeIn, bot: Bot):
     return TelegramGrant(grant=bot.codes.check(data.secret, data.code))
 
 
+@router.post("/updates", include_in_schema=False)
+def updates(
+    update: dict[str, Any],
+    bot: Bot,
+    secret: Annotated[str, Header(alias="X-Telegram-Bot-Api-Secret-Token")] = "",
+):
+    """A message for the bot. Telegram carries out what the answer says."""
+    if bot.webhook_url is None:
+        raise NotFound("The bot asks for its messages itself (no TELEGRAM_WEBHOOK_URL).")
+    if not secrets.compare_digest(secret.encode(), bot.webhook_secret.encode()):
+        raise Unauthorized("Unknown sender.")
+    return bot.answer(update) or {}
+
+
 @router.post("/token", include_in_schema=False)
-async def token(
+def token(
     request: Request,
     bot: Bot,
     client: Annotated[HTTPBasicCredentials | None, Depends(basic)],
+    form: Annotated[dict[str, list[str]], Depends(get_form)],
 ):
     expected = request.app.state.settings.telegram_login_secret.get_secret_value()
     if (
@@ -81,7 +105,6 @@ async def token(
         or not secrets.compare_digest(client.password.encode(), expected.encode())
     ):
         raise Unauthorized("Unknown client.")
-    form = parse_qs((await request.body()).decode("ascii", "replace"))
     person = bot.codes.redeem("grant", form.get("code", [""])[0])
     if person is None:
         raise Unauthorized("The grant is not valid.")
@@ -93,7 +116,7 @@ async def token(
 
 
 @router.get("/userinfo", include_in_schema=False)
-async def userinfo(
+def userinfo(
     bot: Bot, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 ):
     person = bot.codes.redeem("access", credentials.credentials) if credentials else None

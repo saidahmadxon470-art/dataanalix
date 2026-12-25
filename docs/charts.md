@@ -47,7 +47,10 @@ out is reported under the chart. Box whiskers reach the last value within 1.5 ×
 ## Screens
 
 - `/charts` — saved charts.
-- `/datasets/{id}/charts/new` — the builder: preview first, save when it is right.
+- `/datasets/{id}/charts/new` — the builder: preview first, save when it is right. It starts with the
+  money of sales by the first text column; the money is chosen
+  [as for a report](reading-files.md#which-column-is-the-money), not as the first column of numbers,
+  which is often a price.
 - `/charts/{id}` — reopen, change, save over or as a copy, delete.
 
 Every chart has a table of the same numbers and downloads as PNG or SVG (made in the browser;

@@ -3,14 +3,14 @@
 {$SITE_ADDRESS} {
 	encode zstd gzip
 
-	# Uploads reach the API through the web app: no body limit here beyond the API's own (50 MB
-	# plus the form overhead), and no buffering so a file streams through.
+	# Uploaded files go from the browser straight to Supabase. The largest thing sent here is a
+	# profile picture (1 MB).
 	request_body {
-		max_size 55MB
+		max_size 5MB
 	}
 
 	# The Host header is passed on unchanged: the web app compares it with Origin to refuse
-	# state-changing requests from other sites.
+	# state-changing requests from other sites. Downloads are passed on without collecting them first.
 	reverse_proxy web:3000 {
 		flush_interval -1
 		transport http {

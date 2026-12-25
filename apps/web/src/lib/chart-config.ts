@@ -121,14 +121,15 @@ export function reconcile(settings: Settings, columns: Column[]): Settings {
   return next;
 }
 
-export function initial(columns: Column[], sheet = 0): Settings {
+/** What a new chart starts with: the money of sales by `amount`, else the first numbers. */
+export function initial(columns: Column[], sheet = 0, amount: number | null = null): Settings {
   const numbers = where(columns, isNumber);
   return reconcile(
     {
       type: "bar",
       sheet,
       x: null,
-      y: numbers[0] ?? null,
+      y: amount ?? numbers[0] ?? null,
       fn: numbers.length ? "sum" : "count",
       split: null,
       period: "month",

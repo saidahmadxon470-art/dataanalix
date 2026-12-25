@@ -63,6 +63,8 @@ const sheet = {
   duplicate_percent: 25,
   duplicate_sets: 1,
   duplicate_examples: [2],
+  key_column: 0 as number | null,
+  made: null,
   columns: [column, sales],
 };
 
@@ -78,6 +80,15 @@ function show(...answers: object[]) {
 }
 
 describe("data profile", () => {
+  it("says that equal rows may be equal sales when nothing tells records apart", async () => {
+    show({ status: "ready", sheets: [{ ...sheet, key_column: null }] });
+    expect(await screen.findByText(en.profile.duplicatesUsual)).toBeTruthy();
+    cleanup();
+    show({ status: "ready", sheets: [sheet] });
+    expect(await screen.findByText(/repeats an earlier row/)).toBeTruthy();
+    expect(screen.queryByText(en.profile.duplicatesUsual)).toBeNull();
+  });
+
   it("shows the overview, statistics and each finding with its rule", async () => {
     show({ status: "preparing" }, { status: "ready", sheets: [sheet] });
     expect(await screen.findByText(en.profile.preparing)).toBeTruthy();

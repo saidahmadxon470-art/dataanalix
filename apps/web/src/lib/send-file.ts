@@ -1,0 +1,72 @@
+import type { Dataset, UploadRequest, UploadStart } from "@dataanalix/shared-types";
+
+import { apiErrorKey, type ErrorKey } from "./api-errors";
+
+type Address = UploadStart & { url: string };
+type Outcome = { dataset: Dataset } | { problem: ErrorKey | "cancelled" };
+
+class Refused extends Error {
+  constructor(readonly key: ErrorKey) {
+    super(key);
+  }
+}
+
+async function call<T>(method: "POST" | "DELETE", path: string, body?: object): Promise<T> {
+  // A page that is being closed still gets a DELETE out.
+  const init = { method, body: JSON.stringify(body), keepalive: method === "DELETE" };
+  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json" } });
+  const answer = await response.json().catch(() => null);
+  if (!response.ok) throw new Refused(apiErrorKey(String(answer?.error?.code ?? "")));
+  return answer;
+}
+
+/** With XMLHttpRequest, because fetch cannot report how much has been sent. */
+function put(to: Address, file: File, stop: AbortSignal, onSent: Progress) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const fail = () => reject(new Refused("unavailable"));
+    xhr.open("PUT", to.url);
+    xhr.setRequestHeader("Content-Type", to.content_type);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onSent(event.loaded / event.total);
+    };
+    xhr.onload = () => (xhr.status === 200 ? resolve() : fail());
+    xhr.onerror = xhr.onabort = fail;
+    stop.addEventListener("abort", () => xhr.abort());
+    xhr.send(file);
+  });
+}
+
+/** How much of the file has been sent, from 0 to 1. */
+type Progress = (part: number) => void;
+
+/**
+ * Uploads a file: asks where it goes, sends it straight to the storage, and asks the server to
+ * check it. Once all of it has been sent the server finishes; there is nothing to stop.
+ */
+export async function sendFile(
+  file: File,
+  projectId: string,
+  stop: AbortSignal,
+  onSent: Progress,
+): Promise<Outcome> {
+  let id: string | null = null;
+  try {
+    const about: UploadRequest = {
+      filename: file.name,
+      size_bytes: file.size,
+      content_type: file.type,
+    };
+    const to = await call<Address>("POST", `/api/uploads/${projectId}`, about);
+    id = to.dataset_id;
+    stop.throwIfAborted();
+    await put(to, file, stop, onSent);
+    onSent(1);
+    return { dataset: await call<Dataset>("POST", `/api/datasets/${id}/upload`) };
+  } catch (error) {
+    // What this misses, a later upload removes.
+    if (id) void call("DELETE", `/api/datasets/${id}/upload`).catch(() => null);
+    if (stop.aborted) return { problem: "cancelled" };
+    return { problem: error instanceof Refused ? error.key : "unavailable" };
+  }
+}

@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { redirectFor } from "@/lib/auth/routes";
 import { contentSecurityPolicy, newNonce } from "@/lib/csp";
 import { isSameOrigin } from "@/lib/same-origin";
-import { supabaseConfig } from "@/lib/env";
+import { supabaseConfig, supabasePublicUrl } from "@/lib/env";
 import { hasSessionCookie, sessionCookieOptions } from "@/lib/supabase/cookies";
 
 /**
@@ -22,7 +22,8 @@ export async function proxy(request: NextRequest) {
   }
 
   // Next.js reads the nonce from the policy on the request and puts it on its own scripts.
-  const policy = contentSecurityPolicy(newNonce(), process.env.NODE_ENV !== "production");
+  const development = process.env.NODE_ENV !== "production";
+  const policy = contentSecurityPolicy(newNonce(), supabasePublicUrl(), development);
   request.headers.set("content-security-policy", policy);
   let response = NextResponse.next({ request });
   response.headers.set("Content-Security-Policy", policy);
@@ -58,7 +59,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Uploads stay out: the proxy would buffer the whole file and cut it off at 10 MB.
-  // That route checks the session itself.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health|api/uploads).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health).*)"],
 };

@@ -12,7 +12,7 @@ Filename = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 
 
 class DatasetCreate(Input):
-    """A record without a file. Files are sent to /projects/{id}/uploads."""
+    """A record without a file. A file starts with POST /projects/{id}/uploads."""
 
     name: Name
     description: Description | None = None
@@ -49,6 +49,22 @@ class Dataset(BaseModel):
 class UploadLimits(BaseModel):
     max_bytes: int
     formats: list[str]
+
+
+class UploadRequest(Input):
+    """The file that is about to be sent, as its sender describes it."""
+
+    filename: str = Field(max_length=1000)
+    size_bytes: int = Field(ge=0)
+    content_type: str = Field(default="", max_length=255)
+
+
+class UploadStart(BaseModel):
+    """Where to PUT the file. The address takes this one file, for two hours."""
+
+    dataset_id: UUID
+    path: str = Field(description="With its query, under the address of the Supabase project")
+    content_type: str = Field(description="The Content-Type header to send the file with")
 
 
 class DatasetListItem(Dataset):

@@ -674,3 +674,101 @@ def test_the_notes_sheet_of_the_workbook_has_no_amount_to_report_on(api, book):
     response = make(api, tree, dataset, sheet=0)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "report_no_amount_column"
+
+
+def columns_of(api, tree, dataset, **params):
+    response = api.get(
+        f"/api/v1/datasets/{dataset}/report-columns", params=params, headers=tree.user.headers
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def total(report):
+    return section(report, "overview")["view"]["columns"][0]["sum"]
+
+
+def test_the_sheet_with_the_sales_is_found_when_none_is_named(api, book):
+    tree, dataset = book
+    guess = columns_of(api, tree, dataset)
+    assert guess["sheet"] == 1  # not the first sheet, which has notes
+    assert guess["sheets"] == [{"index": 0, "name": "Notes"}, {"index": 1, "name": "Sales"}]
+    [told] = [note for note in guess["notes"] if note["code"] == "sheet"]
+    assert told["sure"] and told["names"] == ["Notes"]
+    report = made(api, tree, dataset)
+    assert report["content"]["dataset"]["sheet_name"] == "Sales" and total(report) == 146000
+    assert report["verification_status"] == "verified"  # no other sheet has sales
+
+
+def test_a_sheet_for_each_month_makes_one_report(api, make_tree):
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.remove(book.active)
+    for month, name in enumerate(("Yanvar", "Fevral", "Mart"), start=1):
+        sheet = book.create_sheet(name)
+        sheet.append(["Sana", "Mahsulot", "Summa"])
+        for day in range(1, 11):
+            sheet.append([f"{day:02d}.{month:02d}.2026", "Non" if day % 2 else "Sut", 1000 * month])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    tree = make_tree()
+    dataset = upload(api, tree, buffer.getvalue(), "oylar.xlsx", XLSX_TYPE)["id"]
+    preview(api, tree.user, dataset)
+
+    guess = columns_of(api, tree, dataset)
+    assert [sheet["name"] for sheet in guess["sheets"]] == [
+        "Yanvar", "Fevral", "Mart", "Yanvar + Fevral + Mart",
+    ]  # fmt: skip
+    assert guess["sheet"] == 3
+    whole = made(api, tree, dataset)
+    assert total(whole) == 60000 and whole["verification_status"] == "verified"
+    [told] = whole["content"]["reading"]
+    assert told["code"] == "joined" and told["names"] == ["Yanvar", "Fevral", "Mart"]
+    points = section(whole, "trend")["view"]["points"]
+    assert len(points) > 3  # of three months, not of one
+    # One month can still be chosen, and the report says what it leaves out.
+    one = made(api, tree, dataset, sheet=1)
+    assert total(one) == 20000
+    [told] = [note for note in one["content"]["reading"] if note["code"] == "sheet"]
+    assert told["names"] == ["Yanvar", "Mart"]
+
+
+# Thousands with a dot in some rows only, and no column for the money of a sale.
+LOOSE = (
+    "Kassa daftari\n\nSana;Mahsulot;Narx;Soni\n"
+    "05.01.2026;Un;310000;2\n06.01.2026;Choy;12.500;4\n"
+    "07.01.2026;Un;310000;1\n08.01.2026;Shakar;13.500;10\n"
+).encode("cp1251")
+
+
+def test_what_was_read_by_guess_keeps_a_report_from_verified_until_confirmed(api, make_tree):
+    tree = make_tree()
+    dataset = upload(api, tree, LOOSE, "kassa.csv")["id"]
+    page = preview(api, tree.user, dataset)
+    assert [column["name"] for column in page["columns"]] == [
+        "Sana", "Mahsulot", "Narx", "Soni", "Narx × Soni",
+    ]  # fmt: skip
+    assert page["made"] == page["amount"] == 4 and page["rows"][0]["values"][-1] == "620000"
+    assert [note["code"] for note in page["notes"] if not note["sure"]] == ["number", "multiplied"]
+    # The dataset is described by what is in the file.
+    recorded = api.get(f"/api/v1/datasets/{dataset}", headers=tree.user.headers).json()
+    assert recorded["column_names"] == ["Sana", "Mahsulot", "Narx", "Soni"]
+    assert recorded["column_count"] == 4
+
+    guessed = made(api, tree, dataset)
+    assert total(guessed) == 1115000 and guessed["verification_status"] == "partially_verified"
+    assert guessed["content"]["dataset"]["columns"] == 4  # what the file holds
+    checks = {
+        s["id"]: (s["verification"]["status"], s["verification"].get("reason"))
+        for s in guessed["content"]["sections"]
+        if "verification" in s
+    }
+    assert checks["overview"] == ("partially_verified", "reading")
+    detail = api.get(f"/api/v1/reports/{guessed['id']}", headers=tree.user.headers).json()
+    assert any("12.500" in line["text"] for line in detail["outline"]["reading"])
+
+    confirmed = made(api, tree, dataset, confirmed=True)
+    assert total(confirmed) == 1115000 and confirmed["verification_status"] == "verified"
+    # The check of the arithmetic was reused, and its record was not touched by the guess.
+    assert confirmed["content"]["calculation"]["reused"] > 0

@@ -641,7 +641,7 @@ export interface paths {
         };
         /**
          * Sales Columns
-         * @description The columns a sales report would use for this sheet, found from names and types.
+         * @description The sheet and the columns a sales report would use, and how they were read.
          */
         get: operations["guessSalesColumns"];
         put?: never;
@@ -667,6 +667,27 @@ export interface paths {
          */
         post: operations["createReport"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Upload
+         * @description Checks the file that was sent. If it is refused, nothing is left of the upload.
+         */
+        post: operations["finishUpload"];
+        /** Cancel Upload */
+        delete: operations["cancelUpload"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1205,8 +1226,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload Dataset */
-        post: operations["uploadDataset"];
+        /**
+         * Start Upload
+         * @description Says where to PUT the file. Then ask to finish the upload.
+         */
+        post: operations["startUpload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2621,7 +2645,7 @@ export interface components {
         };
         /**
          * DatasetCreate
-         * @description A record without a file. Files are sent to /projects/{id}/uploads.
+         * @description A record without a file. A file starts with POST /projects/{id}/uploads.
          */
         DatasetCreate: {
             /** Description */
@@ -4033,6 +4057,8 @@ export interface components {
          * @description While `status` is not `ready`, only it and `error_code` are meaningful.
          */
         Preview: {
+            /** Amount */
+            amount?: number | null;
             /**
              * Columns
              * @default []
@@ -4045,11 +4071,18 @@ export interface components {
              * @default 50
              */
             limit: number;
+            /** Made */
+            made?: number | null;
             /**
              * Matched Rows
              * @default 0
              */
             matched_rows: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["ReadingNote"][];
             /**
              * Page
              * @default 1
@@ -4296,6 +4329,36 @@ export interface components {
              */
             status: "ready";
         };
+        /**
+         * ReadingNote
+         * @description Something concluded about how a sheet is written. The page words it by `code`.
+         */
+        ReadingNote: {
+            /** Agrees */
+            agrees?: boolean | null;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "number" | "date" | "unclear" | "not_number" | "title" | "totals" | "maybe_total" | "joined" | "multiplied" | "sheet";
+            /** Column */
+            column?: number | null;
+            /** Count */
+            count?: number | null;
+            /**
+             * Names
+             * @default []
+             */
+            names: string[];
+            /** Read */
+            read?: string | null;
+            /** Row */
+            row?: number | null;
+            /** Sure */
+            sure: boolean;
+            /** Written */
+            written?: string | null;
+        };
         /** RemovedRow */
         RemovedRow: {
             /** Row */
@@ -4389,6 +4452,11 @@ export interface components {
             allow_sensitive: boolean;
             columns?: components["schemas"]["SalesColumns"] | null;
             /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+            /**
              * Include Ai
              * @default false
              */
@@ -4407,11 +4475,8 @@ export interface components {
             language: "en" | "uz";
             /** Run Ids */
             run_ids?: string[] | null;
-            /**
-             * Sheet
-             * @default 0
-             */
-            sheet: number;
+            /** Sheet */
+            sheet?: number | null;
             /** Title */
             title?: string | null;
         };
@@ -4469,6 +4534,13 @@ export interface components {
             verification_status: ("verified" | "partially_verified" | "unverified" | "failed") | null;
             /** Xlsx Bytes */
             xlsx_bytes: number | null;
+        };
+        /** ReportSheet */
+        ReportSheet: {
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
         };
         /** RowSort */
         RowSort: {
@@ -4539,7 +4611,7 @@ export interface components {
         };
         /**
          * SalesColumnsGuess
-         * @description What a sales report would use for this sheet, to show before it is made.
+         * @description What a sales report would use, to show before it is made.
          */
         SalesColumnsGuess: {
             /**
@@ -4554,10 +4626,30 @@ export interface components {
             columns: components["schemas"]["ReportColumn"][];
             detected?: components["schemas"]["SalesColumns"] | null;
             /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["ReadingNote"][];
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+            /**
+             * Sheets
+             * @default []
+             */
+            sheets: components["schemas"]["ReportSheet"][];
+            /**
              * Status
              * @enum {string}
              */
             status: "ready" | "preparing";
+            /**
+             * Unsure
+             * @default []
+             */
+            unsure: ("date" | "amount" | "product" | "category" | "location" | "quantity")[];
         };
         /** ScatterChart */
         ScatterChart: {
@@ -4703,6 +4795,10 @@ export interface components {
             duplicate_rows: number;
             /** Duplicate Sets */
             duplicate_sets: number;
+            /** Key Column */
+            key_column: number | null;
+            /** Made */
+            made: number | null;
             /** Missing Cells */
             missing_cells: number;
             /** Name */
@@ -4915,6 +5011,42 @@ export interface components {
             formats: string[];
             /** Max Bytes */
             max_bytes: number;
+        };
+        /**
+         * UploadRequest
+         * @description The file that is about to be sent, as its sender describes it.
+         */
+        UploadRequest: {
+            /**
+             * Content Type
+             * @default
+             */
+            content_type: string;
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /**
+         * UploadStart
+         * @description Where to PUT the file. The address takes this one file, for two hours.
+         */
+        UploadStart: {
+            /**
+             * Content Type
+             * @description The Content-Type header to send the file with
+             */
+            content_type: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Path
+             * @description With its query, under the address of the Supabase project
+             */
+            path: string;
         };
         /** Usage */
         Usage: {
@@ -7565,7 +7697,8 @@ export interface operations {
     guessSalesColumns: {
         parameters: {
             query?: {
-                sheet?: number;
+                /** @description Left out, the likeliest one is taken */
+                sheet?: number | null;
             };
             header?: never;
             path: {
@@ -7645,6 +7778,120 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Report"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finishUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dataset"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancelUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {
@@ -9792,15 +10039,10 @@ export interface operations {
             };
         };
     };
-    uploadDataset: {
+    startUpload: {
         parameters: {
             query?: never;
-            header: {
-                /** @description Percent-encoded file name */
-                "x-file-name": string;
-                "content-type"?: string;
-                "content-length"?: number | null;
-            };
+            header?: never;
             path: {
                 project_id: string;
             };
@@ -9808,7 +10050,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/octet-stream": unknown;
+                "application/json": components["schemas"]["UploadRequest"];
             };
         };
         responses: {
@@ -9818,7 +10060,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Dataset"];
+                    "application/json": components["schemas"]["UploadStart"];
                 };
             };
             /** @description Unauthorized */

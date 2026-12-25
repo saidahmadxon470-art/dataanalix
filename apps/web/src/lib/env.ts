@@ -9,6 +9,9 @@ export function supabaseConfig() {
   return { url, publishableKey };
 }
 
+/** Where browsers reach Supabase. Only inside Docker is that not SUPABASE_URL. */
+export const supabasePublicUrl = () => process.env.SUPABASE_PUBLIC_URL || supabaseConfig().url;
+
 export const apiUrl = () => process.env.API_URL || "http://127.0.0.1:8000";
 
 /** Where beta users can write. Optional: without it only the feedback form is offered. */

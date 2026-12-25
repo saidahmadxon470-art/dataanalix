@@ -1,6 +1,5 @@
 """From a dataset row to one page of its file."""
 
-import hashlib
 import json
 import logging
 import tempfile
@@ -31,17 +30,15 @@ def builder(database: Database, principal: Principal, token: str, storage: Stora
     def build(target: Path) -> None:
         with tempfile.TemporaryDirectory(prefix="dataanalix-preview-") as folder:
             source = Path(folder) / "original"
-            digest = hashlib.sha256()
             try:
-                with source.open("wb") as file:
-                    for chunk in storage.download(token, dataset["storage_path"]):
-                        digest.update(chunk)
-                        file.write(chunk)
+                digest = storage.fetch(token, dataset["storage_path"], source)
             except StorageError as exc:
                 raise SourceUnavailable(str(exc)) from exc
-            if digest.hexdigest() != dataset["content_sha256"]:
+            if digest != dataset["content_sha256"]:
                 raise SourceUnavailable("The stored file does not match its checksum.")
-            meta = index.build(source, dataset["source_format"], target)
+            # A cleaned copy was written by us, in the standard form already.
+            standard = dataset["parent_id"] is not None
+            meta = index.build(source, dataset["source_format"], target, standard=standard)
         _record(database, principal, dataset["id"], meta["sheets"][0])
 
     return build
@@ -49,14 +46,15 @@ def builder(database: Database, principal: Principal, token: str, storage: Stora
 
 def _record(database: Database, principal: Principal, dataset_id: UUID, sheet: dict) -> None:
     """Keeps the counted size of the first sheet with the dataset, for lists and details."""
+    columns = index.own_columns(sheet)
     try:
         with database.session(principal) as db, db.writer():
             db.all(
                 "update public.datasets set row_count = :rows, column_count = :columns,"
                 " column_names = cast(:names as jsonb) where id = :id",
                 rows=sheet["rows"],
-                columns=len(sheet["columns"]),
-                names=json.dumps([column["name"] for column in sheet["columns"]]),
+                columns=len(columns),
+                names=json.dumps([column["name"] for column in columns]),
                 id=dataset_id,
             )
     except Exception:
@@ -68,7 +66,8 @@ def indexed(cache: PreviewCache, build, dataset: Row) -> tuple[Path | None, str 
     path = cache.path(file_id(dataset["storage_path"]), dataset["content_sha256"])
     if cache.get(path) is not None:
         return path, None
-    return None, cache.request(path, build)
+    failure = cache.request(path, build)
+    return cache.get(path), failure
 
 
 def page(
@@ -83,11 +82,10 @@ def page(
     sort: int | None,
     descending: bool,
 ) -> dict:
-    path = cache.path(file_id(dataset["storage_path"]), dataset["content_sha256"])
-    if cache.get(path) is None:
-        failure = cache.request(path, build)
-        if failure:
-            return {"status": "failed", "error_code": failure}
+    path, failure = indexed(cache, build, dataset)
+    if failure:
+        return {"status": "failed", "error_code": failure}
+    if path is None:
         return {"status": "preparing"}
 
     sheets = index.read_meta(path)
@@ -116,6 +114,9 @@ def page(
         "sheets": [s["name"] for s in sheets],
         "sheet": sheet,
         "columns": info["columns"],
+        "made": info.get("made"),
+        "amount": index.money(info).at,
+        "notes": info.get("notes", []),
         "rows": rows,
         "total_rows": info["rows"],
         "matched_rows": matched,

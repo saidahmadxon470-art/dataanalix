@@ -69,7 +69,8 @@ function typeAfter(column: Column, index: number, steps: CleaningStep[]) {
 
 /**
  * Steps the profile's findings call for. Only ones with a single sensible answer: which
- * capitals to use, or what to do with an impossible date, is the user's choice to make.
+ * capitals to use, or what to do with an impossible date, is the user's choice to make. Equal
+ * rows are only sure to be copies when something like a receipt number tells records apart.
  */
 function suggestionsFor(sheet: Sheet) {
   const found = (code: string) => {
@@ -99,11 +100,17 @@ function suggestionsFor(sheet: Sheet) {
       count: standIns.count,
     });
   }
-  if (sheet.duplicate_rows) {
+  if (sheet.duplicate_rows && sheet.key_column !== null) {
     list.push({ step: { op: "drop_duplicates" }, count: sheet.duplicate_rows });
   }
   return list;
 }
+
+/** The sheet without a column that was calculated: that one is not in the file to be cleaned. */
+const own = (sheet: Sheet): Sheet => ({
+  ...sheet,
+  columns: sheet.columns.filter((_, index) => index !== sheet.made),
+});
 
 export function CleaningWorkspace({
   datasetId,
@@ -130,7 +137,7 @@ export function CleaningWorkspace({
         if (!response.ok) setFailure(apiErrorKey(String(body?.error?.code ?? "")));
         else if (body.status === "preparing") timer = setTimeout(load, POLL_MS);
         else if (body.status === "failed") setFailure(apiErrorKey(String(body.error_code)));
-        else setSheets(body.sheets);
+        else setSheets(body.sheets.map(own));
       } catch {
         if (!stop.signal.aborted) setFailure("unavailable");
       }

@@ -10,6 +10,7 @@ type Options = {
   body?: unknown;
   /** Of someone else than the signed-in user; null while nobody has signed in yet. */
   token?: string | null;
+  /** Milliseconds. An API that was asleep needs some seconds to start. */
   timeout?: number;
 };
 
@@ -25,7 +26,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<ApiRe
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: "no-store",
-      signal: AbortSignal.timeout(options.timeout ?? 5000),
+      signal: AbortSignal.timeout(options.timeout ?? 20_000),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => null);

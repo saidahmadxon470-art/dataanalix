@@ -79,6 +79,12 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 
 | Idea | When |
 | --- | --- |
+| Wrong totals and wrong conclusions in the sales report, and local shop files read as they are | Approved and built on 2026-12-25 ([reading-files.md](reading-files.md)) |
+| Two or three real files of shop owners, with permission and without customers' names | Now, by the owner |
+| The sales report right after an upload, and profit | Now |
+| One product in three alphabets (column names in the new letters are done) | Now; the law takes effect on 2027-04-22 |
+| An open model connected and measured with the 90 cases, then trained on our own checked examples | Next; training after the measurement ([lab](ml-lab.md#an-open-model-of-our-own-proposed-2026-12-24)) |
+| A file sent to the Telegram bot, the report back in the chat | After the report |
 | Suggested charts: a few ready charts per dataset, chosen by fixed rules | Next |
 | Readable analysis results: tables and charts for a stored run instead of formatted data | Next, with suggested charts |
 | Open a saved chart or analysis on another version (a cleaned copy), matching columns by name | After suggested charts |
@@ -125,6 +131,7 @@ A table or interface that exists is a starting point, not a working feature.
 
 - Who is the first target user, and which decisions are they trying to make? This should
   settle the order of Phases 13 to 15.
+  Proposed on 2026-12-24: an owner who keeps sales in Excel or 1C and has nobody to analyse them.
 - May column names, sample values or computed results be sent to an AI provider? (Before the
   first AI feature that reads data. Phase 13 sends none: only a fixed connection check. This
   stays open.)

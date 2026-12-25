@@ -212,6 +212,9 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
                 <span className="block text-xs text-muted">
                   {t("duplicateRows", { value: sheet.duplicate_examples.join(", ") })}
                 </span>
+                {sheet.key_column === null && (
+                  <span className="block text-xs text-muted">{t("duplicatesUsual")}</span>
+                )}
               </li>
             )}
             {findings.slice(0, allFindings ? undefined : FIRST).map(({ column, finding }, i) => (

@@ -42,6 +42,7 @@ from app.routes import (
     projects,
     reports,
     telegram,
+    upkeep,
     uploads,
     usage,
     verification,
@@ -80,13 +81,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     bot = None
     if settings.telegram_bot_token:
-        token = settings.telegram_bot_token.get_secret_value()
-        bot = TelegramBot(token, SignInCodes(), settings.telegram_api_url)
+        bot = TelegramBot(
+            settings.telegram_bot_token.get_secret_value(),
+            SignInCodes(database),
+            settings.telegram_api_url,
+            settings.telegram_webhook_url,
+        )
 
     previews = PreviewCache(
         settings.preview_cache_dir,
         settings.preview_cache_mb * 1024 * 1024,
         workers=settings.preview_workers,
+        wait_seconds=settings.preview_wait_seconds,
     )
     analysis_service.set_parallel(settings.analysis_parallel)
     verification_service.set_parallel(settings.verification_parallel)
@@ -95,7 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        listening = asyncio.create_task(bot.run()) if bot else None
+        listening = asyncio.create_task(bot.run()) if bot and not bot.webhook_url else None
         yield
         if listening:
             listening.cancel()
@@ -144,6 +150,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router, prefix=API_PREFIX)
     for module in (
         telegram,
+        upkeep,
         me,
         overview,
         activity,

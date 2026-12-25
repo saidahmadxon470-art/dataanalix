@@ -6,9 +6,9 @@ each step either works or refuses in the documented way; none may fail with a se
 """
 
 import time
-from urllib.parse import quote
 
 import pytest
+from helpers import upload_as
 from test_preview_api import api, cache_dir  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.integration
@@ -53,15 +53,10 @@ def poll(api, user, method, url, **kwargs):
 def test_an_unusual_file_never_causes_a_server_error_anywhere_in_the_chain(api, make_tree, name):
     tree = make_tree()
     outcome = {}
-    upload = api.post(
-        f"{V1}/projects/{tree.project['id']}/uploads",
-        content=FILES[name],
-        headers=tree.user.headers
-        | {"X-File-Name": quote(f"{name}.csv"), "Content-Type": "text/csv"},
-    )
+    upload = upload_as(api, tree.user, tree.project["id"], f"{name}.csv", FILES[name])
     outcome["upload"] = upload.status_code
     assert upload.status_code < 500, upload.text
-    if upload.status_code != 201:
+    if upload.status_code != 200:
         assert upload.json()["error"]["code"] in {
             "empty_file", "malformed_csv", "too_many_columns", "unsupported_type", "not_utf8",
         }, upload.text  # fmt: skip
@@ -161,24 +156,14 @@ def stored_files(admin, user_id):
 
 def test_the_same_file_sent_many_times_at_once_leaves_one_file_per_record(api, admin, make_tree):
     tree = make_tree()
-    url = f"{V1}/projects/{tree.project['id']}/uploads"
 
     def send(i):
-        return api.post(
-            url,
-            content=b"a,b\n1,2\n",
-            headers=tree.user.headers | {"X-File-Name": "same.csv", "Content-Type": "text/csv"},
-        )
+        return upload_as(api, tree.user, tree.project["id"], "same.csv", b"a,b\n1,2\n")
 
-    responses = together(8, send)
-    codes = sorted(r.status_code for r in responses)
-    assert all(code in (201, 503) for code in codes), codes  # created, or "too many uploads"
-    assert codes.count(201) >= 1
-    for refused in (r for r in responses if r.status_code == 503):
-        assert refused.json()["error"]["code"] == "upload_busy"
-    created = codes.count(201)
-    assert dataset_rows(admin, tree.user.id) == created + 1  # the tree's own empty record
-    assert stored_files(admin, tree.user.id) == created  # no file without a record, or the reverse
+    responses = together(8, send)  # more than are checked at once: the others wait their turn
+    assert [r.status_code for r in responses] == [200] * 8
+    assert dataset_rows(admin, tree.user.id) == 9  # with the tree's own empty record
+    assert stored_files(admin, tree.user.id) == 8  # no file without a record, or the reverse
 
 
 def test_a_dataset_deleted_twice_at_once_is_deleted_once(api, admin, make_tree):
@@ -302,14 +287,11 @@ def test_the_upload_limit_is_exact_to_the_byte(publishable_key, make_tree):
 
     tree = make_tree()
     limit = 1024 * 1024
-    url = f"{V1}/projects/{tree.project['id']}/uploads"
-    headers = tree.user.headers | {"X-File-Name": "edge.csv", "Content-Type": "text/csv"}
+    project = tree.project["id"]
     body = b"a\n" + b"1\n" * ((limit - 2) // 2)
     assert len(body) == limit
     with small_api(publishable_key, max_upload_mb=1) as small:
-        exact = small.post(url, content=body, headers=headers)
-        over = small.post(url, content=body + b"1", headers=headers)
-        over_chunked = small.post(url, content=iter([body, b"1"]), headers=headers)
-    assert exact.status_code == 201, exact.text
-    for refused in (over, over_chunked):
-        assert (refused.status_code, refused.json()["error"]["code"]) == (413, "file_too_large")
+        exact = upload_as(small, tree.user, project, "edge.csv", body)
+        over = upload_as(small, tree.user, project, "edge.csv", body + b"1")
+    assert exact.status_code == 200, exact.text
+    assert (over.status_code, over.json()["error"]["code"]) == (413, "file_too_large")

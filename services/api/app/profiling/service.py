@@ -14,7 +14,7 @@ from app.db.database import Database, Row
 from app.models import Principal
 from app.preview import index
 from app.preview.cache import PreviewCache
-from app.preview.service import file_id
+from app.preview.service import indexed
 
 
 def compute(path: Path) -> dict:
@@ -40,7 +40,7 @@ def compute(path: Path) -> dict:
                     f"select count(*), min(n) from {table} group by {every} having count(*) > 1"
                 )
             summary = profiling.summarise(info["rows"], columns, copies)
-            sheets.append({"name": info["name"]} | summary)
+            sheets.append({"name": info["name"], "made": info.get("made")} | summary)
     return {"sheets": sheets}
 
 
@@ -48,28 +48,30 @@ def profile(
     database: Database, principal: Principal, cache: PreviewCache, build, dataset: Row
 ) -> dict:
     """The stored profile, or how far the work on it has got."""
+    stored = _stored(database, principal, dataset)
+    if stored is None:
+        path, failure = indexed(cache, build, dataset)  # the same index the preview uses
+        if path is not None:
+            failure = cache.submit(
+                f"profile-{dataset['id']}",
+                lambda: _store(database, principal, dataset, compute(path)),
+            )
+        if failure:
+            return {"status": "failed", "error_code": failure}
+        stored = path and _stored(database, principal, dataset)
+    return {"status": "ready", **stored} if stored else {"status": "preparing"}
+
+
+def _stored(database: Database, principal: Principal, dataset: Row) -> dict | None:
     with database.session(principal) as db:
-        stored = db.one(
+        row = db.one(
             "select profile from public.dataset_profiles where dataset_id = :id"
             " and version = :version and content_sha256 = :sha256",
             id=dataset["id"],
             version=profiling.VERSION,
             sha256=dataset["content_sha256"],
         )
-    if stored:
-        return {"status": "ready", **stored["profile"]}
-
-    path = cache.path(file_id(dataset["storage_path"]), dataset["content_sha256"])
-    if cache.get(path) is None:  # the same index the preview uses, built once
-        failure = cache.request(path, build)
-    else:
-        failure = cache.submit(
-            f"profile-{dataset['id']}",
-            lambda: _store(database, principal, dataset, compute(path)),
-        )
-    if failure:
-        return {"status": "failed", "error_code": failure}
-    return {"status": "preparing"}
+    return row and row["profile"]
 
 
 def _store(database: Database, principal: Principal, dataset: Row, result: dict) -> None:

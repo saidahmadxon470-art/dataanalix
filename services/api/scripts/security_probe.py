@@ -19,7 +19,7 @@ from uuid import uuid4
 import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from helpers import SUPABASE_URL, create_account, sign_in  # noqa: E402
+from helpers import SUPABASE_URL, create_account, send_file, sign_in  # noqa: E402
 
 CSV = b"city,sales,sold_on\nTashkent,100,2026-01-05\nSamarkand,200,2026-02-03\n"
 results: list[tuple[bool, str]] = []
@@ -73,15 +73,18 @@ def probe(api: str, users: dict, web: str | None, publishable: str) -> None:
             headers["Authorization"] = f"Bearer {users[who]['token']}"
         return httpx2.request(method, api + path, headers=headers, timeout=60, **kw)
 
+    def send(name: str, content: bytes):
+        """A file of A's, as a browser sends it: straight to Storage, then checked by the API."""
+        return send_file(
+            lambda path, json: call("a", "POST", path, json=json), pr["id"], name, content
+        )
+
     # --- setup: A owns a workspace, project and dataset
     ws = call("a", "POST", "/workspaces", json={"name": "Probe"}).json()
     pr = call("a", "POST", f"/workspaces/{ws['id']}/projects", json={"name": "Probe"}).json()
-    up = call(
-        "a", "POST", f"/projects/{pr['id']}/uploads", content=CSV,
-        headers={"X-File-Name": "probe.csv", "Content-Type": "text/csv"},
-    )  # fmt: skip
+    up = send("probe.csv", CSV)
     ds = up.json()
-    check(up.status_code == 201, "setup: the owner can upload", up.text[:120])
+    check(up.status_code == 200, "setup: the owner can upload", up.text[:120])
     for _ in range(60):  # the file is read on first request
         pv = call("a", "GET", f"/datasets/{ds['id']}/preview").json()
         if pv.get("status") == "ready":
@@ -165,19 +168,11 @@ def probe(api: str, users: dict, web: str | None, publishable: str) -> None:
             {"operation": "aggregate", "group_by": [0], "measures": [{"fn": "sum", "column": 1}]},
         ),
         ("POST", f"/datasets/{ds['id']}/reports", {"language": "en"}),
-        ("POST", f"/projects/{pr['id']}/uploads", None),
+        ("POST", f"/projects/{pr['id']}/uploads", {"filename": "x.csv", "size_bytes": 8}),
+        ("POST", f"/datasets/{ds['id']}/upload", None),
+        ("DELETE", f"/datasets/{ds['id']}/upload", None),
     ):
-        r = (
-            call("b", method, path, json=body)
-            if body is not None
-            else call(
-                "b",
-                method,
-                path,
-                content=CSV,
-                headers={"X-File-Name": "x.csv", "Content-Type": "text/csv"},
-            )
-        )
+        r = call("b", method, path, json=body)
         check(
             r.status_code in (404, 405),
             f"user B cannot {method} A's {path.split('/')[1]}",
@@ -216,6 +211,19 @@ def probe(api: str, users: dict, web: str | None, publishable: str) -> None:
             r = httpx2.get(url, headers=headers, timeout=20)
             ok = r.status_code in (400, 401, 403, 404)
         check(ok, f"storage: {label} cannot read A's files", f"{r.status_code} {r.text[:80]}")
+    for who, label in (("a", "a file nobody announced"), ("b", "a file in A's folder")):
+        for action in ("object", "object/upload/sign"):
+            r = httpx2.post(
+                f"{SUPABASE_URL}/storage/v1/{action}/datasets/{path}/{uuid4()}/original.csv",
+                headers={"Authorization": f"Bearer {users[who]['token']}", "apikey": publishable,
+                         "Content-Type": "text/csv" if action == "object" else "application/json"},
+                content=CSV if action == "object" else b"{}", timeout=20,
+            )  # fmt: skip
+            check(
+                r.status_code in (400, 401, 403),
+                f"storage: {action} refuses {label}",
+                f"{r.status_code} {r.text[:80]}",
+            )
 
     # --- input abuse: never a 500, never a stack trace
     abuse = [
@@ -231,14 +239,18 @@ def probe(api: str, users: dict, web: str | None, publishable: str) -> None:
         ("deeply nested json", "POST", "/workspaces", {"content": '{"name":' + "[" * 5000 + "]" * 5000 + "}", "headers": {"Content-Type": "application/json"}}),
         ("analysis with unknown operation", "POST", f"/datasets/{ds['id']}/analysis", {"json": {"operation": "drop_everything"}}),
         ("analysis with column out of range", "POST", f"/datasets/{ds['id']}/analysis", {"json": {"operation": "aggregate", "group_by": [999], "measures": [{"fn": "sum", "column": -1}]}}),
-        ("upload with path traversal name", "POST", f"/projects/{pr['id']}/uploads", {"content": CSV, "headers": {"X-File-Name": "../../etc/passwd.csv", "Content-Type": "text/csv"}}),
-        ("upload with empty body", "POST", f"/projects/{pr['id']}/uploads", {"content": b"", "headers": {"X-File-Name": "e.csv", "Content-Type": "text/csv"}}),
-        ("upload that is an executable", "POST", f"/projects/{pr['id']}/uploads", {"content": b"MZ\x90\x00" + b"\x00" * 200, "headers": {"X-File-Name": "a.csv", "Content-Type": "text/csv"}}),
-        ("upload xlsx with wrong bytes", "POST", f"/projects/{pr['id']}/uploads", {"content": b"PK\x03\x04garbage", "headers": {"X-File-Name": "a.xlsx", "Content-Type": "application/octet-stream"}}),
-        ("upload html disguised as csv", "POST", f"/projects/{pr['id']}/uploads", {"content": b"<script>alert(1)</script>\n<b>1</b>\n", "headers": {"X-File-Name": "a.csv", "Content-Type": "text/csv"}}),
+        ("upload of a negative size", "POST", f"/projects/{pr['id']}/uploads", {"json": {"filename": "a.csv", "size_bytes": -1}}),
+        ("upload sent the old way", "POST", f"/projects/{pr['id']}/uploads", {"content": CSV, "headers": {"X-File-Name": "a.csv", "Content-Type": "text/csv"}}),
     ]  # fmt: skip
-    for name, method, path, kw in abuse:
-        r = call("a", method, path, **kw)
+    answers = [(name, call("a", method, path, **kw)) for name, method, path, kw in abuse]
+    answers += [
+        ("upload with path traversal name", send("../../etc/passwd.csv", CSV)),
+        ("upload with empty body", send("e.csv", b"")),
+        ("upload that is an executable", send("a.csv", b"MZ\x90\x00" + b"\x00" * 200)),
+        ("upload xlsx with wrong bytes", send("a.xlsx", b"PK\x03\x04garbage")),
+        ("upload html disguised as csv", send("a.csv", b"<script>alert(1)</script>\n<b>1</b>\n")),
+    ]
+    for name, r in answers:
         leaked = any(
             w in r.text for w in ("Traceback", "pg8000", "psycopg", "/srv/", "site-packages")
         )
@@ -311,8 +323,8 @@ def probe(api: str, users: dict, web: str | None, publishable: str) -> None:
         )
         r = httpx2.post(
             w + "/api/uploads/" + ds["id"],
-            headers={"Sec-Fetch-Site": "cross-site", "X-File-Name": "a.csv"},
-            content=CSV, timeout=20,
+            headers={"Sec-Fetch-Site": "cross-site"},
+            json={"filename": "a.csv", "size_bytes": len(CSV)}, timeout=20,
         )  # fmt: skip
         check(r.status_code == 403, "web: a cross-site upload is refused", str(r.status_code))
 

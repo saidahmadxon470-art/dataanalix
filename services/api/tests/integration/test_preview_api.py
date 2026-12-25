@@ -1,13 +1,12 @@
 """Previews of uploaded files, against the real local database and Storage."""
 
 import time
-from urllib.parse import quote
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from files import CSV, XLSX_TYPE, xlsx
-from helpers import API_DB_URL, SUPABASE_URL, make_settings
+from helpers import API_DB_URL, SUPABASE_URL, make_settings, upload_as
 
 from app.main import create_app
 
@@ -32,12 +31,8 @@ def api(publishable_key, cache_dir):
 
 
 def upload(api, tree, content=CSV, name="sales.csv", content_type="text/csv"):
-    response = api.post(
-        f"/api/v1/projects/{tree.project['id']}/uploads",
-        content=content,
-        headers=tree.user.headers | {"X-File-Name": quote(name), "Content-Type": content_type},
-    )
-    assert response.status_code == 201, response.text
+    response = upload_as(api, tree.user, tree.project["id"], name, content, content_type)
+    assert response.status_code == 200, response.text
     return response.json()
 
 
@@ -178,3 +173,30 @@ def test_the_size_cannot_be_written_through_the_data_api(api, make_tree):
         json={"row_count": 999},
     )
     assert response.status_code in (401, 403)
+
+
+def test_a_waiting_server_answers_at_once_and_from_any_instance(
+    api, make_tree, publishable_key, tmp_path
+):
+    """As on a host whose instances share nothing and stop when their answer is out."""
+    tree = make_tree()
+    url = f"/api/v1/datasets/{upload(api, tree)['id']}"
+    total = {"operation": "aggregate", "measures": [{"fn": "sum", "column": 1}]}
+    for number, (method, path, body, done) in enumerate(
+        [
+            ("GET", "preview", None, "ready"),
+            ("GET", "profile", None, "ready"),
+            ("GET", "report-columns", None, "ready"),
+            ("POST", "analysis", total, "succeeded"),
+        ]
+    ):
+        settings = make_settings(
+            database_url=API_DB_URL,
+            supabase_url=SUPABASE_URL,
+            supabase_publishable_key=publishable_key,
+            preview_cache_dir=tmp_path / f"instance-{number}",
+            preview_wait_seconds=20,
+        )
+        with TestClient(create_app(settings)) as instance:
+            answer = instance.request(method, f"{url}/{path}", json=body, headers=tree.user.headers)
+            assert (path, answer.json()["status"]) == (path, done)

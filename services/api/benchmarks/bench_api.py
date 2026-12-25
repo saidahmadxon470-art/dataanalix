@@ -37,6 +37,7 @@ from helpers import (  # noqa: E402
     API_DB_URL,
     SUPABASE_URL,
     create_account,
+    send_file,
     sign_in,
 )
 
@@ -231,15 +232,19 @@ def load(client: httpx2.Client, path: str, clients: int, total: int) -> dict:
     }
 
 
+def send(client: httpx2.Client, project_id: str, source: Path):
+    """The file as a browser sends it: straight to Storage, then checked by the API."""
+    return send_file(
+        lambda path, json: client.post(path, json=json),
+        project_id,
+        source.name,
+        source.read_bytes(),
+    )
+
+
 def measure_file(client: httpx2.Client, project_id: str, source: Path) -> tuple[str, dict]:
     """One file from upload to report, as a user would wait for it."""
-    ms, response = timed(
-        lambda: client.post(
-            f"/projects/{project_id}/uploads",
-            content=source.read_bytes(),
-            headers={"X-File-Name": source.name, "Content-Type": "text/csv"},
-        )
-    )
+    ms, response = timed(lambda: send(client, project_id, source))
     dataset = response.raise_for_status().json()["id"]
     base = f"/datasets/{dataset}"
     found = {"upload_s": round(ms / 1000, 2)}
@@ -304,23 +309,14 @@ def measure(client: httpx2.Client, sizes: list[str], folder: Path, repeats: int)
     codes = sorted(r.status_code for r in burst)
     results["load"]["analysis_burst_of_8"] = {str(c): codes.count(c) for c in set(codes)}
     print("analysis burst", results["load"]["analysis_burst_of_8"], flush=True)
-    upload = bench_files.generate(folder, sizes[-1])
-    content = upload.read_bytes()
-
-    def send(_):
-        return client.post(
-            f"/projects/{project['id']}/uploads",
-            content=content,
-            headers={"X-File-Name": upload.name, "Content-Type": "text/csv"},
-        )
-
+    source = bench_files.generate(folder, sizes[-1])
     with ThreadPoolExecutor(8) as pool:
-        burst = list(pool.map(send, range(8)))
+        burst = list(pool.map(lambda _: send(client, project["id"], source), range(8)))
     codes = sorted(r.status_code for r in burst)
     results["load"]["upload_burst_of_8"] = {str(c): codes.count(c) for c in set(codes)}
     print("upload burst", results["load"]["upload_burst_of_8"], flush=True)
     for response in burst:
-        if response.status_code == 201:
+        if response.status_code == 200:
             datasets[response.json()["id"]] = response.json()["id"]
     for dataset_id in datasets.values():
         client.delete(f"/datasets/{dataset_id}")

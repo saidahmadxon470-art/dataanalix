@@ -4,6 +4,7 @@ The API holds no key that bypasses security: the bucket's policies decide what e
 may do. The publishable key only identifies the project.
 """
 
+import hashlib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -27,6 +28,16 @@ class Storage:
 
     def close(self) -> None:
         self._client.close()
+
+    def address_for(self, token: str, path: str) -> str:
+        """Where one file can be sent without a token, under the address of the project."""
+        answer = self._send(
+            "POST",
+            f"/upload/sign/{BUCKET}/{path}",
+            headers={"Authorization": f"Bearer {token}"},
+            json={},
+        )
+        return f"/storage/v1{answer.json()['url']}"
 
     def upload_bytes(
         self, token: str, path: str, data: bytes, content_type: str, bucket: str = BUCKET
@@ -72,15 +83,28 @@ class Storage:
 
         return chunks()
 
+    def fetch(self, token: str, path: str, target: Path) -> str:
+        """Downloads a file to this disk. Returns its SHA-256."""
+        digest = hashlib.sha256()
+        with target.open("wb") as file:
+            try:
+                for chunk in self.download(token, path):
+                    digest.update(chunk)
+                    file.write(chunk)
+            except httpx2.HTTPError as exc:
+                raise StorageError(f"Storage stopped answering: {type(exc).__name__}") from exc
+        return digest.hexdigest()
+
     def remove(self, token: str, path: str, bucket: str = BUCKET) -> None:
         """Succeeds if the file is gone, including when it never arrived."""
         headers = {"Authorization": f"Bearer {token}"}
         self._send("DELETE", f"/{bucket}", headers=headers, json={"prefixes": [path]})
 
-    def _send(self, method: str, url: str, **request) -> None:
+    def _send(self, method: str, url: str, **request) -> httpx2.Response:
         try:
             response = self._client.request(method, url, **request)
         except httpx2.HTTPError as exc:
             raise StorageError(f"Storage could not be reached: {type(exc).__name__}") from exc
         if response.is_error:
             raise StorageError(f"Storage answered {response.status_code}")
+        return response

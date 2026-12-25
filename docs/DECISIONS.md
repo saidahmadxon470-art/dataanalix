@@ -8,6 +8,254 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-25, shop files read as people write them
+
+The owner said yes to fixing the wrong totals first. The nine weaknesses found
+[the day before](#2026-12-24-do-the-numbers-hold-and-an-open-model-of-our-own) are fixed, and with them
+the money that gave no answer, titles above a table, and the cleaning suggestion that would have
+deleted real sales. How a file is read now, the results, and what is still not understood:
+[reading-files.md](reading-files.md). In short: of 38 ways of saving one shop's sales 37 give the right
+total (14 before) and none a wrong one (13 before); 5,000 random files gave no wrong total.
+
+Decisions:
+
+- One place understands a file: the index that everything reads. Doing it in the report alone would have
+  been quicker, but the table on the page and the report would have disagreed.
+- A column is read in one way for all of its cells, or it stays text. Nothing is rounded or filled in.
+- A guess is told where the person makes the report, and keeps the report from "verified" until they say
+  that it is right. The stored record of the check is not touched.
+- The calculated column and the rows left out do not change the file, its size or its checksum. A cleaned
+  copy is written by us and taken as it is.
+- "Rose" and "fell" need a change of 5 % that chance would make once in fifty cases.
+- A new chart starts with the money that a report would take. It used to start with the first column of
+  numbers, often a price, and offered its sum.
+- Files uploaded before are read by the new rules when they are next opened. Reports made before stay as
+  they were made, wrong totals included: a new one has to be made.
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Every file in these checks was invented | Something ordinary may still be missing | Two or three real files from shop owners, with permission and without customers' names | Now, by the owner |
+| One product written in three alphabets is three products | Sales of one product are spread over the ranking | Join them, and show what was joined | Next, proposed |
+| Months side by side, names of columns in two rows, no names at all | No answer, and the report says so | See first how often real files are like that | Later, proposed |
+| Groups in reports of accounting programs count as sales when the file has no total at the end | Up to twice the sales, and nothing is noticed | Learn from real files of such programs | With the first real file, proposed |
+| "Verified" under a single analysis or an answer is still about the arithmetic only; the sentence beside it now says so | A reader may take it for more | Carry the notes to answers as well | Later, proposed |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| The sales report by itself right after an upload, and profit when the file has a cost column. The columns, the sheet and the cost are recognised now | High: the answer comes before any question | Low to medium | Decides whether people stay after the first minute | Now | proposed |
+| One product in three alphabets, joined by a fixed table of letters | High, and higher from April 2027 | Low to medium | A local advantage | Now, small | proposed |
+| An open model connected as it is and measured with the 90 cases ([lab](ml-lab.md#an-open-model-of-our-own-proposed-2026-12-24)) | High once it answers well in Uzbek | Medium; needs an account, a key and a yes to spending | High | Next | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Letting a language model find the header, the totals and the amount | Rows would leave the site, the answer could change from one time to the next, and nobody could check it. Fixed rules are tested on thousands of files | proposed |
+| Taking the likelier of two readings without a word | A wrong total that looks right costs more trust than a question | proposed |
+
+## 2026-12-24, do the numbers hold, and an open model of our own
+
+The owner asked what would put the site ahead of its competitors, whether it really works, and when
+open models can be joined to it and trained. The second question was answered by checks on invented
+data, each compared with a calculation written separately. Six of the files also went through the
+running site with a made-up person, who was removed afterwards. Nothing was built or changed.
+
+| Check | Result |
+| --- | --- |
+| Arithmetic: 24 clean tables, both ways of calculating, 432 comparisons (sums, means, medians, shares, growth, filters, rankings, correlation, repeated rows) | 0 wrong |
+| One shop's 600 sales saved in 38 ways | 6 read completely; 8 with the right total but without the date, the product or the category; 11 without an answer, and the site says so; **13 with a wrong total** |
+| Sales of 120 shops in which nothing changed | "Rose" or "fell" for all 120, by 10 % or more for 48 |
+| The weakest week of the same shops | An incomplete week for 119 of 120 |
+| Four products written in three alphabets | Counted as 11 products |
+
+The 38 ways are a judgement of what shops do; no real shop file was at hand. The scripts are kept
+beside the lab, in `C:\dev\dataanalix-lab\file-exam`.
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The first number column with a known word in its name becomes the sales amount: `Sotuv narxi` before `Jami`, `Savdo raqami` before `Summa`, `Jami soni` before `Jami summa` | Prices, receipt numbers or pieces are added up as sales. The first is an ordinary shop file | Weigh all columns: words for a price, a number or a count speak against it, and amount = price × quantity is checked in the rows | done 2026-12-25 |
+| Total and subtotal rows are counted as sales | Twice the sales | Recognise them by name and by sum, set them aside, say so | done 2026-12-25 |
+| `52.000` and `52,000` in a text cell are read as 52 | A thousand times less | Three digits after every mark mean thousands; say what was assumed | done 2026-12-25 |
+| A workbook with a sheet for each month: the report takes the first and offers no other | One month instead of three | Join sheets with the same columns, or let the person choose | done 2026-12-25 |
+| Every one of these reports is marked "verified" | The mark is about the arithmetic; a reader takes it for the whole report | Say what was checked, and hold the mark back while rows or columns are a guess | done 2026-12-25 |
+| "Rose" or "fell" compares two single weeks | Chance is told as growth | Compare longer stretches, and say "no clear change" when it is within the usual swings | done 2026-12-25 |
+| Dates such as `24/12/2026`, `4.12.2026`, `24.12.26`, `24.12.2026 14:35` and "24 dekabr 2026" stay text | No weeks or months in the report | Read them when the whole column agrees | done 2026-12-25 |
+| "Номенклатура" (1C) and the Uzbek names in Cyrillic are not known | No products in the report | Add them, and the same names in the new letters | done 2026-12-25 |
+| A CSV saved by a Russian-language Excel (Windows-1251), or starting with `sep=;`, is refused | The most ordinary "Save as CSV" does not open | Recognise both | done 2026-12-25 |
+
+### Opportunities
+
+Those of [the look through a shop owner's eyes](#2026-12-24-through-a-shop-owners-eyes) stay; these
+are new.
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| One product in three alphabets: Shakar, Шакар and Şakar are one. The [new Uzbek alphabet](https://lex.uz/uz/docs/8549958) (ö, ğ, ş, ç) takes effect on 2027-04-22, and files will [mix spellings for years](https://www.spot.uz/ru/2026/12/16/new-uzb/) | High, and higher from April | Low to medium: a fixed table of letters; the person sees what is joined | A local advantage | Now, with the files | proposed |
+| Send the file to the Telegram bot, get the report back there | High: no new place to learn | Medium: files through the bot, consent, limits; the bot exists | High: BILLZ's bot reports what its own tills recorded | Next, after the files | proposed |
+| Touch a number, see the rows it came from | High: a chat assistant cannot promise that | Medium | Trust | Next | proposed |
+| An open model for questions in Uzbek, later [trained on our own checked examples](ml-lab.md#an-open-model-of-our-own-proposed-2026-12-24) | High once the numbers are right | Medium to connect, high to train | High | Connect and measure after the files; train after the measurement | proposed |
+| A photo of a notebook page becomes a table that the owner corrects | Possibly high: those who have no file | High: reading handwriting has to be measured first | Opens the larger group | Later, with an open model that sees | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| A model trained from nothing, or a model that calculates | The first costs far more than adapting one; the second gives guesses where the engine gives numbers | proposed |
+| A rented GPU server now | It costs money every hour, used or not; hosts of open models charge by use | proposed |
+
+## 2026-12-24, through a shop owner's eyes
+
+The owner asked what the site lacks, what to work on next and whether it can succeed. Publishing was
+answered with "not now". A made-up shop owner then tried the site at home: AI off, Uzbek, a
+phone-sized screen, and the same 2,029 invented sales (135,829,000 so'm) saved in three ways. The
+account and its files were removed afterwards. No real shop file was at hand, so the three are a
+judgement of what shops export. Nothing was built.
+
+| File | What happened |
+| --- | --- |
+| Export of a till program: Russian column names, plain numbers (XLSX) | The sales report found the columns itself. Total, products, weeks and branches were right |
+| CSV saved by Excel with local settings, money as `13 000,00` | Money is read as text. A chart does not offer it, and the report leaves the sales amount empty and refuses it when chosen by hand. Converting the columns in Cleaning works, but nothing says so |
+| Report of an accounting program: title, period, empty row, table, total row (XLSX) | The title is taken for the column names, so there is no report. A chart counts the total row as one more product, which doubles the sum |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Read local files as they are: money with spaces and commas, column names below a title, total rows set aside, and say what was assumed | High: two of the three files give no answer today | Medium: Cleaning already reads such numbers; finding the row of names is new | Needed for any shop | Now, first | done 2026-12-25 |
+| The sales report by itself after an upload, and on the home page | High: today a table and statistics come first, and home counts projects and files, not sales | Medium: the report exists | Decides whether people stay after the first minute | Now, after the files | proposed |
+| Profit when the file has a cost column | High: the report ignores the column today | Low to medium | High | Now, with the report | proposed |
+| Real files from about five shop owners, with permission and without customers' names, and a look at what they do with the report | High: shows what breaks, and whether anyone would come back or pay | None: no code | Tests the market before more is built | Now, by the owner | proposed |
+| The report in Telegram every week, through the bot that exists | High: a reason to come back | Medium: a schedule, consent, and a site that is always on | A local competitor already does it | Next | proposed |
+| Russian as a third language; until then Uzbek, not English, for a phone set to Russian | Medium | The second part is one line; the first is every text | More people can use it | The line now, the language later | proposed |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The report calls an incomplete first week the weakest and marks it verified (4 days and 7.7 million; the weakest full week was 2026-W50 with 8.2 million) | A wrong conclusion from right numbers | Leave incomplete first and last periods out, as the trend already does | done 2026-12-25 |
+| Cleaning's only suggestion for the CSV was to remove 93 repeated rows, which were separate sales | 6.2 million of sales (4.6 %) would disappear | Suggest it only when a column numbers the sales; otherwise explain | done 2026-12-25 |
+| "AI analyst" stands in the menu while AI is off, and no real model was ever tried | The name promises what the site cannot do | Hide it while AI is off; one small paid check before real users | proposed |
+| "Toifa" is not known as a category and "To'lov turi" (way of paying) is taken for one; weeks read `2026-W48` | The report looks foreign to a shop owner | Add the words; write the dates of the week | words done 2026-12-25; weeks proposed |
+| On a phone the text of the "AI usage" card is wider than the card, and the report form shows the same error twice | Looks careless | With the report | proposed |
+
+### The market
+
+An opinion with sources, not a proof.
+
+- As it is, it would not take off. A shop with a till program does not need it:
+  [BILLZ](https://billz.io/) sends sales, cash and top products to the manager by Telegram, from
+  [99,000 so'm a month](https://billz.io/prices). Whoever likes AI can give ChatGPT
+  [three files a day for free](https://help.openai.com/en/articles/8555545-file-uploads-faq).
+- There may be room beside them: owners who keep sales in Excel or 1C and have nobody to analyse
+  them. BILLZ's founders say 80 % of shops use
+  [notebooks or Excel](https://digitalbusiness.kz/2026-03-01/parni-iz-uzbekistana-potratili-200-tisyach-chtobi-pobedit-excel/);
+  those with a notebook have no file to upload. This is the proposed first target user.
+- Selling "AI" by name is weak: [7.2 % of people](https://kun.uz/en/news/2026/06/01/kazakhstan-leads-central-asia-in-ai-adoption-as-uzbekistan-struggles-with-low-usage-rates-0fddc4)
+  in the country use such tools regularly. A ready answer in Uzbek is easier to understand.
+- Frankfurt looks possible for personal data: Germany is one of
+  [49 approved countries](https://kun.uz/en/news/2026/08/04/uzbekistan-approves-49-countries-for-simplified-personal-data-transfers).
+  A lawyer should confirm it before outside users.
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Payments, forecasts, a phone app, more chart types, ties to every till program | Nobody outside has used the site yet, so each would be a guess | proposed |
+| Becoming a till program | Others hold that place; a file exported from them is enough | proposed |
+
+## 2026-12-24, ready for Vercel and hosted Supabase
+
+The owner chose Vercel with hosted Supabase over a server, so that the site and the bot work without
+their computer and free of charge. The code was changed for it and tested on the computer
+([results](testing.md#the-site-the-way-vercel-runs-it)); nothing is published. The guide is
+[deployment.md](deployment.md#vercel-and-hosted-supabase).
+
+Decisions:
+
+- One of the owner's unused Supabase projects was paused to make room, and a free one was opened in
+  Frankfurt. It is still empty.
+- Files go from the browser straight to Supabase everywhere, at home too. Two ways would need twice
+  the tests, and people would use only one of them.
+- What else depends on the host is a setting, not a second program: who brings the bot's messages,
+  and whether a request waits for its preview.
+- Sign-in codes moved from memory to the database, because copies of the API share no memory. The
+  secret of the browser is kept there only as a hash.
+- Vercel's scheduler calls an address of the site with a secret. Vercel prefers a private function,
+  which needs a package of theirs in the app; this address can do nothing but forget expired codes.
+- Package versions are written down twice, because Vercel's installer does not read
+  `constraints.txt`. A test compares the two.
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Publish it: [the first time](deployment.md#the-first-time-pending) | High: on day and night, reachable for others | Low: settings, no code | Needed for any beta | After the owner's yes to each step (asked on 2026-12-24: not now) | proposed |
+| Prepare the preview from the file that was just checked, instead of fetching it again | Medium: the first look at a large file is faster, and half of the traffic to the API is saved | Low | A better first impression | Later, after measuring on the real site | proposed |
+| Downloads straight from Supabase, like uploads | Low: matters only for large files on slow connections | Low | Low | Later, if someone meets the limit of 300 seconds | proposed |
+| Python packages in a layer of their own in the API image | For the owner: after a change in the code `npm run site:start` takes seconds and needs no internet | Low | None | Now | proposed |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Never run on Vercel; two of its parts are beta, and Supabase's pooler is untried | The first deployment may need corrections | Look at everything on the new address before telling anyone | proposed |
+| Free plans are paused over a monthly limit and make no backups; Vercel's is for non-commercial use | The site can stop for up to 30 days, and lost data stays lost | A weekly copy at home; paid plans before the product earns money | proposed |
+| Each copy of the API prepares its own previews and counts its own requests per minute | The first look at a large file sometimes waits twice; the limit is looser than its number | Accept for a few people; a limit at Vercel's firewall before a launch | proposed |
+| A bot belongs to one site | Once the public site has it, the Telegram button at home stops working | A second bot for the computer | proposed |
+| Vercel gives the web app the API's secrets too | A hole in the web app would reach more than on a server | Accept; the database login is a restricted one | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Vercel's own file storage | A second place for private files, with its own rules about who may read them | proposed |
+| Redis for codes and limits | One more service and account. The database holds the codes, and limits per minute matter only with many people | proposed |
+
+## 2026-12-24, the site and the bot always on, free of charge
+
+The owner asked for the bot to work whenever the site works, connected to Supabase, without
+interruptions and free of charge. A comparison of paid servers was stopped at that point.
+
+Decisions:
+
+- The bot stays part of the API. Where the site runs the bot runs, and there is nothing to keep in
+  step.
+- On the owner's computer the production images now run in Docker beside the local Supabase
+  (`npm run site:start`). They need no open window and come back after a crash
+  ([results](production-testing.md#always-on-on-one-computer-2026-12-24)).
+- The site at home stays with the local Supabase. For Telegram codes a hosted one has to reach the
+  site from the internet, and at home the site has no public address. Vercel gives it one (above).
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Vercel and hosted Supabase, without a server | High: on day and night, reachable for others, no bank card | Medium: five changes in how files, codes and the bot work | Needed for any beta; the free plan is for non-commercial use | Now | the owner's idea, approved 2026-12-24; built (above), not published |
+| The free server from Oracle ([facts](deployment.md#the-free-server-from-oracle-set-aside-2026-12-24-for-vercel)) | The same, but a bank card is needed and free accounts have been closed without warning | Medium | The same | Only if Vercel does not work out | set aside 2026-12-24 |
+| Docker starts with Windows | High for the owner: the site returns after a restart of the computer | One setting | None | Now, by the owner | proposed |
+| Supabase on a server of our own | Medium: no limit of two projects, no pause after a quiet week | High: backups and updates become our work | Low | Only if the free hosted project does not fit | proposed |
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The computer is a laptop: it sleeps when the lid is closed, and on battery after 3 minutes | The site and the bot are off meanwhile | Keep it plugged in and open until the move to Vercel | proposed |
+| The data is on this computer only | A broken disk loses it | A weekly copy to another disk before real use | proposed |
+| Nobody hears of it when the site is down | It is noticed late | An alert, together with the move | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Free hosts that put an app to sleep when nobody visits | The bot would sleep with it | proposed |
+| Moving the bot out of the site, for example into a Supabase function | It would answer while the site is off, when a code opens nothing | proposed |
+
 ## 2026-12-24, sign-in with Google and a Telegram code
 
 The owner asked for Google and Telegram in place of the password login, and for Telegram to work
@@ -23,8 +271,8 @@ Decisions:
   or a Telegram username.
 - Telegram's own login page was built first and worked. It asks people to confirm and gives no code,
   so it was replaced the same day.
-- A code works only in the browser that asked for it. Codes are kept in memory, because the API runs
-  as one process and nothing about a person has to be written down for five minutes.
+- A code works only in the browser that asked for it. Codes were kept in memory at first; they moved
+  to the database the same day (above).
 - To Supabase our API is a Keycloak server. That needs no administrator key and no change to
   Supabase, and it works on a developer's computer too.
 
@@ -32,7 +280,7 @@ Decisions:
 
 | Idea | User value | Complexity | Business potential | Recommendation | Status |
 | --- | --- | --- | --- | --- | --- |
-| A hosted Supabase project for staging | High: beta users need a public address | Low | Needed for any beta | Now, after approval | proposed |
+| A hosted Supabase project for staging | High: beta users need a public address | Low | Needed for any beta | Now, after approval | opened 2026-12-24 (above) |
 | A message in Telegram after each new sign-in | Medium: a stolen account is noticed at once | Low | Trust | Later, before a wider launch | proposed |
 | Join Google and Telegram to one account in Settings | Medium: a second way in, and no second empty account by mistake | Medium | Fewer lost accounts | Later, before a wider launch | proposed |
 | Notices through the bot, such as "your report is ready" | Medium: reaches people without an email; whoever has signed in already has the bot | Medium | More returning users | Later, once there is something to send | proposed |
@@ -44,7 +292,7 @@ Decisions:
 | A person can be talked into passing the code on | A stranger gets into the account | The bot warns with every code; add the message above | proposed |
 | Whoever loses the Google or Telegram account loses this one | Support cannot safely give it back | Join the two (above) | proposed |
 | A Telegram account has no email | It can be reached only on Telegram | Ask for a contact in Feedback if needed | proposed |
-| Codes need Telegram and the one API process | While either is down nobody signs in with a code; open sessions go on | Accept | proposed |
+| Codes need Telegram | While it is down nobody signs in with a code; open sessions go on | Accept | proposed |
 | All sign-ins reach Supabase from the address of the web server | Its limit per address is shared by all users | Raise it before launch | proposed |
 
 ### Ideas to reject

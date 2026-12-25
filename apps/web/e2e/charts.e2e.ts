@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
 const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), dataset: "" };
@@ -26,11 +26,7 @@ async function prepare(user: typeof owner, rows?: string) {
   if (!rows) return;
   const workspace = await post("/workspaces", "Sales");
   const project = await post(`/workspaces/${workspace}/projects`, "Q4");
-  const uploaded = await user.browser.request(`/api/uploads/${project}`, {
-    method: "POST",
-    body: rows,
-    headers: { "content-type": "text/csv", "x-file-name": "shop.csv" },
-  });
+  const uploaded = await upload(user.browser, project, "shop.csv", rows);
   user.dataset = JSON.parse(uploaded.html).id;
 }
 

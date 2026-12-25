@@ -119,6 +119,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
           status: string;
           sheets: string[];
           columns: Column[];
+          amount: number | null;
           error_code?: string;
         }>(
           () =>
@@ -134,7 +135,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
         if (chart && (chart.config.sheet ?? 0) === sheetNumber) {
           setSettings(fromConfig(chart.config, body.columns));
           void show(chart.config);
-        } else setSettings(initial(body.columns, sheetNumber));
+        } else setSettings(initial(body.columns, sheetNumber, body.amount));
       } catch {
         if (!stop.signal.aborted) setFailure("unavailable");
       }

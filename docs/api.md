@@ -35,7 +35,9 @@ Every endpoint except health and the two for a Telegram code needs
 | GET, PATCH, DELETE `/projects/{id}` | one project |
 | POST, GET `/projects/{id}/datasets` | create metadata, list |
 | GET `/uploads/limits` | `{"max_bytes": 52428800, "formats": ["csv", "xlsx"]}` |
-| POST `/projects/{id}/uploads` | upload one file, returns the new dataset (201) |
+| POST `/projects/{id}/uploads` | `{filename, size_bytes, content_type}`: says where to send that file (201, [below](#uploading)) |
+| POST `/datasets/{id}/upload` | the file has been sent: checks it and returns the dataset, or refuses it and removes it. 409 when nothing is waiting to be finished |
+| DELETE `/datasets/{id}/upload` | gives up an upload that is not finished (204); 404 for a dataset that is ready |
 | GET `/datasets/{id}/file` | the original file, unchanged |
 | GET `/datasets/{id}/preview` | one page of rows, with columns and detected types |
 | GET `/datasets/{id}/profile` | missing values, duplicates, column statistics, quality findings |
@@ -87,26 +89,31 @@ Unknown request fields are refused.
 
 ## Uploading
 
-The body is the file itself (not multipart), with these headers:
+The file does not pass through the API:
 
-```
-Authorization: Bearer <token>
-X-File-Name: <percent-encoded name>
-Content-Type: <what the browser says; checked, not trusted>
-```
+1. `POST /projects/{id}/uploads` with the name, size and type of the file. What can be refused without
+   the file is refused here. The answer is `{dataset_id, path, content_type}`.
+2. `PUT` the file to `path` under the address of the Supabase project, with that `Content-Type` and no
+   token. The address takes this one file, of exactly the announced size, for two hours.
+3. `POST /datasets/{dataset_id}/upload`. The API reads the file from Storage and checks it. A file that
+   is refused leaves nothing behind.
+
+`DELETE /datasets/{dataset_id}/upload` gives up between the steps. An upload that was simply abandoned
+counts against the quota until its owner starts another one more than three hours later, which removes
+it.
 
 | Code | Status | Meaning |
 | --- | --- | --- |
 | `unsupported_type` | 415 | not `.csv`/`.xlsx`, or the content type contradicts it |
 | `file_too_large` | 413 | over `MAX_UPLOAD_MB` (at most 50) |
 | `quota_exceeded` | 409 | over `USER_STORAGE_QUOTA_MB` (default 500) |
-| `empty_file`, `not_utf8`, `malformed_csv`, `too_many_columns` | 422 | CSV checks; UTF-8 only, at most 1,000 columns, no row longer than the header |
+| `empty_file`, `not_utf8`, `malformed_csv`, `too_many_columns` | 422 | CSV checks; UTF-8 or Windows-1251 only, at most 1,000 columns, no row longer than the header |
 | `invalid_xlsx`, `protected_workbook`, `unsafe_workbook`, `archive_too_large` | 422 | damaged, encrypted or `.xls`, macros or embedded objects, expands too far |
-| `upload_busy` | 503 | four uploads are already being processed |
+| `upload_busy` | 503 | `UPLOAD_PARALLEL` files (default 4) are being checked, and no turn came within half a minute |
 
-The web app sends files through `POST /api/uploads/{projectId}` (same body and headers,
-session cookie) and downloads through `GET /api/datasets/{id}/file`, so the token stays on the
-Next.js server. There is no malware scan. Originals are stored as sent, so a CSV cell that
+The web app offers the same three steps under `/api/uploads/{projectId}` and
+`/api/datasets/{id}/upload` (session cookie), and downloads through `GET /api/datasets/{id}/file`, so
+the token stays on the Next.js server. There is no malware scan. Originals are stored as sent, so a CSV cell that
 starts with `=` stays that way: anything that later exports data for spreadsheets must escape it.
 
 ## Preview
@@ -120,19 +127,27 @@ last. Dataset metadata (name, format, size, dates, counts) comes from `GET /data
 ```json
 {
   "status": "ready", "sheets": [""], "sheet": 0,
-  "columns": [{ "name": "sales", "type": "integer" }],
-  "rows": [{ "n": 1, "values": ["120"] }],
+  "columns": [{ "name": "sales", "type": "integer" }], "made": null, "amount": 0,
+  "notes": [{ "code": "number", "sure": true, "column": 0, "written": "52.000", "read": "52000" }],
+  "rows": [{ "n": 1, "values": ["52000"] }],
   "total_rows": 1, "matched_rows": 1, "page": 1, "limit": 50
 }
 ```
 
-The first request for a file answers `{"status": "preparing"}` while it is read; ask again.
+`notes` say [how the sheet was read](reading-files.md): money and dates in the standard form, titles
+and totals left out, sheets joined. `sure` is false where the file allows another reading. `made` is
+the position of a column that was calculated and is not in the file, `amount` that of the column with
+the money of sales, if there is one. `n` counts the lines below the column names in the file, so it
+skips what was left out.
+
+The first request for a file waits up to `PREVIEW_WAIT_SECONDS` (default 0) for it to be read, then
+answers `{"status": "preparing"}`; ask again.
 `{"status": "failed", "error_code": "..."}` uses the upload codes, or `unavailable` (storage;
-asking again retries) or `failed`. A value is text as in the file, `""` for an empty field or
-`null` where the line or sheet has nothing. Types: `text`, `integer`, `decimal`, `date`,
-`datetime`, `boolean`, `empty`; a column has a type only if every filled cell fits it. Numbers
-with leading zeros and slashed dates stay text. Excel formulas are not evaluated: the value
-Excel saved is shown.
+asking again retries) or `failed`. A value is text as in the file, or the same number or date in the
+standard form (`52 000,00 so'm` becomes `52000,00`, `4/12/26` becomes `04.12.2026`); `""` is an empty
+field, and `null` stands where the line or sheet has nothing. Types: `text`, `integer`, `decimal`,
+`date`, `datetime`, `boolean`, `empty`; a column has a type only if every filled cell fits it. Numbers
+with leading zeros stay text. Excel formulas are not evaluated: the value Excel saved is shown.
 
 The web app uses `GET /api/datasets/{id}/preview` with the same parameters.
 
@@ -147,7 +162,7 @@ Rules, so that nothing is called wrong without a stated reason:
 | Term | Rule |
 |---|---|
 | missing | no cell at all, an empty field, or only spaces |
-| duplicate row | every cell equals an earlier row's (no cell and empty field are equal) |
+| duplicate row | every cell equals an earlier row's (no cell and empty field are equal). `key_column` is a column that numbers the rows, or `null`: then equal rows may simply be equal sales, and no copies |
 | `high_missing` | 20% or more of a column is missing |
 | `read_as`, `mixed_type` | a text column where at least 90% of filled cells (stand-ins aside) are numbers or dates; statistics use those and say how many were left out |
 | `invalid_date` | written like a date that does not exist, e.g. `2026-02-30` |
@@ -156,8 +171,8 @@ Rules, so that nothing is called wrong without a stated reason:
 | `inconsistent_spelling` | differs from a more common value only in capitals or spacing; not checked above 100,000 different values |
 | `stddev` | sample standard deviation (n - 1) |
 
-Slashed dates such as `03/04/2026` are left as text, because the day and month cannot be told
-apart. The web app uses `GET /api/datasets/{id}/profile`.
+A calculated column (`made`) has statistics like the others. The web app uses
+`GET /api/datasets/{id}/profile`.
 
 ## Cleaning
 

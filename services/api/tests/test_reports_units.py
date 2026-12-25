@@ -72,7 +72,8 @@ def sections(**status) -> list[dict]:
          "reused": True, "verification": {"status": "verified", "reason": None, "id": None},
          "columns": [], "rows_used": 240, "rows_total": 240, "warnings": [], "state": "ok",
          "view": view.normalize("profile", {"rows": 240, "duplicate_rows": 4,
-                                            "duplicate_percent": 1.6667}, [])},
+                                            "duplicate_percent": 1.6667}, [])
+         | {"has_key": True}},
     ]  # fmt: skip
 
 
@@ -169,12 +170,16 @@ def columns(*pairs):
     return [{"name": name, "type": kind} for name, kind in pairs]
 
 
+def sheet(*pairs, **known):
+    return {"columns": columns(*pairs)} | known
+
+
 def test_columns_are_found_from_names_in_english_and_uzbek():
-    english = detect.detect(columns(("Date", "date"), ("Product", "text"), ("City", "text"),
+    english = detect.detect(sheet(("Date", "date"), ("Product", "text"), ("City", "text"),
                                     ("Qty", "integer"), ("Revenue", "decimal")))  # fmt: skip
     assert (english["date"], english["product"], english["location"]) == (0, 1, 2)
     assert (english["quantity"], english["amount"]) == (3, 4)
-    uzbek = detect.detect(columns(("order_id", "integer"), ("Sana", "date"),
+    uzbek = detect.detect(sheet(("order_id", "integer"), ("Sana", "date"),
                                   ("Mahsulot nomi", "text"), ("Kategoriya", "text"),
                                   ("Filial", "text"), ("Soni", "integer"), ("Narx", "decimal"),
                                   ("Jami summa", "decimal"), ("Chegirma", "decimal")))  # fmt: skip
@@ -184,19 +189,19 @@ def test_columns_are_found_from_names_in_english_and_uzbek():
 
 
 def test_an_id_is_never_taken_for_an_amount_and_a_price_is_a_flagged_fallback():
-    found = detect.detect(columns(("id", "integer"), ("Narx", "decimal"), ("Sana", "date")))
+    found = detect.detect(sheet(("id", "integer"), ("Narx", "decimal"), ("Sana", "date")))
     assert found["amount"] == 1 and found["amount_is_price"] is True
-    nothing = detect.detect(columns(("order_id", "integer"), ("Note", "text")))
+    nothing = detect.detect(sheet(("order_id", "integer"), ("Note", "text")))
     assert nothing["amount"] is None
 
 
 def test_a_choice_of_columns_is_checked_against_the_types_the_engine_needs():
-    sheet = columns(("Sana", "date"), ("Mahsulot", "text"), ("Summa", "decimal"))
-    assert detect.check(sheet, {"amount": 2, "date": 0}) is None
-    assert detect.check(sheet, {"amount": 1}) == "amount"  # text is not an amount
-    assert detect.check(sheet, {"amount": 2, "date": 1}) == "date"
-    assert detect.check(sheet, {"amount": 9}) == "amount"
-    assert detect.check(sheet, {"amount": None}) == "amount"
+    shop = columns(("Sana", "date"), ("Mahsulot", "text"), ("Summa", "decimal"))
+    assert detect.check(shop, {"amount": 2, "date": 0}) is None
+    assert detect.check(shop, {"amount": 1}) == "amount"  # text is not an amount
+    assert detect.check(shop, {"amount": 2, "date": 1}) == "date"
+    assert detect.check(shop, {"amount": 9}) == "amount"
+    assert detect.check(shop, {"amount": None}) == "amount"
 
 
 def test_sensitive_looking_columns_are_found():
@@ -434,6 +439,31 @@ def test_sheet_names_are_valid_and_unique():
     book = load_workbook(io.BytesIO(xlsx.render(content("en", parts), "id")))
     assert len(set(book.sheetnames)) == len(book.sheetnames)
     assert all(len(name) <= 31 and not set("[]:*?/\\") & set(name) for name in book.sheetnames)
+
+
+def test_both_files_say_how_the_source_was_read():
+    notes = [
+        {"code": "totals", "sure": True, "count": 1, "written": "Jami", "name": "x"},
+        {"code": "number", "sure": False, "column": 5, "written": "52.000", "read": "52000",
+         "name": "Jami summa"},
+    ]  # fmt: skip
+    parts = sections(overview="partially_verified")
+    parts[0]["verification"]["reason"] = "reading"
+    told = content(parts=parts, overall="partially_verified") | {"reading": notes}
+    told["verification"]["reading"] = True
+
+    def in_both(report) -> list[str]:
+        book = load_workbook(io.BytesIO(xlsx.render(report, "r")))
+        cells = " ".join(str(c.value) for ws in book for row in ws.rows for c in row if c.value)
+        return [plain(pdf.build_story(report, "r")[0]), cells]
+
+    for text in in_both(told):
+        assert "How the file was read" in text and "52.000 was read as 52000, but" in text
+        assert "Please check" in text and "read in more than one way" in text
+    for text in in_both(told | {"reading_confirmed": True}):
+        assert "Please check" not in text and "looked at this and confirmed it" in text
+    for text in in_both(content()):  # a report without notes, such as an older one
+        assert "How the file was read" not in text
 
 
 def test_a_report_of_chosen_calculations_has_no_fixed_findings():

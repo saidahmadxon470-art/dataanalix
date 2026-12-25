@@ -1,6 +1,8 @@
 """Uploads against the real local Supabase database and Storage."""
 
 import hashlib
+import time
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -8,8 +10,10 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from files import CSV, XLSX_TYPE, xlsx
-from helpers import API_DB_URL, SUPABASE_URL, make_settings
+from helpers import ADMIN_DB_URL, API_DB_URL, SUPABASE_URL, make_settings, upload_as
+from pg8000.native import Connection
 
+from app.db.database import connection_arguments
 from app.main import create_app
 
 pytestmark = pytest.mark.integration
@@ -18,12 +22,39 @@ OBJECTS = f"{SUPABASE_URL}/storage/v1/object"
 
 
 def send(api, user, project_id, name="sales.csv", content=CSV, content_type="text/csv"):
-    return api.post(
-        f"/api/v1/projects/{project_id}/uploads",
-        content=content,
-        headers=(user.headers if user else {})
-        | {"X-File-Name": quote(name), "Content-Type": content_type},
+    return upload_as(api, user, project_id, name, content, content_type)
+
+
+def start(api, tree):
+    """The first of the three steps: where the file goes."""
+    response = api.post(
+        f"/api/v1/projects/{tree.project['id']}/uploads",
+        json={"filename": "sales.csv", "size_bytes": len(CSV), "content_type": "text/csv"},
+        headers=tree.user.headers,
     )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def put(target, content=CSV, headers=None):
+    """The second step, as a browser takes it: straight to Storage, with no token or cookie."""
+    return httpx2.put(
+        SUPABASE_URL + target["path"],
+        content=content,
+        headers={"Content-Type": target["content_type"]} | (headers or {}),
+        timeout=20,
+    )
+
+
+def end(api, user, target, method="post"):
+    """The third step, or giving up."""
+    url = f"/api/v1/datasets/{target['dataset_id']}/upload"
+    return api.request(method, url, headers=user.headers)
+
+
+def ids(api, user) -> set[str]:
+    items = api.get("/api/v1/datasets", headers=user.headers).json()["items"]
+    return {item["id"] for item in items}
 
 
 @pytest.fixture
@@ -69,7 +100,7 @@ def test_upload_keeps_the_original_and_records_it(
 ):
     tree = make_tree()
     response = send(api, tree.user, tree.project["id"], name, content, content_type)
-    assert response.status_code == 201, response.text
+    assert response.status_code == 200, response.text
     dataset = response.json()
 
     assert dataset["original_filename"] == name
@@ -109,7 +140,7 @@ def test_the_same_file_name_twice_gives_two_files(api, make_tree, stored):
     first = send(api, tree.user, tree.project["id"])
     second = send(api, tree.user, tree.project["id"], content=CSV + b"Bukhara,5\n")
 
-    assert (first.status_code, second.status_code) == (201, 201)
+    assert (first.status_code, second.status_code) == (200, 200)
     assert first.json()["id"] != second.json()["id"]
     assert len(set(stored(tree.user))) == 2
 
@@ -143,8 +174,7 @@ def test_refused_files_leave_nothing_behind(
 
     assert (response.status_code, response.json()["error"]["code"]) == (status, code)
     assert stored(tree.user) == []
-    datasets = api.get("/api/v1/datasets", headers=tree.user.headers).json()["items"]
-    assert [d["id"] for d in datasets] == [tree.dataset["id"]]
+    assert ids(api, tree.user) == {tree.dataset["id"]}
 
 
 def small_api(publishable_key, **settings):
@@ -160,24 +190,16 @@ def small_api(publishable_key, **settings):
     )
 
 
-def test_oversized_files_are_refused_with_or_without_a_declared_size(
-    publishable_key, make_tree, stored
-):
+def test_oversized_files_are_refused_before_they_are_sent(publishable_key, make_tree):
     tree = make_tree()
-    big = b"a\n" + b"1\n" * 600_000  # 1.2 MB
-    url = f"/api/v1/projects/{tree.project['id']}/uploads"
-    headers = tree.user.headers | {"X-File-Name": "big.csv", "Content-Type": "text/csv"}
     with small_api(publishable_key, max_upload_mb=1) as api:
         assert api.get("/api/v1/uploads/limits", headers=tree.user.headers).json() == {
             "max_bytes": 1048576,
             "formats": ["csv", "xlsx"],
         }
-        declared = api.post(url, content=big, headers=headers)
-        chunked = api.post(url, content=iter([big[:700_000], big[700_000:]]), headers=headers)
+        response = send(api, tree.user, tree.project["id"], content=b"a" * 1_200_000)
 
-    for response in (declared, chunked):
-        assert (response.status_code, response.json()["error"]["code"]) == (413, "file_too_large")
-    assert stored(tree.user) == []
+    assert (response.status_code, response.json()["error"]["code"]) == (413, "file_too_large")
 
 
 def test_the_storage_quota(publishable_key, make_tree, stored):
@@ -187,9 +209,146 @@ def test_the_storage_quota(publishable_key, make_tree, stored):
         first = send(api, tree.user, tree.project["id"], content=content)
         second = send(api, tree.user, tree.project["id"], content=content)
 
-    assert first.status_code == 201, first.text
+        cancelled = send(api, tree.user, tree.project["id"], content=b"a\n1\n")
+    assert first.status_code == 200, first.text
     assert (second.status_code, second.json()["error"]["code"]) == (409, "quota_exceeded")
+    assert cancelled.status_code == 200  # the refused file does not count
+    assert len(stored(tree.user)) == 2
+
+
+# --- the address that takes the file ---------------------------------------------------------
+
+
+def test_the_address_takes_only_the_file_that_was_announced(api, make_tree, stored):
+    tree = make_tree()
+    target = start(api, tree)
+
+    assert set(target) == {"dataset_id", "path", "content_type"}
+    for content in (CSV + b"x", CSV[:-1], b"", iter([CSV, b"x" * 100_000])):
+        assert put(target, content).is_error
+    assert put(target, headers={"Content-Type": "text/html"}).is_error
+    elsewhere = target["path"].replace("/original.csv", "/another.csv")
+    assert put({**target, "path": elsewhere}).is_error
+    assert stored(tree.user) == []
+
+    assert put(target).is_success
+    assert end(api, tree.user, target).json()["status"] == "ready"
+
+
+def test_an_upload_that_is_not_finished_is_not_a_dataset_yet(api, make_tree, stored):
+    tree = make_tree()
+    target = start(api, tree)
+    url = f"/api/v1/datasets/{target['dataset_id']}"
+    assert put(target).is_success
+
+    dataset = api.get(url, headers=tree.user.headers).json()
+    assert (dataset["status"], dataset["uploaded_at"]) == ("uploading", None)
+    assert api.get(f"{url}/file", headers=tree.user.headers).status_code == 404
+    assert api.get(f"{url}/preview", headers=tree.user.headers).status_code == 404
+
+
+def test_a_finished_file_cannot_be_replaced_through_its_address(api, make_tree, stored, row):
+    """Not even through one that the owner made with their own token, asking to replace."""
+    tree = make_tree()
+    target = start(api, tree)
+    path = row(target["dataset_id"])
+    signed = httpx2.post(
+        f"{OBJECTS}/upload/sign/datasets/{path}",
+        headers=tree.user.data_api_headers | {"x-upsert": "true"},
+        json={},
+    )
+    own = {**target, "path": f"/storage/v1{signed.json()['url']}"}
+    changed = CSV.replace(b"120", b"999")
+    assert put(own, changed).is_success and put(own).is_success  # until the file is checked
+
+    assert end(api, tree.user, target).status_code == 200
+    for address in (target, own):
+        assert put(address, changed, {"x-upsert": "true"}).is_error
+    download = api.get(f"/api/v1/datasets/{target['dataset_id']}/file", headers=tree.user.headers)
+    assert download.content == CSV
+
+
+@pytest.mark.parametrize("how", ["cancelled", "deleted"])
+def test_the_address_of_an_upload_that_was_given_up_takes_nothing(
+    api, admin, make_tree, stored, how
+):
+    tree = make_tree()
+    before, after = start(api, tree), start(api, tree)
+    assert put(before).is_success  # sent, but never finished
+    for target in (before, after):
+        if how == "cancelled":
+            assert end(api, tree.user, target, "delete").status_code == 204
+        else:
+            url = f"/api/v1/datasets/{target['dataset_id']}"
+            assert api.delete(url, headers=tree.user.headers).status_code == 204
+        assert put(target).is_error
+
+    assert stored(tree.user) == [] and queued(admin, tree.user) == 0
+    assert ids(api, tree.user) == {tree.dataset["id"]}
+
+
+def test_an_upload_is_finished_once_and_only_by_its_owner(api, make_tree, make_user, stored):
+    tree, other = make_tree(), make_user()
+    target = start(api, tree)
+    assert put(target).is_success
+
+    for method in ("post", "delete"):
+        assert end(api, other, target, method).status_code == 404
+    with ThreadPoolExecutor(4) as pool:
+        answers = list(pool.map(lambda _: end(api, tree.user, target), range(4)))
+    assert sorted(a.status_code for a in answers) == [200, 409, 409, 409]
+    assert end(api, tree.user, target, "delete").status_code == 404  # a dataset now
     assert len(stored(tree.user)) == 1
+    assert end(api, tree.user, {"dataset_id": tree.dataset["id"]}).status_code == 409  # no file
+
+
+def test_finishing_without_a_file_leaves_nothing(api, make_tree):
+    tree = make_tree()
+    response = end(api, tree.user, start(api, tree))
+
+    assert (response.status_code, response.json()["error"]["code"]) == (503, "service_unavailable")
+    assert ids(api, tree.user) == {tree.dataset["id"]}
+
+
+def test_uploads_left_behind_are_removed_by_a_later_one(api, admin, make_tree, stored):
+    tree = make_tree()
+    old, recent = start(api, tree), start(api, tree)
+    assert put(old).is_success
+    admin.run(
+        "update public.datasets set created_at = now() - interval '181 minutes' where id = :i",
+        i=old["dataset_id"],
+    )
+    last = start(api, tree)
+
+    assert ids(api, tree.user) == {tree.dataset["id"], recent["dataset_id"], last["dataset_id"]}
+    assert stored(tree.user) == [] and queued(admin, tree.user) == 0
+
+
+def test_a_dataset_deleted_while_its_file_arrives_takes_the_file_with_it(
+    api, admin, make_tree, stored, row
+):
+    """Storage records a file in a transaction of its own; a deletion must not slip by it."""
+    tree = make_tree()
+    target = start(api, tree)
+    url = f"/api/v1/datasets/{target['dataset_id']}"
+    storage = Connection(**connection_arguments(ADMIN_DB_URL))
+    try:
+        storage.run("begin")
+        storage.run(
+            "insert into storage.objects (bucket_id, name, metadata)"
+            " values ('datasets', :n, jsonb_build_object('size', cast(:s as bigint)))",
+            n=row(target["dataset_id"]),
+            s=len(CSV),
+        )
+        with ThreadPoolExecutor(1) as pool:
+            deleted = pool.submit(api.delete, url, headers=tree.user.headers)
+            time.sleep(0.5)
+            assert not deleted.done()  # it waits for the file, and then removes it
+            storage.run("commit")
+            assert deleted.result(20).status_code == 204
+        assert stored(tree.user) == [] and queued(admin, tree.user) == 0
+    finally:
+        storage.close()
 
 
 def test_only_a_signed_in_owner_can_upload(api, make_tree, make_user, stored):
@@ -313,8 +472,7 @@ def test_a_storage_failure_leaves_no_record(api, make_tree, stored):
     response = send(api, tree.user, tree.project["id"])
 
     assert (response.status_code, response.json()["error"]["code"]) == (503, "service_unavailable")
-    datasets = api.get("/api/v1/datasets", headers=tree.user.headers).json()["items"]
-    assert [d["id"] for d in datasets] == [tree.dataset["id"]]
+    assert ids(api, tree.user) == {tree.dataset["id"]}
     assert stored(tree.user) == []
 
 

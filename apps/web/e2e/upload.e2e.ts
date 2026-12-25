@@ -1,10 +1,18 @@
-/** Uploading through the web app, as the browser does: session cookie, raw file body. */
+/** Uploading as the browser does: the site says where a file goes, and checks it afterwards. */
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
+import {
+  accessToken,
+  createUser,
+  deleteUsers,
+  loadKeys,
+  logIn,
+  SUPABASE,
+  upload,
+} from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
 const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), project: "" };
@@ -42,30 +50,16 @@ afterAll(async () => {
   await deleteUsers([owner.address, other.address]);
 });
 
-const upload = (
-  browser: Browser,
-  project: string,
-  name: string,
-  body: string,
-  headers: Record<string, string> = {},
-) =>
-  browser.request(`/api/uploads/${project}`, {
-    method: "POST",
-    body,
-    headers: { "content-type": "text/csv", "x-file-name": encodeURIComponent(name), ...headers },
-  });
-
 const remove = (browser: Browser, id: string) =>
   browser.submit(`/datasets/${id}`, "Delete permanently");
 
-// More than the 10 MB that the proxy would cut a body down to.
 const LARGE = "region,sales\n" + "Tashkent,120\n".repeat(950_000);
 let dataset = "";
 
 describe("uploading through the web app", () => {
   it("sends a large file through whole and lists it", async () => {
     const result = await upload(owner.browser, owner.project, "Savdo 2026.csv", LARGE);
-    expect(result.status, result.html).toBe(201);
+    expect(result.status, result.html).toBe(200);
     const body = JSON.parse(result.html);
     expect(body.size_bytes).toBe(LARGE.length);
     expect(LARGE.length).toBeGreaterThan(12_000_000);
@@ -91,9 +85,39 @@ describe("uploading through the web app", () => {
     const guest = await upload(new Browser(), owner.project, "a.csv", "a\n1\n");
     expect(guest.status).toBe(401);
     const forged = await upload(owner.browser, owner.project, "a.csv", "a\n1\n", {
-      "sec-fetch-site": "cross-site",
+      headers: { "sec-fetch-site": "cross-site" },
     });
     expect(forged.status).toBe(403);
+  });
+
+  it("gives up an upload that is not finished, and never a dataset", async () => {
+    const giveUp = (browser: Browser, id: string) =>
+      browser.request(`/api/datasets/${id}/upload`, { method: "DELETE" });
+    const started = await owner.browser.request(`/api/uploads/${owner.project}`, {
+      method: "POST",
+      body: JSON.stringify({ filename: "Given up.csv", size_bytes: 8, content_type: "text/csv" }),
+    });
+    const { dataset_id, url } = JSON.parse(started.html);
+
+    expect((await giveUp(new Browser(), dataset_id)).status).toBe(401);
+    expect((await giveUp(other.browser, dataset_id)).status).toBe(404);
+    expect((await giveUp(owner.browser, dataset_id)).status).toBe(200);
+    const late = await fetch(url, {
+      method: "PUT",
+      body: "a,b\n1,2\n",
+      headers: { "content-type": "text/csv" },
+    });
+    expect(late.ok).toBe(false);
+    expect((await giveUp(owner.browser, dataset)).status).toBe(404);
+    const { html } = await owner.browser.get("/datasets");
+    expect([html.includes("Savdo 2026"), html.includes("Given up")]).toEqual([true, false]);
+  });
+
+  it("lets a page send files to Supabase and nowhere else", async () => {
+    const response = await fetch("http://localhost:3000/login", { redirect: "manual" });
+    const policy = response.headers.get("content-security-policy") ?? "";
+    const allowed = /connect-src ([^;]*)/.exec(policy)?.[1].split(" ") ?? [];
+    expect(allowed.filter((source) => !source.startsWith("ws"))).toEqual(["'self'", SUPABASE]);
   });
 
   it("keeps other users out", async () => {

@@ -4,16 +4,27 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
-const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), dataset: "" };
-const other = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser(), dataset: "" };
+const person = () => ({
+  address: `e2e-${randomUUID()}@example.test`,
+  browser: new Browser(),
+  project: "",
+  dataset: "",
+});
+const owner = person();
+const other = person();
 const CSV =
   "sold_on,product,city,revenue\n" +
   "2026-01-05,Apple,Tashkent,100\n2026-01-20,Banana,Tashkent,200\n" +
   "2026-02-03,Apple,Samarkand,300\n2026-02-10,Cherry,Samarkand,400\n" +
   "2026-03-11,Apple,Bukhara,500\n2026-03-12,Banana,Bukhara,600\n";
+// As a shop keeps it: a title, thousands with a dot, and no column for the money of a sale.
+const LOOSE =
+  "Kassa daftari\n\nSana;Mahsulot;Narx;Soni\n" +
+  "05.01.2026;Un;310.000;2\n06.01.2026;Choy;12.500;4\n" +
+  "07.01.2026;Un;310.000;1\n08.01.2026;Shakar;13.500;10\n";
 
 async function prepare(user: typeof owner, rows?: string) {
   await createUser(user.address);
@@ -29,22 +40,18 @@ async function prepare(user: typeof owner, rows?: string) {
   await logIn(user.browser, user.address);
   if (!rows) return;
   const workspace = await post("/workspaces", "Sales");
-  const project = await post(`/workspaces/${workspace}/projects`, "Q4");
-  const uploaded = await user.browser.request(`/api/uploads/${project}`, {
-    method: "POST",
-    body: rows,
-    headers: { "content-type": "text/csv", "x-file-name": "shop.csv" },
-  });
+  user.project = await post(`/workspaces/${workspace}/projects`, "Q4");
+  const uploaded = await upload(user.browser, user.project, "shop.csv", rows);
   user.dataset = JSON.parse(uploaded.html).id;
 }
 
 /** The new-report page, once the file has been read. */
-async function formPage(browser: Browser, dataset: string) {
+async function formPage(browser: Browser, dataset: string, column = "sold_on") {
   for (let attempt = 0; attempt < 100; attempt++) {
     const page = await browser.get(`/datasets/${dataset}/reports/new`);
     // "Make report" also appears in the page's data while the file is still being read, so wait
     // for a column of the file itself.
-    if (page.status === 200 && page.html.includes("Make report") && page.html.includes("sold_on")) {
+    if (page.status === 200 && page.html.includes("Make report") && page.html.includes(column)) {
       return page;
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -97,6 +104,38 @@ describe("reports", () => {
     const xlsx = await owner.browser.get(`/api/reports/${report}/file?format=xlsx`);
     expect(xlsx.status).toBe(200);
     expect(xlsx.html.startsWith("PK")).toBe(true);
+  });
+
+  it("tells how a file was read, and takes its reader's word for it", async () => {
+    const uploaded = await upload(owner.browser, owner.project, "kassa.csv", LOOSE);
+    const dataset = JSON.parse(uploaded.html).id as string;
+    await owner.browser.get(`/api/datasets/${dataset}/preview`);
+    // Without the scripts, which carry every text a page may show.
+    const seen = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "");
+    const form = seen((await formPage(owner.browser, dataset, "Mahsulot")).html);
+    expect(form).toContain("How the file was read");
+    expect(form).toContain("Narx × Soni"); // the calculated column
+    expect(form).toContain("I looked at this");
+
+    const open = async (values: Record<string, string>) => {
+      const url = `/datasets/${dataset}/reports/new`;
+      const made = await owner.browser.submit(url, "Make report", { language: "en", ...values });
+      expect(made.status).toBe(303);
+      const html = seen((await owner.browser.get(made.location!)).html);
+      expect(html).toContain("Total sales are 1,115,000"); // 620,000 + 50,000 + 310,000 + 135,000
+      expect(html).toContain("310.000 was read as 310000");
+      return html;
+    };
+    const guessed = await open({});
+    expect(guessed).toContain("Partly verified");
+    expect(guessed).toContain("Please check:");
+    expect(guessed).toContain("could be read in more than one way");
+    const confirmed = await open({ confirmed: "on" });
+    expect(confirmed).not.toContain("Partly verified");
+    expect(confirmed).not.toContain("Please check:");
+    expect(confirmed).toContain("looked at this and confirmed it");
+
+    await owner.browser.submit(`/datasets/${dataset}`, "Delete permanently", {});
   });
 
   it("shows no private row of the file", async () => {

@@ -46,6 +46,34 @@ def sign_in(keys: dict, email: str) -> dict:
     return session.raise_for_status().json()
 
 
+def send_file(post, project_id, name: str, content: bytes, content_type: str = "text/csv"):
+    """Uploads as a browser does: asks where, sends the file to Storage, asks to finish.
+
+    `post(path, json)` calls the API as somebody. Returns the dataset, or the first refusal.
+    """
+    announced = {"filename": name, "size_bytes": len(content), "content_type": content_type}
+    started = post(f"/projects/{project_id}/uploads", announced)
+    if started.is_error:
+        return started
+    target = started.json()
+    httpx2.put(
+        SUPABASE_URL + target["path"],
+        content=content,
+        headers={"Content-Type": target["content_type"]},
+        timeout=120,
+    ).raise_for_status()
+    return post(f"/datasets/{target['dataset_id']}/upload", None)
+
+
+def upload_as(api, user, project_id, name: str, content: bytes, content_type: str = "text/csv"):
+    """`send_file` through a test client. A user of None is not signed in."""
+
+    def post(path, json):
+        return api.post(f"/api/v1{path}", json=json, headers=user.headers if user else {})
+
+    return send_file(post, project_id, name, content, content_type)
+
+
 def make_settings(**overrides) -> Settings:
     """Settings isolated from the developer's .env files."""
     values = {
@@ -58,6 +86,7 @@ def make_settings(**overrides) -> Settings:
         "supabase_publishable_key": None,
         "telegram_bot_token": None,
         "telegram_login_secret": None,
+        "cron_secret": None,
         "max_upload_mb": 50,
         "user_storage_quota_mb": 500,
         "preview_cache_mb": 1024,

@@ -11,6 +11,7 @@ import json
 import logging
 import threading
 import time
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from urllib.parse import quote
 from uuid import UUID, uuid4
@@ -28,7 +29,7 @@ from app.preview import index
 from app.preview.cache import PreviewCache
 from app.preview.service import indexed
 from app.reports import ai as report_ai
-from app.reports import collect, detect, findings, pdf, xlsx
+from app.reports import collect, detect, findings, pdf, reading, xlsx
 from app.reports.text import Words
 from app.schemas.reports import ReportCreate
 from app.services import datasets, projects
@@ -38,7 +39,7 @@ from app.verification import service as verifying
 
 logger = logging.getLogger("dataanalix.reports")
 
-VERSION = "1"
+VERSION = "2"
 PDF_TYPE = "application/pdf"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_CONTENT_BYTES = 900_000
@@ -70,8 +71,24 @@ SORTS = {"created": "r.created_at", "title": "r.title"}
 # --- reading the file ------------------------------------------------------------------------
 
 
-def _sheet(cache: PreviewCache, build, dataset: Row, sheet: int):
-    """The index of the dataset's file, waiting briefly while it is built."""
+@dataclass
+class _Source:
+    """What a report is made from: one sheet of the file and, for a sales report, its columns."""
+
+    sheets: list[dict]
+    number: int
+    clear: bool  # whether it is clear that this is the sheet to take
+    chosen: dict = field(default_factory=dict)  # the column of each role
+    guessed: list[str] = field(default_factory=list)  # roles whose column is only the likeliest
+    runs: list[Row] = field(default_factory=list)
+
+    @property
+    def info(self) -> dict:
+        return self.sheets[self.number]
+
+
+def _sheets(cache: PreviewCache, build, dataset: Row) -> list[dict]:
+    """What is known of the file's sheets, waiting briefly while it is read."""
     end = time.monotonic() + WAIT_FOR_INDEX
     while True:
         path, failure = indexed(cache, build, dataset)
@@ -82,32 +99,51 @@ def _sheet(cache: PreviewCache, build, dataset: Row, sheet: int):
         if time.monotonic() >= end:
             raise ReportRejected("report_not_ready")
         time.sleep(0.5)
-    sheets = index.read_meta(path)
-    if sheet >= len(sheets) or not sheets[sheet]["columns"]:
+    return index.read_meta(path)
+
+
+def _source(sheets: list[dict], asked: int | None) -> _Source:
+    """The sheet the user asked for, or else the likeliest one of the file."""
+    number, clear = (asked, True) if asked is not None else detect.best_sheet(sheets)
+    if number >= len(sheets) or not sheets[number]["columns"]:
         raise ReportRejected("report_bad_columns")
-    return sheets[sheet]
+    return _Source(sheets, number, clear)
 
 
-def guess_columns(cache: PreviewCache, build, dataset: Row, sheet: int) -> dict:
+def guess_columns(cache: PreviewCache, build, dataset: Row, sheet: int | None) -> dict:
     """What a sales report would use, shown to the user before they make one."""
     path, failure = indexed(cache, build, dataset)
     if failure:
         raise ReportRejected("report_nothing_to_show")
     if path is None:
         return {"status": "preparing"}
-    sheets = index.read_meta(path)
-    if sheet >= len(sheets) or not sheets[sheet]["columns"]:
-        raise ReportRejected("report_bad_columns")
-    columns = sheets[sheet]["columns"]
-    found = detect.detect(columns)
+    source = _source(index.read_meta(path), sheet)
+    info = source.info
+    found = detect.detect(info)
+    chosen = {role: found[role] for role in detect.ROLES}
+    # Also why a column that seems to hold numbers could not be taken.
+    lost = {n["column"] for n in info.get("notes", ()) if n["code"] in ("unclear", "not_number")}
+    told = reading.notes(
+        source.sheets, source.number, lost | set(chosen.values()) - {None},
+        chosen=chosen, guessed=found["unsure"], sheet_sure=source.clear,
+    )  # fmt: skip
     return {
         "status": "ready",
+        "sheet": source.number,
+        "sheets": [
+            {"index": i, "name": str(s["name"])[:80]}
+            for i, s in enumerate(source.sheets)
+            if s["rows"] or i == source.number
+        ],
         "columns": [
             {"index": i, "name": str(c["name"])[:80], "type": c["type"]}
-            for i, c in enumerate(columns)
+            for i, c in enumerate(info["columns"])
         ],
-        "detected": {role: found[role] for role in detect.ROLES},
+        "detected": chosen,
         "amount_is_price": found["amount_is_price"],
+        "unsure": found["unsure"],
+        # The roles in `unsure` are told apart from the other notes.
+        "notes": [note for note in told if note["code"] != "chosen"],
     }
 
 
@@ -172,32 +208,30 @@ def _load_runs(db: Session, dataset: Row, run_ids: list[UUID]) -> list[Row]:
 
 def _generate(database, principal, token, storage, cache, build, ai, settings, dataset, body):
     words = Words(body.language)
-    info = _sheet(cache, build, dataset, body.sheet)
-    columns_meta = info["columns"]
-    chosen: dict | None = None
-    runs: list[Row] = []
-    guessed = False
+    sheets = _sheets(cache, build, dataset)
     if body.kind == "sales":
-        found = detect.detect(columns_meta)
+        source = _source(sheets, body.sheet)
+        columns = source.info["columns"]
+        found = detect.detect(source.info)
         given = body.columns.model_dump(exclude_unset=True) if body.columns else {}
-        guessed = not given
-        chosen = {role: given[role] if role in given else found[role] for role in detect.ROLES}
-        chosen["amount_is_price"] = found["amount_is_price"] and "amount" not in given
-        problem = detect.check(columns_meta, {r: chosen[r] for r in detect.ROLES})
-        if problem == "amount" and chosen["amount"] is None:
+        source.chosen = {
+            role: given[role] if role in given else found[role] for role in detect.ROLES
+        }
+        source.guessed = [role for role in found["unsure"] if role not in given]
+        problem = detect.check(columns, source.chosen)
+        if problem == "amount" and source.chosen["amount"] is None:
             raise ReportRejected("report_no_amount_column")
         if problem:
             raise ReportRejected("report_bad_columns")
-        if not body.allow_sensitive and collect.sensitive_columns(
-            [str(columns_meta[chosen[r]]["name"]) for r in detect.ROLES if chosen[r] is not None]
-        ):
-            raise ReportRejected("report_sensitive_column")
+        names = [str(columns[at]["name"]) for at in source.chosen.values() if at is not None]
     else:
         with database.session(principal) as db:
             runs = _load_runs(db, dataset, body.run_ids or [])
+        source = _source(sheets, _sheet_of(runs[0]) if body.sheet is None else body.sheet)
+        source.runs = runs
         names = [c["name"] for run in runs for c in run["result"]["columns"]]
-        if not body.allow_sensitive and collect.sensitive_columns(names):
-            raise ReportRejected("report_sensitive_column")
+    if not body.allow_sensitive and collect.sensitive_columns(names):
+        raise ReportRejected("report_sensitive_column")
 
     kind_label = words(f"kind_{body.kind}")
     title = body.title or f"{kind_label} · {dataset['name']}"[:120]
@@ -215,9 +249,8 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
     report_id = row["id"]
     try:
         content = _content(
-            database, principal, cache, build, ai, settings, dataset, body, info,
-            chosen, runs, guessed, title,
-        )  # fmt: skip
+            database, principal, cache, build, ai, settings, dataset, body, source, title
+        )
         pdf_bytes = pdf.render(content, str(report_id))
         xlsx_bytes = xlsx.render(content, str(report_id))
         stored = json.dumps(content, ensure_ascii=False, default=str)
@@ -270,28 +303,34 @@ def _discard(database, principal, token, storage, report_id, paths) -> None:
         logger.error("Could not clean up a failed report: %s", type(exc).__name__)
 
 
-def _content(database, principal, cache, build, ai, settings, dataset, body, info, chosen, runs,
-             guessed, title) -> dict:  # fmt: skip
+def _sheet_of(run: Row) -> int:
+    return (run["parameters"] or {}).get("sheet", 0)
+
+
+def _content(
+    database, principal, cache, build, ai, settings, dataset, body, source: _Source, title
+) -> dict:
     limits = analytics.Limits(
         seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
     )
     collector = collect.Collector(
-        database, principal, cache, build, dataset, body.sheet, limits,
+        database, principal, cache, build, dataset, source.number, limits,
         collect.Budget(settings.report_max_seconds),
     )  # fmt: skip
     limitations: list[str] = ["section_cap", "currency"]
     columns_used: dict[str, str | None] = {}
+    info, chosen = source.info, source.chosen
     if body.kind == "sales":
         profile = _stored_profile(database, principal, dataset)
         sections = collect.sales_sections(collector, chosen, profile)
         names = info["columns"]
         columns_used = {
-            role: (str(names[chosen[role]]["name"])[:80] if chosen[role] is not None else None)
-            for role in detect.ROLES
+            role: (str(names[at]["name"])[:80] if at is not None else None)
+            for role, at in chosen.items()
         }
-        if guessed:
+        if body.columns is None and not body.confirmed:
             limitations.append("columns_guessed")
-        if chosen["amount_is_price"]:
+        if detect.is_price(info, chosen["amount"]):
             limitations.append("amount_is_price")
         if chosen["date"] is None:
             limitations.append("no_date")
@@ -300,9 +339,12 @@ def _content(database, principal, cache, build, ai, settings, dataset, body, inf
         if any(s["id"] == "quality" and s.get("reason") == "profile_missing" for s in sections):
             limitations.append("no_profile")
     else:
-        sections = [collector.existing(f"run{i}", run) for i, run in enumerate(runs, start=1)]
+        sections = [
+            collector.existing(f"run{i}", run) for i, run in enumerate(source.runs, start=1)
+        ]
     if not any(s["state"] == "ok" for s in sections):
         raise ReportRejected("report_nothing_to_show")
+    told = _how_read(source, sections, body.confirmed)
 
     statuses = [s["verification"]["status"] for s in sections if "verification" in s]
     counts = {
@@ -313,7 +355,6 @@ def _content(database, principal, cache, build, ai, settings, dataset, body, inf
     state, text = _ai_text(ai, principal, settings, dataset, body, sections, found)
     if state == "written":
         limitations.append("ai_numbers")
-    ds_columns = info["columns"]
     return {
         "version": 1,
         "kind": body.kind,
@@ -326,14 +367,20 @@ def _content(database, principal, cache, build, ai, settings, dataset, body, inf
             "filename": dataset.get("original_filename"),
             "format": dataset["source_format"],
             "version": "cleaned" if dataset.get("parent_id") else "original",
-            "sheet": body.sheet,
+            "sheet": source.number,
             "sheet_name": str(info.get("name") or "")[:60] or None,
             "rows": info.get("rows"),
-            "columns": len(ds_columns),
+            "columns": len(index.own_columns(info)),
             "sha256": dataset["content_sha256"],
         },
         "columns_used": columns_used,
-        "verification": {"overall": verifying.overall(statuses), "counts": counts},
+        "reading": told,
+        "reading_confirmed": body.confirmed,
+        "verification": {
+            "overall": verifying.overall(statuses),
+            "counts": counts,
+            "reading": reading.only_guessed(sections),
+        },
         "verifier": {"version": verifier.VERSION, "engine": analytics.VERSION},
         "calculation": {"calculated": collector.calculated, "reused": collector.reused},
         "sections": sections,
@@ -341,6 +388,33 @@ def _content(database, principal, cache, build, ai, settings, dataset, body, inf
         "ai": {"state": state, **(text or {}), "model": ai.provider.model if text else None},
         "limitations": limitations,
     }
+
+
+def _how_read(source: _Source, sections: list[dict], confirmed: bool) -> list[dict]:
+    """What to say about the reading of the file. Lowers the status of the sections that rest on
+    a guess, unless the user looked at it and said that it is right."""
+    if not source.runs:
+        used = {at for at in source.chosen.values() if at is not None}
+        parts = [(source.info, sections, reading.notes(
+            source.sheets, source.number, used, chosen=source.chosen, guessed=source.guessed,
+            sheet_sure=source.clear,
+        ))]  # fmt: skip
+    else:
+        parts = []
+        for number in sorted({_sheet_of(run) for run in source.runs}):
+            own = [
+                section
+                for run, section in zip(source.runs, sections, strict=True)
+                if _sheet_of(run) == number
+            ]
+            used = {at for section in own for at in section.get("positions", ())}
+            if number < len(source.sheets):
+                notes = reading.notes(source.sheets, number, used)
+                parts.append((source.sheets[number], own, notes))
+    if not confirmed:
+        for info, own, notes in parts:
+            reading.mark(own, notes, info)
+    return [note for _, _, notes in parts for note in notes]
 
 
 def _ai_text(ai, principal, settings, dataset, body, sections, found) -> tuple[str, dict | None]:
@@ -444,6 +518,11 @@ def outline(content: dict | None, language: str) -> dict | None:
             for code in content.get("limitations", [])
         ],
         "columns_used": content.get("columns_used"),
+        "reading": [
+            {"text": text, "check": doubtful} for text, doubtful in words.how_read(content)
+        ],
+        # Every number was confirmed; what is not certain is only how the file was read.
+        "reading_guessed": bool(content["verification"].get("reading")),
         "ai": content.get("ai"),
     }
 

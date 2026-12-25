@@ -11,6 +11,7 @@ import type { Preview } from "@dataanalix/shared-types";
 import { buttonClass } from "./button";
 import { Card } from "./card";
 import { Icon } from "./icons";
+import { ReadingNotes } from "./reading-notes";
 import { Skeleton } from "./states";
 
 export const PAGE_SIZES = [25, 50, 100, 200];
@@ -55,6 +56,7 @@ function address(datasetId: string, query: Query) {
 
 export function DataViewer({ datasetId, counted }: { datasetId: string; counted: boolean }) {
   const t = useTranslations("preview");
+  const reading = useTranslations("reading");
   const errors = useTranslations("errors");
   const format = useFormatter();
   const router = useRouter();
@@ -186,6 +188,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
   const columns = data.columns ?? [];
   const rows = data.rows ?? [];
   const sheets = data.sheets ?? [];
+  const notes = data.notes ?? [];
   const matched = data.matched_rows ?? 0;
   const limit = data.limit ?? query.limit;
   const page = data.page ?? 1;
@@ -297,6 +300,18 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
             ? t("matches", { count: matched, total: number(data.total_rows ?? 0) })
             : t("shape", { rows: data.total_rows ?? 0, columns: columns.length })}
       </p>
+      {notes.length > 0 && (
+        <details
+          key={data.sheet}
+          open={notes.some((note) => !note.sure)}
+          className="rounded-lg border border-line p-3 text-sm"
+        >
+          <summary className="cursor-pointer font-semibold">{reading("heading")}</summary>
+          <div className="mt-2">
+            <ReadingNotes notes={notes} columnName={name} sheetName={sheets[data.sheet ?? 0] ?? ""} />
+          </div>
+        </details>
+      )}
       {state.phase === "failed" && (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700">
           {errors("unavailable")}
@@ -375,7 +390,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{name(index)}</span>
                           <span className="block truncate text-xs font-normal text-muted">
-                            {t(`types.${column.type}`)}
+                            {index === data.made ? t("made") : t(`types.${column.type}`)}
                           </span>
                         </span>
                         <Icon

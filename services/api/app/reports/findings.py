@@ -4,7 +4,7 @@ Nothing here uses AI. A section that was not independently verified, failed, or 
 calculated contributes nothing, so a headline never rests on an unchecked number.
 """
 
-from app.reports import fmt
+from app.reports import change, fmt
 from app.reports.text import Words
 
 TRUSTED = ("verified", "partially_verified")
@@ -34,21 +34,20 @@ def build(sections: list[dict]) -> list[dict]:
 
     trend = by_id.get("trend")
     if trend and _ok(trend):
-        points = [p for p in trend["view"]["points"] if p["rows"] and p["value"] is not None]
-        period = trend["view"]["period"]
-        if points:
-            best = max(points, key=lambda p: p["value"])
-            worst = min(points, key=lambda p: p["value"])
-            if best is not worst:
-                add("best_period", trend, period=period, label=best["label"], value=best["value"])
-                add("worst_period", trend, period=period, label=worst["label"],
-                    value=worst["value"])  # fmt: skip
-        inner = trend["view"]["points"][1:-1]  # the first and last period may be partial
-        if len(inner) >= 2 and inner[0]["value"] and inner[-1]["value"] is not None:
-            change = (inner[-1]["value"] - inner[0]["value"]) / abs(inner[0]["value"]) * 100
-            if abs(change) >= 0.1:
-                add("trend_up" if change > 0 else "trend_down", trend, period=period,
-                    percent=round(abs(change), 1))  # fmt: skip
+        period, full = trend["view"]["period"], change.whole(trend["view"])
+        sold = [p for p in trend["view"]["points"] if p["rows"] and p["value"] is not None]
+        best = max(sold, key=lambda p: p["value"], default=None)
+        # A week that the file covers only in part is always a weak one.
+        worst = min((p for p in full if p in sold), key=lambda p: p["value"], default=None)
+        if len(sold) > 1:
+            add("best_period", trend, period=period, label=best["label"], value=best["value"])
+        if len(full) > 2 and worst and worst["value"] < best["value"]:
+            add("worst_period", trend, period=period, label=worst["label"],
+                value=worst["value"])  # fmt: skip
+        if lately := change.lately(full, period):
+            direction = "trend_up" if lately.percent > 0 else "trend_down"
+            add(direction if lately.clear else "trend_same", trend, period=period,
+                periods=lately.count, percent=round(abs(lately.percent), 1))  # fmt: skip
 
     for sid in ("products", "categories"):
         ranking = by_id.get(sid)
@@ -73,7 +72,9 @@ def build(sections: list[dict]) -> list[dict]:
 
     quality = by_id.get("quality")
     if quality and _ok(quality) and quality["view"]["duplicate_rows"]:
-        add("duplicates", quality, count=quality["view"]["duplicate_rows"],
+        # Without a receipt number or the like, equal rows may well be separate sales.
+        add("duplicates" if quality["view"].get("has_key") else "same_rows", quality,
+            count=quality["view"]["duplicate_rows"],
             percent=quality["view"]["duplicate_percent"])  # fmt: skip
     return found
 
@@ -81,6 +82,8 @@ def build(sections: list[dict]) -> list[dict]:
 def text(finding: dict, words: Words) -> str:
     p = dict(finding["params"])
     language = words.language
+    if "periods" in p:
+        p["count"], p["periods"] = p["periods"], words.period(p["period"], many=True)
     for key in ("total", "mean", "value", "count", "rows"):
         if key in p:
             p[key] = fmt.number(p[key], language)

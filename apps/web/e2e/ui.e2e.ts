@@ -35,7 +35,8 @@ async function setLook(locale: "en" | "uz", theme: "light" | "dark" | "system") 
   await user.submit("/settings", 'name="theme"', { locale, theme });
 }
 
-describe.each([
+// The look is chosen on the settings page, which needs the API.
+describe.skipIf(process.env.API_DOWN === "1").each([
   ["en", "light"],
   ["uz", "dark"],
 ] as const)("pages in %s with the %s theme", (locale, theme) => {

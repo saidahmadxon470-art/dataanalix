@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
 const owner = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser() };
@@ -32,11 +32,7 @@ beforeAll(async () => {
   await logIn(owner.browser, owner.address);
   await logIn(other.browser, other.address);
   const csv = "city,sales\nBuxoro,10\nBuxoro,20\nNamangan,5\nNamangan,\n";
-  const uploaded = await owner.browser.request(`/api/uploads/${project}`, {
-    method: "POST",
-    body: csv,
-    headers: { "content-type": "text/csv", "x-file-name": encodeURIComponent("Verify.csv") },
-  });
+  const uploaded = await upload(owner.browser, project, "Verify.csv", csv);
   dataset = JSON.parse(uploaded.html).id;
   for (let attempt = 0; attempt < 100; attempt++) {
     const response = await call(`/datasets/${dataset}/analysis`, {

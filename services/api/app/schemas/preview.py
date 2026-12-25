@@ -10,6 +10,31 @@ class PreviewColumn(BaseModel):
     type: ColumnType
 
 
+class ReadingNote(BaseModel):
+    """Something concluded about how a sheet is written. The page words it by `code`."""
+
+    code: Literal[
+        "number",  # the numbers of `column` are written like `written`, which was read as `read`
+        "date",  # the same for dates
+        "unclear",  # `written` can be read in two ways, so the column was left as text
+        "not_number",  # a column of numbers is text because of cells like `written`
+        "title",  # `count` lines above the table were left out
+        "totals",  # `count` rows that only add others up were left out, the first being `row`
+        "maybe_total",  # `count` rows were kept, but may be such totals
+        "joined",  # this sheet holds the rows of the sheets in `names`
+        "multiplied",  # `column` was calculated from the two columns in `names`
+        "sheet",  # only of a report: it is about this sheet, and not about those in `names`
+    ]
+    sure: bool  # False when the file allows another reading
+    column: int | None = None
+    written: str | None = None
+    read: str | None = None
+    count: int | None = None
+    row: int | None = None
+    agrees: bool | None = None  # whether the file's own totals equal the sums of its rows
+    names: list[str] = []
+
+
 class PreviewRow(BaseModel):
     n: int
     values: list[str | None]
@@ -23,6 +48,9 @@ class Preview(BaseModel):
     sheets: list[str] = []
     sheet: int = 0
     columns: list[PreviewColumn] = []
+    made: int | None = None  # the column that was calculated and is not in the file
+    amount: int | None = None  # the column with the money of sales, when there is one
+    notes: list[ReadingNote] = []
     rows: list[PreviewRow] = []
     total_rows: int = 0
     matched_rows: int = 0

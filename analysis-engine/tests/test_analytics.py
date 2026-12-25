@@ -84,7 +84,7 @@ def test_summary_of_text_and_dates(run):
 
 def test_result_describes_the_run(run):
     result = run("summary", {"columns": [SALES]})
-    assert result["operation"] == "summary" and result["version"] == "1"
+    assert result["operation"] == "summary" and result["version"] == analytics.VERSION
     assert result["status"] == "succeeded"
     assert result["parameters"] == {"columns": [SALES]}
     assert result["columns"] == [{"index": SALES, "name": "sales", "type": "integer"}]

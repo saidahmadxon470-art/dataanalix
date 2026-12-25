@@ -84,8 +84,8 @@ await check("security headers are present", async () => {
 await check("a request from another site cannot upload", async () => {
   const response = await get("/api/uploads/00000000-0000-0000-0000-000000000000", {
     method: "POST",
-    headers: { "sec-fetch-site": "cross-site", "x-file-name": "a.csv" },
-    body: "a,b\n1,2\n",
+    headers: { "sec-fetch-site": "cross-site" },
+    body: '{"filename": "a.csv", "size_bytes": 8}',
   });
   expect(response.status === 403, `status ${response.status}`);
 });
@@ -93,8 +93,8 @@ await check("a request from another site cannot upload", async () => {
 await check("an upload without a session is refused", async () => {
   const response = await get("/api/uploads/00000000-0000-0000-0000-000000000000", {
     method: "POST",
-    headers: { "sec-fetch-site": "same-origin", "x-file-name": "a.csv" },
-    body: "a,b\n1,2\n",
+    headers: { "sec-fetch-site": "same-origin" },
+    body: '{"filename": "a.csv", "size_bytes": 8}',
   });
   expect(response.status === 401, `status ${response.status}`);
 });

@@ -1,8 +1,10 @@
 /**
- * Recovery after interruptions, against the Docker rehearsal stack (infrastructure/compose.rehearsal.yaml).
- * Opt-in, because it restarts containers and pauses the LOCAL database for a few seconds:
+ * Recovery after interruptions, against the site in Docker (`npm run site:start`).
+ * Opt-in, because it crashes and restarts containers and pauses the LOCAL database for a few
+ * seconds:
  *   E2E_RECOVERY=1 npm run test:e2e -w @dataanalix/web -- recovery
- * Never run it against anything but a local rehearsal. Synthetic user, removed afterwards.
+ * Never run it against anything but the local stack. Synthetic user, removed afterwards. It only
+ * looks whether the bot is there, so the real one can stay connected.
  */
 import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -10,11 +12,12 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, linkOn, loadKeys, logIn } from "./support";
 
 const address = `e2e-${randomUUID()}@example.test`;
 const browser = new Browser();
 const sh = (command: string) => execSync(command, { encoding: "utf8", stdio: "pipe" });
+const container = (service: string) => `dataanalix-site-${service}-1`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ready = async () =>
   (await fetch("http://127.0.0.1:8000/api/v1/health/ready").catch(() => null))?.status ?? 0;
@@ -36,6 +39,17 @@ async function look(timeoutMs = 20_000) {
     sleep(timeoutMs).then(() => ({ status: 0 })),
   ]);
   return { status: page.status, ms: Date.now() - started, errorState: page.status === 503 };
+}
+
+/** Whether the bot that sends the codes is connected: only then the page has a link to it. */
+async function botIsThere() {
+  const visitor = new Browser();
+  try {
+    const { location } = await visitor.get("/auth/telegram");
+    return linkOn((await visitor.get(location!)).html) !== "";
+  } catch {
+    return false; // the site itself is not back yet
+  }
 }
 
 async function until(done: () => Promise<boolean>, limitMs: number) {
@@ -67,8 +81,21 @@ describe.skipIf(!process.env.E2E_RECOVERY)("recovery after interruptions", () =>
     expect(await ready()).toBe(200);
   });
 
+  it.each(["api", "web"])("comes back by itself, with the bot, after a crash of %s", async (service) => {
+    const restarts = () => Number(sh(`docker inspect -f "{{.RestartCount}}" ${container(service)}`));
+    const [before, bot] = [restarts(), await botIsThere()];
+    // Ends every program inside, as running out of memory would. Docker was not asked to stop it.
+    sh(`docker exec ${container(service)} sh -c "kill -9 -1"`);
+    const seconds = await until(
+      async () => (await look(10_000)).status === 404 && (await botIsThere()) === bot,
+      60_000,
+    );
+    console.log(`RECOVERY ${service}-crash ${seconds}s bot=${bot}`);
+    expect(restarts()).toBe(before + 1);
+  });
+
   it("recovers by itself after the API restarts", async () => {
-    sh("docker restart -t 5 dataanalix-prod-api-1");
+    sh(`docker restart -t 5 ${container("api")}`);
     const seen: string[] = [];
     const seconds = await until(async () => {
       const l = await look(10_000);
@@ -111,7 +138,7 @@ describe.skipIf(!process.env.E2E_RECOVERY)("recovery after interruptions", () =>
   });
 
   it("keeps the session across a restart of the web server", async () => {
-    sh("docker restart -t 5 dataanalix-prod-web-1");
+    sh(`docker restart -t 5 ${container("web")}`);
     const seconds = await until(async () => (await look(10_000)).status === 404, 90_000);
     console.log(`RECOVERY web-restart ${seconds}s`);
   });

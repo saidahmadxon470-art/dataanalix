@@ -471,6 +471,7 @@
     "home": "Bosh sahifaga o'tish"
   },
   "apiStatus": {
+    "checking": "API tekshirilmoqda…",
     "online": "API ishlayapti (versiya {version})",
     "offline": "API ishlamayapti: {reason}",
     "reason": {
@@ -508,7 +509,7 @@
     "unsupportedType": "Faqat CSV (.csv) va Excel (.xlsx) fayllar qabul qilinadi.",
     "fileTooLarge": "Fayl ruxsat etilgan hajmdan katta.",
     "emptyFile": "Faylda ma'lumot yo'q.",
-    "notUtf8": "Bu CSV fayl UTF-8 kodirovkasida emas. Excel'da “CSV UTF-8” sifatida saqlang.",
+    "notUtf8": "Bu CSV fayldagi harflarni o'qib bo'lmadi. Excel'da “CSV UTF-8” sifatida saqlang.",
     "malformedCsv": "CSV fayl buzilgan yoki tuzilishi noto'g'ri. Qo'shtirnoq va ustunlarni tekshiring.",
     "invalidXlsx": "Bu yaroqli Excel fayli emas yoki u buzilgan.",
     "protectedWorkbook": "Parolli va eski .xls fayllar qabul qilinmaydi. Parolsiz .xlsx sifatida saqlang.",
@@ -644,6 +645,7 @@
     "next": "Keyingi",
     "last": "Oxirgi",
     "columnList": "Ustunlar va aniqlangan turlar ({count})",
+    "made": "Hisoblab chiqilgan",
     "types": {
       "text": "Matn",
       "integer": "Butun son",
@@ -652,6 +654,28 @@
       "datetime": "Sana va vaqt",
       "boolean": "Ha/yo'q",
       "empty": "Qiymat yo'q"
+    }
+  },
+  "reading": {
+    "heading": "Fayl qanday o'qildi",
+    "check": "Tekshiring:",
+    "note": {
+      "number": "“{name}” ustunidagi sonlar: {written} yozuvi {read} deb o'qildi.",
+      "date": "“{name}” ustunidagi sanalar: {written} yozuvi {read} deb o'qildi (kun, oy, yil).",
+      "unclear": "“{name}” ustuni matn deb qoldirildi, chunki {written} yozuvi ikki xil sonni bildirishi mumkin.",
+      "not_number": "“{name}” ustunida son bo'lmagan yozuvlar bor, masalan: {written}.",
+      "title": "Jadval ustidagi {count, plural, other {# ta qator}} olinmadi.",
+      "totals": "{count, plural, other {# ta jami qatori}} va ularning ostidagi yozuvlar olinmadi, aks holda savdo ikki marta qo'shilardi. Birinchisi: {written}.",
+      "maybe_total": "{count, plural, other {# ta qator}} jami qatoriga o'xshaydi, lekin ma'lumot sifatida qoldirildi. Birinchisi {row}-qator: {written}.",
+      "joined": "Bu varaqda ustunlari bir xil bo'lgan hamma varaqlarning qatorlari bor: {names}.",
+      "multiplied": "“{name}” ustuni faylingizda yo'q. Faylda savdo summasi ustuni bo'lmagani uchun u shulardan hisoblandi: {names}. Chegirmalar hisobga olinmagan.",
+      "sheet": "Hisobotga faqat “{name}” varag'i kiradi. Kirmaydigan varaqlar: {names}."
+    },
+    "unsure": {
+      "number": "“{name}” ustunidagi sonlar. {written} yozuvi {read} deb o'qildi, lekin u boshqa sonni bildirishi ham mumkin.",
+      "date": "“{name}” ustunidagi sanalar. {written} yozuvi {read} deb o'qildi (kun, oy, yil), lekin oy oldin yozilgan bo'lishi ham mumkin.",
+      "totals": "{count, plural, other {# ta jami qatori}} olinmadi, lekin faylda yozilgan jami o'z qatorlarining yig'indisiga teng emas. Birinchisi: {written}.",
+      "sheet": "hisobot uchun “{name}” varag'i olindi. Kirmaydigan varaqlar: {names}."
     }
   },
   "profile": {
@@ -674,6 +698,7 @@
     "wholeRows": "Butun qatorlar:",
     "duplicateFinding": "{count, plural, other {# ta qator}} oldingi qatorni takrorlaydi ({percent}).",
     "duplicateRows": "Takrorlanayotgan qatorlar birinchi marta shu qatorlarda: {value}",
+    "duplicatesUsual": "Faylda chek raqami kabi ustun yo'q, shuning uchun bir xil qatorlar shunchaki bir xil savdolar bo'lishi mumkin.",
     "example": "{row}-qator: {value}",
     "showAll": "Hammasini ko'rsatish ({count})",
     "unchecked": "Yozilishini solishtirish uchun qiymatlar juda ko'p: {value}",
@@ -759,7 +784,7 @@
       "convert": "Qiymatlarni standart ko'rinishda yozadi (sana YYYY-MM-DD). 03/04/2026 kabi ikki xil o'qiladigan qiymat o'qib bo'lmaydigan hisoblanadi.",
       "fill": "Bo'sh, NULL va faqat probelli kataklarni to'ldiradi. O'rtacha va mediana son ustunlari uchun.",
       "drop_missing": "Belgilangan ustunlardan birortasi bo'sh bo'lsa, qator o'chiriladi.",
-      "drop_duplicates": "Barcha ustunlari bir xil qatorlardan birinchisi qoladi."
+      "drop_duplicates": "Barcha ustunlari bir xil qatorlardan birinchisi qoladi. Faylda chek raqami kabi ustun bo'lmasa, bir xil qatorlar alohida savdolar bo'lishi mumkin: o'chirishdan oldin ko'rib chiqing."
     },
     "columnsOptional": "Ustunlar (hech biri belgilanmasa — hammasi)",
     "columnsChoose": "Ustunlarni tanlang",
@@ -1037,7 +1062,7 @@
     "heading_partially_verified": "Qisman tasdiqlangan natijalar",
     "heading_unverified": "Natijalar (mustaqil tekshirilmagan)",
     "heading_failed": "Tekshiruvdan o'tmagan natijalar",
-    "note_verified": "Quyidagi har bir son tahlil dvigateli va AI'dan alohida, ikkinchi marta hisoblandi va mos keldi.",
+    "note_verified": "Quyidagi har bir son tahlil dvigateli va AI'dan alohida, ikkinchi marta hisoblandi va mos keldi. Bu hisob-kitobni tasdiqlaydi, faylning o'zini emas.",
     "note_partially_verified": "Hech narsa farq qilmadi, lekin ba'zi sonlarni ikkinchi marta hisoblab bo'lmadi. Ularni tasdiqlangan deb hisoblamang.",
     "note_unverified": "Bu sonlar tahlil dvigatelidan olingan, lekin ikkinchi marta tekshirilmagan. Sababini tafsilotlarda ko'ring.",
     "note_failed": "Ikkinchi hisob saqlangan natijaga mos kelmadi yoki natija o'zi ichida ziddiyatli. Bu sonlarga tayanmang.",
@@ -1362,8 +1387,12 @@
     "titleField": "Sarlavha (ixtiyoriy)",
     "titleHint": "Bo'sh qoldirilsa, fayl nomi ishlatiladi.",
     "columns": "Ustunlar",
-    "columnsIntro": "Ustun nomlariga qarab tanlandi. Noto'g'ri bo'lsa, o'zgartiring.",
+    "columnsIntro": "Ustunlar nomi va ichidagi sonlarga qarab tanlandi. Noto'g'ri bo'lsa, o'zgartiring.",
     "columnsNone": "Yo'q",
+    "sheet": "Varaq",
+    "columnUnsure": "Tekshiring: boshqa ustun ham mos kelishi mumkin.",
+    "confirm": "Ko'rib chiqdim: fayl to'g'ri o'qilgan",
+    "confirmHint": "Belgilanmasa, hisobotdagi sonlar “Qisman tasdiqlangan” deb ko'rsatiladi.",
     "role_date": "Sana",
     "role_amount": "Savdo summasi",
     "role_product": "Mahsulot",
@@ -1379,6 +1408,7 @@
     "making": "Hisobot yaratilmoqda. Bu bir daqiqa olishi mumkin.",
     "noAmount": "Bu faylda hisobot uchun son ustuni yo'q.",
     "trust": "Bu sonlarga qanchalik ishonish mumkin",
+    "trustReading": "Har bir son ikki marta hisoblandi va mos keldi, lekin faylning bir qismini turlicha o'qish mumkin edi. “Fayl qanday o'qildi” qismiga qarang.",
     "sourceFile": "Dataset",
     "madeAt": "Yaratilgan: {date}",
     "findings": "Asosiy xulosalar",

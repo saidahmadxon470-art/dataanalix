@@ -9,12 +9,13 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from contextlib import suppress
 from pathlib import Path
 from uuid import uuid4
 
 from app.errors import FileRejected
+from app.preview import index
 
 logger = logging.getLogger("dataanalix.api")
 
@@ -22,19 +23,20 @@ MAX_AGE_SECONDS = 24 * 3600
 
 
 class PreviewCache:
-    def __init__(self, folder: Path, max_bytes: int, workers: int = 2):
+    def __init__(self, folder: Path, max_bytes: int, workers: int = 2, wait_seconds: float = 0):
         self.folder = folder
         self._max_bytes = max_bytes
+        self._wait_seconds = wait_seconds
         self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="preview")
         self._lock = threading.Lock()
-        self._building: set[str] = set()
+        self._running: dict[str, Future] = {}
         self._failed: dict[str, str] = {}
 
     def close(self) -> None:
         self._pool.shutdown(wait=True, cancel_futures=True)
 
     def path(self, file_id: str, sha256: str) -> Path:
-        return self.folder / f"{file_id}-{sha256[:16]}.sqlite"
+        return self.folder / f"{file_id}-{sha256[:16]}-v{index.VERSION}.sqlite"
 
     def get(self, path: Path) -> Path | None:
         """The index if it is ready; using it keeps it from being dropped."""
@@ -49,18 +51,19 @@ class PreviewCache:
         return self.submit(path.name, lambda: self._build(path, build))
 
     def submit(self, key: str, work: Callable[[], None]) -> str | None:
-        """Runs `work` in the background, once at a time per key, like `request`."""
+        """Runs `work` in the background, once at a time per key, like `request`. Waits for it as
+        long as this server is set to: some stop between requests, and their background with them.
+        """
         with self._lock:
-            if key in self._failed:
-                code = self._failed[key]
-                # A file that cannot be read stays so; an outage is worth another try.
-                if code in ("unavailable", "failed"):
-                    del self._failed[key]
-                return code
-            if key not in self._building:
-                self._building.add(key)
-                self._pool.submit(self._run, key, work)
-        return None
+            failure = self._failure(key)
+            if failure:
+                return failure
+            if key not in self._running:
+                self._running[key] = self._pool.submit(self._run, key, work)
+            running = self._running[key]
+        wait([running], self._wait_seconds)
+        with self._lock:
+            return self._failure(key)
 
     def discard(self, file_id: str) -> None:
         for path in self.folder.glob(f"{file_id}-*"):
@@ -79,9 +82,11 @@ class PreviewCache:
             self._fail(key, getattr(exc, "preview_code", "failed"))
         finally:
             with self._lock:
-                self._building.discard(key)
+                del self._running[key]
 
     def _build(self, path: Path, build: Callable[[Path], None]) -> None:
+        if self.get(path) is not None:
+            return  # finished between the caller's look and its request
         partial = path.with_name(f"{path.name}.{uuid4().hex}.part")
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
@@ -95,6 +100,13 @@ class PreviewCache:
     def _fail(self, key: str, code: str) -> None:
         with self._lock:
             self._failed[key] = code
+
+    def _failure(self, key: str) -> str | None:
+        code = self._failed.get(key)
+        # A file that cannot be read stays so; an outage is worth another try.
+        if code in ("unavailable", "failed"):
+            del self._failed[key]
+        return code
 
     def _sweep(self, keep: Path | None = None) -> None:
         """Drops what has not been used for a day, then the oldest until within the limit."""

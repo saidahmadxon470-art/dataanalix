@@ -14,6 +14,8 @@ the runs listed at the end; nothing here was assumed.
 | Web, end to end | `apps/web/e2e` | local Supabase, the stand-in for Telegram, the API on :8000 started as below, the web app on :3000 | `npm run test:e2e` |
 | Static | everything | nothing | `npm run typecheck`, `npm run lint`, `ruff check app tests`, `ruff format --check app tests`, `npm run build` |
 
+If the always-on site is running, stop it first (`npm run site:stop`): it uses the same ports.
+
 For e2e, start the stand-in for Telegram, and in another terminal the API without an AI provider and
 with that bot:
 
@@ -49,6 +51,8 @@ in Phase 24).
 | Area | Covered by |
 | --- | --- |
 | Signing in and out, profile, settings, deletion | `auth.e2e`, `settings.e2e`, `test_settings_api`, `test_profile`; + expired, cut-off and altered session cookies (`ui.e2e`) |
+| Signing in with a Telegram code (2026-12-24) | `telegram.e2e`, `test_telegram_sign_in` (the codes in the database, both ways the bot's messages arrive), `test_telegram_units` |
+| Files sent straight to Storage (2026-12-24) | `test_uploads` (what an address takes, files given up or left behind), `upload.e2e`, `send-file.test.ts` |
 | Upload, preview, profiling, cleaning, access | `test_uploads`, `test_upload_validation`, `test_preview*`, `test_profiling_api`, `test_cleaning_api`; + 18 unusual files through the whole chain, an exact-to-the-byte upload limit, a 13 MB / 300,000-row file (`test_reliability_api`) |
 | Analytics, charts, history, verification | engine tests (379), `test_analysis_api`, `test_charts_api`, `test_verification_api` |
 | AI (understanding, planning, explanation, knowledge, errors) | `test_analyst*`, `test_planner*`, `test_ai_*`, `test_knowledge*`, `test_evaluation*`; scripted models only |
@@ -107,7 +111,8 @@ Least covered API modules: `reports/xlsx.py` 82 %, `reports/collect.py` 84 %, `r
   overflow on nine pages), touch input, slow networks, browsers other than the one in the app.
 - The browser behaviour of client components (upload progress, chart interaction, cleaning
   workspace): e2e tests post forms the way a browser without JavaScript does.
-- Files at 50 MB; more than one API instance; long-running (soak) behaviour.
+- Files at 50 MB; more than one API instance; long-running (soak) behaviour. (The first two were
+  tested later: Phase 25 and [below](#the-site-the-way-vercel-runs-it).)
 - Accessibility beyond labels and roles: no screen reader or contrast audit.
 - Backups, restores, migrations on production data.
 
@@ -121,10 +126,11 @@ Performance guards and equivalence tests (engine 385 tests, API unit and integra
 
 ## Phase 27 additions
 
-Opt-in end-to-end files (they need the running containers, see
+Opt-in end-to-end files (they need the site in Docker, `npm run site:start`; see
 [production-testing.md](production-testing.md)): `large.e2e.ts` (`E2E_LARGE=1`, a 52 MB upload) and
-`recovery.e2e.ts` (`E2E_RECOVERY=1`, restarts containers and pauses the local database). Scripts
-in `services/api/scripts`: `security_probe.py` and `storage_backup_drill.py`, both local only.
+`recovery.e2e.ts` (`E2E_RECOVERY=1`, crashes and restarts containers and pauses the local database).
+Neither needs the stand-in for Telegram, and the second has to run without it: the stand-in is lost
+when the API's container restarts. Scripts in `services/api/scripts`: `security_probe.py` and `storage_backup_drill.py`, both local only.
 
 ## Phase 28 additions
 
@@ -147,7 +153,7 @@ stack:
 | Smoke test | 10 of 10 with the owner's Google keys and bot |
 | Real Google, by hand in a browser | the owner signed in on 2026-12-24; their older password account went on, in its own language |
 | Real Telegram code, by hand in a browser | the owner signed in on 2026-12-24 with a code from their own bot; a new account was opened with a name, a username and the language of the page, without an email |
-| Opt-in end to end, storage drill | run before the codes: the 52 MB upload, the frozen database and the drill passed. The two tests that restart the production containers were **not run**: the images were not rebuilt |
+| Opt-in end to end, storage drill | run before the codes: the 52 MB upload, the frozen database and the drill passed. All opt-in tests ran again after the codes, on rebuilt images: passed ([results](production-testing.md#always-on-on-one-computer-2026-12-24)) |
 
 Real sign-ins ran on the owner's computer only, not on a public address.
 
@@ -162,6 +168,76 @@ How the end-to-end tests sign in:
 
 Found on the way: `test_beta.py` and `test_overview.py` were not marked as needing the database, so
 CI would have left them out of both of its API jobs. They are marked now.
+
+## The site, the way Vercel runs it
+
+On [Vercel](deployment.md#vercel-and-hosted-supabase) copies of the API come and go, share nothing,
+and do nothing between requests.
+[compose.vercel-way.yaml](../infrastructure/compose.vercel-way.yaml) runs the images of the site at
+home like that: two processes of the API take turns request by request, a request waits for its
+preview, the stand-in for Telegram brings the bot's messages to the site, and the scheduler has a
+secret. Run it before a deployment. It takes the place of the site at home, so that one stops first:
+
+```powershell
+npm run site:stop
+```
+
+```powershell
+$env:RATE = "100000"; docker compose -p dataanalix-site --env-file .env --env-file infrastructure/home.env -f infrastructure/compose.prod.yaml -f infrastructure/compose.rehearsal.yaml -f infrastructure/compose.vercel-way.yaml up -d --build --wait api api-b telegram turns web
+```
+
+Then `npm run test:e2e`; with `$env:E2E_LARGE = "1"` it sends the 52 MB file too. To end it, run the
+same `docker compose` command with `down` in place of `up` and all that follows; `npm run site:start`
+brings the site at home back.
+
+Results of 2026-12-24, after the last change for Vercel:
+
+| Check | Result |
+| --- | --- |
+| API, engine | 910 and 385 passed |
+| Web unit, typecheck, lint, ruff, build | 162 passed; clean |
+| End to end at home: one process, the bot asks for its messages | 155 passed, the 52 MB file among them. In the first run one test failed: it expected a refusal from before these changes, and was corrected |
+| End to end, the way Vercel runs it | 155 passed, the 52 MB file among them, twice. No warning or error in the log of either process |
+| The scheduler's address, the way Vercel runs it | 401 without the secret and with a wrong one, 200 with it |
+| Security probe, storage drill, smoke test, the way Vercel runs it | 83 of 83; passed; 10 of 10 |
+| By hand in a browser, the way Vercel runs it | A sign-in with a code from the stand-in; a file of 644 KB, sent straight to Supabase with nothing in the console; its preview and profile; the project deleted, and its file with it |
+| The site at home with the owner's bot | Smoke test 10 of 10; crashes, restarts and a frozen database 6 of 6; with the API stopped every page says so |
+
+What it cannot show, because only Vercel has it: how long a copy takes to start, whether the Python
+part fits, what happens to a copy right after its answer, the limit of 4.5 MB a request, and
+Vercel's own network and scheduler. The hosted Supabase project and its connection pooler are
+untried as well. [The first time](deployment.md#the-first-time-pending) says what to look at.
+
+## Files read as people write them
+
+[What the reading understands](reading-files.md) is tested on three levels.
+
+| Where | What |
+| --- | --- |
+| `analysis-engine/tests/test_reading.py`, `test_names.py`, `test_layout.py`, `test_amounts.py` | Numbers and dates of a column, column names in three alphabets, header and total rows, the money of a sale |
+| `services/api/tests/test_file_reading.py`, `test_reports_reading.py` | Whole files, from bytes to the index and to a finished report |
+| `services/api/tests/integration/test_reports_api.py`, `test_profiling_api.py`; `apps/web/e2e/reports.e2e.ts` | A file read by guess: partly verified, and verified once its owner confirms it |
+
+Outside the repository, `C:\dev\dataanalix-lab\file-exam` holds larger checks on invented files. Each
+compares the site's own code with a calculation written separately: `exam.py` (38 ways of saving one
+shop's sales), `traps.py` (35 files made to mislead), `fuzz.py N SEED` (random files), `flat.py`
+(shops in which nothing changes), `math.py` (the arithmetic), `letters.py` (names in three alphabets).
+
+Results of 2026-12-25, with the last change in place:
+
+| Check | Result |
+| --- | --- |
+| API, engine | 997 and 570 passed |
+| Web unit, typecheck, lint, ruff | 174 passed; clean |
+| End to end at home, the 52 MB file among them | 156 passed; no error in the log of the API |
+| Exam, misleading files, arithmetic | 37 right, 1 without an answer, 0 wrong of 38; 0 wrong of 35; 0 wrong of 432 |
+| 6,000 random files | 0 wrong; 14 without an answer; 742 right, with a request to check something |
+| By hand in a browser, a made-up shop owner | Seven files, each with the right total. A cash book with a title, mixed prices and no amount column was partly verified, and verified after confirming; the PDF and the Excel file say the same |
+
+Found on the way and corrected: a report counted the calculated column among those of the file, and a
+new chart offered the sum of prices, because it started with the first column of numbers.
+
+Not tested: a real file from a shop. Nobody's was at hand.
 
 ## Recommended for Phase 25 (written in Phase 24)
 

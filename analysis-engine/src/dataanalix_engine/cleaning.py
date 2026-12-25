@@ -12,7 +12,7 @@ from decimal import Decimal
 from dataanalix_engine import values
 from dataanalix_engine.profiling import PLACEHOLDERS
 
-VERSION = "1"
+VERSION = "2"
 
 CASES = ("lower", "upper", "title")
 TARGETS = ("integer", "decimal", "date", "boolean")

@@ -2,7 +2,7 @@ import { execFileSync, execSync } from "node:child_process";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-import type { Browser } from "./browser";
+import type { Browser, PageResult } from "./browser";
 
 export const SUPABASE = "http://127.0.0.1:55321";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -96,6 +96,31 @@ export async function confirmed(browser: Browser, account: string, next = "/dash
        now(), now(), now() from auth.users where '${account}' in (id::text, email)`,
   );
   return `/auth/callback?code=${code}`;
+}
+
+/**
+ * Uploads a file as the page does: asks the site where it goes, sends it straight to Supabase with
+ * no cookie, and asks the site to check it. Returns the last answer: the dataset, or why not.
+ */
+export async function upload(
+  browser: Browser,
+  project: string,
+  name: string,
+  content: string,
+  { headers = {}, site = "" }: { headers?: Record<string, string>; site?: string } = {},
+): Promise<PageResult> {
+  const size_bytes = Buffer.byteLength(content);
+  const started = await browser.request(`${site}/api/uploads/${project}`, {
+    method: "POST",
+    body: JSON.stringify({ filename: name, size_bytes, content_type: "text/csv" }),
+    headers: { "content-type": "application/json", ...headers },
+  });
+  if (started.status !== 201) return started;
+  const { dataset_id, url, content_type } = JSON.parse(started.html);
+  const type = { "content-type": content_type };
+  const sent = await fetch(url, { method: "PUT", body: content, headers: type });
+  if (!sent.ok) throw new Error(`Storage answered ${sent.status}: ${await sent.text()}`);
+  return browser.request(`${site}/api/datasets/${dataset_id}/upload`, { method: "POST", headers });
 }
 
 /** Signs a test account in, by email or id. */

@@ -26,6 +26,11 @@ def rejected(tmp_path, content: bytes, file_format: str) -> str | None:
         b'a,b\n"two\nlines","say ""hi"""\n',
         b"a,b,c\n1,2\n\n",  # short and empty rows
         b'"x,y,z";b\n1;2\n',  # the separator is not the comma inside quotes
+        b";;\nnom;soni;summa\nUn;1;5000\n",  # an empty row above the table
+        "Савдо ҳисоботи\n\nНом;Сумма\nУн;5000\n".encode(),  # a title above the table
+        "Товар;Сумма\r\nЧай чёрный;12 500,00\r\n".encode("cp1251"),  # Excel in Russian
+        "Mahsulot;Summa\r\nUn;12\u00a0500\r\n".encode("cp1251"),  # a hard space, no other letter
+        b"sep=;\r\nnom;summa\r\nUn;5000\r\n",  # Excel's own line about the separator
     ],
 )
 def test_accepts_csv(tmp_path, content):
@@ -37,8 +42,9 @@ def test_accepts_csv(tmp_path, content):
     [
         (b"", "empty_file"),
         (b"\n\n", "empty_file"),
-        (b",,\n1,2,3\n", "empty_file"),
-        ("a,b\nпривет,1\n".encode("cp1251"), "not_utf8"),
+        (b",,\n,,\n", "empty_file"),
+        ("a,b\ncafé,1\n".encode("cp1252"), "not_utf8"),  # letters of another old encoding
+        ("a,b\n北京,1\n".encode("gbk"), "not_utf8"),
         ("a,b\n1,2\n".encode("utf-16"), "not_utf8"),
         (b'a,b\n"never closed,1\n', "malformed_csv"),
         (b"a,b\n1,2,3\n", "malformed_csv"),

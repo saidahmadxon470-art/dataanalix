@@ -15,15 +15,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("reports"))("new") };
 }
 
-export default async function NewReportPage({ params }: PageProps<"/datasets/[id]/reports/new">) {
+export default async function NewReportPage({
+  params,
+  searchParams,
+}: PageProps<"/datasets/[id]/reports/new">) {
   await requireUser();
-  const { id } = await params;
+  const [{ id }, { sheet }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
+  const asked = typeof sheet === "string" && /^\d{1,2}$/.test(sheet) ? `?sheet=${sheet}` : "";
   const [t, locale, dataset, guess] = await Promise.all([
     getTranslations(),
     getLocale(),
     api<Dataset>(`/datasets/${id}`),
-    api<SalesColumnsGuess>(`/datasets/${id}/report-columns`),
+    // Reads the file.
+    api<SalesColumnsGuess>(`/datasets/${id}/report-columns${asked}`, { timeout: 60_000 }),
   ]);
   if (!dataset.ok) {
     if (dataset.status === 404) notFound();
@@ -45,6 +50,7 @@ export default async function NewReportPage({ params }: PageProps<"/datasets/[id
         <ReportForm
           datasetId={dataset.data.id}
           guess={guess.data}
+          sheetChosen={asked !== ""}
           defaultLanguage={locale === "uz" ? "uz" : "en"}
         />
       )}

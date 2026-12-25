@@ -76,6 +76,7 @@ class ColumnProfile(BaseModel):
 
 class SheetProfile(BaseModel):
     name: str
+    made: int | None  # the column that was calculated and is not in the file
     rows: int
     cells: int
     text_bytes: int
@@ -84,6 +85,9 @@ class SheetProfile(BaseModel):
     duplicate_rows: int
     duplicate_percent: float
     duplicate_sets: int
+    # The column that tells every record from the others, if there is one. Without it, two equal
+    # rows may as well be two equal sales.
+    key_column: int | None
     duplicate_examples: list[int]
     columns: list[ColumnProfile]
 

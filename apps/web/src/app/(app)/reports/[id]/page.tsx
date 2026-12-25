@@ -30,6 +30,10 @@ type Outline = {
   }[];
   limitations: string[];
   columns_used: Record<string, string | boolean | null> | null;
+  /** How the file was read, and what the user should check there. Not in older reports. */
+  reading?: { text: string; check: boolean }[];
+  /** Every number was confirmed; only the reading of the file is not certain. */
+  reading_guessed?: boolean;
   ai: { state: string } | null;
 };
 
@@ -111,7 +115,11 @@ export default async function ReportPage({
             <Badge>{t(`reports.status.${report.status}`)}</Badge>
           )}
           {report.verification_status && (
-            <span className="text-muted">{t(`verification.note_${report.verification_status}`)}</span>
+            <span className="text-muted">
+              {outline?.reading_guessed
+                ? t("reports.trustReading")
+                : t(`verification.note_${report.verification_status}`)}
+            </span>
           )}
         </p>
         <p className="text-sm text-muted">
@@ -126,6 +134,19 @@ export default async function ReportPage({
           </p>
         )}
       </Card>
+
+      {outline?.reading && outline.reading.length > 0 && (
+        <Section title={t("reading.heading")}>
+          <ul className="flex flex-col gap-1.5 text-sm">
+            {outline.reading.map((note) => (
+              <li key={note.text} className={note.check ? "text-amber-800" : "text-muted"}>
+                {note.check && <span className="font-medium">{t("reading.check")} </span>}
+                {note.text}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {outline && outline.findings.length > 0 && (
         <Section title={t("reports.findings")}>

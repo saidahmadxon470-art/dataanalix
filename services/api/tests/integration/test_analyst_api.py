@@ -6,11 +6,10 @@ is told, which calculations run, what is saved, and what is refused.
 """
 
 import json
-from urllib.parse import quote
 
 import httpx2
 import pytest
-from helpers import SUPABASE_URL
+from helpers import SUPABASE_URL, upload_as
 from test_cleaning_api import look as clean_look
 from test_cleaning_api import save
 from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
@@ -486,11 +485,8 @@ def test_null_values_are_counted_and_an_empty_dataset_is_reported_as_empty(
 
 def test_a_header_only_file_does_not_crash_the_analyst(api, make_tree, use):
     tree = make_tree()
-    response = api.post(
-        f"/api/v1/projects/{tree.project['id']}/uploads", content=b"a,b\n",
-        headers=tree.user.headers | {"X-File-Name": quote("empty.csv"), "Content-Type": "text/csv"},
-    )  # fmt: skip
-    if response.status_code != 201:  # an empty file may already be refused at upload
+    response = upload_as(api, tree.user, tree.project["id"], "empty.csv", b"a,b\n")
+    if response.status_code != 200:  # an empty file may already be refused at upload
         assert response.status_code in (400, 413, 415, 422)
         return
     use(Model(plan=ready(step("summary", title="s", columns=[0])), explain=explained("Empty.")))

@@ -1,5 +1,6 @@
 /**
- * The 50 MB file through the whole chain: browser-style upload -> (Caddy ->) web -> API.
+ * The 50 MB file through the whole chain: to Supabase as a browser sends it, and through
+ * (Caddy ->) web -> API to its checks, preview and profile.
  * Opt-in because it is slow and heavy:
  *   E2E_LARGE=1 npm run test:e2e -w @dataanalix/web -- large
  *   E2E_LARGE=1 E2E_BASE=https://localhost NODE_TLS_REJECT_UNAUTHORIZED=0 ...   (through Caddy)
@@ -12,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { Browser } from "./browser";
-import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3000";
 const API = "http://127.0.0.1:8000/api/v1";
@@ -33,13 +34,6 @@ function csv(bytes: number): string {
   }
   return lines.join("\n") + "\n";
 }
-
-const upload = (body: string) =>
-  browser.request(`${BASE}/api/uploads/${project}`, {
-    method: "POST",
-    body,
-    headers: { "content-type": "text/csv", "x-file-name": "big.csv" },
-  });
 
 describe.skipIf(!process.env.E2E_LARGE)("large files through the deployment", () => {
   beforeAll(async () => {
@@ -83,8 +77,8 @@ describe.skipIf(!process.env.E2E_LARGE)("large files through the deployment", ()
     const body = csv(52_000_000);
     expect(body.length).toBeLessThan(52_428_800);
     const started = Date.now();
-    const sent = await upload(body);
-    expect(sent.status, sent.html.slice(0, 200)).toBe(201);
+    const sent = await upload(browser, project, "big.csv", body, { site: BASE });
+    expect(sent.status, sent.html.slice(0, 200)).toBe(200);
     const uploadSeconds = (Date.now() - started) / 1000;
     const dataset = JSON.parse(sent.html).id as string;
 

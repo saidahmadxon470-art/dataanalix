@@ -135,3 +135,31 @@ def test_the_table_summary():
     assert (result["duplicate_rows"], result["duplicate_percent"]) == (1, 33.33)
     assert result["duplicate_examples"] == [1]
     assert summarise(0, [], [])["complete_percent"] is None
+
+
+def key_of(rows, *columns, copies=()):
+    """The column that tells the records of a table apart. `columns`: a name and its cells."""
+    profiles = []
+    for name, cells in columns:
+        assert len(cells) == rows
+        profiles.append(column([str(cell) for cell in cells]) | {"name": name})
+    return summarise(rows, profiles, copies)["key_column"]
+
+
+def test_a_receipt_number_tells_records_apart():
+    goods = ["Un", "Choy"] * 15
+    assert key_of(30, ("Mahsulot", goods), ("Chek", range(100, 130))) == 1
+    assert key_of(30, ("Mahsulot", goods), ("Summa", [5000] * 30)) is None
+    # One receipt that was pasted twice is still one record.
+    assert key_of(30, ("Chek", [*range(29), 0]), copies=[(2, 1)]) == 0
+    assert key_of(30, ("Chek", [*range(29), 0])) is None  # its lines differ: not the key of a row
+
+
+def test_a_few_rows_may_differ_by_chance():
+    prices = [100, 200, 300, 400]
+    assert key_of(4, ("Summa", prices)) is None
+    assert key_of(4, ("Summa", prices), ("Chek raqami", [1, 2, 3, 4])) == 1
+
+
+def test_a_key_is_on_every_row():
+    assert key_of(30, ("Chek raqami", [*range(29), ""])) is None

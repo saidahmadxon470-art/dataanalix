@@ -471,6 +471,7 @@
     "home": "Go to the home page"
   },
   "apiStatus": {
+    "checking": "Checking the API…",
     "online": "API online (version {version})",
     "offline": "API offline: {reason}",
     "reason": {
@@ -508,7 +509,7 @@
     "unsupportedType": "Only CSV (.csv) and Excel (.xlsx) files are accepted.",
     "fileTooLarge": "The file is larger than the allowed size.",
     "emptyFile": "The file has no data.",
-    "notUtf8": "This CSV file is not UTF-8. In Excel, save it as “CSV UTF-8”.",
+    "notUtf8": "The letters in this CSV file cannot be read. In Excel, save it as “CSV UTF-8”.",
     "malformedCsv": "The CSV file is damaged or not well formed. Check quotes and columns.",
     "invalidXlsx": "This is not a valid Excel workbook, or it is damaged.",
     "protectedWorkbook": "Password-protected and old .xls workbooks are not accepted. Save it as .xlsx without a password.",
@@ -644,6 +645,7 @@
     "next": "Next",
     "last": "Last",
     "columnList": "Columns and detected types ({count})",
+    "made": "Calculated",
     "types": {
       "text": "Text",
       "integer": "Whole number",
@@ -652,6 +654,28 @@
       "datetime": "Date and time",
       "boolean": "True/false",
       "empty": "No values"
+    }
+  },
+  "reading": {
+    "heading": "How the file was read",
+    "check": "Please check:",
+    "note": {
+      "number": "Numbers in “{name}”: {written} was read as {read}.",
+      "date": "Dates in “{name}”: {written} was read as {read} (day, month, year).",
+      "unclear": "“{name}” was left as text, because {written} can be two different numbers.",
+      "not_number": "“{name}” has entries that are not numbers, such as {written}.",
+      "title": "{count, plural, one {# line} other {# lines}} above the table left out.",
+      "totals": "{count, plural, one {# total row} other {# total rows}} left out, with what is written under them, so that nothing is added up twice. The first one: {written}.",
+      "maybe_total": "{count, plural, one {# row looks like a total, but was} other {# rows look like totals, but were}} kept as data. The first one is row {row}: {written}.",
+      "joined": "This sheet holds the rows of all the sheets with the same columns: {names}.",
+      "multiplied": "“{name}” is not in your file. It was calculated from {names}, because the file has no column for the amount of a sale. Discounts are not counted.",
+      "sheet": "Only the sheet “{name}” goes into the report. Not included: {names}."
+    },
+    "unsure": {
+      "number": "numbers in “{name}”. {written} was read as {read}, but it could mean another number.",
+      "date": "dates in “{name}”. {written} was read as {read} (day, month, year), but the month may come first.",
+      "totals": "{count, plural, one {# total row was} other {# total rows were}} left out, but a total written in the file differs from the sum of its rows. The first one: {written}.",
+      "sheet": "the sheet “{name}” was taken for the report. Not included: {names}."
     }
   },
   "profile": {
@@ -674,6 +698,7 @@
     "wholeRows": "Whole rows:",
     "duplicateFinding": "{count, plural, one {# row repeats} other {# rows repeat}} an earlier row ({percent}).",
     "duplicateRows": "These repeated rows first appear at rows: {value}",
+    "duplicatesUsual": "This file has no receipt number or the like, so equal rows may simply be equal sales.",
     "example": "row {row}: {value}",
     "showAll": "Show all ({count})",
     "unchecked": "Too many different values to compare spellings: {value}",
@@ -759,7 +784,7 @@
       "convert": "Writes values the standard way (dates as YYYY-MM-DD). A value with two possible readings, such as 03/04/2026, counts as unreadable.",
       "fill": "Fills empty, NULL and spaces-only cells. Mean and median are offered for number columns.",
       "drop_missing": "A row is removed if any ticked column is missing.",
-      "drop_duplicates": "Keeps the first of rows that are identical in every column."
+      "drop_duplicates": "Keeps the first of rows that are identical in every column. If the file has no receipt number or the like, equal rows may be separate sales: look at them before removing any."
     },
     "columnsOptional": "Columns (none ticked = all)",
     "columnsChoose": "Choose columns",
@@ -1037,7 +1062,7 @@
     "heading_partially_verified": "Partly verified results",
     "heading_unverified": "Results (not independently verified)",
     "heading_failed": "Results that failed verification",
-    "note_verified": "Every number below was calculated a second time, separately from the analytics engine and the AI, and matched.",
+    "note_verified": "Every number below was calculated a second time, separately from the analytics engine and the AI, and matched. That confirms the arithmetic, not the file itself.",
     "note_partially_verified": "Nothing disagreed, but some numbers could not be calculated a second time. Do not treat them as confirmed.",
     "note_unverified": "These numbers come from the analytics engine, but they were not checked a second time. Open the details to see why.",
     "note_failed": "A second calculation disagreed with the stored result, or the result is inconsistent. Do not rely on these numbers.",
@@ -1362,8 +1387,12 @@
     "titleField": "Title (optional)",
     "titleHint": "If left empty, the name of the file is used.",
     "columns": "Columns",
-    "columnsIntro": "Chosen from the column names. Change them if they are wrong.",
+    "columnsIntro": "Chosen from the names and numbers of the columns. Change them if they are wrong.",
     "columnsNone": "None",
+    "sheet": "Sheet",
+    "columnUnsure": "Please check: another column may fit too.",
+    "confirm": "I looked at this: the file was read correctly",
+    "confirmHint": "Without this, the numbers of the report are marked “Partly verified”.",
     "role_date": "Date",
     "role_amount": "Sales amount",
     "role_product": "Product",
@@ -1379,6 +1408,7 @@
     "making": "Making the report. This can take a minute.",
     "noAmount": "This file has no number column to report on.",
     "trust": "How far to trust these numbers",
+    "trustReading": "Every number was calculated twice and matched, but a part of the file could be read in more than one way. See “How the file was read”.",
     "sourceFile": "Dataset",
     "madeAt": "Made {date}",
     "findings": "Key findings",

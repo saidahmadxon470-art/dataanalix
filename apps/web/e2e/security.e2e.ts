@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { APP, Browser } from "./browser";
-import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
+import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
 const one = { address: `e2e-${randomUUID()}@example.test`, browser: new Browser("en-US"), token: "" };
@@ -36,12 +36,11 @@ beforeAll(async () => {
   const workspace = await api(one, "/workspaces", { name: MARKUP });
   const project = await api(one, `/workspaces/${workspace.id}/projects`, { name: "Private" });
   projectId = project.id;
-  const uploaded = await one.browser.request(`/api/uploads/${projectId}`, {
-    method: "POST",
-    body: `city,sales\n${SECRET},10\nBukhara,20\n`,
-    headers: { "x-file-name": "private.csv", "content-type": "text/csv", origin: APP },
+  const csv = `city,sales\n${SECRET},10\nBukhara,20\n`;
+  const uploaded = await upload(one.browser, projectId, "private.csv", csv, {
+    headers: { origin: APP },
   });
-  datasetId = JSON.parse(uploaded.html).dataset?.id ?? JSON.parse(uploaded.html).id;
+  datasetId = JSON.parse(uploaded.html).id;
 });
 afterAll(async () => {
   await deleteUsers([one.address, two.address]);
@@ -94,12 +93,13 @@ describe("another site cannot act with a visitor's cookie", () => {
 
   it("refuses an upload and a chart change the same way", async () => {
     for (const headers of foreign) {
-      const upload = await one.browser.request(`/api/uploads/${projectId}`, {
-        method: "POST",
-        headers: { ...headers, "x-file-name": "x.csv" },
-        body: "a\n1\n",
-      });
-      expect(upload.status).toBe(403);
+      const sent = await upload(one.browser, projectId, "x.csv", "a\n1\n", { headers });
+      expect(sent.status).toBe(403);
+      for (const method of ["POST", "DELETE"]) {
+        const path = `/api/datasets/${datasetId}/upload`;
+        const result = await one.browser.request(path, { method, headers });
+        expect([method, result.status]).toEqual([method, 403]);
+      }
       const chart = await one.browser.request(`/api/charts/${randomUUID()}`, {
         method: "PATCH",
         headers,

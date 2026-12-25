@@ -12,7 +12,7 @@ _DECIMAL = re.compile(r"[+-]?((0|[1-9]\d*)(\.\d+)?|\.\d+)([eE][+-]?\d{1,3})?")
 _COMMA_DECIMAL = re.compile(r"[+-]?(0|[1-9]\d*),\d+")
 _ISO = re.compile(r"(\d{4})-(\d{2})-(\d{2})([ T](\d{2}):(\d{2})(:(\d{2})(\.\d+)?)?)?")
 # Day.month.year, as written in Uzbekistan. Slashes are left alone: 03/04 means two things.
-_DOTTED = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
+_DOTTED = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})( (\d{2}):(\d{2})(:(\d{2}))?)?")
 _BOOLEANS = {"true": 1, "false": 0}
 # Distinct values a Detector remembers per column: dates, categories and quantities repeat.
 REMEMBERED = 1024
@@ -43,7 +43,10 @@ def date_key(value: str | None) -> str | None:
                 year, month, day, int(match[5] or 0), int(match[6] or 0), int(match[8] or 0)
             )
         elif match := _DOTTED.fullmatch(text):
-            moment = dt.datetime(int(match[3]), int(match[2]), int(match[1]))
+            day, month, year = (int(match[i]) for i in (1, 2, 3))
+            moment = dt.datetime(
+                year, month, day, int(match[5] or 0), int(match[6] or 0), int(match[8] or 0)
+            )
         else:
             return None
     except ValueError:  # 31 February
@@ -92,6 +95,11 @@ class Detector:
                 possible.difference_update({"date", "datetime"})
             elif len(value.strip()) > 10:  # it has a time
                 possible.discard("date")
+
+    @property
+    def possible(self) -> set[str]:
+        """The types that fit every filled cell so far. None of them left means text."""
+        return self._possible
 
     @property
     def result(self) -> str:

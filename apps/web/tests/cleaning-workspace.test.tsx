@@ -37,6 +37,8 @@ const profile = {
       name: "",
       rows: 3,
       duplicate_rows: 1,
+      key_column: 0,
+      made: null,
       columns: [column("city", "text"), column("sales", "integer", 1), column("price", "text", 0, "decimal")],
     },
   ],
@@ -56,12 +58,14 @@ const summary = {
   formula_cells: 0,
 };
 
-function show(preview: object) {
+function show(preview: object, changed: object = {}) {
   const sent: { url: string; body: Record<string, unknown> }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.endsWith("/profile")) return Response.json(profile);
+      if (url.endsWith("/profile")) {
+        return Response.json({ ...profile, sheets: [{ ...profile.sheets[0], ...changed }] });
+      }
       sent.push({ url, body: JSON.parse(String(init?.body)) });
       return url.endsWith("/preview")
         ? Response.json(preview)
@@ -139,6 +143,23 @@ describe("cleaning workspace", () => {
     click("Preview changes");
     await screen.findByText(/2 cells start like a formula/);
     expect(sent[0].body.steps).toEqual([{ op: "drop_duplicates" }]);
+  });
+
+  it("does not suggest removing equal rows when nothing tells records apart", async () => {
+    show({}, { key_column: null });
+    await screen.findByText("Cleaning steps");
+    expect(screen.queryByText("Suggested for this file")).toBeNull();
+    // It is still there for someone who knows that they are copies, with a warning.
+    choose("Operation", "drop_duplicates");
+    expect(screen.getByText(/equal rows may be separate sales/)).toBeTruthy();
+  });
+
+  it("does not offer a column that is not in the file", async () => {
+    show({}, { made: 2 });
+    await screen.findByText("Cleaning steps");
+    choose("Operation", "fill");
+    const offered = within(screen.getByLabelText("Column")).getAllByRole("option");
+    expect(offered.map((option) => option.textContent)).toEqual(["city", "sales"]);
   });
 
   it("makes the spaces that would be trimmed visible", async () => {

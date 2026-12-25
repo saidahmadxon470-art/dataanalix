@@ -30,6 +30,10 @@ class NotFound(AppError):
     status_code, code, message = 404, "not_found", "Resource not found."
 
 
+class Conflict(AppError):
+    status_code, code, message = 409, "conflict", "Not possible in this state."
+
+
 class RateLimited(AppError):
     status_code, code = 429, "rate_limited"
     message = "Too many requests. Wait a moment and try again."

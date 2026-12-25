@@ -13,9 +13,12 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 | Decision | Reason |
 | --- | --- |
 | npm workspaces, no monorepo build tool | One JS app and one types package do not need one. |
-| Browser talks to Next.js; Next.js server calls the API | No CORS setup, and the API address, tokens and keys stay server-side. Uploads are streamed the same way: the API must see the bytes to check them, and files are at most 50 MB. Revisit (direct, signed uploads plus a checking job) before raising that limit. |
+| Browser talks to Next.js; Next.js server calls the API | No CORS setup, and the API address, tokens and keys stay server-side. |
+| Only uploaded files go from the browser straight to Supabase Storage | With a one-time address, so the token stays server-side. A request to a serverless host carries 4.5 MB at most, files are up to 50 MB. The API reads the file once it has arrived, and only then is it a dataset ([steps](api.md#uploading)). |
+| No process has to stay on between requests | The site can run on Vercel, where nothing does. A request can wait for its own preview index, Telegram can bring the bot's messages, sign-in codes are in the database, and a database connection that was idle is not trusted. On a server or your computer the older way stays: work goes on in the background, and the bot asks Telegram. |
 | Types generated from OpenAPI | Pydantic models are the single source of truth; a test detects drift. |
 | Preview reads a per-file SQLite index, built on first view | Paging, search and sorting without holding a file in memory, using what ships with Python. It is a disposable cache on the API server, so several API servers would each build their own. DuckDB or Polars can replace it behind `app/preview/index.py`. |
+| How a file is written is understood in one place, when the index is made | Money such as `52 000,00`, dates, titles, totals and month sheets are settled once, so the table, analyses, reports and the check cannot disagree. Each conclusion is kept as a note that people see. The rules are in `analysis-engine`; see [reading-files.md](reading-files.md). |
 | Profiling runs on the preview index and is stored per dataset | One column's distinct values at a time, so memory follows the largest column rather than the file. |
 | Cleaning rewrites a throwaway copy of the preview index | Preview and apply run the same code, so what was confirmed is what is saved. The original file and its index are only read. The cell rules are in `analysis-engine`. |
 | A cleaned version is a new dataset, saved as CSV | Every existing feature and rule applies to it at once. Excel formatting and other sheets are not carried over. |

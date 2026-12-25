@@ -2,8 +2,9 @@
 
 Tested 2026-12-22 and 2026-12-23.
 
-**Nothing is deployed, so nothing here is production or staging evidence.** No server, domain,
-hosted Supabase project or real TLS certificate exists. Every result below is **local**: the
+**Nothing is deployed, so nothing here is production or staging evidence.** No server, domain or
+real TLS certificate exists, and the hosted Supabase project opened on 2026-12-24 is still empty.
+Every result below is **local**: the
 production Docker images and Compose file, run on one Windows laptop (Docker Desktop, about 8 GB of
 RAM shared with the local Supabase stack and an unrelated project).
 
@@ -11,7 +12,8 @@ RAM shared with the local Supabase stack and an unrelated project).
 the deployment itself has never been run. See [Before Phase 28](#before-phase-28).
 
 Since 2026-12-24 people sign in with Google or Telegram only. What this page says about sign-up and
-passwords describes the app before that; the images were not rebuilt since.
+passwords describes the app before that. The images were rebuilt that day:
+[Always on, on one computer](#always-on-on-one-computer-2026-12-24).
 
 ## Environment
 
@@ -26,11 +28,12 @@ docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.reh
 [compose.rehearsal.yaml](../infrastructure/compose.rehearsal.yaml) differs from production: the API
 runs with `APP_ENV=development` (the production check refuses a local database, correctly), ports
 3000 and 8000 are open on 127.0.0.1, AI is off, and the request limit was raised for load tests.
+Since 2026-12-24 its containers also join the inner network of the local Supabase.
 
 | Evidence class | What exists |
 | --- | --- |
 | Local | Everything on this page |
-| Staging | None (blocked: no server or hosted project) |
+| Staging | None (nothing is published) |
 | Production | None |
 
 ## Results
@@ -88,6 +91,41 @@ Linux server.
 While the database is frozen, a page request waits about **30 s** (the first) or **20 s** before it
 shows the unavailable state. It does not fail fast.
 
+## Always on, on one computer (2026-12-24)
+
+`npm run site:start` keeps the web app, the API with the Telegram bot and the local Supabase running
+in Docker on the owner's laptop. Checked with images built from the current code:
+
+| Check | Result |
+| --- | --- |
+| End to end, with the stand-in for Telegram | 152 passed |
+| A crash of the API: every program in the container killed | The site and the bot were back after 4.0 s |
+| A crash of the web app | Back after 2.1 s |
+| The API stays stopped (`API_DOWN=1`) | Every page answers at once and says so |
+| All parts stopped, then started in the wrong order, the database last | Everything answered 2 s after the database |
+| Crashes, restarts and a frozen database (`E2E_RECOVERY=1`) | 6 of 6 |
+| A file just under 50 MiB (`E2E_LARGE=1`) | Uploaded in 5.8 s, preview ready after 8.8 s |
+| Smoke test with the owner's Google keys and bot | 10 of 10 |
+| Memory at rest | Web 85 MB, API 91 MB |
+
+The first end-to-end run failed once: a Telegram sign-in waited 10 s and gave up. The containers
+reached Supabase through `host.docker.internal`, out to Windows and back. Of 3,000 requests that way
+60 took over a second and 40 had no answer after 12 s; on Docker's inner network none of 3,000 took
+over 0.1 s. The site now joins that network. Measured again on every road the site and the browser
+use: 12,000 requests, none over 0.1 s.
+
+With the API stopped, a page took over 4 s to say so: Docker passes the name of a stopped container
+on to Windows, which needs that long to refuse a name of one word. The addresses now end in
+`.internal`, which is refused in milliseconds.
+
+The same evening the code changed for [Vercel](testing.md#the-site-the-way-vercel-runs-it), and the
+site at home with it: uploaded files now go straight to Supabase, and codes are kept in the
+database. On new images everything in the table except the start in the wrong order and the memory
+was run again and passed.
+
+**Not tested:** a restart of Docker or of the computer (an unrelated project runs in the same
+Docker), and waking up after sleep.
+
 ## Backup and restore
 
 **Database**, dump of `public`, `auth` and `private`, restored into a throwaway database: 2.2 MB
@@ -116,7 +154,7 @@ is not scheduled anywhere, so today the window is unlimited.
 | --- | --- | --- |
 | Removing a user in Supabase (dashboard or admin API) leaves their files in Storage. Found as 32 files (12 MB) left by test users on the local stack | Medium (privacy) | Delete accounts through the app, which removes files. Add an orphan check to operations |
 | A frozen database makes requests wait 20–30 s, which can use up workers under load | Low | Shorter connect and read timeouts, measured on the hosted database |
-| An upload over the size limit is cut off mid-transfer instead of answering `413`. The browser checks the size first | Low | Accept, or drain the body before answering |
+| An upload over the size limit was cut off mid-transfer instead of answering `413` | Low | **Gone since 2026-12-24**: the size is checked before the file is sent |
 | `/docs` is served when `APP_ENV` is not `production` | Info | The API is not exposed publicly; check on staging that `/docs` is 404 |
 
 ## Not tested (blocked or out of reach)
@@ -124,7 +162,8 @@ is not scheduled anywhere, so today the window is unlimited.
 - Real domain and certificate, firewall, server hardening, the CI workflow on GitHub.
 - Hosted Supabase: migrations, RLS and Supabase advisors, private Storage, connection limits,
   hosted backups and point-in-time recovery.
-- Signing in with the real Google and Telegram.
+- Signing in with the real Google and Telegram on a public address. On the owner's computer both
+  worked on 2026-12-24.
 - Penetration test and external scanners. The probe is our own and shares our assumptions.
 - Load from several machines, a soak test, 50 MiB XLSX.
 - **Real AI.** AI was off throughout. The Phase 19 real-provider baseline and the Phase 20 AI
@@ -132,7 +171,8 @@ is not scheduled anywhere, so today the window is unlimited.
 
 ## Before Phase 28
 
-1. Choose a server, domain and Supabase plan (needs approval: costs money).
+1. Choose a server, domain and Supabase plan. **Chosen on 2026-12-24**: Vercel and a hosted
+   Supabase project, both free ([guide](deployment.md#vercel-and-hosted-supabase)).
 2. Deploy to staging; run the smoke test, the security probe (adapted to hosted keys, with
    throwaway users) and a 50 MB upload there.
 3. Run CI on GitHub, and audit the packages inside the API image.

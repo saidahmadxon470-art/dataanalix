@@ -76,6 +76,27 @@ describe("data viewer", () => {
     });
   });
 
+  it("tells how the file was read, and opens what is worth a look", async () => {
+    const title = { code: "title", sure: true, count: 2 };
+    const guess = { code: "number", sure: false, column: 1, written: "52.000", read: "52000" };
+    const summary = () => screen.findByText("How the file was read");
+
+    show({ ...ready, notes: [title] });
+    expect((await summary()).closest("details")?.open).toBe(false);
+    expect(screen.getByText("2 lines above the table left out.")).toBeTruthy();
+    cleanup();
+
+    show({ ...ready, notes: [title, guess], made: 1 });
+    expect((await summary()).closest("details")?.open).toBe(true);
+    expect(screen.getByText(/numbers in “Column 2”. 52.000 was read as 52000/)).toBeTruthy();
+    expect(screen.getByText("Calculated")).toBeTruthy(); // in the header of that column
+    cleanup();
+
+    show(ready);
+    await screen.findByText("Tashkent");
+    expect(screen.queryByText("How the file was read")).toBeNull();
+  });
+
   it("waits while the file is being prepared", async () => {
     const { fetch } = show({ status: "preparing" }, ready);
     expect(await screen.findByText(en.preview.preparing)).toBeTruthy();

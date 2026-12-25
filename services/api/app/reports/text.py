@@ -38,7 +38,11 @@ STRINGS: dict[str, dict[str, str]] = {
         "status_skipped": "Skipped",
         "trust_title": "How far to trust these numbers",
         "trust_verified": "Every number in this report was calculated a second time by a separate "
-        "checker that uses no AI, and matched.",
+        "checker that uses no AI, and matched. That confirms the arithmetic. Whether the file "
+        "itself is complete and right, only you can know.",
+        "trust_reading": "Every number was calculated a second time and matched, but a part of the "
+        "file could be read in more than one way, and the likeliest one was taken. Please look at "
+        '"How the file was read" below.',
         "trust_partially_verified": "Nothing disagreed, but some numbers could not be calculated a "
         "second time. Sections marked below are not confirmed.",
         "trust_unverified": "These numbers come from the analytics engine but were not checked a "
@@ -55,6 +59,32 @@ STRINGS: dict[str, dict[str, str]] = {
         "as unconfirmed.",
         "partial_note": "Some numbers could not be calculated a second time ({reason}). Treat "
         "them as not fully confirmed.",
+        "guessed_note": "Calculated twice with the same result, but a part of the file was read by "
+        'guess. See "How the file was read".',
+        "reading_title": "How the file was read",
+        "reading_check": "Please check",
+        "reading_confirmed": "The person who made this report looked at this and confirmed it.",
+        "n_number": 'Numbers in "{name}": {written} was read as {read}.',
+        "n_number_unsure": 'Numbers in "{name}": {written} was read as {read}, but it could mean '
+        "another number.",
+        "n_date": 'Dates in "{name}": {written} was read as {read} (day, month, year).',
+        "n_date_unsure": 'Dates in "{name}": {written} was read as {read} (day, month, year). '
+        "The month may come first instead.",
+        "n_unclear": '"{name}" was left as text, because {written} can be two different numbers.',
+        "n_not_number": '"{name}" has entries that are not numbers, such as {written}.',
+        "n_title": "Lines above the table that are not data: {count}.",
+        "n_totals": "Total rows and what is written under them, left out of the sums: {count}. The "
+        "first one: {written}.",
+        "n_totals_unsure": "Total rows left out of the sums: {count}. The first one: {written}. A "
+        "total written in the file differs from the sum of its rows.",
+        "n_maybe_total": "Rows that look like totals but were counted as sales: {count}. The first "
+        "one is row {row} of the table: {written}.",
+        "n_joined": "Sheets with the same columns were put together: {names}.",
+        "n_multiplied": "The file has no column for the amount of a sale, so it was calculated: "
+        "{names}. Discounts are not counted.",
+        "n_chosen": '{role}: the column "{name}" was taken, but another one may fit too.',
+        "n_sheet": 'Only the sheet "{name}" is in this report. Not included: {names}.',
+        "n_sheet_unsure": 'The sheet "{name}" was taken for this report. Not included: {names}.',
         "key_findings": "Key findings",
         "findings_note": "Written by fixed rules from numbers that were verified or partly "
         "verified. Nothing here comes from AI.",
@@ -171,6 +201,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "r_verification_error": "the checker failed",
         "r_precision_limited": "numbers beyond exact precision",
         "r_dataset_changed": "the file is not the one the result was calculated from",
+        "r_reading": "a part of the file was read by guess",
         "r_other": "see the verification record",
         "r_analysis_wrong_type": "a column does not hold the kind of values needed",
         "r_analysis_too_many_groups": "there are too many different values to list",
@@ -188,29 +219,41 @@ STRINGS: dict[str, dict[str, str]] = {
         "f_total_range": "Sales cover {first} to {last}.",
         "f_best_period": "The best {period} was {label} with {value}.",
         "f_worst_period": "The weakest {period} was {label} with {value}.",
-        "f_trend_up": "From the first to the last full {period} sales rose {percent}%.",
-        "f_trend_down": "From the first to the last full {period} sales fell {percent}%.",
+        "f_trend_up": "In the last {count} {periods} sales were {percent}% higher than in the "
+        "{count} before.",
+        "f_trend_down": "In the last {count} {periods} sales were {percent}% lower than in the "
+        "{count} before.",
+        "f_trend_same": "Sales show no clear change: the last {count} {periods} and the {count} "
+        "before differ by {percent}%, which is usual for this file.",
         "f_top_item": "{label} is first by sales with {value}, {share}% of the total.",
         "f_top3": "The three highest account for {share}% of the total.",
         "f_bottom_item": "{label} is last of the ranked values with {value}.",
         "f_duplicates": "{count} duplicate rows ({percent}% of rows) were found. Check that "
         "sales are not counted twice.",
+        "f_same_rows": "{count} rows ({percent}%) are the same as another row. That is normal when "
+        "the same goods are sold several times a day.",
         "f_missing": "{count} values of the sales amount are missing and were left out.",
         "p_day": "day",
         "p_week": "week",
         "p_month": "month",
         "p_quarter": "quarter",
         "p_year": "year",
+        "pp_day": "days",
+        "pp_week": "weeks",
+        "pp_month": "months",
+        "pp_quarter": "quarters",
+        "pp_year": "years",
         # limitations
-        "l_columns_guessed": "Columns were chosen from their names. Check the list of columns "
-        "used and generate the report again with other columns if one is wrong.",
+        "l_columns_guessed": "Columns were chosen from their names and numbers. Check the list of "
+        "columns used and generate the report again with other columns if one is wrong.",
         "l_no_amount": "No numeric sales column was found, so no sales report can be made.",
         "l_no_date": "No date column was found, so there is no trend over time.",
         "l_amount_is_price": "The sales amount column is a price. Totals are sums of the price "
         "column, not price times quantity.",
         "l_section_cap": "Tables show up to {rows} rows and charts up to {points} points. Excel "
         "holds more.",
-        "l_partial_edge": "The first and last periods may be partial.",
+        "l_partial_edge": "A first or last period that the file covers only in part is on the "
+        "chart, but was not used to find the weakest period or a change.",
         "l_ai_numbers": "Numbers in the AI text are checked to appear in the results; the "
         "conclusions are not verified.",
         "l_currency": "Amounts are shown as they are in the file, without a currency.",
@@ -263,7 +306,11 @@ STRINGS: dict[str, dict[str, str]] = {
         "status_skipped": "O'tkazib yuborildi",
         "trust_title": "Bu sonlarga qanchalik ishonish mumkin",
         "trust_verified": "Hisobotdagi har bir son AI ishlatmaydigan alohida tekshiruvchi "
-        "tomonidan ikkinchi marta hisoblandi va mos keldi.",
+        "tomonidan ikkinchi marta hisoblandi va mos keldi. Bu hisob-kitob to'g'riligini "
+        "bildiradi. Fayldagi ma'lumotning o'zi to'liq va to'g'riligini esa faqat siz bilasiz.",
+        "trust_reading": "Har bir son ikki marta hisoblandi va mos keldi, lekin faylning bir "
+        "qismini turlicha o'qish mumkin edi va eng ehtimollisi olindi. Quyidagi \"Fayl qanday "
+        "o'qildi\" qismini ko'rib chiqing.",
         "trust_partially_verified": "Hech narsa farq qilmadi, lekin ba'zi sonlarni ikkinchi marta "
         "hisoblab bo'lmadi. Quyida belgilangan bo'limlar to'liq tasdiqlanmagan.",
         "trust_unverified": "Bu sonlar tahlil dvigatelidan olingan, lekin ikkinchi marta "
@@ -281,6 +328,34 @@ STRINGS: dict[str, dict[str, str]] = {
         "tasdiqlanmagan deb hisoblang.",
         "partial_note": "Ba'zi sonlarni ikkinchi marta hisoblab bo'lmadi ({reason}). Ularni "
         "to'liq tasdiqlanmagan deb hisoblang.",
+        "guessed_note": "Ikki marta hisoblandi va mos keldi, lekin faylning bir qismi taxmin bilan "
+        "o'qilgan. \"Fayl qanday o'qildi\" qismiga qarang.",
+        "reading_title": "Fayl qanday o'qildi",
+        "reading_check": "Tekshiring",
+        "reading_confirmed": "Hisobotni yaratgan odam buni ko'rib chiqdi va tasdiqladi.",
+        "n_number": '"{name}" ustunidagi sonlar: {written} yozuvi {read} deb o\'qildi.',
+        "n_number_unsure": '"{name}" ustunidagi sonlar: {written} yozuvi {read} deb o\'qildi, '
+        "lekin u boshqa sonni bildirishi ham mumkin.",
+        "n_date": '"{name}" ustunidagi sanalar: {written} yozuvi {read} deb o\'qildi (kun, oy, '
+        "yil).",
+        "n_date_unsure": '"{name}" ustunidagi sanalar: {written} yozuvi {read} deb o\'qildi (kun, '
+        "oy, yil). Balki oy oldin yozilgandir.",
+        "n_unclear": '"{name}" ustuni matn deb qoldirildi: {written} yozuvi ikki xil sonni '
+        "bildirishi mumkin.",
+        "n_not_number": '"{name}" ustunida son bo\'lmagan yozuvlar bor, masalan: {written}.',
+        "n_title": "Jadval ustidagi ma'lumot bo'lmagan qatorlar: {count} ta.",
+        "n_totals": "Jami qatorlari va ularning ostidagi yozuvlar savdoga qo'shilmadi: {count} ta. "
+        "Birinchisi: {written}.",
+        "n_totals_unsure": "Jami qatorlari savdoga qo'shilmadi: {count} ta. Birinchisi: {written}. "
+        "Faylda yozilgan jami o'z qatorlarining yig'indisiga teng emas.",
+        "n_maybe_total": "Jami qatoriga o'xshagan, lekin savdo deb hisoblangan qatorlar: {count} "
+        "ta. Birinchisi jadvalning {row}-qatori: {written}.",
+        "n_joined": "Ustunlari bir xil varaqlar birlashtirildi: {names}.",
+        "n_multiplied": "Faylda savdo summasi ustuni yo'q, shuning uchun u hisoblab chiqildi: "
+        "{names}. Chegirmalar hisobga olinmagan.",
+        "n_chosen": "{role}: \"{name}\" ustuni olindi, lekin boshqasi ham to'g'ri kelishi mumkin.",
+        "n_sheet": 'Bu hisobotda faqat "{name}" varag\'i bor. Kirmagan varaqlar: {names}.',
+        "n_sheet_unsure": 'Hisobot uchun "{name}" varag\'i olindi. Kirmagan varaqlar: {names}.',
         "key_findings": "Asosiy xulosalar",
         "findings_note": "Tasdiqlangan yoki qisman tasdiqlangan sonlardan qat'iy qoidalar bilan "
         "yozilgan. Bu yerda AI ishtirok etmagan.",
@@ -392,6 +467,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "r_verification_error": "tekshiruvchi xatoga uchradi",
         "r_precision_limited": "aniq hisoblash chegarasidan katta sonlar",
         "r_dataset_changed": "fayl natija hisoblangan fayl emas",
+        "r_reading": "faylning bir qismi taxmin bilan o'qilgan",
         "r_other": "tekshiruv yozuviga qarang",
         "r_analysis_wrong_type": "ustunda kerakli turdagi qiymatlar yo'q",
         "r_analysis_too_many_groups": "turli qiymatlar ro'yxatga sig'maydigan darajada ko'p",
@@ -408,21 +484,33 @@ STRINGS: dict[str, dict[str, str]] = {
         "f_total_range": "Savdo {first} dan {last} gacha bo'lgan davrni qamrab oladi.",
         "f_best_period": "Eng yaxshi {period} {label} bo'ldi: {value}.",
         "f_worst_period": "Eng zaif {period} {label} bo'ldi: {value}.",
-        "f_trend_up": "Birinchi to'liq {period}dan oxirgisigacha savdo {percent}% oshdi.",
-        "f_trend_down": "Birinchi to'liq {period}dan oxirgisigacha savdo {percent}% kamaydi.",
+        "f_trend_up": "Oxirgi {count} {period}da savdo undan oldingi {count} {period}dagidan "
+        "{percent}% ko'p bo'ldi.",
+        "f_trend_down": "Oxirgi {count} {period}da savdo undan oldingi {count} {period}dagidan "
+        "{percent}% kam bo'ldi.",
+        "f_trend_same": "Savdoda aniq o'zgarish yo'q: oxirgi {count} {period} undan oldingi "
+        "{count} {period}dan {percent}% farq qiladi, bu shu fayl uchun odatdagi tebranish.",
         "f_top_item": "Savdo bo'yicha {label} birinchi: {value}, jamining {share}% i.",
         "f_top3": "Eng yuqori uchtasi jamining {share}% ini tashkil qiladi.",
         "f_bottom_item": "Reytingdagi qiymatlar ichida {label} oxirgi: {value}.",
         "f_duplicates": "{count} ta takroriy qator topildi (qatorlarning {percent}% i). Savdo ikki "
         "marta sanalmaganini tekshiring.",
+        "f_same_rows": "{count} ta qator ({percent}%) boshqa bir qator bilan aynan bir xil. Bir "
+        "xil mahsulot bir kunda bir necha marta sotilsa, bu tabiiy.",
         "f_missing": "Savdo summasining {count} ta qiymati yo'q va hisobga olinmadi.",
         "p_day": "kun",
         "p_week": "hafta",
         "p_month": "oy",
         "p_quarter": "chorak",
         "p_year": "yil",
-        "l_columns_guessed": "Ustunlar nomiga qarab tanlandi. Ishlatilgan ustunlar ro'yxatini "
-        "tekshiring; biri noto'g'ri bo'lsa, boshqa ustunlar bilan hisobotni qayta tuzing.",
+        "pp_day": "kun",
+        "pp_week": "hafta",
+        "pp_month": "oy",
+        "pp_quarter": "chorak",
+        "pp_year": "yil",
+        "l_columns_guessed": "Ustunlar nomi va ichidagi sonlarga qarab tanlandi. Ishlatilgan "
+        "ustunlar ro'yxatini tekshiring; biri noto'g'ri bo'lsa, boshqa ustunlar bilan hisobotni "
+        "qayta tuzing.",
         "l_no_amount": "Savdo summasi uchun sonli ustun topilmadi, shuning uchun savdo hisobotini "
         "tuzib bo'lmaydi.",
         "l_no_date": "Sana ustuni topilmadi, shuning uchun vaqt bo'yicha trend yo'q.",
@@ -430,7 +518,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "yig'indisi, narx va miqdor ko'paytmasi emas.",
         "l_section_cap": "Jadvallarda {rows} tagacha qator, grafiklarda {points} tagacha nuqta "
         "ko'rsatiladi. Excelda ko'proq bor.",
-        "l_partial_edge": "Birinchi va oxirgi davr to'liq bo'lmasligi mumkin.",
+        "l_partial_edge": "Fayl faqat bir qismini qamragan birinchi yoki oxirgi davr grafikda bor, "
+        "lekin eng zaif davrni va o'zgarishni topishda ishlatilmadi.",
         "l_ai_numbers": "AI matnidagi sonlar natijalarda borligi tekshirilgan; xulosalar "
         "tasdiqlanmagan.",
         "l_currency": "Summalar fayldagidek, valyutasiz ko'rsatilgan.",
@@ -482,8 +571,42 @@ class Words:
             return self("r_other")
         return self.maybe(f"r_{code}") or self("r_other")
 
-    def period(self, name: str) -> str:
-        return self.maybe(f"p_{name}") or name
+    def period(self, name: str, many: bool = False) -> str:
+        return self.maybe(f"{'pp' if many else 'p'}_{name}") or name
+
+    def trust(self, verification: dict) -> str:
+        """What the status of a whole report means."""
+        overall = verification["overall"] or "unverified"
+        return self("trust_reading" if verification.get("reading") else f"trust_{overall}")
+
+    def doubt(self, check: dict) -> str | None:
+        """What to say above the numbers of a section that is not fully verified."""
+        if check["status"] == "partially_verified" and check.get("reason") == "reading":
+            return self("guessed_note")
+        key = {"unverified": "unverified_note", "partially_verified": "partial_note"}
+        if check["status"] not in key:
+            return None
+        return self(key[check["status"]], reason=self.reason(check.get("reason")))
+
+    def how_read(self, content: dict) -> list[tuple[str, bool]]:
+        """Lines on how a report's file was read, each with whether the user should check it."""
+        notes, confirmed = content.get("reading") or [], content.get("reading_confirmed")
+        lines = [(self._note(note), not note["sure"] and not confirmed) for note in notes]
+        if confirmed and any(not note["sure"] for note in notes):
+            lines.append((self("reading_confirmed"), False))
+        return lines
+
+    def _note(self, note: dict) -> str:
+        key = f"n_{note['code']}"
+        if not note["sure"] and self.maybe(f"{key}_unsure"):
+            key += "_unsure"
+        between = " × " if note["code"] == "multiplied" else ", "
+        names = between.join(str(name) for name in note.get("names", ()))
+        more = note.get("count", 0) - len(note.get("names", ()))
+        facts = {k: note.get(k) for k in ("written", "read", "row", "count")}
+        facts["role"] = self(f"role_{note['role']}") if "role" in note else ""
+        facts["name"] = note.get("name") or "?"
+        return self(key, **facts, names=f"{names}, +{more}" if names and more > 0 else names)
 
     def warning(self, code: str, count: int | None) -> str | None:
         text = self.maybe(f"w_{code}")

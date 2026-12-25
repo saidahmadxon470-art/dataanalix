@@ -3,8 +3,10 @@
 import datetime as dt
 import hashlib
 import io
+import threading
 import time
 import tracemalloc
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from dataanalix_engine import values as types
@@ -68,7 +70,7 @@ def test_csv_columns_types_and_cells(tmp_path):
     ).encode()
     target, sheets = build(tmp_path, content)
 
-    assert [(c["name"], c["type"]) for c in sheets[0]["columns"]] == [
+    assert [(c["name"], c["type"]) for c in index.own_columns(sheets[0])] == [
         ("name", "text"),
         ("count", "integer"),
         ("price", "decimal"),
@@ -81,8 +83,12 @@ def test_csv_columns_types_and_cells(tmp_path):
     rows, total = page(target, sheets)
     assert total == 3
     assert rows[1]["values"][1] == "" and rows[1]["values"][7] == ""  # empty fields
-    assert rows[2]["values"][2:] == [None] * 6  # the line stopped early
+    assert rows[2]["values"][2:8] == [None] * 6  # the line stopped early
     assert [row["n"] for row in rows] == [1, 2, 3]
+    # The file has no column for the money of a sale, so it is calculated.
+    assert sheets[0]["made"] == 8 and sheets[0]["columns"][8]["name"] == "price × count"
+    assert index.money(sheets[0]).at == 8
+    assert [row["values"][8] for row in rows] == ["15", None, None]
 
 
 def test_semicolons_and_comma_decimals(tmp_path):
@@ -294,6 +300,39 @@ def test_the_cache_builds_once_reports_failures_and_stays_small(tmp_path):
     cache.discard("b")
     assert cache.get(second) is None
     cache.close()
+
+
+def test_a_server_that_stops_between_requests_waits_for_the_file(tmp_path):
+    waiting = PreviewCache(tmp_path / "cache", max_bytes=1000, wait_seconds=10)
+    path = waiting.path("a", "1" * 64)
+    calls, release = [], threading.Event()
+
+    def build(target):
+        calls.append(target)
+        assert release.wait(5)
+        target.write_bytes(b"1")
+
+    with ThreadPoolExecutor() as people:  # who else needs the same file waits for the same work
+        asked = [people.submit(waiting.request, path, build) for _ in range(3)]
+        release.set()
+        assert [found.result() for found in asked] == [None, None, None]
+    assert waiting.get(path) == path and len(calls) == 1
+
+    def outage(_):
+        raise OSError("no connection")
+
+    other = waiting.path("b", "2" * 64)
+    assert waiting.request(other, outage) == "unavailable"  # told by the call that waited
+    assert waiting.request(other, build) is None and waiting.get(other) == other
+    waiting.close()
+
+    impatient = PreviewCache(tmp_path / "other", max_bytes=1000, wait_seconds=0.05)
+    release.clear()
+    late = impatient.path("c", "3" * 64)
+    assert impatient.request(late, build) is None and impatient.get(late) is None  # still preparing
+    release.set()
+    impatient.close()
+    assert impatient.get(late) == late
 
 
 def test_a_wide_table_gets_smaller_pages(tmp_path):

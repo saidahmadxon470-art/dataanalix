@@ -11,7 +11,7 @@ from uuid import uuid4
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from helpers import API_DB_URL, SUPABASE_URL, make_settings
+from helpers import API_DB_URL, SUPABASE_URL, make_settings, upload_as
 from test_preview_api import api, cache_dir  # noqa: F401  (fixtures)
 
 from app.main import create_app
@@ -239,11 +239,7 @@ def test_a_refused_file_leaks_neither_in_the_answer_nor_in_the_logs(api, make_tr
     tree = make_tree()
     content = f"id,name\n1,{SECRET}\n2,{SECRET},extra,columns\n".encode()
     with caplog.at_level(logging.DEBUG):
-        response = api.post(
-            f"{V1}/projects/{tree.project['id']}/uploads",
-            content=content,
-            headers=tree.user.headers | {"X-File-Name": "private.csv", "Content-Type": "text/csv"},
-        )
+        response = upload_as(api, tree.user, tree.project["id"], "private.csv", content)
     assert response.status_code == 422
     assert SECRET not in response.text
     assert SECRET not in caplog.text
@@ -397,10 +393,11 @@ def test_temporary_copies_of_uploads_are_removed_whether_the_file_is_accepted_or
 
     tree = make_tree()
     before = folders()
-    url = f"{V1}/projects/{tree.project['id']}/uploads"
-    headers = tree.user.headers | {"X-File-Name": "a.csv", "Content-Type": "text/csv"}
-    assert api.post(url, content=b"id,name\n1,a\n", headers=headers).status_code == 201
-    assert api.post(url, content=b"id,name\n1,a,b,c\n", headers=headers).status_code == 422
-    assert api.post(url, content=b"", headers=headers).status_code == 422
-    assert api.post(url, content=b"PK\x03\x04junk", headers=headers).status_code == 415
+    for content, status in (
+        (b"id,name\n1,a\n", 200),
+        (b"id,name\n1,a,b,c\n", 422),
+        (b"PK\x03\x04junk", 415),
+    ):
+        response = upload_as(api, tree.user, tree.project["id"], "a.csv", content)
+        assert response.status_code == status
     assert folders() - before == set()

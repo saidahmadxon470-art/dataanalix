@@ -99,7 +99,7 @@ a check of `is_missing` against `strip()` for every Unicode character) pass.
 - **XLSX** index of 50,000 rows takes 5.7 s, about seven times the CSV, because `openpyxl` is pure Python. A native reader (`lxml`) would
   help but adds a native dependency: rejected.
 - **Concurrency** (one process, GIL-bound): 1 client 61 req/s, 8 clients 107, 32 clients 98–144 with no errors; p95 at 32 clients 420–510 ms.
-  A burst of 8 analyses gives 2 results and 6 `503 analysis_busy`; a burst of 8 large uploads gives 4 results and 4 `503` — by design, these are the limits.
+  A burst of 8 analyses gives 2 results and 6 `503 analysis_busy`; a burst of 8 large uploads gave 4 results and 4 `503` — by design, these are the limits. (Since 2026-12-24 uploads wait for their turn up to half a minute, because the file has been sent already.)
   The 429 seen in an early run was the plan limit of a free user (25 MiB per file), not a performance limit.
 
 ## AI (no provider was called)
@@ -111,6 +111,22 @@ The prompt order is already cache-friendly (static system text first). Compact J
 be tested without a real provider, so it was not applied; this and any further token work belongs to the future Intelligence Optimization System,
 which is a separate roadmap extension and was not started. Tests pin the call count (two) and a prompt budget.
 
+## Reading files the way people write them (2026-12-25)
+
+Making an index now also looks for titles, totals, and loosely written money and dates
+([reading-files.md](reading-files.md)). The old and the new code took turns on the same machine, less
+busy than in Phase 25, so these times compare only with each other:
+
+| Index of | Before | After |
+| --- | --- | --- |
+| 300,000 rows, 13 MB | 1.56 and 1.43 s, 67 MB of memory | 1.40 and 1.38 s, 70 MB |
+| 985,000 rows, 50 MB | 4.99 and 4.84 s | 4.55 and 4.60 s |
+| 50,000 rows of Excel | 3.58 and 3.57 s | 3.59 and 3.59 s |
+
+What costs more is a file that has to be rewritten into the standard form, 300,000 rows each: dates like
+`24/12/2026` 2.8 s, a total's word on every row 3.0 s, 3,000 subtotals 3.2 s, two columns of `52 000,00`
+5.7 s. Such files used to be quick because they were not understood.
+
 ## Limits that apply
 
 | Setting | Default | Meaning |
@@ -120,7 +136,8 @@ which is a separate roadmap extension and was not started. Tests pin the call co
 | `VERIFICATION_MAX_CELLS` | 3,000,000 | above this a result stays `unverified` |
 | `REPORT_MAX_SECONDS` | 180 | one report |
 | `ANALYSIS_PARALLEL`, `VERIFICATION_PARALLEL`, `REPORT_PARALLEL`, `CLEANING_PARALLEL` | 2 each | heavy jobs at once per process |
-| `UPLOAD_PARALLEL`, `PREVIEW_WORKERS` | 4, 2 | uploads being checked, indexes being built |
+| `UPLOAD_PARALLEL`, `PREVIEW_WORKERS` | 4, 2 | uploads being checked (more wait up to half a minute), indexes being built |
+| `PREVIEW_WAIT_SECONDS` | 0 | how long a request waits for its index; above 0 where nothing runs between requests ([Vercel](deployment.md#the-settings-on-vercel)) |
 | `PREVIEW_CACHE_MB` | 1024 | preview indexes kept on disk |
 | `DATABASE_POOL_SIZE` | 10 | connections per process |
 | `API_REQUESTS_PER_MINUTE` | 600 | per user, per process, in memory |

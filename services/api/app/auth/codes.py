@@ -1,15 +1,16 @@
 """One-time codes for signing in through Telegram (docs/auth.md).
 
-In memory only. A code lives a few minutes and the API runs as one process (docs/deployment.md);
-after a restart people ask the bot for a new one. Nothing about a person is written down here.
+Kept in the database, because the API may run as several processes that share nothing else
+(docs/deployment.md). A row lives for minutes, and what it holds opens no account by itself.
 """
 
 import hashlib
+import json
 import secrets
-import time
 from base64 import urlsafe_b64encode
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
+from app.db.database import Database, Session
 from app.errors import CodeRejected
 
 CODE_SECONDS = 5 * 60
@@ -26,61 +27,85 @@ class Person:
     username: str | None
 
 
-@dataclass
-class _Code:
-    person: Person
-    digits: str
-    expires: float
-    wrong: int = 0
-
-
-def start_value(secret: str) -> str:
-    """What a browser's link carries to the bot. The browser's secret cannot be read from it."""
+def fingerprint(secret: str) -> str:
+    """Stands for a secret where others can see it: in a browser's link and in the database."""
     return urlsafe_b64encode(hashlib.sha256(secret.encode()).digest()).decode().rstrip("=")
 
 
 class SignInCodes:
-    """Used only on the server's event loop (the bot and async routes), so it needs no lock."""
-
-    def __init__(self, clock=time.monotonic):
-        self._clock = clock
-        self._codes: dict[str, _Code] = {}  # by the start value of the browser that waits
-        self._tickets: dict[tuple[str, str], tuple[Person, float]] = {}
+    def __init__(self, database: Database):
+        self._database = database
 
     def make(self, start: str, person: Person) -> str:
         """A new code for the browser that shows this link. It replaces an earlier one."""
-        self._forget_expired()
         digits = f"{secrets.randbelow(10**6):06}"
-        self._codes[start] = _Code(person, digits, self._clock() + CODE_SECONDS)
+        with self._database.own_session() as db:
+            _forget_expired(db)
+            _keep(db, "code", start, person, CODE_SECONDS, digits)
         return digits
 
     def check(self, secret: str, digits: str) -> str:
         """The right code from the right browser is exchanged, once, for a grant."""
-        start = start_value(secret)
-        code = self._codes.get(start)
-        if code is None or code.expires <= self._clock():
-            raise CodeRejected("code_expired")
-        if not secrets.compare_digest(code.digits, digits):
-            code.wrong += 1
-            if code.wrong < MAX_WRONG:
-                raise CodeRejected("code_wrong")
-            del self._codes[start]
-            raise CodeRejected("code_expired")
-        del self._codes[start]
-        return self.issue("grant", code.person)
+        key = fingerprint(secret)
+        with self._database.own_session() as db:
+            # Counted before it is compared: attempts made at the same moment take turns here.
+            code = db.one(
+                "update private.sign_in_codes set attempts = attempts + 1"
+                " where kind = 'code' and key = :key and expires_at > now() and attempts < :most"
+                " returning digits, attempts, person",
+                key=key,
+                most=MAX_WRONG,
+            )
+            if code and secrets.compare_digest(code["digits"], digits):
+                db.all("delete from private.sign_in_codes where kind = 'code' and key = :k", k=key)
+                return _issue(db, "grant", Person(**code["person"]))
+        # Only now: an error inside the transaction would also undo the count.
+        again = code and code["attempts"] < MAX_WRONG
+        raise CodeRejected("code_wrong" if again else "code_expired")
 
     def issue(self, kind: str, person: Person) -> str:
         """A long random value that stands for this person, for one use within a minute."""
-        self._forget_expired()
-        ticket = secrets.token_urlsafe(32)
-        self._tickets[kind, ticket] = (person, self._clock() + TICKET_SECONDS)
-        return ticket
+        with self._database.own_session() as db:
+            return _issue(db, kind, person)
 
     def redeem(self, kind: str, ticket: str) -> Person | None:
-        person, expires = self._tickets.pop((kind, ticket), (None, 0.0))
-        return person if expires > self._clock() else None
+        with self._database.own_session() as db:
+            row = db.one(
+                "delete from private.sign_in_codes"
+                " where kind = :kind and key = :key and expires_at > now() returning person",
+                kind=kind,
+                key=fingerprint(ticket),
+            )
+        return Person(**row["person"]) if row else None
 
-    def _forget_expired(self) -> None:
-        now = self._clock()
-        self._codes = {start: code for start, code in self._codes.items() if code.expires > now}
-        self._tickets = {key: held for key, held in self._tickets.items() if held[1] > now}
+    def forget_expired(self) -> None:
+        """Making a code does this too; this is for days without a sign-in."""
+        with self._database.own_session() as db:
+            _forget_expired(db)
+
+
+def _forget_expired(db: Session) -> None:
+    db.all("delete from private.sign_in_codes where expires_at <= now()")
+
+
+def _issue(db: Session, kind: str, person: Person) -> str:
+    ticket = secrets.token_urlsafe(32)
+    _keep(db, kind, fingerprint(ticket), person, TICKET_SECONDS)
+    return ticket
+
+
+def _keep(
+    db: Session, kind: str, key: str, person: Person, seconds: int, digits: str | None = None
+) -> None:
+    db.all(
+        "insert into private.sign_in_codes (kind, key, person, digits, expires_at)"
+        " values (:kind, :key, cast(:person as jsonb), :digits,"
+        " now() + :seconds * interval '1 second')"
+        " on conflict (kind, key) do update set person = excluded.person,"
+        " digits = excluded.digits, attempts = 0, expires_at = excluded.expires_at",
+        kind=kind,
+        key=key,
+        person=json.dumps(asdict(person)),
+        digits=digits,
+        seconds=seconds,
+    )

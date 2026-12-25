@@ -121,6 +121,7 @@ class Collector:
             "reused": reused,
             "verification": status,
             "columns": view.used_columns(result["columns"]),
+            "positions": [column["index"] for column in result["columns"]],
             "rows_used": result["rows_used"],
             "rows_total": result["rows_total"],
             "warnings": _warnings(result.get("warnings")),
@@ -164,7 +165,11 @@ class Collector:
         }
         if status["status"] == "failed":
             return section | {"state": "withheld"}
-        return section | {"state": "ok", "view": view.normalize("profile", data, [])}
+        found = view.normalize("profile", data, [])
+        return section | {
+            "state": "ok",
+            "view": found | {"has_key": shown.get("key_column") is not None},
+        }
 
     # --- finding and making a run ---------------------------------------------------------
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { ApiStatus } from "@/components/api-status";
 import { buttonClass } from "@/components/button";
@@ -8,8 +9,12 @@ import { Logo } from "@/components/logo";
 import { getUser } from "@/lib/auth/session";
 import { getApiHealth } from "@/lib/api-health";
 
+async function CurrentApiStatus() {
+  return <ApiStatus health={await getApiHealth()} />;
+}
+
 export default async function Home() {
-  const [t, user, health] = await Promise.all([getTranslations(), getUser(), getApiHealth()]);
+  const [t, user] = await Promise.all([getTranslations(), getUser()]);
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:px-8">
@@ -29,7 +34,9 @@ export default async function Home() {
             </Link>
           )}
         </nav>
-        <ApiStatus health={health} />
+        <Suspense fallback={<ApiStatus health={null} />}>
+          <CurrentApiStatus />
+        </Suspense>
       </main>
     </div>
   );

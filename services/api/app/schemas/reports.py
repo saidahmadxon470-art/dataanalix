@@ -7,9 +7,11 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.schemas.common import Input
+from app.schemas.preview import ReadingNote
 
 Language = Literal["en", "uz"]
 Kind = Literal["sales", "runs"]
+Role = Literal["date", "amount", "product", "category", "location", "quantity"]
 Status = Literal["verified", "partially_verified", "unverified", "failed"]
 Title = Annotated[
     str,
@@ -33,11 +35,15 @@ class ReportCreate(Input):
     kind: Kind = "sales"
     language: Language = "en"
     title: Title | None = None
-    sheet: int = Field(default=0, ge=0, le=49)
+    # Left out, the likeliest sheet of the file is taken.
+    sheet: int | None = Field(default=None, ge=0, le=49)
     # kind "sales": the shop's sales questions are asked of the file.
     columns: SalesColumns | None = None
     # kind "runs": finished calculations of this dataset, from its history.
     run_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=12)
+    # The user looked at how the file was read, and it is right: what was only the likeliest
+    # reading then no longer keeps the report from being verified.
+    confirmed: bool = False
     # An AI-written summary is an opt-in: it sends results (labels and numbers) to the provider.
     include_ai: bool = False
     # Columns that look like personal data (e-mail, phone, card) are refused unless confirmed.
@@ -58,13 +64,22 @@ class ReportColumn(BaseModel):
     type: str
 
 
+class ReportSheet(BaseModel):
+    index: int
+    name: str
+
+
 class SalesColumnsGuess(BaseModel):
-    """What a sales report would use for this sheet, to show before it is made."""
+    """What a sales report would use, to show before it is made."""
 
     status: Literal["ready", "preparing"]
+    sheet: int = 0
+    sheets: list[ReportSheet] = []  # those with rows
     columns: list[ReportColumn] = []
     detected: SalesColumns | None = None
     amount_is_price: bool = False
+    unsure: list[Role] = []  # the columns that are only the likeliest ones for their role
+    notes: list[ReadingNote] = []  # how the sheet and the columns found were read
 
 
 class ReportListItem(BaseModel):

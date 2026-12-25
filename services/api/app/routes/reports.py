@@ -26,9 +26,11 @@ def sales_columns(
     request: Request,
     principal: Caller,
     token: AccessToken,
-    sheet: Annotated[int, Query(ge=0, le=49)] = 0,
+    sheet: Annotated[
+        int | None, Query(ge=0, le=49, description="Left out, the likeliest one is taken")
+    ] = None,
 ):
-    """The columns a sales report would use for this sheet, found from names and types."""
+    """The sheet and the columns a sales report would use, and how they were read."""
     database, dataset, build = indexed_file(request, principal, token, dataset_id)
     return service.guess_columns(request.app.state.previews, build, dataset, sheet)
 

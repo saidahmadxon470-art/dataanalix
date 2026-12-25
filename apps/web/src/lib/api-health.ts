@@ -8,7 +8,7 @@ export type ApiHealth =
   | { reachable: false; reason: "http"; status: number };
 
 const DEFAULT_API_URL = "http://127.0.0.1:8000";
-const TIMEOUT_MS = 2000;
+const TIMEOUT_MS = 20_000; // one that was asleep needs some seconds to start
 
 export async function getApiHealth(): Promise<ApiHealth> {
   const baseUrl = process.env.API_URL || DEFAULT_API_URL;

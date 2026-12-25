@@ -41,7 +41,9 @@ compared exactly on either side: a match is `partially_verified`, a clear differ
 
 Shared on purpose: how a cell is read (missing, number, date, period) and how filters choose
 rows. Those are conventions both sides must agree on. A bug in that shared code would not be
-caught by this verifier.
+caught by this verifier. How the file as a whole was read ([reading-files.md](reading-files.md)) is
+shared too: "verified" is about the arithmetic. A report goes further and shows what rests on a guess
+about the file as partly verified (reason `reading`); the stored record of the check stays as it was.
 
 ## Independence from the AI
 

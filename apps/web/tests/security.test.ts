@@ -34,7 +34,7 @@ describe("isSameOrigin", () => {
 });
 
 describe("contentSecurityPolicy", () => {
-  const production = contentSecurityPolicy("abc", false);
+  const production = contentSecurityPolicy("abc", "https://files.example/storage", false);
 
   it("lets only nonce-carrying scripts run, and never eval", () => {
     expect(production).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
@@ -49,7 +49,7 @@ describe("contentSecurityPolicy", () => {
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
-      "connect-src 'self'",
+      "connect-src 'self' https://files.example;",
       "upgrade-insecure-requests",
     ]) {
       expect(production).toContain(rule);
@@ -57,7 +57,7 @@ describe("contentSecurityPolicy", () => {
   });
 
   it("only the development server may evaluate code or use a socket", () => {
-    const development = contentSecurityPolicy("abc", true);
+    const development = contentSecurityPolicy("abc", "http://127.0.0.1:55321", true);
     expect(development).toContain("'unsafe-eval'");
     expect(development).not.toContain("upgrade-insecure-requests");
   });

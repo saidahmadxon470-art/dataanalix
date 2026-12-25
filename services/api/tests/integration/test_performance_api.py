@@ -7,6 +7,8 @@ statements a request may send, so that a new query in a hot path is noticed.
 """
 
 import json
+import time
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
@@ -15,7 +17,7 @@ from pg8000.native import Connection
 from test_analyst_api import DATA, Model, ready, start, sum_by_city, use  # noqa: F401
 from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
 
-from app.db.database import Database
+from app.db.database import IDLE_SECONDS, Database
 from app.models import Principal
 
 pytestmark = pytest.mark.integration
@@ -68,6 +70,34 @@ def test_a_reused_connection_still_shows_each_user_only_their_own_rows(api, make
                 assert {UUID(tree.dataset["id"])} == seen
                 assert UUID(other.dataset["id"]) not in seen
                 assert db.one("select count(*) as n from public.workspaces")["n"] == 1
+    finally:
+        database.close()
+
+
+def test_a_connection_nobody_used_for_long_is_replaced_not_trusted(admin, monkeypatch):
+    """A host that sleeps between requests can lose it without noticing, and would then wait."""
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("app.db.database.time", SimpleNamespace(time=lambda: clock.now))
+    database = Database(API_DB_URL)
+
+    def server_process() -> int:
+        with database.own_session() as db:
+            return db.one("select pg_backend_pid() as pid")["pid"]
+
+    def running(pid: int) -> int:
+        return admin.run("select count(*) from pg_stat_activity where pid = :p", p=pid)[0][0]
+
+    try:
+        first = server_process()
+        clock.now += IDLE_SECONDS
+        assert server_process() == first
+        clock.now += IDLE_SECONDS + 1
+        assert server_process() != first
+        for _ in range(100):
+            if not running(first):
+                break
+            time.sleep(0.05)
+        assert not running(first), "the old connection was left open"
     finally:
         database.close()
 

@@ -11,11 +11,12 @@ import asyncio
 import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from unittest.mock import Mock
 from uuid import UUID
 
 import httpx2
 import pytest
-from helpers import SUPABASE_URL
+from helpers import SUPABASE_URL, upload_as
 from pg8000.exceptions import DatabaseError
 from test_ai_api import Fake, check, use  # noqa: F401  (fixture)
 from test_analyst_api import DATA as ANALYST_DATA
@@ -36,8 +37,9 @@ from app.ai.base import (
 )
 from app.ai.service import AIService
 from app.db.database import Database
-from app.errors import LimitReached, sqlstate
+from app.errors import LimitReached, NotFound, sqlstate
 from app.models import Principal
+from app.uploads import service as uploads
 from app.uploads.storage import Storage, StorageError
 from app.usage.meter import AI, REPORT, Meter
 
@@ -366,49 +368,44 @@ def test_uploads_are_counted_with_their_size_and_failures_are_not(
     def broken(*args, **kwargs):
         raise StorageError("down")
 
-    monkeypatch.setattr(Storage, "upload", broken)
-    url = f"/api/v1/projects/{tree.project['id']}/uploads"
-    response = api.post(
-        url,
-        content=b"a,b\n3,4\n",
-        headers=tree.user.headers | {"X-File-Name": "two.csv", "Content-Type": "text/csv"},
-    )
-    assert response.status_code == 503
+    monkeypatch.setattr(Storage, "download", broken)
+    project = tree.project["id"]
+    assert upload_as(api, tree.user, project, "two.csv", b"a,b\n3,4\n").status_code == 503
+    monkeypatch.undo()
+    assert upload_as(api, tree.user, project, "empty.csv", b"").status_code == 422
+    assert upload_as(api, tree.user, project, "bad.csv", b"a,b\n1,2,3\n").status_code == 422
+    assert [e["state"] for e in events(admin, tree.user.id, "dataset_upload")] == ["settled"]
+    assert row(mine(api, tree.user), "uploads", "day")["used"] == 1
+
+    # Deleted by its owner while it was being recorded: the count is taken back.
+    monkeypatch.setattr(uploads, "_ready", gone := Mock(side_effect=NotFound()))
+    assert upload_as(api, tree.user, project, "three.csv", b"a,b\n5,6\n").status_code == 404
+    assert gone.called
     assert [e["state"] for e in events(admin, tree.user.id, "dataset_upload")] == [
         "settled",
         "released",
     ]
     assert row(mine(api, tree.user), "uploads", "day")["used"] == 1
-    monkeypatch.undo()
-
-    empty = api.post(
-        url,
-        content=b"",
-        headers=tree.user.headers | {"X-File-Name": "empty.csv", "Content-Type": "text/csv"},
-    )
-    assert empty.status_code == 422  # refused before it ever reached the counting
-    assert len(events(admin, tree.user.id, "dataset_upload")) == 2
 
 
 def test_the_daily_upload_count_and_the_file_size_cap_are_enforced(api, admin, make_tree):
     tree = make_tree()
     limit(admin, tree.user.id, "uploads", "day", 1)
     upload(api, tree, b"a,b\n1,2\n", name="one.csv")
-    headers = tree.user.headers | {"X-File-Name": "two.csv", "Content-Type": "text/csv"}
-    url = f"/api/v1/projects/{tree.project['id']}/uploads"
-    refused = api.post(url, content=b"a,b\n3,4\n", headers=headers)
+    refused = upload_as(api, tree.user, tree.project["id"], "two.csv", b"a,b\n3,4\n")
     assert refused.status_code == 429 and refused.json()["error"]["code"] == "limit_uploads"
+    [detail] = refused.json()["error"]["details"]
+    assert (detail["used"], detail["limit"]) == (1, 1)
+    assert datetime.fromisoformat(detail["resets_at"]) > datetime.now(UTC)
 
     other = make_tree()
     limit(admin, other.user.id, "file_bytes", "each", 20)
-    big = api.post(
-        f"/api/v1/projects/{other.project['id']}/uploads",
-        content=b"a,b\n" + b"1,2\n" * 50,
-        headers=other.user.headers | {"X-File-Name": "big.csv", "Content-Type": "text/csv"},
-    )
+    big = upload_as(api, other.user, other.project["id"], "big.csv", b"a,b\n" + b"1,2\n" * 50)
     body = big.json()["error"]
     assert big.status_code == 429 and body["code"] == "limit_file_bytes"
-    assert body["details"][0]["limit"] == 20 and body["details"][0]["resets_at"] is None
+    assert body["details"][0] | {"metric": 0, "period": 0} == {
+        "metric": 0, "period": 0, "used": 204, "limit": 20, "resets_at": None,
+    }  # fmt: skip
     assert events(admin, other.user.id) == []
 
 

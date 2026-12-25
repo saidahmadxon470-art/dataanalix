@@ -12,14 +12,17 @@ from array import array
 from collections.abc import Iterable
 
 from dataanalix_engine import values
+from dataanalix_engine.names import CODE, number_kind
 
-VERSION = "1"
+VERSION = "2"
 
 HIGH_MISSING_PERCENT = 20
 # A text column is read as numbers or dates when at least this share of its filled cells are.
 DOMINANT_SHARE = 0.9
 # Tukey's "far out" fences: further than this many interquartile ranges from the middle half.
 OUTLIER_IQR = 3
+# On fewer rows than this, a column may have no value twice only by chance.
+ENOUGH_ROWS = 20
 # Comparing spellings keeps every distinct value in memory.
 MAX_SPELLING_VALUES = 100_000
 TOP = 5
@@ -35,6 +38,7 @@ _DATE_SHAPES = (
     ("YYYY-MM-DD", re.compile(r"\d{4}-\d{2}-\d{2}")),
     ("YYYY-MM-DD HH:MM", re.compile(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?")),
     ("DD.MM.YYYY", re.compile(r"\d{2}\.\d{2}\.\d{4}")),
+    ("DD.MM.YYYY HH:MM", re.compile(r"\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}(:\d{2})?")),
 )
 
 Group = tuple[str | None, int, int]  # value, how many cells hold it, first row that does
@@ -184,7 +188,7 @@ def profile_column(name: str, kind: str, groups: Iterable[Group], *, comma: bool
         if numbers.cells >= DOMINANT_SHARE * plain_cells:
             read_as = "integer" if numbers.integers else "decimal"
         elif date_cells >= DOMINANT_SHARE * plain_cells:
-            read_as = "datetime" if "YYYY-MM-DD HH:MM" in formats else "date"
+            read_as = "datetime" if any(shape.endswith("HH:MM") for shape in formats) else "date"
 
     findings = []
 
@@ -212,7 +216,7 @@ def profile_column(name: str, kind: str, groups: Iterable[Group], *, comma: bool
         if read_as == "date":
             low, high = low[:10], high[:10]
         date = {"formats": sorted(formats), "min": low, "max": high}
-        if len(formats - {"YYYY-MM-DD HH:MM"}) > 1:
+        if len({shape.removesuffix(" HH:MM") for shape in formats}) > 1:
             note("mixed_date_formats", date_cells)
 
     if kind == "text" and read_as:
@@ -340,5 +344,17 @@ def summarise(rows: int, columns: list[dict], copies: Iterable[tuple[int, int]])
         "duplicate_percent": percent(duplicates, rows),
         "duplicate_sets": sets,
         "duplicate_examples": sorted(examples)[:EXAMPLES],
+        "key_column": _key(rows - duplicates, columns),
         "columns": columns,
     }
+
+
+def _key(different: int, columns: list[dict]) -> int | None:
+    """The first column with a value of its own on each of the different rows, such as a receipt
+    number. With one, a repeated row is the same record again; without one it may as well be
+    another sale of the same goods on the same day."""
+    for at, column in enumerate(columns):
+        if column["unique"] == different and not column["missing"]:
+            if different >= ENOUGH_ROWS or number_kind(column["name"]) == CODE:
+                return at
+    return None

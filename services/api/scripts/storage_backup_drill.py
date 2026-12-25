@@ -21,7 +21,7 @@ from uuid import uuid4
 import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from helpers import SUPABASE_URL, create_account, sign_in  # noqa: E402
+from helpers import SUPABASE_URL, create_account, send_file, sign_in  # noqa: E402
 
 sha = lambda data: hashlib.sha256(data).hexdigest()  # noqa: E731
 
@@ -51,10 +51,9 @@ def main() -> int:
         pr = api.post(f"/workspaces/{ws['id']}/projects", json={"name": "Drill"}).json()
         rows = ["id,city,qty"] + [f"{i},City{i % 9},{i % 7}" for i in range(args.rows)]
         original = ("\n".join(rows) + "\n").encode()
-        up = api.post(
-            f"/projects/{pr['id']}/uploads", content=original,
-            headers={"X-File-Name": "drill.csv", "Content-Type": "text/csv"},
-        )  # fmt: skip
+        up = send_file(
+            lambda path, json: api.post(path, json=json), pr["id"], "drill.csv", original
+        )
         up.raise_for_status()
         print(f"uploaded {len(original):,} bytes, sha256 {sha(original)[:12]}…")
 

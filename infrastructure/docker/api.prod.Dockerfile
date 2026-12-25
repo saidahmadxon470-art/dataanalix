@@ -1,6 +1,6 @@
 # Production API image. Build from the repository root:
 #   docker build -f infrastructure/docker/api.prod.Dockerfile -t dataanalix-api:<tag> .
-# Run exactly ONE process of it (see docs/deployment.md: the preview cache and the heavy-job
+# Run ONE process of it on a server (docs/deployment.md: the preview cache and the heavy-job
 # limits live in the process).
 FROM python:3.14-slim
 

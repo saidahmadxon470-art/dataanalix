@@ -3311,7 +3311,7 @@
       },
       "DatasetCreate": {
         "additionalProperties": false,
-        "description": "A record without a file. Files are sent to /projects/{id}/uploads.",
+        "description": "A record without a file. A file starts with POST /projects/{id}/uploads.",
         "properties": {
           "description": {
             "anyOf": [
@@ -6909,6 +6909,17 @@
       "Preview": {
         "description": "While `status` is not `ready`, only it and `error_code` are meaningful.",
         "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
           "columns": {
             "default": [],
             "items": {
@@ -6933,10 +6944,29 @@
             "title": "Limit",
             "type": "integer"
           },
+          "made": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made"
+          },
           "matched_rows": {
             "default": 0,
             "title": "Matched Rows",
             "type": "integer"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReadingNote"
+            },
+            "title": "Notes",
+            "type": "array"
           },
           "page": {
             "default": 1,
@@ -7538,6 +7568,111 @@
         "title": "ReadinessResponse",
         "type": "object"
       },
+      "ReadingNote": {
+        "description": "Something concluded about how a sheet is written. The page words it by `code`.",
+        "properties": {
+          "agrees": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agrees"
+          },
+          "code": {
+            "enum": [
+              "number",
+              "date",
+              "unclear",
+              "not_number",
+              "title",
+              "totals",
+              "maybe_total",
+              "joined",
+              "multiplied",
+              "sheet"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "read": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "sure": {
+            "title": "Sure",
+            "type": "boolean"
+          },
+          "written": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written"
+          }
+        },
+        "required": [
+          "code",
+          "sure"
+        ],
+        "title": "ReadingNote",
+        "type": "object"
+      },
       "RemovedRow": {
         "properties": {
           "row": {
@@ -7773,6 +7908,11 @@
               }
             ]
           },
+          "confirmed": {
+            "default": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
           "include_ai": {
             "default": false,
             "title": "Include Ai",
@@ -7814,11 +7954,17 @@
             "title": "Run Ids"
           },
           "sheet": {
-            "default": 0,
-            "maximum": 49.0,
-            "minimum": 0.0,
-            "title": "Sheet",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 49.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
           },
           "title": {
             "anyOf": [
@@ -7964,6 +8110,24 @@
           "created_at"
         ],
         "title": "ReportListItem",
+        "type": "object"
+      },
+      "ReportSheet": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "name"
+        ],
+        "title": "ReportSheet",
         "type": "object"
       },
       "RowSort": {
@@ -8149,7 +8313,7 @@
         "type": "object"
       },
       "SalesColumnsGuess": {
-        "description": "What a sales report would use for this sheet, to show before it is made.",
+        "description": "What a sales report would use, to show before it is made.",
         "properties": {
           "amount_is_price": {
             "default": false,
@@ -8174,6 +8338,27 @@
               }
             ]
           },
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReadingNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "sheet": {
+            "default": 0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "sheets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReportSheet"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
           "status": {
             "enum": [
               "ready",
@@ -8181,6 +8366,22 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "unsure": {
+            "default": [],
+            "items": {
+              "enum": [
+                "date",
+                "amount",
+                "product",
+                "category",
+                "location",
+                "quantity"
+              ],
+              "type": "string"
+            },
+            "title": "Unsure",
+            "type": "array"
           }
         },
         "required": [
@@ -8445,6 +8646,28 @@
             "title": "Duplicate Sets",
             "type": "integer"
           },
+          "key_column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Column"
+          },
+          "made": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made"
+          },
           "missing_cells": {
             "title": "Missing Cells",
             "type": "integer"
@@ -8464,6 +8687,7 @@
         },
         "required": [
           "name",
+          "made",
           "rows",
           "cells",
           "text_bytes",
@@ -8472,6 +8696,7 @@
           "duplicate_rows",
           "duplicate_percent",
           "duplicate_sets",
+          "key_column",
           "duplicate_examples",
           "columns"
         ],
@@ -9033,6 +9258,61 @@
           "formats"
         ],
         "title": "UploadLimits",
+        "type": "object"
+      },
+      "UploadRequest": {
+        "additionalProperties": false,
+        "description": "The file that is about to be sent, as its sender describes it.",
+        "properties": {
+          "content_type": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "filename": {
+            "maxLength": 1000,
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "size_bytes"
+        ],
+        "title": "UploadRequest",
+        "type": "object"
+      },
+      "UploadStart": {
+        "description": "Where to PUT the file. The address takes this one file, for two hours.",
+        "properties": {
+          "content_type": {
+            "description": "The Content-Type header to send the file with",
+            "title": "Content Type",
+            "type": "string"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "path": {
+            "description": "With its query, under the address of the Supabase project",
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "path",
+          "content_type"
+        ],
+        "title": "UploadStart",
         "type": "object"
       },
       "Usage": {
@@ -13502,7 +13782,7 @@
     },
     "/api/v1/datasets/{dataset_id}/report-columns": {
       "get": {
-        "description": "The columns a sales report would use for this sheet, found from names and types.",
+        "description": "The sheet and the columns a sales report would use, and how they were read.",
         "operationId": "guessSalesColumns",
         "parameters": [
           {
@@ -13516,15 +13796,23 @@
             }
           },
           {
+            "description": "Left out, the likeliest one is taken",
             "in": "query",
             "name": "sheet",
             "required": false,
             "schema": {
-              "default": 0,
-              "maximum": 49,
-              "minimum": 0,
-              "title": "Sheet",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 49,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Left out, the likeliest one is taken",
+              "title": "Sheet"
             }
           }
         ],
@@ -13677,6 +13965,154 @@
         "summary": "Create Report",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/upload": {
+      "delete": {
+        "operationId": "cancelUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Upload",
+        "tags": [
+          "uploads"
+        ]
+      },
+      "post": {
+        "description": "Checks the file that was sent. If it is refused, nothing is left of the upload.",
+        "operationId": "finishUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Finish Upload",
+        "tags": [
+          "uploads"
         ]
       }
     },
@@ -16842,7 +17278,8 @@
     },
     "/api/v1/projects/{project_id}/uploads": {
       "post": {
-        "operationId": "uploadDataset",
+        "description": "Says where to PUT the file. Then ask to finish the upload.",
+        "operationId": "startUpload",
         "parameters": [
           {
             "in": "path",
@@ -16853,50 +17290,13 @@
               "title": "Project Id",
               "type": "string"
             }
-          },
-          {
-            "description": "Percent-encoded file name",
-            "in": "header",
-            "name": "x-file-name",
-            "required": true,
-            "schema": {
-              "description": "Percent-encoded file name",
-              "title": "X-File-Name",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "content-type",
-            "required": false,
-            "schema": {
-              "default": "",
-              "title": "Content-Type",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "content-length",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Content-Length"
-            }
           }
         ],
         "requestBody": {
           "content": {
-            "application/octet-stream": {
+            "application/json": {
               "schema": {
-                "format": "binary"
+                "$ref": "#/components/schemas/UploadRequest"
               }
             }
           },
@@ -16907,7 +17307,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Dataset"
+                  "$ref": "#/components/schemas/UploadStart"
                 }
               }
             },
@@ -16959,7 +17359,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Upload Dataset",
+        "summary": "Start Upload",
         "tags": [
           "uploads"
         ]

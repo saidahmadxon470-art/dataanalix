@@ -20,6 +20,8 @@
     "test:e2e": "npm run test:e2e -w @dataanalix/web",
     "db:start": "node scripts/db-start.mjs",
     "db:stop": "supabase stop",
+    "site:start": "npm run db:start && docker compose -p dataanalix-site --env-file .env --env-file infrastructure/home.env -f infrastructure/compose.prod.yaml -f infrastructure/compose.rehearsal.yaml up -d --build --wait api web",
+    "site:stop": "docker compose -p dataanalix-site --env-file .env --env-file infrastructure/home.env -f infrastructure/compose.prod.yaml -f infrastructure/compose.rehearsal.yaml down",
     "db:reset": "supabase db reset"
   },
   "devDependencies": {

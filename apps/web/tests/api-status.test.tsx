@@ -10,7 +10,7 @@ import uz from "../messages/uz.json";
 
 afterEach(cleanup);
 
-const status = (health: ApiHealth, locale: "en" | "uz" = "en") => {
+const status = (health: ApiHealth | null, locale: "en" | "uz" = "en") => {
   render(
     <NextIntlClientProvider locale={locale} messages={{ en, uz }[locale]} timeZone="Asia/Tashkent">
       <ApiStatus health={health} />
@@ -20,6 +20,10 @@ const status = (health: ApiHealth, locale: "en" | "uz" = "en") => {
 };
 
 describe("ApiStatus", () => {
+  it("does not call an API offline that has not answered yet", () => {
+    expect(status(null)).toBe("Checking the API…");
+  });
+
   it("shows the version when the API is online", () => {
     expect(status({ reachable: true, version: "0.1.0" })).toBe("API online (version 0.1.0)");
   });

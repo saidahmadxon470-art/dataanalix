@@ -9,7 +9,8 @@ that a shop owner can read without a POS or ERP system: upload a CSV or XLSX of 
 
 Sales report (`kind = sales`): sales overview, quantity sold, sales over time (chart and table),
 products, categories and stores/cities by sales (top and bottom, with shares), data quality
-(duplicate rows), key findings, methods and checks per section, and limitations. Excel has a
+(duplicate rows), key findings, how the file was read, methods and checks per section, and
+limitations. Excel has a
 Summary sheet, one sheet per section (native charts, full tables) and a Methods sheet.
 Chosen calculations (`kind = runs`) puts selected runs of the dataset's history in a report
 (no findings: nothing is guessed about what they mean).
@@ -23,12 +24,27 @@ Verified, Partly verified, Not independently verified, Verification failed, or n
   Excel file and anything sent to an AI provider; only the status and reason are shown.
 - Key findings are written by fixed rules, only from verified or partly verified sections, and say
   so. No AI is involved.
+- The check proves the arithmetic, not how the file was read. Sections that rest on a guess about the
+  file are partly verified with the reason `reading`, unless the person confirmed the guess
+  (`confirmed`); then the report says that they did. See [reading-files.md](reading-files.md).
 - The report's overall status is the worst of its sections (`verification_status`).
 - The AI summary is opt-in (`include_ai`), is always labelled as AI text and unverified, receives
   only aggregates and statuses (never rows), and is **withheld** if it mentions a number that is
   not in the results. It follows `AI_EXPLAIN_RESULTS`. Without a provider the report is complete
   without it (`ai_state` = off, unavailable, withheld, written).
 - Only tested with scripted model answers; no real model has written a report.
+
+## "Rose" and "fell"
+
+No two weeks are alike, so comparing the first with the last always finds a change. The report
+compares the later half of the weeks (months, quarters, years) with as many before them, and days by
+whole weeks. It says "rose" or "fell" only when the difference is at least 5 % and chance alone would
+seldom make it (once in fifty cases); otherwise it says that there is no clear change. With fewer than
+five periods it says nothing about a change. A first or last period that the file covers only in part
+is left out of this, and is never called the weakest. The rules are in `app/reports/change.py`.
+
+Of 5,400 invented shops in which nothing changed, 80 (1.5 %) were told that sales rose or fell; before,
+every one was.
 
 ## No recalculation
 
@@ -39,13 +55,15 @@ not a transient `busy`/`timeout`). Otherwise the engine runs once and the result
 recorded like any analyst answer. A stored result that was edited after verification fails the hash
 check, is re-verified and is shown as failed. `content.calculation` says how many were reused.
 
-## Columns
+## Sheet and columns
 
-The date, amount, product, category, store and quantity columns are chosen from the column names
-and types (`GET /datasets/{id}/report-columns`); the form shows them and lets the user change them.
-If the user did not change them the report says the columns were guessed. An amount column that
-looks like a unit price is flagged. Columns that look personal (e-mail, phone, card, name, address
-...) are refused unless the user confirms (`allow_sensitive`).
+The sheet and the date, amount, product, category, store and quantity columns are chosen from what the
+numbers show, the names and the types ([how](reading-files.md#which-column-is-the-money));
+`GET /datasets/{id}/report-columns` returns them, and the form shows them and lets the user change
+them. `unsure` names the columns that are only the likeliest ones. If the user did not change them the
+report says the columns were guessed. An amount column that looks like a unit price is flagged. Columns
+that look personal (e-mail, phone, card, name, address ...) are refused unless the user confirms
+(`allow_sensitive`).
 
 ## Privacy and safety
 
@@ -72,7 +90,7 @@ or storing removes the row and files; nothing half-made is left behind.
 | Endpoint | Purpose |
 | --- | --- |
 | GET `/datasets/{id}/report-columns` | the columns a sales report would use, to show or change |
-| POST `/datasets/{id}/reports` | make a report (201): `kind`, `language`, `title`, `sheet`, `columns`, `run_ids`, `include_ai`, `allow_sensitive` |
+| POST `/datasets/{id}/reports` | make a report (201): `kind`, `language`, `title`, `sheet`, `columns`, `run_ids`, `confirmed`, `include_ai`, `allow_sensitive` |
 | GET `/reports` | history: `q`, `dataset_id`, `project_id`, `kind`, `sort`, `desc`, paging |
 | GET `/reports/{id}` | the stored report plus an `outline` (findings and section names worded in its language) |
 | GET `/reports/{id}/file?format=pdf\|xlsx` | the file |

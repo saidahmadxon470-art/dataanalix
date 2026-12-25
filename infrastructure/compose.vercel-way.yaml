@@ -1,0 +1,96 @@
+# A rehearsal of Vercel on ONE machine, with the LOCAL Supabase stack: the images of the site at
+# home, run the way Vercel runs them. NOT a deployment. How to use it, and what it cannot show:
+# docs/testing.md, "The site, the way Vercel runs it".
+#  - Two processes of the API, which share nothing, take turns request by request.
+#  - A request waits for its preview, because nothing may go on after the answer.
+#  - Telegram brings the bot's messages to the site. A stand-in does so here, never the real bot.
+#  - The scheduler has a secret. This one is for the rehearsal only.
+x-like-vercel: &like-vercel
+  APP_ENV: development
+  LOG_FORMAT: json
+  AI_PROVIDER: none
+  OPENAI_API_KEY: ""
+  DATABASE_URL: postgresql://dataanalix_api:local-dev-only@db.supabase.internal:5432/postgres
+  DATABASE_POOL_SIZE: "5"
+  SUPABASE_URL: http://api.supabase.internal:8000
+  SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
+  SUPABASE_JWT_ISSUER: http://127.0.0.1:55321/auth/v1
+  API_REQUESTS_PER_MINUTE: ${RATE:-600}
+  TELEGRAM_BOT_TOKEN: stand-in
+  TELEGRAM_API_URL: http://127.0.0.1:9912
+  TELEGRAM_LOGIN_SECRET: ${TELEGRAM_LOGIN_SECRET:?}
+  TELEGRAM_WEBHOOK_URL: http://127.0.0.1:3000/auth/telegram/updates
+  CRON_SECRET: only-the-test-scheduler-knows-this
+  PREVIEW_WAIT_SECONDS: "20"
+  PREVIEW_CACHE_MB: "150"
+  PREVIEW_WORKERS: "1"
+  ANALYSIS_PARALLEL: "1"
+  VERIFICATION_PARALLEL: "1"
+  REPORT_PARALLEL: "1"
+  CLEANING_PARALLEL: "1"
+  UPLOAD_PARALLEL: "1"
+
+services:
+  web:
+    environment:
+      API_URL: http://api.internal:8002
+
+  api:
+    environment: *like-vercel
+    ports: !override
+      - "127.0.0.1:8000:8002"
+      - "127.0.0.1:9912:9913"
+
+  api-b:
+    image: dataanalix-api:${RELEASE:-local}
+    network_mode: "service:api"
+    init: true
+    environment: *like-vercel
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen('http://127.0.0.1:8001/api/v1/health', timeout=2)
+      interval: 5s
+      start_period: 30s
+
+  telegram:
+    image: dataanalix-api:${RELEASE:-local}
+    network_mode: "service:api"
+    init: true
+    command: ["python", "/tests/fake_telegram_server.py"]
+    healthcheck:
+      disable: true
+    volumes:
+      - ../services/api/tests:/tests:ro
+
+  turns:
+    image: caddy:2.10-alpine
+    network_mode: "service:api"
+    configs:
+      - source: turns
+        target: /etc/caddy/Caddyfile
+
+configs:
+  turns:
+    content: |
+      {
+        admin off
+        auto_https off
+      }
+      # The API: its two processes take turns.
+      :8002 {
+        reverse_proxy 127.0.0.1:8000 127.0.0.1:8001 {
+          lb_policy round_robin
+        }
+      }
+      # The site's address, as the stand-in for Telegram reaches it.
+      :3000 {
+        reverse_proxy web:3000
+      }
+      # The stand-in, as the tests on this computer reach it.
+      :9913 {
+        reverse_proxy 127.0.0.1:9912
+      }

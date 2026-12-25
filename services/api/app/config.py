@@ -59,6 +59,13 @@ class Settings(BaseSettings):
     # Known to Supabase Auth and this API only: it shows that Supabase asks who signed in.
     telegram_login_secret: SecretStr | None = Field(default=None, min_length=32)
     telegram_api_url: str = "https://api.telegram.org"
+    # Where Telegram brings the bot's messages: https://<site>/auth/telegram/updates. Without it the
+    # API asks for them, which needs a process that never stops.
+    telegram_webhook_url: str | None = None
+
+    # What a scheduler shows when it calls /api/upkeep (docs/deployment.md). Vercel sends the
+    # variable of this name by itself. Without it nobody is let in.
+    cron_secret: SecretStr | None = Field(default=None, min_length=16)
 
     # The project's public key, needed to talk to Storage. Never a secret/service_role key.
     supabase_publishable_key: str | None = None
@@ -69,6 +76,10 @@ class Settings(BaseSettings):
     # Where preview indexes are kept (copies of users' data) and how large the folder may grow.
     preview_cache_dir: Path = Path(tempfile.gettempdir()) / "dataanalix-preview-cache"
     preview_cache_mb: int = Field(default=1024, ge=1)
+    # How long a request waits for its file to be read before it answers "preparing" (a profile can
+    # wait twice). 0: not at all; the work goes on in the background, which needs a process that
+    # keeps running between requests. The web app gives up after 60 seconds.
+    preview_wait_seconds: int = Field(default=0, ge=0, le=25)
 
     # How many heavy jobs of each kind run at once in this process; more are refused as busy (or,
     # for a preview index, wait). Each can use hundreds of megabytes: see docs/performance.md.
@@ -116,14 +127,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _complete_telegram(self) -> "Settings":
-        if self.telegram_bot_token and not self.telegram_login_secret:
-            raise ValueError("TELEGRAM_BOT_TOKEN also needs TELEGRAM_LOGIN_SECRET")
+        needed = ("database_url", "telegram_login_secret")
+        missing = [name.upper() for name in needed if not getattr(self, name)]
+        if self.telegram_bot_token and missing:
+            raise ValueError(f"TELEGRAM_BOT_TOKEN also needs {', '.join(missing)}")
         return self
 
-    @field_validator("openai_base_url", "telegram_api_url")
+    @field_validator("openai_base_url", "telegram_api_url", "telegram_webhook_url")
     @classmethod
-    def _secure_base_url(cls, value: str, field: ValidationInfo) -> str:
-        """The key is sent here, so it travels over TLS (plain http only to this machine)."""
+    def _secure_base_url(cls, value: str | None, field: ValidationInfo) -> str | None:
+        """A key is sent here, so it travels over TLS (plain http only to this machine)."""
+        if value is None:
+            return None
         name = field.field_name.upper()
         parts = urlsplit(value)
         local = parts.hostname in ("localhost", "127.0.0.1", "::1")

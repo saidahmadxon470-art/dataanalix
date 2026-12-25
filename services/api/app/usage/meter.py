@@ -11,6 +11,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from app.db.database import Database
@@ -178,12 +179,18 @@ class Meter:
             raise
         held.settle()
 
-    def limit_of(self, principal: Principal, metric: str, period: str) -> int | None:
-        """The limit in force for this user, or None for no limit."""
+    def require_room(self, principal: Principal, needs: dict[str, int]) -> None:
+        """Refuses work that no limit would allow now, before anyone waits for it.
+
+        `needs` says how much the work takes of which limits. It counts nothing: `charge` does.
+        """
         for item in self.overview(principal)["limits"]:
-            if item["metric"] == metric and item["period"] == period:
-                return item["limit"]
-        return None
+            need, limit = needs.get(item["metric"]), item["limit"]
+            if need is None or limit is None or (item["used"] or 0) + need <= limit:
+                continue
+            used = need if item["used"] is None else item["used"]  # None: a limit on each piece
+            resets_at = item["resets_at"] and datetime.fromisoformat(item["resets_at"])
+            raise LimitReached(item["metric"], item["period"], used, limit, resets_at)
 
     def overview(self, principal: Principal, user_id: UUID | None = None) -> dict:
         with self._database.session(principal) as db:

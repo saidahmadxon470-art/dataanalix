@@ -5,6 +5,7 @@ import time
 
 import httpx2
 import pytest
+from dataanalix_engine import analytics
 from helpers import SUPABASE_URL
 from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
 
@@ -85,7 +86,7 @@ def test_a_result_is_calculated_and_recorded(api, make_tree, admin):  # noqa: F8
     run = get(api, tree.user, f"/analysis-runs/{body['run_id']}").json()
     assert (run["operation"], run["operation_version"], run["status"]) == (
         "aggregate",
-        "1",
+        analytics.VERSION,
         "succeeded",
     )
     assert run["parameters"]["measures"] == [SUM] and run["parameters"]["filters"] == []

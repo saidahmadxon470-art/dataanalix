@@ -1,14 +1,18 @@
-"""What a production start refuses, and the format of production logs."""
+"""What a production start refuses, the format of production logs, and what Vercel gets."""
 
 import json
 import logging
 import sys
+import tomllib
+from pathlib import Path
 
 import pytest
 from helpers import make_settings
 from pydantic import ValidationError
 
 from app import logs
+
+REPO = Path(__file__).resolve().parents[3]
 
 GOOD = {
     "app_env": "production",
@@ -102,3 +106,26 @@ def test_a_database_that_does_not_answer_is_unavailable_not_an_internal_error():
         assert response.status_code == 503, path
         assert response.json()["error"]["code"] == "service_unavailable"
     assert client.get("/disk").status_code == 500  # other errors are still internal errors
+
+
+def test_vercel_installs_the_versions_everything_was_tested_with():
+    api = REPO / "services" / "api"
+    project = tomllib.loads((api / "pyproject.toml").read_text(encoding="utf-8"))
+    tested = (api / "constraints.txt").read_text(encoding="utf-8").split()
+    assert project["tool"]["uv"]["constraint-dependencies"] == tested
+
+
+def test_vercel_builds_folders_that_exist_and_calls_a_route_that_exists():
+    config = json.loads((REPO / "vercel.json").read_text(encoding="utf-8"))
+    for service in config["services"].values():
+        assert (REPO / service["root"]).is_dir()
+    for schedule in config["schedules"].values():
+        assert (REPO / "apps/web/src/app" / schedule["path"][1:] / "route.ts").is_file()
+
+
+def test_no_key_is_sent_along_to_vercel():
+    lines = (REPO / ".vercelignore").read_text(encoding="utf-8").splitlines()
+    rules = [line for line in lines if line and not line.startswith("#")]
+    assert rules[0] == "/*"  # nothing, except the folders named next
+    last_folder = max(i for i, rule in enumerate(rules) if rule.startswith("!"))
+    assert {".env*", "*.pem", "*.key"} <= set(rules[last_folder + 1 :])  # a later rule wins

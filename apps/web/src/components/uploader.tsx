@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
-import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
+import type { ErrorKey } from "@/lib/api-errors";
 import { fileSize } from "@/lib/format";
+import { sendFile } from "@/lib/send-file";
 import { EXTENSIONS, fileFormat, fileProblem } from "@/lib/upload";
 
 import { buttonClass } from "./button";
@@ -34,10 +35,10 @@ export function Uploader({ projects, maxBytes }: Props) {
   const [problem, setProblem] = useState<ErrorKey | "oneFile" | "cancelled" | null>(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const request = useRef<XMLHttpRequest | null>(null);
+  const upload = useRef<AbortController | null>(null);
 
   // Leaving the page stops an upload that is still being sent.
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => () => upload.current?.abort(), []);
 
   const size = (bytes: number) => fileSize(format, bytes);
   const sending = phase.name === "sending";
@@ -64,42 +65,24 @@ export function Uploader({ projects, maxBytes }: Props) {
     if (input.current) input.current.value = "";
   }
 
-  // XMLHttpRequest, because fetch cannot report how much has been sent.
-  function send() {
+  async function send() {
     if (!file || !projectId) return;
-    const xhr = new XMLHttpRequest();
-    request.current = xhr;
-    xhr.open("POST", `/api/uploads/${projectId}`);
-    xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
-    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-    xhr.responseType = "json";
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        setPhase({ name: "sending", percent: event.loaded / event.total });
-      }
-    };
-    xhr.onload = () => {
-      if (xhr.status === 201) {
-        setPhase({ name: "done", id: xhr.response.id, dataset: xhr.response.name });
-        setFile(null);
-        if (input.current) input.current.value = "";
-        router.refresh();
-      } else {
-        setPhase({ name: "idle" });
-        setProblem(apiErrorKey(String(xhr.response?.error?.code ?? "")));
-      }
-    };
-    xhr.onerror = () => {
-      setPhase({ name: "idle" });
-      setProblem("unavailable");
-    };
-    xhr.onabort = () => {
-      setPhase({ name: "idle" });
-      setProblem("cancelled");
-    };
+    const stop = new AbortController();
+    upload.current = stop;
     setProblem(null);
     setPhase({ name: "sending", percent: 0 });
-    xhr.send(file);
+    const outcome = await sendFile(file, projectId, stop.signal, (percent) =>
+      setPhase({ name: "sending", percent }),
+    );
+    if ("problem" in outcome) {
+      setPhase({ name: "idle" });
+      setProblem(outcome.problem);
+      return;
+    }
+    setPhase({ name: "done", id: outcome.dataset.id, dataset: outcome.dataset.name });
+    setFile(null);
+    if (input.current) input.current.value = "";
+    router.refresh();
   }
 
   const message =
@@ -192,7 +175,7 @@ export function Uploader({ projects, maxBytes }: Props) {
               <button
                 type="button"
                 disabled={phase.name === "sending" && phase.percent >= 1}
-                onClick={() => request.current?.abort()}
+                onClick={() => upload.current?.abort()}
                 className={buttonClass("secondary")}
               >
                 {t("cancel")}

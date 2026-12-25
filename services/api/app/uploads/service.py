@@ -1,24 +1,27 @@
 """Keeps the database and the bucket in step.
 
-Upload: the row is committed as `uploading` (which is what permits writing that one path),
-the file is sent, then the row becomes `ready`. If anything fails the row is deleted.
-Deleting a row, however it happens, queues its file; `remove_deleted_files` empties the queue.
-No database connection is held while a file is in transit.
+A file sent by its owner goes straight to Storage. `start` commits a row as `uploading`, which is
+what permits one file of that size at that path, and returns the address for it. `finish` checks
+what has arrived, and the row becomes `ready`. A cleaned version is sent by the API itself: `store`.
+If anything fails the row is deleted. Deleting a row, however it happens, queues its file;
+`remove_deleted_files` empties the queue. No database connection is held while a file is in transit.
 """
 
 import logging
+import tempfile
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from app.db import crud
 from app.db.database import Database, Row
-from app.errors import FileRejected, NotFound, ServiceUnavailable
+from app.errors import Conflict, FileRejected, NotFound, ServiceUnavailable
 from app.models import Principal
 from app.services import projects
+from app.uploads import validation
 from app.uploads.storage import Storage, StorageError
-from app.uploads.validation import FORMATS
 from app.usage.meter import UPLOAD, Meter
 
 logger = logging.getLogger("dataanalix.api")
@@ -33,6 +36,73 @@ class Received:
     sha256: str
 
 
+def start(
+    database: Database,
+    principal: Principal,
+    token: str,
+    storage: Storage,
+    meter: Meter,
+    project_id: UUID,
+    *,
+    filename: str,
+    file_format: str,
+    size: int,
+    quota_bytes: int,
+) -> dict:
+    """Refuses what can be refused without the file, and says where the file goes."""
+    meter.require_room(principal, {"uploads": 1, "upload_bytes": size, "file_bytes": size})
+    row = _register(database, principal, project_id, quota_bytes, filename, file_format, size)
+    with _all_or_nothing(database, principal, token, storage, row["id"]):
+        path = storage.address_for(token, row["storage_path"])
+    content_type = validation.FORMATS[file_format][0]
+    return {"dataset_id": row["id"], "path": path, "content_type": content_type}
+
+
+def finish(
+    database: Database,
+    principal: Principal,
+    token: str,
+    storage: Storage,
+    meter: Meter,
+    dataset_id: UUID,
+) -> Row:
+    """Checks the file that has arrived. It becomes a dataset, or nothing is left of it."""
+    with database.session(principal) as db:
+        crud.get(db, "datasets", dataset_id)  # 404 for anyone else's
+        with db.writer():
+            # From here on Storage takes no file for this row: what is checked is what stays.
+            row = db.one(
+                "update public.datasets set uploaded_at = now()"
+                " where id = :id and status = 'uploading' and uploaded_at is null returning *",
+                id=dataset_id,
+            )
+    if row is None:
+        raise Conflict("There is no upload to finish here.")
+
+    with _all_or_nothing(database, principal, token, storage, dataset_id):
+        with tempfile.TemporaryDirectory(prefix="dataanalix-upload-") as folder:
+            path = Path(folder) / "file"  # our name, not the sender's
+            sha256 = storage.fetch(token, row["storage_path"], path)
+            size = path.stat().st_size
+            if size != row["size_bytes"]:  # the database refuses such a file as it arrives
+                raise StorageError(f"A file has {size} bytes instead of {row['size_bytes']}")
+            validation.check(path, row["source_format"])
+        # Counted once it is a dataset; a file that was refused does not count.
+        details = {"format": row["source_format"]}
+        with meter.charge(principal, UPLOAD, quantity=size, metadata=details):
+            return _ready(database, principal, dataset_id, sha256)
+
+
+def cancel(
+    database: Database, principal: Principal, token: str, storage: Storage, dataset_id: UUID
+) -> None:
+    """Forgets an upload that will not be finished. Never a dataset that is ready."""
+    with database.session(principal) as db:
+        if not _forget(db, dataset_id):
+            raise NotFound()
+    remove_deleted_files(database, principal, token, storage)
+
+
 def store(
     database: Database,
     principal: Principal,
@@ -42,83 +112,108 @@ def store(
     file: Received,
     quota_bytes: int,
     *,
-    name: str | None = None,
-    parent_id: UUID | None = None,
-    meter: Meter | None = None,
+    name: str,
+    parent_id: UUID,
 ) -> Row:
-    """Saves a file as a dataset. With a meter, it counts as one upload of `file.size` bytes."""
-    if meter is None:
-        return _store(database, principal, token, storage, project_id, file, quota_bytes,
-                      name, parent_id)  # fmt: skip
-    # Counted once it is finished; released if it was refused or failed on the way.
-    with meter.charge(principal, UPLOAD, quantity=file.size, metadata={"format": file.format}):
-        return _store(database, principal, token, storage, project_id, file, quota_bytes,
-                      name, parent_id)  # fmt: skip
+    """Saves a file that the API made itself as a version of another dataset."""
+    row = _register(
+        database, principal, project_id, quota_bytes, file.filename, file.format, file.size,
+        name=name, parent_id=parent_id,
+    )  # fmt: skip
+    with _all_or_nothing(database, principal, token, storage, row["id"]):
+        content_type = validation.FORMATS[file.format][0]
+        storage.upload(token, row["storage_path"], file.path, content_type)
+        return _ready(database, principal, row["id"], file.sha256)
 
 
-def _store(database, principal, token, storage, project_id, file, quota_bytes, name, parent_id):
-    # The owner's id comes from the verified token, never from the request.
-    storage_path = f"{principal.user_id}/{project_id}/{uuid4()}/original.{file.format}"
-
+def _register(
+    database: Database,
+    principal: Principal,
+    project_id: UUID,
+    quota_bytes: int,
+    filename: str,
+    file_format: str,
+    size: int,
+    **more,
+) -> Row:
+    """The row that permits one file. Its size counts against the owner's quota from now on."""
     with database.session(principal) as db:
-        project = projects.get(db, project_id)
+        project = projects.get(db, project_id)  # 404 for anyone else's
         with db.writer():
-            # Left behind if the server stopped in the middle of an upload.
+            # Left behind by a browser that was closed or a server that stopped. The address for
+            # a file works for two hours.
             db.all(
                 "delete from public.datasets where status = 'uploading'"
-                " and created_at < now() - interval '1 hour'"
+                " and created_at < now() - interval '3 hours'"
             )
         used = db.one(
             "select coalesce(sum(size_bytes), 0)::bigint as bytes from public.datasets"
             " where storage_path is not null"
         )["bytes"]
-        if used + file.size > quota_bytes:
+        if used + size > quota_bytes:
             raise FileRejected("quota_exceeded")
         with db.writer():
-            row = crud.insert(
+            return crud.insert(
                 db,
                 "datasets",
                 {
                     "workspace_id": project["workspace_id"],
                     "project_id": project_id,
-                    "name": name or Path(file.filename).stem.strip()[:120] or "dataset",
-                    "original_filename": file.filename,
-                    "size_bytes": file.size,
-                    "source_format": file.format,
+                    "name": Path(filename).stem.strip()[:120] or "dataset",
+                    "original_filename": filename,
+                    "size_bytes": size,
+                    "source_format": file_format,
                     "status": "uploading",
-                    "storage_path": storage_path,
-                    "content_sha256": file.sha256,
-                    **({"parent_id": parent_id} if parent_id else {}),
-                },
+                    # The owner's id comes from the verified token, never from the request.
+                    "storage_path": f"{principal.user_id}/{project_id}/{uuid4()}"
+                    f"/original.{file_format}",
+                }
+                | more,
             )
 
+
+def _ready(database: Database, principal: Principal, dataset_id: UUID, sha256: str) -> Row:
+    with database.session(principal) as db, db.writer():
+        row = db.one(
+            "update public.datasets set status = 'ready', uploaded_at = now(),"
+            " content_sha256 = :sha256 where id = :id returning *",
+            id=dataset_id,
+            sha256=sha256,
+        )
+    if row is None:  # the dataset or its project was deleted meanwhile
+        raise NotFound()
+    return row
+
+
+@contextmanager
+def _all_or_nothing(
+    database: Database, principal: Principal, token: str, storage: Storage, dataset_id: UUID
+):
+    """If the work inside fails, neither the row nor its file stays."""
     try:
-        storage.upload(token, storage_path, file.path, FORMATS[file.format][0])
-        with database.session(principal) as db, db.writer():
-            ready = db.one(
-                "update public.datasets set status = 'ready', uploaded_at = now()"
-                " where id = :id returning *",
-                id=row["id"],
-            )
-        if ready is None:  # the dataset or its project was deleted meanwhile
-            raise NotFound()
-        return ready
+        yield
     except BaseException as exc:
-        _discard(database, principal, row["id"])
+        try:
+            with database.session(principal) as db:
+                _forget(db, dataset_id)
+        except Exception:
+            # It stays `uploading`; the user can delete it, or a later upload will.
+            logger.exception("Could not remove an unfinished upload")
         remove_deleted_files(database, principal, token, storage)
         if isinstance(exc, StorageError):
-            logger.error("Upload to storage failed: %s", exc)
+            logger.error("Storage failed during an upload: %s", exc)
             raise ServiceUnavailable("The file could not be stored.") from exc
         raise
 
 
-def _discard(database: Database, principal: Principal, dataset_id: UUID) -> None:
-    try:
-        with database.session(principal) as db:
-            db.all("delete from public.datasets where id = :id", id=dataset_id)
-    except Exception:
-        # It stays `uploading`; the user can delete it, or a later upload will.
-        logger.exception("Could not remove an unfinished upload")
+def _forget(db, dataset_id: UUID) -> bool:
+    """Only an upload that is not finished: a dataset is deleted by its owner."""
+    return bool(
+        db.all(
+            "delete from public.datasets where id = :id and status = 'uploading' returning id",
+            id=dataset_id,
+        )
+    )
 
 
 def remove_deleted_files(

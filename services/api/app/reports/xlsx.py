@@ -88,13 +88,8 @@ def _status_line(sheet, row, words: Words, section: dict) -> int:
         put(sheet, row, 1, words(key, reason=words.reason(section.get("reason"))))
         row += 1
     else:
-        if status == "unverified":
-            reason = words.reason(section["verification"].get("reason"))
-            put(sheet, row, 1, words("unverified_note", reason=reason))
-            row += 1
-        elif status == "partially_verified":
-            reason = words.reason(section["verification"].get("reason"))
-            put(sheet, row, 1, words("partial_note", reason=reason))
+        if note := words.doubt(section["verification"]):
+            put(sheet, row, 1, note)
             row += 1
         for warning in section.get("warnings", []):
             text = words.warning(warning["code"], warning["count"])
@@ -276,7 +271,7 @@ def render(content: dict, report_id: str) -> bytes:
     put(sheet, row, 1, words("trust_title"), bold=True)
     put(sheet, row, 2, words.status(overall), bold=True, fill=STATUS_FILL[overall])
     row += 1
-    put(sheet, row, 1, words(f"trust_{overall}"))
+    put(sheet, row, 1, words.trust(verification))
     row += 1
     put(sheet, row, 1, words("trust_counts", **verification["counts"]))
     row += 2
@@ -295,6 +290,15 @@ def render(content: dict, report_id: str) -> bytes:
         put(sheet, row, 2, value, number="#,##0")
         row += 1
     row += 1
+    if content.get("reading"):
+        put(sheet, row, 1, words("reading_title"), bold=True)
+        row += 1
+        for text, doubtful in words.how_read(content):
+            put(sheet, row, 1, text)
+            if doubtful:
+                put(sheet, row, 2, words("reading_check"), fill=STATUS_FILL["partially_verified"])
+            row += 1
+        row += 1
     if content["kind"] == "sales":
         put(sheet, row, 1, words("key_findings"), bold=True)
         row += 1

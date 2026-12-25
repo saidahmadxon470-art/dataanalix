@@ -316,7 +316,7 @@ class _Writer:
         w, s, v = self.words, self.styles, self.c["verification"]
         overall = v["overall"] or "unverified"
         counts = v["counts"]
-        message = w(f"trust_{overall}")
+        message = w.trust(v)
         body = [
             [_pill(overall, w, s)],
             [_p(w("trust_title"), s["h2"])],
@@ -353,6 +353,12 @@ class _Writer:
                 rows.append([w(f"role_{role}"), name])
         table = _table(rows, [self.width * 0.35, self.width * 0.65], s, header=False)
         self.story += [_p(w("dataset"), s["h2"]), table, Spacer(1, 4)]
+        if c.get("reading"):
+            self.story.append(_p(w("reading_title"), s["h2"]))
+            for text, doubtful in w.how_read(c):
+                line = f"{w('reading_check')}: {text}" if doubtful else text
+                self.story.append(Paragraph(esc(line), s["bullet"], bulletText="•"))
+            self.story.append(Spacer(1, 4))
 
     def findings(self) -> None:
         w, s = self.words, self.styles
@@ -411,12 +417,8 @@ class _Writer:
     def notes(self, section: dict) -> list:
         w, s = self.words, self.styles
         out = []
-        status = section["verification"]["status"]
-        reason = w.reason(section["verification"].get("reason"))
-        if status == "unverified":
-            out.append(_p(w("unverified_note", reason=reason), s["small"]))
-        elif status == "partially_verified":
-            out.append(_p(w("partial_note", reason=reason), s["small"]))
+        if doubt := w.doubt(section["verification"]):
+            out.append(_p(doubt, s["small"]))
         if section.get("reused"):
             out.append(_p(w("reused"), s["small"]))
         notes = [t for x in section.get("warnings", []) if (t := w.warning(x["code"], x["count"]))]

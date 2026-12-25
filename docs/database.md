@@ -46,8 +46,9 @@ workspace, so it cannot be chosen by anyone.
 
 ## Roles
 
-- `dataanalix_api`: the backend's login. No privileges of its own; per request it switches to
-  `authenticated` and sets the verified user id, so RLS also applies to the backend.
+- `dataanalix_api`: the backend's login. Per request it switches to `authenticated` and sets the
+  verified user id, so RLS also applies to the backend. By itself it can use one table, the
+  [sign-in codes](#sign-in-codes), because nobody has signed in yet at that moment.
 - `dataanalix_writer`: what the backend switches to for the few statements that record an
   upload. Same row level security as the user, plus the file columns and the deletion queue.
   Only `dataanalix_api` can assume it; the Data API cannot.
@@ -62,9 +63,15 @@ Originals are kept unchanged in the private Storage bucket `datasets`
 | Storage action with a user's token | Allowed when |
 | --- | --- |
 | read, sign | the path is in the user's own folder |
-| write | the API has just registered that path (the row is `uploading`) |
+| write | the API has just registered that path (the row is `uploading`), and the file has the size that was announced there |
 | replace | never (no update policy) |
 | remove | own folder, and no dataset refers to the file |
+
+The browser sends a file straight to Storage, with an address that works for two hours. Storage asks
+the policies when the address is made, not when the file arrives, so a trigger on `storage.objects`
+(`check_dataset_file`, migration `20261229000002`) asks again at that moment: is this file still
+expected, and does it have the announced size? The API then reads the file, and only what it accepts
+becomes `ready`.
 
 Deleting a dataset, project or workspace adds its files to `file_deletions` in the same
 transaction. The API then removes them; if Storage is down they stay queued and are retried on
@@ -74,11 +81,23 @@ Not handled yet: files of an account that an administrator deletes stay in the b
 is left to remove them), and so does the queue until a deletion by the same user. Both need the
 background job planned under production foundations.
 
-## Hosted project (not set up yet)
+## Sign-in codes
+
+Migration `20261229000001`: `private.sign_in_codes` holds the codes and one-time tickets of a
+[Telegram sign-in](auth.md#signing-in-with-a-telegram-code) for the minutes they work. The secret of
+the browser and the tickets are kept only as SHA-256, so a copy of the table signs nobody in; it does
+show who was signing in (Telegram's number, name and username) and the 6 digits, which work only
+together with that browser. Only `dataanalix_api` can use the table: the Data API does not reach the
+schema, and no other role has rights. Whoever makes a new code removes the expired ones, and so does
+`/upkeep`, which a scheduler calls ([deployment](deployment.md#the-settings-on-vercel)).
+
+## Hosted project (created 2026-12-24, still empty)
 
 1. `npx supabase link`, then `npx supabase db push` (do not pass `--include-seed`).
 2. `alter role dataanalix_api with password '<strong password>';`
-3. Point `DATABASE_URL` at the pooler as `dataanalix_api.<project-ref>` with `?sslmode=require`.
+3. Point `DATABASE_URL` at the pooler as `dataanalix_api.<project-ref>` with `?sslmode=require`: in
+   transaction mode (port 6543) from Vercel. The direct address answers only over IPv6 on the free
+   plan.
 4. Use asymmetric JWT signing keys; the API does not accept HS256.
 5. Give the API `SUPABASE_PUBLISHABLE_KEY`; check that the `datasets` bucket is private.
    The upload migration has only been run on the local stack.

@@ -20,10 +20,11 @@ engineering of the operator.
 
 ## Architecture that carries the weight
 
-- **The browser holds no secret and talks to no service but the web app.** The session is an
-  `HttpOnly`, `SameSite=Lax` cookie; the web server calls the API with the user's own token. There
-  is no Supabase client in the browser. *Checked by hand* (code search for `NEXT_PUBLIC_`: none;
-  tracked files scanned for key patterns: only comments).
+- **The browser holds no secret and talks to the web app, except that it sends files straight to
+  Supabase** ([how](#files-sent-straight-to-supabase)). The session is an `HttpOnly`, `SameSite=Lax`
+  cookie; the web server calls the API with the user's own token. There is no Supabase client in the
+  browser. *Checked by hand* (code search for `NEXT_PUBLIC_`: none; tracked files scanned for key
+  patterns: only comments).
 - **The API holds no key that bypasses security.** It logs in to the database as a role that can
   do nothing until a request switches to `authenticated` with that user's claims; Storage is used
   with the user's token. Tokens are accepted only if signed with the project's asymmetric keys, for
@@ -44,7 +45,7 @@ engineering of the operator.
 | 1 | Only AI calls were rate limited; any signed-in user could call any other endpoint without a ceiling | Medium | One per-user limit on every authenticated request (`API_REQUESTS_PER_MINUTE`, default 600), `429 rate_limited` with `Retry-After`; quiet users are forgotten so memory does not grow | `test_a_user_who_calls_too_often...`, `..._counts_requests_that_fail_too`, unit tests of the limiter |
 | 2 | `POST /me/events` let a user append unlimited rows to the security log | Low | 10 per minute per user | `test_security_events_cannot_be_used_to_fill_the_log` |
 | 3 | The API sent no security headers | Low | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, a `default-src 'none'` policy on every answer (development docs exempt from the policy only) | `test_every_answer_carries_the_security_headers`, `test_security_units.py` |
-| 4 | The web app had no Content-Security-Policy, so an injected script would run | Medium (defence in depth: no injection was found) | A policy per request with a nonce: only nonce-carrying scripts run, no `unsafe-eval` in production, `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`, `base-uri 'self'` | e2e (`security.e2e.ts`), unit tests, and by hand in a real browser on a production build (see Evidence) |
+| 4 | The web app had no Content-Security-Policy, so an injected script would run | Medium (defence in depth: no injection was found) | A policy per request with a nonce: only nonce-carrying scripts run, no `unsafe-eval` in production, `connect-src` with the site itself and, since 2026-12-24, the address of the Supabase project, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`, `base-uri 'self'` | e2e (`security.e2e.ts`), unit tests, and by hand in a real browser on a production build (see Evidence) |
 | 5 | State-changing `/api/*` routes with the cookie (avatar, charts, cleaning) did not check where the request came from; `SameSite=Lax` still lets sibling sites (another port or subdomain) through. Only uploads checked | Medium | One check in the proxy for every non-GET `/api/` request: `Sec-Fetch-Site: same-origin`, or a matching `Origin` for older browsers | `security.e2e.ts` (cross-site, same-site, old-browser forms; avatar, upload, chart, settings form) |
 | 6 | Missing hardening headers on pages | Low | `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Strict-Transport-Security` (production only), `X-Powered-By` removed | `security.e2e.ts`; production build probed |
 | 7 | The HTTP client logged every address it called, which carry user and file ids | Low | Those loggers are set to WARNING | by hand (log read) |
@@ -66,6 +67,26 @@ No critical or high issue was found. Nothing in the audit was "fixed" by looseni
 | Dependencies | `npm audit --omit=dev`: 0 vulnerabilities | Run |
 | After deletion | A token that outlives its account cannot read or write; no files or rows remain | Tested |
 
+## Files sent straight to Supabase
+
+Since 2026-12-24 a file no longer passes through the web app and the API: the API gives the browser
+an address in Storage that takes one file, and reads the file once it is there
+([steps](api.md#uploading)).
+
+| Risk | What stops it | How checked |
+| --- | --- | --- |
+| Someone else uses the address | It takes one file, at one path, once, within two hours, and gives nothing back. It goes only to the signed-in owner of the project | Tested |
+| Another file than the one announced | Storage takes only CSV and XLSX types up to 50 MB; a trigger in the database compares the size at the moment the file arrives; the API reads every byte before the file becomes a dataset | Tested |
+| A file sent after its dataset was deleted, or a second time | The same trigger refuses it: a file is expected only while its row waits for one | Tested |
+| Filling the storage with files that are never finished | An announced file counts against the quota at once; an upload that was given up is removed with the next one of that user | Tested |
+| A script in the page sends data out through the new opening in the policy | Only to the address of this project, where it needs an address of its own. The site has no page that could inject one (finding 4) | Policy tested, and by hand in a real browser: another address was blocked |
+
+## Upkeep
+
+`POST /api/upkeep` is open to the internet so that a scheduler can call it
+([deployment](deployment.md#the-settings-on-vercel)). It answers only who shows `CRON_SECRET`, 404
+where none is set, takes no input, and removes nothing but expired sign-in codes. *Tested.*
+
 ## Codes from the Telegram bot
 
 Added on 2026-12-24 ([how it works](auth.md#signing-in-with-a-telegram-code)). `POST
@@ -77,6 +98,8 @@ Added on 2026-12-24 ([how it works](auth.md#signing-in-with-a-telegram-code)). `
 | Someone sees the code, the link or the QR code | Useless without that cookie; the link carries only its SHA-256 | Tested |
 | Using a code or grant again | Each works once; 5 minutes and 1 minute | Tested |
 | Calling the two addresses meant for Supabase | They need the shared secret, or a one-time token that only the first of them gives; nothing over 4 KB is passed on | Tested |
+| Calling the address meant for Telegram | It needs a secret made from the bot token, which only Telegram and the API know | Tested |
+| Reading the codes in the database | Only the API's own login can; the secret of the browser is kept as a hash, so the digits alone open nothing | Tested |
 | The bot token in a log | The address that contains it is never logged, nor is an error that could name it | Tested |
 | Flooding the bot | 5 answers a minute per person; groups and other bots get none | Tested |
 
@@ -89,14 +112,16 @@ what they send it, but cannot make a working code.
 
 A production build was started and used in a real browser: the page hydrates and the user menu
 opens under the policy; same-origin requests work; a request to another host from the page is
-blocked by the policy (`connect-src 'self'`). The development server needs `unsafe-eval` and a
+blocked by the policy (`connect-src`). The development server needs `unsafe-eval` and a
 web socket; that is the only difference and it is development only.
 
 ## Remaining risks and limits
 
 - **Limits are per process.** The rate limiter and the upload slots live in memory. With more than
-  one API instance each has its own count. A shared store (or the platform's firewall) is needed
-  for a hard limit. See Production requirements.
+  one API instance, as on Vercel, each has its own count, so the ceiling is higher than the setting
+  says. What costs money or space is counted in the database and holds everywhere: files, storage,
+  analyses, reports and AI ([usage](usage.md)). A shared store (or the platform's firewall) is needed
+  for a hard limit on requests.
 - **No limit before authentication.** Sign-in attempts are limited by Supabase Auth (its settings
   must be reviewed, see below); the API only does a signature check for a bad token, which is cheap,
   and draws a QR code (12 ms) for each opening of the page for a Telegram code.
@@ -128,7 +153,9 @@ web socket; that is the only difference and it is development only.
 5. Secrets only in the host's secret store (`OPENAI_API_KEY`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`,
    `TELEGRAM_LOGIN_SECRET`) or in Supabase (the Google client secret, and the login secret again);
    never in the repository (`.env` is ignored).
-6. Run one API process (see [deployment.md](deployment.md): the rate limits, the preview cache, the heavy-job slots and the Telegram codes are per process). A shared rate-limit store or a gateway limit is needed before running more than one.
+6. On a server run one API process ([why](deployment.md#why-exactly-one-api-process-on-a-server)). On
+   Vercel there are several, each with its own request limit: before many people use the site, add a
+   limit at the platform's firewall.
 7. Back up the database and Storage; test a restore.
 8. Run `npm audit` and `pip-audit` on every release.
 

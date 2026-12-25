@@ -65,6 +65,21 @@ def test_a_csv_is_profiled_and_the_file_is_left_alone(api, make_tree):  # noqa: 
     assert hashlib.sha256(original.content).digest() == hashlib.sha256(DATA).digest()
 
 
+def test_the_profile_tells_the_key_and_the_column_that_was_calculated(api, make_tree):  # noqa: F811
+    tree = make_tree()
+    rows = "".join(f"{n},{500 + n % 7 * 100},{1 + n % 3}\n" for n in range(1, 31))
+    dataset = upload(api, tree, f"id,price,quantity\n{rows}".encode())
+    [sheet] = profile(api, tree.user, dataset["id"])["sheets"]
+    assert sheet["key_column"] == 0 and sheet["made"] == 3
+    assert [column["name"] for column in sheet["columns"]][3] == "price × quantity"
+
+    # Nothing tells these sales apart, so equal ones are not called copies.
+    rows = "".join(f"non,{500 + n % 3 * 100}\n" for n in range(30))
+    dataset = upload(api, tree, f"product,sales\n{rows}".encode(), name="plain.csv")
+    [sheet] = profile(api, tree.user, dataset["id"])["sheets"]
+    assert sheet["key_column"] is None and sheet["made"] is None and sheet["duplicate_rows"] == 27
+
+
 def test_every_sheet_of_a_workbook_and_an_empty_one(api, make_tree):  # noqa: F811
     tree = make_tree()
     book = Workbook()

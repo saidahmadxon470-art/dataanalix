@@ -24,8 +24,7 @@ All auth calls are made by the Next.js server (route handlers, Server Components
    `dataanalix-telegram`, 30 minutes) and opens `/login/telegram`.
 2. That page shows a link to our bot, and the same link as a QR code for people whose Telegram is
    on their phone. The link carries the SHA-256 of the secret, never the secret.
-3. The person presses **Start**. The API asks Telegram for the bot's new messages (long polling, so
-   it needs no public address) and answers with a 6-digit code.
+3. The person presses **Start**, and the bot answers with a 6-digit code.
 4. The person types the code on the page. The API accepts it only with the secret of that browser
    and returns a grant.
 5. The web server takes the grant to Supabase Auth, which asks the API whose it is and opens the
@@ -38,7 +37,7 @@ All auth calls are made by the Next.js server (route handlers, Server Components
 | A new code | replaces the earlier one of that browser |
 | The bot answers | at most 5 times a minute to one person, in private chats only |
 | A grant works | for 1 minute, once |
-| Kept | in the memory of the API only; after a restart people ask for a new code |
+| Kept | in the database until used or expired ([where](database.md#sign-in-codes)), so any process of the API can check it |
 
 Supabase has no sign-in with a Telegram code, so our API takes the place of a **Keycloak** server,
 a sign-in service that people run themselves. Supabase calls
@@ -46,6 +45,20 @@ a sign-in service that people run themselves. Supabase calls
 them on to the API. They answer only a caller that knows `TELEGRAM_LOGIN_SECRET` and holds a grant.
 In the database these accounts have the provider `keycloak`. Supabase's "custom providers" refuse
 plain http and private addresses (tried on 2026-12-24), so they cannot be used on your computer.
+
+### How messages reach the bot
+
+| | The bot asks for them | Telegram brings them |
+| --- | --- | --- |
+| Chosen by | no `TELEGRAM_WEBHOOK_URL` | `TELEGRAM_WEBHOOK_URL=https://<site>/auth/telegram/updates` |
+| Suits | your computer, one server | Vercel, or more than one API process |
+| Needs | one API process that never stops | an address Telegram can reach |
+
+In the second way the first visitor of each API process who opens the page for a code makes sure that
+Telegram has the address. Telegram shows a secret made from the bot token with every message, so
+nobody else can bring one. While Telegram has an address it gives nothing to those who ask: the
+button on a computer that shares the bot stops working. To go back to asking, remove the address with
+Telegram's `deleteWebhook`.
 
 ## When it does not work out
 
@@ -132,8 +145,8 @@ To try it without Telegram, use the [stand-in](testing.md#the-suites).
 
 ## Hosted project checklist
 
-Nothing has been set up on a hosted project. Do not use `supabase config push`: the file holds
-localhost addresses and local test limits. In the dashboard:
+The hosted project exists since 2026-12-24, and nothing is set up in it yet. Do not use `supabase
+config push`: the file holds localhost addresses and local test limits. In the dashboard:
 
 1. Apply the migrations in order.
 2. Authentication > URL Configuration: Site URL = the web app's `https://` address; Redirect URLs
@@ -153,8 +166,9 @@ localhost addresses and local test limits. In the dashboard:
 6. JWT signing keys: asymmetric (ES256 or RS256). The API rejects HS256.
 7. Web server variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `API_URL`. No
    secret/service_role key, and no Google or Telegram key.
-8. API variables: `TELEGRAM_BOT_TOKEN` of a bot made for this site, and `TELEGRAM_LOGIN_SECRET`
-   (for example from `openssl rand -base64 32`).
+8. API variables: `TELEGRAM_BOT_TOKEN` of a bot made for this site, `TELEGRAM_LOGIN_SECRET`
+   (for example from `openssl rand -base64 32`) and, on Vercel, `TELEGRAM_WEBHOOK_URL`
+   ([why](#how-messages-reach-the-bot)).
 9. `node scripts/smoke-test.mjs https://<domain>` fails until Google answers and the page for the
    code shows the bot. It cannot see whether step 5 is complete: sign in once with a code.
 
@@ -168,4 +182,3 @@ localhost addresses and local test limits. In the dashboard:
 - If Google or Telegram is down, its users cannot sign in; sessions that exist keep working.
 - A code opens the account of whoever pressed Start. Someone who is talked into passing it on gives
   the account away; the bot says so with every code ([security](security.md#codes-from-the-telegram-bot)).
-- The codes need the API to run as one process, as it does today ([deployment](deployment.md)).

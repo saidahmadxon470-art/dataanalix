@@ -1,42 +1,31 @@
-import { getAccessToken, getUser } from "@/lib/auth/session";
-import { apiUrl } from "@/lib/env";
+import { api } from "@/lib/api";
+import { getUser } from "@/lib/auth/session";
+import { refuse } from "@/lib/cleaning-proxy";
+import { supabasePublicUrl } from "@/lib/env";
 import { isUuid } from "@/lib/format";
 import { isSameOrigin } from "@/lib/same-origin";
-
-const refuse = (status: number, code: string) => Response.json({ error: { code } }, { status });
+import type { UploadStart } from "@dataanalix/shared-types";
 
 /**
- * Passes a file on to the API as it arrives, so the access token stays on the server and the
- * file is never held in memory. Cancelling in the browser cancels the request to the API.
+ * Says where the browser may send a file: straight to Supabase, which keeps it. The address takes
+ * that one file and nothing else, so the access token stays on the server.
  */
 export async function POST(request: Request, { params }: RouteContext<"/api/uploads/[projectId]">) {
-  // Only this site's own pages may upload with the visitor's cookie.
+  // Only this site's own pages may act with the visitor's cookie.
   if (!isSameOrigin(request)) return refuse(403, "forbidden");
   if (!(await getUser())) return refuse(401, "unauthorized");
-
   const { projectId } = await params;
   if (!isUuid(projectId)) return refuse(404, "not_found");
-  const name = request.headers.get("x-file-name");
-  const length = request.headers.get("content-length");
-  if (!name || !request.body) return refuse(422, "validation_error");
 
-  const init: RequestInit & { duplex: "half" } = {
+  const file = await request.json().catch(() => null);
+  const result = await api<UploadStart>(`/projects/${projectId}/uploads`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${await getAccessToken()}`,
-      "Content-Type": request.headers.get("content-type") ?? "application/octet-stream",
-      "X-File-Name": name,
-      ...(length && { "Content-Length": length }),
-    },
-    body: request.body,
-    duplex: "half",
-    cache: "no-store",
-    signal: request.signal,
-  };
-  try {
-    const response = await fetch(new URL(`/api/v1/projects/${projectId}/uploads`, apiUrl()), init);
-    return Response.json(await response.json(), { status: response.status });
-  } catch {
-    return refuse(503, "service_unavailable");
-  }
+    body: file,
+  });
+  if (!result.ok) return refuse(result.status, result.code);
+  const url = new URL(result.data.path, supabasePublicUrl());
+  return Response.json(
+    { ...result.data, url },
+    { status: 201, headers: { "Cache-Control": "private, no-store" } },
+  );
 }

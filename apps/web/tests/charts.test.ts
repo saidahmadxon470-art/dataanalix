@@ -145,6 +145,13 @@ describe("the builder's settings", () => {
     });
   });
 
+  it("starts with the money of sales when the file has it, not with the first numbers", () => {
+    expect(toConfig(initial(columns, 0, 3), columns)).toMatchObject({
+      x: 0,
+      y: { fn: "sum", column: 3 },
+    });
+  });
+
   it("only offers choices that suit the chart", () => {
     const line = reconcile({ ...start, type: "line" }, columns);
     expect(line.x).toBe(2); // a date, not the city

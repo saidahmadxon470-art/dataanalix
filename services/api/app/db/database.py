@@ -7,6 +7,7 @@ native libraries of compiled drivers.
 import json
 import ssl
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -20,6 +21,11 @@ from app.errors import ServiceUnavailable
 from app.models import Principal
 
 Row = dict[str, Any]
+
+# How long an unused connection is trusted. A host that sleeps between requests
+# (docs/deployment.md) can lose one without noticing: the next query would wait for an answer
+# until the timeout below.
+IDLE_SECONDS = 60
 
 
 def connection_arguments(url: str) -> dict[str, Any]:
@@ -76,14 +82,14 @@ class Database:
     def __init__(self, url: str, max_size: int = 10, acquire_timeout: float = 5):
         self._arguments = connection_arguments(url)
         self._slots = threading.BoundedSemaphore(max_size)
-        self._idle: list[Connection] = []
+        self._idle: list[tuple[Connection, float]] = []  # and since when
         self._lock = threading.Lock()
         self._acquire_timeout = acquire_timeout
 
     def close(self) -> None:
         with self._lock:
             idle, self._idle = self._idle, []
-        for connection in idle:
+        for connection, _ in idle:
             _discard(connection)
 
     def ping(self) -> None:
@@ -94,6 +100,13 @@ class Database:
     def session(self, principal: Principal) -> Iterator[Session]:
         """One transaction as `principal`. Commits on success, rolls back on any error."""
         with self._transaction(_begin_as(principal)) as connection:
+            yield Session(connection)
+
+    @contextmanager
+    def own_session(self) -> Iterator[Session]:
+        """One transaction in the name of the API itself, for no user. Its login has rights to
+        nothing but the sign-in codes (docs/database.md)."""
+        with self._transaction("begin") as connection:
             yield Session(connection)
 
     @contextmanager
@@ -115,7 +128,7 @@ class Database:
             if connection is not None:
                 if reusable:
                     with self._lock:
-                        self._idle.append(connection)
+                        self._idle.append((connection, time.time()))
                 else:
                     _discard(connection)
             self._slots.release()
@@ -124,11 +137,15 @@ class Database:
         """Start a transaction, replacing idle connections the server has since closed."""
         while True:
             with self._lock:
-                connection = self._idle.pop() if self._idle else None
+                connection, since = self._idle.pop() if self._idle else (None, 0)
             if connection is None:
                 connection = Connection(**self._arguments)
                 connection.run(opening)
                 return connection
+            # By the clock on the wall: the other one may stand still while the host sleeps.
+            if time.time() - since > IDLE_SECONDS:
+                _discard(connection)
+                continue
             try:
                 connection.run(opening)
                 return connection

@@ -28,15 +28,17 @@ export async function createReport(_: FormState, form: FormData): Promise<FormSt
     if (/^\d+$/.test(value)) columns[role] = Number(value);
     else if (value === "none") columns[role] = null;
   }
+  const sheet = field(form, "sheet"); // empty: the API takes the likeliest one
   const title = field(form, "title").trim();
   if (title.length > MAX_TITLE) return { error: "invalidTitle" };
   const body: ReportCreate = {
     kind: "sales",
-    sheet: 0,
     language: field(form, "language") === "uz" ? "uz" : "en",
     title: title || null,
     include_ai: field(form, "includeAi") === "on",
     allow_sensitive: field(form, "allowSensitive") === "on",
+    confirmed: field(form, "confirmed") === "on",
+    ...(/^\d{1,2}$/.test(sheet) ? { sheet: Number(sheet) } : {}),
     ...(field(form, "changed") === "yes" ? { columns } : {}),
   };
 

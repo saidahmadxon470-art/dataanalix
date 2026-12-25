@@ -1,0 +1,361 @@
+"""Files as shops really save them, from their bytes to the money a report finds in them.
+
+The same sales are written in many ways. Each must lead to the same total, counted here in plain
+Python, or to none at all: never to another number.
+"""
+
+import csv
+import datetime as dt
+import io
+
+import pytest
+from dataanalix_engine import analytics
+from openpyxl import Workbook
+
+from app.analysis import service as analysis
+from app.cleaning import engine as cleaning
+from app.preview import index
+from app.reports import detect
+from app.uploads import validation
+
+GOODS = [("Un 50 kg", 310000), ("Yog' 1 l", 19500), ("Shakar", 13500), ("Kola 1,5 l", 13000)]
+SALES = [
+    (dt.date(2026, 10, 3) + dt.timedelta(days=2 * i), *GOODS[i % 4], 1 + i % 3) for i in range(40)
+]
+TOTAL = sum(price * count for _, _, price, count in SALES)
+NAMES = ["Sana", "Mahsulot", "Narx", "Soni", "Summa"]
+
+
+def day(date: dt.date) -> str:
+    return date.strftime("%d.%m.%Y")
+
+
+def table(date=day, money=str) -> list[list]:
+    return [
+        [date(on), name, money(price), count, money(price * count)]
+        for on, name, price, count in SALES
+    ]
+
+
+def csv_file(rows, delimiter=";", encoding="utf-8-sig") -> tuple[str, bytes]:
+    text = io.StringIO(newline="")
+    csv.writer(text, delimiter=delimiter).writerows(
+        ["" if cell is None else cell for cell in row] for row in rows
+    )
+    return "csv", text.getvalue().encode(encoding)
+
+
+def book(**sheets) -> tuple[str, bytes]:
+    workbook = Workbook()
+    workbook.remove(workbook.active)
+    for name, rows in sheets.items():
+        worksheet = workbook.create_sheet(name)
+        for row in rows:
+            worksheet.append(list(row))
+    content = io.BytesIO()
+    workbook.save(content)
+    return "xlsx", content.getvalue()
+
+
+class Read:
+    """A file taken the whole way: checked, read, and its sheet and columns chosen."""
+
+    def __init__(self, folder, file: tuple[str, bytes], *, standard=False):
+        kind, content = file
+        source = folder / "source"
+        source.write_bytes(content)
+        validation.check(source, kind)
+        self.path = folder / "index.sqlite"
+        self.path.unlink(missing_ok=True)
+        self.sheets = index.build(source, kind, self.path, standard=standard)["sheets"]
+        self.number, self.clear = detect.best_sheet(self.sheets)
+        self.info = self.sheets[self.number]
+        self.found = detect.detect(self.info)
+
+    @property
+    def names(self) -> list[str]:
+        return [column["name"] for column in self.info["columns"]]
+
+    @property
+    def amount(self) -> str | None:
+        """The name of the column taken for the money."""
+        return None if self.found["amount"] is None else self.names[self.found["amount"]]
+
+    @property
+    def total(self):
+        if self.found["amount"] is None:
+            return None
+        result = analysis.execute(
+            self.path, self.number, "summary", {"columns": [self.found["amount"]]}, [],
+            analytics.Limits(),
+        )  # fmt: skip
+        return result["data"]["columns"][0]["sum"]
+
+    def note(self, code: str) -> dict | None:
+        return next((note for note in self.info.get("notes", []) if note["code"] == code), None)
+
+    def column(self, name: str) -> list[str | None]:
+        rows, _ = index.read_page(
+            self.path, self.number, self.info, offset=0, limit=500, search="", sort=None,
+            descending=False, max_cell=100,
+        )  # fmt: skip
+        return [row["values"][self.names.index(name)] for row in rows]
+
+
+@pytest.fixture
+def read(tmp_path):
+    return lambda file, **options: Read(tmp_path, file, **options)
+
+
+def spaced(value: int) -> str:
+    return f"{value:,}".replace(",", " ")
+
+
+# --- one table, written in many ways -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "money",
+    [
+        str,
+        spaced,
+        lambda v: f"{v:,}".replace(",", "\u00a0") + ",00",
+        lambda v: f"{v:,}",
+        lambda v: f"{v:,}".replace(",", "."),
+        lambda v: f"{v:,}".replace(",", ".") + ",00",
+        lambda v: spaced(v) + " so'm",
+        lambda v: f"{spaced(v)} сўм",
+        lambda v: f"${v}",
+    ],
+    ids=["52000", "52 000", "52 000,00", "52,000", "52.000", "52.000,00", "so'm", "сўм", "$"],
+)
+def test_money_is_read_however_it_is_written(read, money):
+    file = read(csv_file([NAMES, *table(money=money)]))
+    assert file.total == TOTAL and file.amount == "Summa" and "amount" not in file.found["unsure"]
+
+
+@pytest.mark.parametrize(
+    "date",
+    [
+        lambda d: d.isoformat(),
+        lambda d: d.strftime("%d/%m/%Y"),
+        lambda d: f"{d.day}.{d.month}.{d.year}",
+        lambda d: d.strftime("%d.%m.%y"),
+        lambda d: day(d) + " 14:35",
+        lambda d: f"{d.day} {({10: 'oktabr', 11: 'noyabr', 12: 'dekabr'})[d.month]} {d.year}",
+        lambda d: f"{d.day} {({10: 'октября', 11: 'ноября', 12: 'декабря'})[d.month]} {d.year} г.",
+    ],
+    ids=["iso", "24/12/2026", "4.12.2026", "24.12.26", "14:35", "oktabr", "октября"],
+)
+def test_dates_are_read_however_they_are_written(read, date):
+    file = read(csv_file([NAMES, *table(date=date)]))
+    assert file.total == TOTAL and file.found["date"] == 0
+    # Each of them is the day that was meant.
+    result = analysis.execute(
+        file.path, 0, "summary", {"columns": [0]}, [], analytics.Limits()
+    )["data"]["columns"][0]  # fmt: skip
+    first, last = SALES[0][0], SALES[-1][0]
+    assert result["min"][:10] == first.isoformat() and result["max"][:10] == last.isoformat()
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ["Сана", "Маҳсулот", "Нарх", "Миқдор", "Сумма"],
+        ["Дата", "Номенклатура", "Цена", "Количество", "Сумма"],
+        ["Date", "Product", "Unit price", "Qty", "Total"],
+        ["Sana", "Tovar", "Sotuv narxi", "Dona", "Jami"],
+        ["Sana", "Mahsulot nomi", "Narx, so'm", "Kol-vo", "Tushum"],
+        ["Sana", "Tovar", "Narx", "Soni", "Yozuv"],  # the numbers show it, not the name
+    ],
+)
+def test_columns_are_found_in_each_language(read, names):
+    file = read(book(Sheet1=[names, *table(money=int)]))
+    assert file.total == TOTAL and file.amount == names[4]
+    assert file.found["date"] == 0 and file.found["product"] == 1 and file.found["quantity"] == 3
+
+
+def test_an_ordinary_csv_of_excel_in_russian(read):
+    names = ["Дата", "Номенклатура", "Цена", "Количество", "Сумма"]
+    rows = [[*row[:1], "Мука", *row[2:]] for row in table(money=lambda v: spaced(v) + ",00")]
+    file = read(csv_file([names, *rows], encoding="cp1251"))
+    assert file.total == TOTAL and file.column("Номенклатура")[0] == "Мука"
+
+
+def test_the_line_that_names_the_separator_is_not_the_header(read):
+    kind, content = csv_file([NAMES, *table()])
+    file = read((kind, b"sep=;\r\n" + content.removeprefix(b"\xef\xbb\xbf")))
+    assert file.names == NAMES and file.total == TOTAL
+
+
+# --- what is around the table ------------------------------------------------------------------
+
+
+def test_titles_above_and_totals_below_are_not_sales(read):
+    total = ["Jami", None, None, sum(count for *_, count in SALES), TOTAL]
+    rows = [["Savdo hisoboti"], ["Davr: oktabr-dekabr"], [], NAMES, *table(money=int), total]
+    file = read(book(Hisobot=rows))
+    assert file.names == NAMES and file.info["rows"] == len(SALES) and file.total == TOTAL
+    title, totals = file.note("title"), file.note("totals")
+    assert (title["count"], title["written"], title["sure"]) == (2, "Savdo hisoboti", True)
+    assert (totals["count"], totals["written"], totals["agrees"]) == (1, "Jami", True)
+    assert totals["sure"]
+
+
+def test_a_total_that_does_not_fit_its_rows_is_left_out_and_told(read):
+    file = read(csv_file([NAMES, *table(), ["Итого", "", "", "", TOTAL + 5000]]))
+    assert file.total == TOTAL
+    assert file.note("totals")["agrees"] is False and not file.note("totals")["sure"]
+
+
+def test_subtotals_and_payments_are_not_sales(read):
+    rows, per_day = [NAMES], {}
+    for sale in table(money=int):
+        rows.append(sale)
+        per_day[sale[0]] = sale[4]
+        rows.append([f"Jami {sale[0]}", None, None, None, sale[4]])
+    rows += [["Umumiy jami", None, None, None, TOTAL], ["To'landi", None, None, None, TOTAL - 9000],
+             ["Qarz", None, None, None, 9000], [None, "Direktor: A. Aliyev"]]  # fmt: skip
+    file = read(book(Kassa=rows))
+    assert file.total == TOTAL and file.info["rows"] == len(SALES)
+    assert file.note("totals")["count"] == len(SALES) + 4
+
+
+def test_goods_called_total_are_sales(read):
+    rows = table(money=int)
+    for at in range(0, len(rows), 3):
+        rows[at][1] = ["Colgate Total", "Total Quartz 5W-40", "Umumiy daftar"][at % 9 // 3]
+    file = read(csv_file([NAMES, *rows]))
+    assert file.total == TOTAL and file.info["rows"] == len(SALES) and not file.note("totals")
+
+
+def test_a_header_repeated_on_each_page_is_not_a_sale(read):
+    rows = table(money=int)
+    file = read(book(Sheet1=[NAMES, *rows[:15], NAMES, *rows[15:]]))
+    assert file.total == TOTAL and file.info["rows"] == len(SALES)
+
+
+def test_a_table_may_begin_further_right(read):
+    rows = [[None, None, *row] for row in [NAMES, *table(money=int)]]
+    file = read(book(Sheet1=rows))
+    assert file.total == TOTAL and file.amount == "Summa"
+
+
+def test_many_rows_that_look_like_totals_are_not_all_kept_in_memory(read, monkeypatch):
+    monkeypatch.setattr(index, "MAX_HELD", 3)
+    monkeypatch.setattr(index, "BATCH", 5)
+    rows = table(money=int)
+    for row in rows:
+        row[1] = "Colgate Total"
+    file = read(csv_file([NAMES, *rows]))
+    assert file.total == TOTAL and file.info["rows"] == len(SALES)
+
+
+# --- which column, and which sheet -------------------------------------------------------------
+
+
+def test_the_money_is_calculated_when_the_file_has_only_a_price_and_a_quantity(read):
+    file = read(book(Sheet1=[NAMES[:4], *(row[:4] for row in table(money=int))]))
+    assert file.total == TOTAL and file.amount == "Narx × Soni"
+    assert file.info["made"] == 4 and file.info["made_of"] == [2, 3]
+    assert file.note("multiplied")["names"] == ["Narx", "Soni"]
+    assert file.found["unsure"] == ["amount"] and not file.found["amount_is_price"]
+
+
+def test_a_price_beside_what_it_cost_is_the_one_that_is_multiplied(read):
+    rows = [[on, name, int(price) // 2, price, count] for on, name, price, count, _ in table()]
+    file = read(csv_file([["Sana", "Mahsulot", "Kelish narxi", "Sotuv narxi", "Soni"], *rows]))
+    assert file.total == TOTAL and file.amount == "Sotuv narxi × Soni"
+
+
+def test_a_sum_that_can_be_read_in_two_ways_gives_no_total(read):
+    # Fifty-two, or fifty-two thousand: "5,678" beside "1.234" fits neither for all.
+    cells = ["1.234", "5,678"] * 5
+    file = read(csv_file([["Mahsulot", "Summa"], *(["Un", cell] for cell in cells)]))
+    assert file.amount is None and file.total is None
+    assert file.note("unclear")["written"] == "1.234"
+    assert file.info["columns"][1]["type"] == "text"
+
+
+def test_two_currencies_give_no_total(read):
+    cells = ["$100", "52 000 so'm"] * 5
+    file = read(csv_file([["Mahsulot", "Summa"], *(["Un", cell] for cell in cells)]))
+    assert file.total is None
+
+
+def test_numbers_that_the_workbook_stores_are_never_reinterpreted(read):
+    weights = [1.25, 2.115, 0.345, 12.5]
+    rows = [["Go'sht", weight, 90000, round(weight * 90000)] for weight in weights]
+    file = read(book(Sheet1=[["Mahsulot", "Kg", "Narx", "Summa"], *rows]))
+    assert file.column("Kg") == ["1.25", "2.115", "0.345", "12.5"]
+    assert file.total == sum(row[3] for row in rows)
+
+
+def by_month() -> dict[str, list]:
+    months: dict[str, list] = {"Oktabr": [NAMES], "Noyabr": [NAMES], "Dekabr": [NAMES]}
+    names = {10: "Oktabr", 11: "Noyabr", 12: "Dekabr"}
+    for sale, row in zip(SALES, table(money=int), strict=True):
+        months[names[sale[0].month]].append(row)
+    return months
+
+
+def test_a_sheet_for_each_month_is_one_report(read):
+    file = read(book(**by_month()))
+    assert file.total == TOTAL and file.clear and file.number == 3
+    assert file.info["name"] == "Oktabr + Noyabr + Dekabr"
+    assert file.names == [*NAMES, index.SHEET_COLUMN]
+    assert file.note("joined")["names"] == ["Oktabr", "Noyabr", "Dekabr"]
+    assert set(file.column(index.SHEET_COLUMN)) == {"Oktabr", "Noyabr", "Dekabr"}
+
+
+def test_a_sheet_of_totals_and_a_copy_are_not_counted_again(read):
+    months = by_month()
+    everything = [NAMES, *table(money=int)]
+    file = read(book(**months, Jami=everything, **{"Dekabr (2)": months["Dekabr"]}))
+    assert file.total == TOTAL and file.info["sheets"] == [0, 1, 2]
+
+
+def test_the_sheet_of_sales_is_taken_among_others(read):
+    stock = [["Mahsulot", "Soni", "Summa"], ["Un", 5, 1550000], ["Choy", 9, 90000]]
+    file = read(book(Kirim=stock, Sotuv=[NAMES, *table(money=int)], Qoldiq=stock[:2]))
+    assert file.sheets[file.number]["name"] == "Sotuv" and file.clear and file.total == TOTAL
+    # Two shops may be two reports: one is offered, and that it is a guess is told.
+    two = read(book(Chilonzor=[NAMES, *table(money=int)], Sergeli=[["Nom", "Summa"], ["Un", 5]]))
+    assert two.number == 0 and not two.clear
+
+
+# --- what others see of it ---------------------------------------------------------------------
+
+
+def test_what_was_written_can_still_be_searched(read):
+    file = read(csv_file([NAMES, *table(money=lambda v: spaced(v) + " so'm")]))
+
+    def matches(search):
+        return index.read_page(
+            file.path, 0, file.info, offset=0, limit=50, search=search, sort=None,
+            descending=False, max_cell=100,
+        )[1]  # fmt: skip
+
+    assert matches("310 000 so'm") == matches("310000") > 0
+
+
+def test_a_cleaned_copy_is_read_exactly_as_it_was_written(tmp_path, read):
+    file = read(csv_file([NAMES[:4], *(row[:4] for row in table(money=spaced))]))
+    folder = tmp_path / "work"
+    folder.mkdir()
+    output = folder / "cleaned.csv"
+    steps = [{"op": "trim", "columns": [], "collapse_spaces": False}]
+    cleaning.clean(file.path, 0, steps, folder, output)
+
+    copy = read(("csv", output.read_bytes()), standard=True)
+    assert copy.names == ["Sana", "Mahsulot", "Narx", "Soni", "Narx × Soni"]
+    assert copy.column("Narx") == file.column("Narx") and copy.total == TOTAL
+    # The calculated column was not saved; it was made again.
+    assert output.read_text("utf-8-sig").splitlines()[0] == "Sana;Mahsulot;Narx;Soni"
+
+
+def test_a_standard_file_is_never_reinterpreted(read):
+    rows = [["Nom", "Summa"], ["Jami", "1.234"], ["Un", "2.345"]]
+    file = read(csv_file(rows, delimiter=","), standard=True)
+    assert file.info["rows"] == 2 and "notes" not in file.info
+    assert file.column("Summa") == ["1.234", "2.345"]

@@ -11,7 +11,7 @@ export async function GET(_: Request, { params }: RouteContext<"/api/datasets/[i
   const { id } = await params;
   if (!isUuid(id)) return refuse(404, "not_found");
 
-  const result = await api<DataProfile>(`/datasets/${id}/profile`, { timeout: 30_000 });
+  const result = await api<DataProfile>(`/datasets/${id}/profile`, { timeout: 60_000 });
   if (!result.ok) return refuse(result.status, result.code);
   return Response.json(result.data, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -200,7 +200,8 @@ def clean(source: Path, sheet: int, steps: list[dict], folder: Path, output: Pat
     sheets = index.read_meta(source)
     if sheet >= len(sheets) or not sheets[sheet]["columns"]:
         raise CleanRejected("clean_bad_column")
-    info = sheets[sheet]
+    # A calculated column follows from the others, and is made again for the cleaned copy.
+    info = sheets[sheet] | {"columns": index.own_columns(sheets[sheet])}
     table = f"sheet{sheet:d}"  # positions only: nothing from the file reaches SQL text
 
     copy = folder / "work.sqlite"
