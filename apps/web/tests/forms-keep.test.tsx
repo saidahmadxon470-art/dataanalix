@@ -54,6 +54,7 @@ it("keeps the file, the question and the tick of a question", async () => {
         { id: NOVEMBER, label: "Noyabr" },
       ]}
       selected=""
+      examples={[]}
     />,
   );
   const file = () => screen.getByLabelText<HTMLSelectElement>(en.analyst.dataset);
@@ -95,7 +96,15 @@ it("keeps the language and the AI summary of a report", async () => {
     status: "ready", sheet: 0, sheets: [], columns: [], detected: {}, amount_is_price: false,
     unsure: [], notes: [],
   } satisfies SalesColumnsGuess;
-  show(<ReportForm datasetId={OCTOBER} guess={guess} sheetChosen={false} defaultLanguage="en" />);
+  show(
+    <ReportForm
+      datasetId={OCTOBER}
+      guess={guess}
+      sheetChosen={false}
+      defaultLanguage="en"
+      asked={{}}
+    />,
+  );
   fireEvent.change(screen.getByLabelText(en.reports.language), { target: { value: "uz" } });
   fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(en.reports.includeAi) }));
   const asked = { language: "uz", include_ai: true };

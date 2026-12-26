@@ -44,6 +44,7 @@ function show(changed: Partial<SalesColumnsGuess> = {}, sheetChosen = false) {
         guess={{ ...guess, ...changed }}
         sheetChosen={sheetChosen}
         defaultLanguage="en"
+        asked={{}}
       />
     </NextIntlClientProvider>,
   );

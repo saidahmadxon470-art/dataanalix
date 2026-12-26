@@ -84,14 +84,14 @@ describe("verification status", () => {
   it("says what was checked, in words, for every status", () => {
     for (const status of ["verified", "partially_verified", "unverified", "failed"] as const) {
       wrap(<VerificationBadge status={status} />);
-      expect(screen.getByText(new RegExp(en.verification[`status_${status}`]))).toBeTruthy();
+      expect(screen.getByText(new RegExp(en.verification[`heading_${status}`]))).toBeTruthy();
       cleanup();
     }
   });
 
   it("is shown in Uzbek too", () => {
     wrap(<VerificationBadge status="failed" />, "uz");
-    expect(screen.getByText(uz.verification.status_failed)).toBeTruthy();
+    expect(screen.getByText(uz.verification.heading_failed)).toBeTruthy();
   });
 
   it("lists the checks, the traceability facts and how it was done", () => {

@@ -76,12 +76,12 @@ describe("the line that says what was counted", () => {
   it("says so when no row was left out", () => {
     const counted = { whole: ["Номенклатура", "Дата", "Вид оплаты"] };
     expect(line(counted)).toBe(
-      "Calculated: sum of Сумма · all rows · Номенклатура, Дата, and Вид оплаты: all",
+      "Calculated: sum of Сумма; all rows · Номенклатура, Дата, and Вид оплаты: all",
     );
     expect(line(counted, "uz")).toBe(
       "Hisoblandi: Сумма yig'indisi · hamma qatorlar · Номенклатура, Дата va Вид оплаты: hammasi",
     );
-    expect(line({})).toBe("Calculated: sum of Сумма · all rows"); // a table with other names
+    expect(line({})).toBe("Calculated: sum of Сумма; all rows"); // a table with other names
   });
 
   it("tells every measure in words", () => {
@@ -254,13 +254,12 @@ const answered = (over: object = {}, status = "verified") => ({
 });
 
 describe("the line on the page", () => {
-  it("stands above the number, and the note says to look at it", () => {
+  it("stands under the number", () => {
     for (const [locale, words] of [["en", en.analyst], ["uz", uz.analyst]] as const) {
       const text = shown(answered(), locale);
       const at = text.indexOf(`${words.countedDone}: `);
       expect(at).toBeGreaterThan(text.indexOf("Telephones sold on credit"));
-      expect(at).toBeLessThan(text.indexOf("777"));
-      expect(text).toContain(words.countedHint);
+      expect(at).toBeGreaterThan(text.indexOf("777"));
       expect(text).not.toContain(words.columnsUsed);
     }
   });
@@ -268,11 +267,10 @@ describe("the line on the page", () => {
   it("is there when no row matched, and when the numbers are hidden", () => {
     const nothing = { rows_used: 0, data: { totals: [null] } };
     const empty = shown(answered({ empty: true, result: nothing }));
-    expect(empty).toContain("Calculated: sum of Сумма · all rows");
+    expect(empty).toContain("Calculated: sum of Сумма; all rows");
     const verification = { ...step().verification, status: "failed" };
     const failed = shown(answered({ result: null, verification }, "failed"));
-    expect(failed).toContain("Calculated: sum of Сумма · all rows");
-    expect(failed).not.toContain(en.analyst.countedHint); // there is nothing to rely on
+    expect(failed).toContain("Calculated: sum of Сумма; all rows");
   });
 
   it("gives way to the names of the columns in an older answer", () => {
@@ -293,7 +291,7 @@ describe("the line on the page", () => {
         limitations: [], needs_confirmation: true, confirmation_reason: "requested", choices: [],
       },
     });
-    expect(shown(plan({}))).toContain("To be calculated: sum of Сумма · all rows · Товар: all");
+    expect(shown(plan({}))).toContain("To be calculated: sum of Сумма; all rows · Товар: all");
     expect(shown(plan({}), "uz")).toContain("Hisoblanadi: Сумма yig'indisi · hamma qatorlar");
     expect(shown(plan({ counted: null }))).toContain(`${en.analyst.columnsUsed}: Сумма, Тўлов`);
   });
