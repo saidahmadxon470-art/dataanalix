@@ -1,6 +1,6 @@
 """Reports: the request to make one, the list of them, and one with its content."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from app.schemas.common import Input
 from app.schemas.preview import ReadingNote
 
-Language = Literal["en", "uz"]
+Language = Literal["en", "uz", "ru"]
 Kind = Literal["sales", "runs"]
 Role = Literal["date", "amount", "product", "category", "location", "quantity"]
 Status = Literal["verified", "partially_verified", "unverified", "failed"]
@@ -39,6 +39,9 @@ class ReportCreate(Input):
     sheet: int | None = Field(default=None, ge=0, le=49)
     # kind "sales": the shop's sales questions are asked of the file.
     columns: SalesColumns | None = None
+    # kind "sales": only the sales of these days. Left out, those of the whole file.
+    first: date | None = None
+    last: date | None = None
     # kind "runs": finished calculations of this dataset, from its history.
     run_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=12)
     # The user looked at how the file was read, and it is right: what was only the likeliest
@@ -55,6 +58,12 @@ class ReportCreate(Input):
             raise ValueError("run_ids is required for a report of calculations")
         if self.kind == "sales" and self.run_ids:
             raise ValueError("run_ids is only for a report of calculations")
+        if (self.first is None) != (self.last is None):
+            raise ValueError("give both the first and the last day")
+        if self.first and self.last and self.first > self.last:
+            raise ValueError("first is after last")
+        if self.first and self.kind != "sales":
+            raise ValueError("days are only for a sales report")
         return self
 
 
@@ -69,6 +78,11 @@ class ReportSheet(BaseModel):
     name: str
 
 
+class ReportDays(BaseModel):
+    first: date
+    last: date
+
+
 class SalesColumnsGuess(BaseModel):
     """What a sales report would use, to show before it is made."""
 
@@ -77,6 +91,7 @@ class SalesColumnsGuess(BaseModel):
     sheets: list[ReportSheet] = []  # those with rows
     columns: list[ReportColumn] = []
     detected: SalesColumns | None = None
+    days: ReportDays | None = None  # those the file has, by the date column found
     amount_is_price: bool = False
     unsure: list[Role] = []  # the columns that are only the likeliest ones for their role
     notes: list[ReadingNote] = []  # how the sheet and the columns found were read

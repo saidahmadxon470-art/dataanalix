@@ -164,7 +164,10 @@
     "deletionIncomplete": "Your data is deleted, but a few files are still there. Press the button again to finish.",
     "feedbackEmpty": "Write something first.",
     "codeWrong": "The code is not right. Type the latest one from the bot.",
-    "codeExpired": "This code no longer works. Open the bot again and press Start to get a new one."
+    "codeExpired": "This code no longer works. Open the bot again and press Start to get a new one.",
+    "reportNoDates": "The file has no column with dates, so days cannot be chosen.",
+    "reportNoRows": "The file has no sales on these days. Choose other days.",
+    "reportDays": "Choose the first and the last day."
   },
   "upload": {
     "drop": "Drop the file here",
@@ -1638,10 +1641,9 @@
     "how": "How was it calculated?",
     "limitations": "What to keep in mind",
     "aiTitle": "AI summary",
-    "ai_off": "Not asked for.",
     "ai_unavailable": "It could not be written. The report is complete without it.",
     "ai_withheld": "It mentioned numbers that are not in the results, so it was left out.",
-    "ai_written": "It is in the PDF and Excel files, marked as AI text.",
+    "ai_written": "It was written from the figures of this report. Every number in it is in the report, but its conclusions are not checked.",
     "ai_disabled": "AI text is turned off here.",
     "columnsUsed": "Columns used",
     "history": "Reports from this file",
@@ -1668,7 +1670,20 @@
       "shown": "A short look. The full tables are in the PDF and Excel files."
     },
     "allFiles": "All files",
-    "leftOut": "Left out"
+    "leftOut": "Left out",
+    "days": "For which days?",
+    "daysAll": "The whole file",
+    "daysAllFrom": "The whole file: {days}",
+    "daysOwn": "Other dates",
+    "daysFrom": "First day",
+    "daysTo": "Last day",
+    "daysHint": "If the file has the time before them too, the report compares the two.",
+    "moreFindings": "What else is worth knowing",
+    "moreFigures": "More figures",
+    "aiRecommendations": "What you can do",
+    "aiCaveats": "What to be careful about",
+    "madeOn": "Made on {date}",
+    "daysLast": "The last {count} days"
   },
   "reading": {
     "heading": "How the file was read",

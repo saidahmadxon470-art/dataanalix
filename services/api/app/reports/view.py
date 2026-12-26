@@ -9,6 +9,8 @@ import datetime as dt
 from itertools import pairwise
 from typing import Any
 
+from app.reports.change import whole
+
 SUPPORTED = (
     "summary", "frequency", "aggregate", "ranking", "compare", "trend", "correlation",
     "distribution",
@@ -189,6 +191,40 @@ def normalize(operation: str, data: dict, columns: list[dict]) -> dict:
                 "duplicate_percent": data["duplicate_percent"],
             }
     raise ValueError(f"unsupported operation: {operation}")
+
+
+def changes(trend: dict) -> list[float | None]:
+    """The change of each period against the one before it, as a percentage. None beside a period
+    that the file covers only in part: a half of a week is always less than a week."""
+    points, full = trend["points"], {point["label"] for point in whole(trend)}
+    known = [point["label"] in full for point in points]
+    return [
+        point["percent_change"] if known[at] and at and known[at - 1] else None
+        for at, point in enumerate(points)
+    ]
+
+
+def lowest(ranking: dict) -> list[dict]:
+    """The names at the end of a ranking that are not among the first ones already."""
+    first = {item["label"] for item in ranking["top"]}
+    return [item for item in ranking["bottom"] if item["label"] not in first]
+
+
+def before(data: dict, days: tuple[dt.date, dt.date], now: dict) -> dict:
+    """What the time before brought, beside what the report is about."""
+    [then] = data["columns"]
+    value, brought = then.get("sum"), now.get("sum")
+    known = value is not None and value > 0 and brought is not None
+    return {
+        "kind": "before",
+        "first": days[0].isoformat(),
+        "last": days[1].isoformat(),
+        "value": value,
+        "rows": then.get("count"),
+        "now": brought,
+        "now_rows": now.get("count"),
+        "percent": (brought - value) / value * 100 if known else None,
+    }
 
 
 def average_day(data: dict, columns: list[dict]) -> dict | None:

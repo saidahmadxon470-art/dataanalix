@@ -176,6 +176,8 @@ _REPORTS: dict[str, tuple[int, str]] = {
         "A column looks like personal data (an e-mail, phone or card). Confirm to include it.",
     ),
     "report_not_ready": (409, "The file is still being read. Try again in a moment."),
+    "report_no_dates": (422, "The file has no date column, so days cannot be chosen."),
+    "report_no_rows": (422, "The file has no sales in these days."),
     "report_nothing_to_show": (422, "Nothing could be calculated for this report."),
     "report_too_large": (413, "The report is larger than the allowed size."),
     "report_busy": (503, "Too many reports are being made. Try again shortly."),

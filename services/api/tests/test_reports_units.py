@@ -2,6 +2,7 @@
 the rules for key findings and AI text, and the files themselves (PDF and Excel)."""
 
 import io
+import string
 from datetime import date, timedelta
 
 import pytest
@@ -10,9 +11,10 @@ from dataanalix_engine.analytics import Limits, MemorySource
 from openpyxl import load_workbook
 from reportlab.platypus import Image, KeepTogether, Paragraph, Table
 
+from app.errors import ReportRejected
 from app.reports import ai as report_ai
 from app.reports import collect, detect, findings, fmt, pdf, view, xlsx
-from app.reports.text import STRINGS, Words, missing_keys
+from app.reports.text import LANGUAGES, NOUNS, STRINGS, TEXTS, Words
 
 TOTAL = {"fn": "sum", "column": 5}
 BY_DAY = {"group_by": [{"column": 0, "period": "day"}], "measures": [TOTAL], "limit": 50}
@@ -127,8 +129,14 @@ def plain(story) -> str:
 # --- wording ----------------------------------------------------------------------------------
 
 
-def test_both_languages_have_every_word():
-    assert missing_keys() == []
+def test_every_language_has_every_word_with_the_same_blanks():
+    def blanks(text: str) -> set[str]:
+        return {name for _, name, _, _ in string.Formatter().parse(text) if name}
+
+    assert LANGUAGES == ("en", "uz", "ru") == tuple(STRINGS)
+    for key, texts in TEXTS.items():
+        assert len(texts) == len(LANGUAGES) and all(texts), key
+        assert len({frozenset(blanks(text)) for text in texts}) == 1, key
     for language in STRINGS:
         words = Words(language)
         assert words("kind_sales") and words.status("verified")
@@ -143,8 +151,21 @@ def test_both_languages_have_every_word():
             assert words.status(status)
 
 
+def test_counted_things_take_the_form_their_number_asks_for():
+    russian = Words("ru")
+    told = [russian.many(count, "week") for count in (1, 2, 5, 11, 21, 22, 112)]
+    assert told == [
+        "1 неделя", "2 недели", "5 недель", "11 недель", "21 неделя", "22 недели", "112 недель",
+    ]  # fmt: skip
+    assert [Words("en").many(count, "day") for count in (1, 2)] == ["1 day", "2 days"]
+    assert Words("uz").many(5, "week") == "5 hafta"
+    assert russian.many(1361, "row", fmt.number(1361, "ru")) == "1\u00a0361 строка"
+    for noun, forms in NOUNS.items():
+        assert len(forms) == len(LANGUAGES), noun
+
+
 def test_statuses_are_never_worded_as_better_than_they_are():
-    for language in ("en", "uz"):
+    for language in LANGUAGES:
         words = Words(language)
         assert words.status("verified") != words.status("partially_verified")
         assert words.status("unverified") != words.status("verified")
@@ -155,9 +176,9 @@ def test_every_reason_and_warning_the_engine_can_give_is_worded():
     for code in ("mismatch", "too_large", "busy", "timeout", "unsupported_operation",
                  "run_not_recorded", "analysis_wrong_type",
                  "analysis_too_many_groups"):  # fmt: skip
-        for language in ("en", "uz"):
+        for language in LANGUAGES:
             assert Words(language).reason(code) != Words(language)("r_other")
-    assert Words("en").warning("missing_excluded", 3) == "3 missing values were left out"
+    assert Words("en").warning("missing_excluded", 3) == "empty cells left out: 3"
     assert Words("en").warning("nothing_like_this", 1) is None
 
 
@@ -165,7 +186,38 @@ def test_numbers_are_written_as_each_language_reads_them():
     assert fmt.number(1234567.891, "en") == "1,234,567.89"
     assert fmt.number(1234567.891, "uz") == "1 234 567,89"
     assert fmt.number(5, "en") == "5" and fmt.number(None) == "-"
+    assert fmt.number(1234567.891, "ru") == "1\u00a0234\u00a0567,89"
     assert fmt.number(float("nan")) == "-" and fmt.percent(12.34, "en") == "12.3%"
+    assert fmt.percent(12.34, "uz") == "12,3%" and fmt.percent(12.34, "ru") == "12,3\u00a0%"
+    assert fmt.percent(12.34, "en", signed=True) == "+12.3%"
+    assert fmt.percent(-12.34, "en", signed=True) == "-12.3%"
+    assert fmt.amount(39680.5, "en") == "39,681" and fmt.amount(12.345, "en") == "12.35"
+    units = ("K", "M", "B")
+    assert [fmt.short(n, "en", units) for n in (950, 12_400, 1_250_000, 340.4e6, 2.5e9)] == [
+        "950", "12.4K", "1.3M", "340M", "2.5B",
+    ]  # fmt: skip
+    assert fmt.number(-0.001, "en") == "0" and fmt.number(1e40, "en").count(",") == 13
+
+
+def test_days_are_written_as_people_say_them():
+    def span(*days: str) -> list[str]:
+        first, last = (date.fromisoformat(day) for day in days)
+        return [fmt.span(first, last, language) for language in LANGUAGES]
+
+    assert span("2026-11-01", "2026-11-30") == [
+        "November 2026", "2026-yil noyabr", "ноябрь 2026",
+    ]  # fmt: skip
+    assert span("2026-11-16", "2026-11-22") == [
+        "November 16–22, 2026", "2026-yil 16–22-noyabr", "16–22 ноября 2026",
+    ]  # fmt: skip
+    assert span("2026-11-05", "2026-11-05") == [
+        "November 5, 2026", "2026-yil 5-noyabr", "5 ноября 2026",
+    ]  # fmt: skip
+    for language in LANGUAGES:  # the engine's names of periods never reach a reader
+        for label, kind in (("2026-W48", "week"), ("2026-Q4", "quarter"), ("2026-11", "month")):
+            assert label not in fmt.period(label, kind, language)
+            assert label not in fmt.period(label, kind, language, short=True)
+    assert fmt.period("2026-W48", "week", "en") == "November 23–29, 2026"
 
 
 # --- finding the columns of a shop's file -----------------------------------------------------
@@ -277,8 +329,8 @@ def test_a_withheld_or_failed_section_gives_no_finding():
     assert all(f["section"] != "overview" for f in findings.build(parts))
 
 
-def test_findings_read_in_both_languages_with_the_numbers_of_the_results():
-    for language in ("en", "uz"):
+def test_findings_read_in_every_language_with_the_numbers_of_the_results():
+    for language in LANGUAGES:
         words = Words(language)
         for finding in findings.build(sections()):
             assert "{" not in findings.text(finding, words)
@@ -292,10 +344,10 @@ def test_an_average_day_is_told_with_the_days_it_is_over():
     assert day["params"] == {"value": 1431000 / 240, "count": 240}
     assert (day["section"], day["status"]) == ("daily", "verified")
     assert findings.text(day, Words("en")) == (
-        "An average day brings 5,962.5, over the 240 days that have sales."
+        "A day brings 5,963 on average. Days that have sales: 240."
     )
     assert findings.text(day, Words("uz")) == (
-        "Kuniga o'rtacha savdo 5\u00a0962,5: savdo yozilgan 240 kun bo'yicha."
+        "Kuniga o'rtacha 5\u00a0963 savdo bo'ladi. Savdo yozilgan kunlar: 240."
     )
     for status in ("unverified", "failed"):
         told = findings.build(sections(daily=status))
@@ -323,6 +375,181 @@ def test_a_file_that_does_not_tell_days_has_no_average_day():
     for gaps in ((1, 1, 1, 1, 1, 2, 1, 1), (1, 6, 1, 6), (6, 1, 6), (360, 1, 1, 1, 1), (1,)):
         shown = days_apart(*gaps)
         assert (shown["average"], shown["days"]) == (100, len(gaps) + 1), gaps
+
+
+# --- a report about chosen days ---------------------------------------------------------------
+
+
+def d(text: str) -> date:
+    return date.fromisoformat(text)
+
+
+FILE = (d("2026-09-14"), d("2026-11-29"))
+
+
+def test_the_days_of_a_report_are_those_that_the_file_has():
+    assert collect.covered(None, FILE) == FILE and collect.covered(None, None) is None
+    asked = (d("2026-10-05"), d("2026-10-11"))
+    assert collect.covered(asked, FILE) == asked == collect.covered(asked, None)
+    # The last day of November was a day off: it is still November.
+    assert collect.covered((d("2026-11-01"), d("2026-11-30")), FILE)[1] == d("2026-11-30")
+    # Half of September is not September.
+    assert collect.covered((d("2026-09-01"), d("2026-09-30")), FILE)[0] == d("2026-09-14")
+    with pytest.raises(ReportRejected) as refused:
+        collect.covered((d("2026-12-01"), d("2026-12-31")), FILE)
+    assert refused.value.code == "report_no_rows"
+
+
+def test_what_came_before_is_as_long_or_the_whole_month_before():
+    def before(first: str, last: str):
+        found = collect.time_before((d(first), d(last)), FILE)
+        return found and tuple(day.isoformat() for day in found)
+
+    assert before("2026-11-01", "2026-11-30") == ("2026-10-01", "2026-10-31")
+    assert before("2026-10-05", "2026-10-11") == ("2026-09-28", "2026-10-04")
+    assert before("2026-10-05", "2026-10-05") == ("2026-10-04", "2026-10-04")
+    # The file has only a part of September: a comparison with it would show a growth that is not.
+    assert before("2026-10-01", "2026-10-31") is None
+    assert before("2026-09-14", "2026-09-20") is None
+    assert collect.time_before((d("2026-11-01"), d("2026-11-30")), None) is None
+
+
+class Calculating:
+    """Sections calculated from rows in memory, in place of the database and the stored files."""
+
+    def __init__(self, source: MemorySource):
+        self.source, self.asked = source, {}
+
+    def section(self, sid, title, operation, parameters, filters=None, shape=None) -> dict:
+        self.asked[sid] = filters or []
+        found = analytics.run(self.source, operation, parameters, filters or [], Limits())
+        base = {"id": sid, "title": title, "operation": operation, "run_id": None, "reused": False,
+                "verification": {"status": "verified", "reason": None, "id": None},
+                "columns": view.used_columns(found["columns"]), "warnings": [],
+                "rows_used": found["rows_used"], "rows_total": found["rows_total"]}  # fmt: skip
+        if not found["rows_used"]:
+            return base | {"state": "error", "reason": "no_rows"}
+        data, names = found["data"], found["columns"]
+        shown = shape(data, names) if shape else view.normalize(operation, data, names)
+        return base | {"state": "ok", "view": shown}
+
+    def quality(self, sid, title, profile) -> dict:
+        self.asked[sid] = []
+        return sections()[4]
+
+
+def two_months(november: int = 150) -> MemorySource:
+    """100 a day in October and `november` a day in November, sold at eleven at night."""
+    rows = []
+    for at in range(61):
+        day = date(2026, 10, 1) + timedelta(days=at)
+        amount = 100 if day.month == 10 else november
+        rows.append([f"{day.isoformat()}T23:00:00", ["Non", "Sut"][at % 2], str(amount)])
+    return MemorySource(["Sana", "Mahsulot", "Summa"], rows)
+
+
+NOVEMBER = (date(2026, 11, 1), date(2026, 11, 30))
+
+
+def test_a_month_is_told_beside_the_month_before_it():
+    made = Calculating(two_months())
+    columns = {"date": 0, "product": 1, "amount": 2}
+    parts, days = collect.sales_sections(made, columns, None, NOVEMBER)
+    assert days == NOVEMBER
+    by_id = {part["id"]: part for part in parts}
+    # What changes comes first, the tables for checking last; equal rows are not known for a month.
+    assert [part["id"] for part in parts] == ["trend", "before", "products", "daily", "overview"]
+    # Every part looks at the same days, the last one from morning to night.
+    assert by_id["overview"]["view"]["columns"][0]["sum"] == 150 * 30
+    assert by_id["daily"]["view"]["days"] == 30
+    for sid in ("trend", "products", "daily", "overview"):
+        assert made.asked[sid] == made.asked["overview"] != [], sid
+    then = by_id["before"]["view"]
+    assert (then["first"], then["last"]) == ("2026-10-01", "2026-10-31")
+    assert (then["value"], then["now"], round(then["percent"], 1)) == (3100, 4500, 45.2)
+
+    told = findings.build(parts)
+    assert [f["code"] for f in told[:2]] == ["total", "more"]
+    assert findings.text(told[1], Words("en")) == (
+        "That is 45.2% more than the time before (October 2026), which brought 3,100."
+    )
+    assert "2026-yil oktabr" in findings.text(told[1], Words("uz"))
+    assert "октябрь 2026" in findings.text(told[1], Words("ru"))
+    [sales, day, rows] = findings.figures(parts, Words("en"))
+    assert (sales["value"], sales["note"]) == ("4,500", "+45.2% against the time before")
+    assert (day["value"], rows["value"], rows["note"]) == ("150", "30", "150 each on average")
+
+
+@pytest.mark.parametrize("november, code", [(50, "less"), (103, "as_before"), (105, "more")])
+def test_a_difference_is_told_for_what_it_is(november, code):
+    # 100 a day for 31 days against 30 days: 103 a day brings nearly the same.
+    parts, _ = collect.sales_sections(
+        Calculating(two_months(november)), {"date": 0, "amount": 2}, None, NOVEMBER
+    )
+    assert findings.build(parts)[1]["code"] == code
+
+
+def test_the_whole_file_is_compared_with_nothing():
+    made = Calculating(two_months())
+    parts, days = collect.sales_sections(made, {"date": 0, "amount": 2}, None)
+    assert days == (date(2026, 10, 1), date(2026, 11, 30))
+    assert "before" not in {part["id"] for part in parts}
+    assert "quality" in {part["id"] for part in parts}
+    assert all(filters == [] for filters in made.asked.values())
+    # Without a date column there are no days at all.
+    parts, days = collect.sales_sections(made, {"amount": 2}, None)
+    assert days is None and {part["id"] for part in parts} == {"overview", "quality"}
+
+
+def test_a_time_before_without_sales_is_left_out():
+    rows = [["2026-10-01", "5"], *[[f"2026-11-{at:02}", "7"] for at in range(1, 31)]]
+    made = Calculating(MemorySource(["Sana", "Summa"], rows))
+    week = (date(2026, 11, 1), date(2026, 11, 7))
+    parts, _ = collect.sales_sections(made, {"date": 0, "amount": 1}, None, week)
+    assert made.asked["before"] and "before" not in {part["id"] for part in parts}
+    assert [f["code"] for f in findings.build(parts)][0] == "total"
+
+
+def test_the_change_of_a_part_of_a_week_is_not_told():
+    rows = [[(date(2026, 10, 1) + timedelta(days=at)).isoformat(), "10"] for at in range(28)]
+    found = analytics.run(
+        MemorySource(["Sana", "Summa"], rows), "trend",
+        {"column": 0, "period": "week", "measure": {"fn": "sum", "column": 1}}, [], Limits(),
+    )  # fmt: skip
+    shown = view.normalize("trend", found["data"], found["columns"])
+    # From a Thursday to a Wednesday: the first and the last week are parts of one.
+    assert view.changes(shown) == [None, None, 0, 0, None]
+    assert [p["percent_change"] for p in shown["points"]][1] == 75
+
+
+def test_the_first_page_and_the_first_sheet_say_the_days_and_the_figures():
+    parts, days = collect.sales_sections(
+        Calculating(two_months()), {"date": 0, "product": 1, "amount": 2}, None, NOVEMBER
+    )
+    told = content("uz", parts) | {
+        "days": {"first": days[0].isoformat(), "last": days[1].isoformat(), "whole": False}
+    }
+    text = plain(pdf.build_story(told, "id")[0])
+    assert text.index("2026-yil noyabr") < text.index("4\u00a0500") < text.index("Qisqasi")
+    assert "avvalgi davrga nisbatan +45,2%" in text and "2026-yil oktabr" in text
+    # The average day is on the first page; it is not said again further down.
+    assert "O'rtacha kun" not in text.split("Qanday hisoblandi")[0]
+    book = load_workbook(io.BytesIO(xlsx.render(told, "id")))
+    first = {row[0].value: row[1].value for row in book["Qisqasi"].iter_rows()}
+    assert "2026-yil noyabr" in first and first["Savdo"] == 4500
+    compared = [[cell.value for cell in row] for row in book[
+        "Avvalgi davr bilan solishtirish"].iter_rows(min_row=4)]  # fmt: skip
+    assert compared[0][1:3] == ["2026-yil noyabr", "2026-yil oktabr"]
+    assert compared[1][:3] == ["Savdo", 4500, 3100] and round(compared[1][3], 3) == 0.452
+
+
+def test_a_name_is_not_among_the_best_and_the_worst_at_once():
+    text = plain(pdf.build_story(content("en"), "id")[0])
+    ranked = text.split("Sold most")[1].split("Stores or cities")[0]
+    best, worst = ranked.split("Sold least")
+    names = {"Non", "Sut", "<b>Qand</b>", "=1+1 Sovun", "Чой"}
+    top, bottom = ({name for name in names if name in part} for part in (best, worst))
+    assert len(top) == 3 and bottom == names - top
 
 
 # --- the AI text ------------------------------------------------------------------------------
@@ -364,7 +591,7 @@ def test_the_model_never_sees_numbers_that_failed_verification():
 
 
 def test_the_pdf_of_each_language_is_a_real_document_with_page_numbers():
-    for language in ("en", "uz"):
+    for language in LANGUAGES:
         data = pdf.render(content(language), "11111111-2222-3333-4444-555555555555")
         assert data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF")
         assert data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") >= 1
@@ -382,7 +609,7 @@ def test_what_the_pdf_says_matches_the_status_of_each_section():
     assert words.status("unverified") in text and words.status("partially_verified") in text
     assert words("withheld") in text
     assert "could not be calculated" in text
-    assert "Verification failed" in text  # the banner of a report with a failed section
+    assert words.status("failed") in text  # the banner of a report with a failed section
     # numbers of a withheld section are not carried into the document
     assert "Non" not in text.split(words("s_products"))[1].split(words("s_locations"))[0]
 
@@ -395,7 +622,8 @@ def test_a_report_of_unverified_numbers_cannot_read_as_verified():
     text = plain(story)
     assert words("trust_unverified") in text
     assert words("trust_verified") not in text
-    assert "Total sales are" not in text  # no finding rests on it
+    assert "Sales came to" not in text  # no finding rests on it
+    assert "1,431,000" not in text.split(words("s_overview"))[0]  # nor a number at the top
 
 
 def test_text_from_the_file_cannot_become_markup_or_pull_in_a_file():
@@ -439,22 +667,22 @@ def test_the_excel_file_holds_the_numbers_and_the_statuses():
     parts = sections(overview="unverified")
     data = xlsx.render(content("en", parts), "11111111-2222-3333-4444-555555555555")
     book = load_workbook(io.BytesIO(data))
-    assert book.sheetnames[0] == "Summary" and book.sheetnames[-1] == "Methods"
+    assert book.sheetnames[0] == "In short" and book.sheetnames[-1] == "How calculated"
     text = "\n".join(
         str(c.value) for sheet in book for row in sheet.iter_rows() for c in row if c.value
     )
-    assert "Not independently verified" in text and "Verified" in text
-    methods = book["Methods"]
-    assert any(c.value == "Not independently verified" for row in methods.iter_rows() for c in row)
+    assert "Not checked" in text and "Checked" in text
+    methods = book["How calculated"]
+    assert any(c.value == "Not checked" for row in methods.iter_rows() for c in row)
     products = next(book[n] for n in book.sheetnames if n.startswith("Products"))
     assert len(products._charts) == 1  # a native chart, no picture
 
 
 def test_both_files_hold_the_average_day_as_a_number_of_its_own():
     text = plain(pdf.build_story(content("uz"), "id")[0])
-    assert "Kuniga o'rtacha savdo\n5\u00a0962,5\nSavdo yozilgan kunlar\n240" in text
+    assert "Kuniga o'rtacha savdo\n5\u00a0963\nSavdo yozilgan kunlar: 240" in text
     book = load_workbook(io.BytesIO(xlsx.render(content("uz"), "id")))
-    cells = {row[0].value: row[1].value for row in book["Kunlik o'rtacha"].iter_rows()}
+    cells = {row[0].value: row[1].value for row in book["O'rtacha kun"].iter_rows()}
     assert cells["Kuniga o'rtacha savdo"] == 5962.5
     assert cells["Savdo yozilgan kunlar"] == 240
 
@@ -523,7 +751,7 @@ def test_a_report_of_chosen_calculations_has_no_fixed_findings():
     parts = [section("run1", "s_run", "ranking", {"category": 1, "measure": TOTAL, "n": 2})]
     story, words = pdf.build_story(content("en", parts, kind="runs"), "id")
     assert words("key_findings") not in plain(story)
-    assert "Ranking" in plain(story)
+    assert "The highest and the lowest" in plain(story)
 
 
 def test_the_uzbek_thousands_space_is_drawn_not_replaced():

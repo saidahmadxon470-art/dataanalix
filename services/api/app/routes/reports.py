@@ -32,7 +32,8 @@ def sales_columns(
 ):
     """The sheet and the columns a sales report would use, and how they were read."""
     database, dataset, build = indexed_file(request, principal, token, dataset_id)
-    return service.guess_columns(request.app.state.previews, build, dataset, sheet)
+    profile = service.stored_profile(database, principal, dataset)
+    return service.guess_columns(request.app.state.previews, build, dataset, sheet, profile)
 
 
 @router.post(

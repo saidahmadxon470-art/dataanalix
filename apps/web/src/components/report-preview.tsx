@@ -11,6 +11,14 @@ type View =
   | { kind: "ranking"; top: Item[]; bottom: Item[] }
   | { kind: "groups"; rows: { key: (string | null)[]; values: (number | null)[] }[]; group_count: number }
   | { kind: "stats"; columns: { name: string; count?: number; sum?: number; mean?: number; median?: number }[] }
+  | {
+      kind: "before";
+      first: string;
+      last: string;
+      value: number | null;
+      now: number | null;
+      percent: number | null;
+    }
   | { kind: "average_day"; average: number; days: number }
   | { kind: "quality"; rows: number; duplicate_rows: number; duplicate_percent: number };
 
@@ -25,8 +33,11 @@ const PERIODS: [RegExp, string][] = [
   [/^\d{4}$/, "year"],
 ];
 
-/** A compact look at one section's numbers. The files hold the full tables. */
-export function ReportPreview({ view }: { view: View }) {
+/**
+ * A compact look at one section's numbers. The files hold the full tables.
+ * `now` and `before`: the two stretches of time that a comparison is about, in words.
+ */
+export function ReportPreview({ view, now, before }: { view: View; now?: string; before?: string }) {
   const t = useTranslations("reports.preview");
   const format = useFormatter();
   const words = useDeskWords();
@@ -55,6 +66,12 @@ export function ReportPreview({ view }: { view: View }) {
     );
     const period = PERIODS.find(([shape]) => shape.test(points[0]?.label ?? ""))?.[1];
     return period && points.length > 2 ? <Line points={points} period={period} /> : bars(points);
+  }
+  if (view.kind === "before") {
+    return bars([
+      { label: now ?? "", value: view.now },
+      { label: before ?? words.range(view), value: view.value },
+    ]);
   }
   if (view.kind === "ranking") {
     const several = view.top.length > 5;

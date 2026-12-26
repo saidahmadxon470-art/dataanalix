@@ -9,18 +9,18 @@
 - No rows of the dataset are read into a report: only the engine's totals and labels.
 """
 
+import datetime as dt
 import json
 import logging
 import re
 import time
-from datetime import datetime
 
 from dataanalix_engine import analytics
 from dataanalix_engine import verification as verifier
 
 from app.analysis import service as analysis
 from app.db.database import Database, Row
-from app.errors import AnalysisRejected
+from app.errors import AnalysisRejected, ReportRejected
 from app.models import Principal
 from app.preview.cache import PreviewCache
 from app.reports import view
@@ -280,10 +280,8 @@ def _warnings(found) -> list[dict]:
 
 def sales_period(first: str | None, last: str | None) -> str:
     """A period that gives a readable chart: days for a month or so, weeks, then months."""
-    try:
-        start = datetime.fromisoformat(str(first)).date()
-        end = datetime.fromisoformat(str(last)).date()
-    except (TypeError, ValueError):
+    start, end = _date(first), _date(last)
+    if start is None or end is None:
         return "month"
     days = (end - start).days + 1
     if days <= 45:
@@ -293,35 +291,94 @@ def sales_period(first: str | None, last: str | None) -> str:
     return "quarter" if days > 365 * 6 else "month"
 
 
-def sales_sections(collector: Collector, columns: dict, profile: dict | None) -> list[dict]:
-    """The fixed set of questions a small shop wants answered, from the columns found."""
-    amount = columns["amount"]
+def _date(moment) -> dt.date | None:
+    try:
+        return dt.datetime.fromisoformat(str(moment)).date()
+    except ValueError:
+        return None
+
+
+Days = tuple[dt.date, dt.date]
+# The order they are read in: what changes from day to day first, the tables for checking last.
+READ = (
+    "trend", "before", "products", "categories", "locations", "daily", "overview", "quantity",
+    "quality",
+)  # fmt: skip
+
+
+def covered(asked: Days | None, file: Days | None) -> Days | None:
+    """The days a report is about: those asked for, as far as the file has them."""
+    if asked is None or file is None:
+        return asked or file
+    first, last = max(asked[0], file[0]), min(asked[1], file[1])
+    if first > last:
+        raise ReportRejected("report_no_rows")
+    return asked if _length(asked) - _length((first, last)) <= _closed(asked) else (first, last)
+
+
+def time_before(days: Days, file: Days | None) -> Days | None:
+    """What to compare the days with: the month before a whole month, or else as many days before.
+    None if the file does not have all of them: a part of a month is always less than a month."""
+    first, last = days
+    before = first - dt.timedelta(days=1)
+    if first.day == 1 and (last + dt.timedelta(days=1)).day == 1 and _length(days) <= 31:
+        found = before.replace(day=1), before
+    else:
+        found = first - dt.timedelta(days=_length(days)), before
+    if file is None or (file[0] - found[0]).days > _closed(found):
+        return None
+    return found
+
+
+def _length(days: Days) -> int:
+    return (days[1] - days[0]).days + 1
+
+
+def _closed(days: Days) -> int:
+    """How many days at the edges may have no sales without the file lacking them: a month that
+    begins on a day off is still that month."""
+    return _length(days) // 15
+
+
+def sales_sections(
+    collector: Collector, columns: dict, profile: dict | None, asked: Days | None = None
+) -> tuple[list[dict], Days | None]:
+    """The fixed set of questions a small shop wants answered, from the columns found, and the
+    days they are about. With `asked`, only the sales of those days are looked at."""
+    amount, date = columns["amount"], columns.get("date")
     total = {"fn": "sum", "column": amount}
-    sections: list[dict] = []
-    sections.append(collector.section("overview", "s_overview", "summary", {"columns": [amount]}))
+    file = _file_days(collector, date) if date is not None else None
+    days = covered(asked, file)
+    filters = [_between(date, days)] if asked and days else []
+
+    def section(*args, shape=None, only=filters) -> dict:
+        return collector.section(*args, only, shape)
+
+    sections = [section("overview", "s_overview", "summary", {"columns": [amount]})]
+    before = time_before(days, file) if asked and days else None
+    if before and sections[0]["state"] == "ok":
+        now = sections[0]["view"]["columns"][0]
+        compared = section(
+            "before", "s_before", "summary", {"columns": [amount]},
+            only=[_between(date, before)], shape=lambda data, _: view.before(data, before, now),
+        )  # fmt: skip
+        if compared["state"] != "error":  # nothing was sold then
+            sections.append(compared)
     if columns.get("quantity") is not None:
         sections.append(
-            collector.section(
-                "quantity", "s_quantity", "summary", {"columns": [columns["quantity"]]}
+            section("quantity", "s_quantity", "summary", {"columns": [columns["quantity"]]})
+        )
+    if date is not None:
+        period = sales_period(*days) if days else "month"
+        sections.append(
+            section(
+                "trend", "s_trend", "trend", {"column": date, "period": period, "measure": total}
             )
         )
-    if columns.get("date") is not None:
-        period = "month"
-        span = collector.section(
-            "span", "s_trend", "summary", {"columns": [columns["date"]]}
-        )  # the date range, to choose the period; not shown by itself
-        if span["state"] == "ok":
-            stats = span["view"]["columns"][0]
-            period = sales_period(stats.get("min"), stats.get("max"))
-        trend = collector.section(
-            "trend", "s_trend", "trend",
-            {"column": columns["date"], "period": period, "measure": total},
-        )  # fmt: skip
-        sections.append(trend)
-        daily = collector.section(
+        daily = section(
             "daily", "s_daily", "aggregate",
             {
-                "group_by": [{"column": columns["date"], "period": "day"}],
+                "group_by": [{"column": date, "period": "day"}],
                 "measures": [total],
                 "limit": view.MAX_GROUPS,
             },
@@ -335,13 +392,13 @@ def sales_sections(collector: Collector, columns: dict, profile: dict | None) ->
     ):
         if columns.get(role) is not None:
             sections.append(
-                collector.section(
+                section(
                     sid, title, "ranking", {"category": columns[role], "measure": total, "n": 5}
                 )
             )
     if columns.get("location") is not None:
         sections.append(
-            collector.section(
+            section(
                 "locations",
                 "s_locations",
                 "aggregate",
@@ -354,8 +411,23 @@ def sales_sections(collector: Collector, columns: dict, profile: dict | None) ->
                 },
             )  # fmt: skip
         )
-    sections.append(collector.quality("quality", "s_quality", profile))
-    return sections
+    if not filters:  # what is stored about equal rows is about the whole file
+        sections.append(collector.quality("quality", "s_quality", profile))
+    return sorted(sections, key=lambda section: READ.index(section["id"])), days
+
+
+def _file_days(collector: Collector, date: int) -> Days | None:
+    """The first and the last day of the file. Not shown by itself."""
+    span = collector.section("span", "s_trend", "summary", {"columns": [date]})
+    if span["state"] != "ok":
+        return None
+    stats = span["view"]["columns"][0]
+    first, last = _date(stats.get("min")), _date(stats.get("max"))
+    return (first, last) if first and last else None
+
+
+def _between(column: int, days: Days) -> dict:
+    return {"column": column, "op": "between", "value": [day.isoformat() for day in days]}
 
 
 def sensitive_columns(names: list[str]) -> list[str]:

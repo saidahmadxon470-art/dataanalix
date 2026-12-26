@@ -1,565 +1,813 @@
-"""Every word a report says, in English and Uzbek (Latin script).
+"""Every word a report prints, in the three languages of the site, side by side.
 
-Reports keep codes and numbers in their stored content and are worded only when a file is made,
-so the wording lives in one place and a missing translation is caught by a test. Uzbek uses the
-plain apostrophe, as the web app does.
+`Words` picks one language. Numbers and dates are written by `fmt`, and what depends on a number
+("1 week", "5 weeks", "5 недель") by `Words.many`.
 """
 
-LANGUAGES = ("en", "uz")
+LANGUAGES = ("en", "uz", "ru")
 
-STRINGS: dict[str, dict[str, str]] = {
-    "en": {
-        "app": "DATAANALIX",
-        "report": "Report",
-        "kind_sales": "Sales report",
-        "kind_runs": "Analysis report",
-        "generated": "Generated",
-        "dataset": "Dataset",
-        "file": "File",
-        "version_original": "Original file",
-        "version_cleaned": "Cleaned version",
-        "sheet": "Sheet",
-        "rows": "Rows",
-        "columns": "Columns",
-        "fingerprint": "File fingerprint (SHA-256, first 12)",
-        "report_id": "Report ID",
-        "columns_used": "Columns used",
-        "role_date": "Date",
-        "role_amount": "Sales amount",
-        "role_product": "Product",
-        "role_category": "Category",
-        "role_location": "Store or city",
-        "role_quantity": "Quantity",
-        "status_verified": "Verified",
-        "status_partially_verified": "Partly verified",
-        "status_unverified": "Not independently verified",
-        "status_failed": "Verification failed",
-        "status_error": "Not calculated",
-        "status_skipped": "Skipped",
-        "trust_title": "How far to trust these numbers",
-        "trust_verified": "Every number in this report was calculated a second time by a separate "
-        "checker that uses no AI, and matched. That confirms the arithmetic. Whether the file "
-        "itself is complete and right, only you can know.",
-        "trust_reading": "Every number was calculated a second time and matched, but a part of the "
-        "file could be read in more than one way, and the likeliest one was taken. Please look at "
-        '"How the file was read" below.',
-        "trust_partially_verified": "Nothing disagreed, but some numbers could not be calculated a "
-        "second time. Sections marked below are not confirmed.",
-        "trust_unverified": "These numbers come from the analytics engine but were not checked a "
-        "second time. Do not treat them as confirmed.",
-        "trust_failed": "At least one section failed verification. Its numbers are not shown. "
-        "The other sections are labelled with their own status.",
-        "trust_counts": "Sections: {verified} verified, {partially_verified} partly verified, "
-        "{unverified} not independently verified, {failed} failed, {errors} not calculated.",
-        "withheld": "The numbers of this section are not shown because verification failed.",
-        "not_calculated": "This section could not be calculated: {reason}.",
-        "skipped": "This section was skipped: {reason}.",
-        "reused": "Reused an earlier calculation of the same question on the same file.",
-        "unverified_note": "These numbers were not checked a second time ({reason}). Treat them "
-        "as unconfirmed.",
-        "partial_note": "Some numbers could not be calculated a second time ({reason}). Treat "
-        "them as not fully confirmed.",
-        "guessed_note": "Calculated twice with the same result, but a part of the file was read by "
-        'guess. See "How the file was read".',
-        "reading_title": "How the file was read",
-        "reading_check": "Please check",
-        "reading_confirmed": "The person who made this report looked at this and confirmed it.",
-        "n_number": 'Numbers in "{name}": {written} was read as {read}.',
-        "n_number_unsure": 'Numbers in "{name}": {written} was read as {read}, but it could mean '
-        "another number.",
-        "n_date": 'Dates in "{name}": {written} was read as {read} (day, month, year).',
-        "n_date_unsure": 'Dates in "{name}": {written} was read as {read} (day, month, year). '
-        "The month may come first instead.",
-        "n_moment": 'Times in "{name}" are told in Tashkent time: {written} was read as {read} '
-        "(day, month, year).",
-        "n_unclear": '"{name}" was left as text, because {written} can be two different numbers.',
-        "n_not_number": '"{name}" has entries that are not numbers, such as {written}.',
-        "n_title": "Lines above the table that are not data: {count}.",
-        "n_totals": "Total rows and what is written under them, left out of the sums: {count}. The "
-        "first one: {written}.",
-        "n_totals_unsure": "Total rows left out of the sums: {count}. The first one: {written}. A "
-        "total written in the file differs from the sum of its rows.",
-        "n_maybe_total": "Rows that look like totals but were counted as sales: {count}. The first "
-        "one is row {row} of the table: {written}.",
-        "n_joined": "Sheets with the same columns were put together: {names}.",
-        "n_multiplied": "The file has no column for the amount of a sale, so it was calculated: "
-        "{names}. Discounts are not counted.",
-        "n_chosen": '{role}: the column "{name}" was taken, but another one may fit too.',
-        "n_sheet": 'Only the sheet "{name}" is in this report. Not included: {names}.',
-        "n_sheet_unsure": 'The sheet "{name}" was taken for this report. Not included: {names}.',
-        "key_findings": "Key findings",
-        "findings_note": "Written by fixed rules from numbers that were verified or partly "
-        "verified. Nothing here comes from AI.",
-        "no_findings": "No findings could be drawn from verified numbers.",
-        "ai_title": "AI-written summary and recommendations",
-        "ai_note": "Written by an AI model from the results above. It is interpretation, not a "
-        "verified result: every number in it was checked to appear in the results, but the "
-        "conclusions were not checked.",
-        "ai_summary": "Summary",
-        "ai_recommendations": "Recommendations",
-        "ai_caveats": "Cautions",
-        "ai_off": "No AI summary was requested.",
-        "ai_unavailable": "An AI summary was requested but the AI provider was not available.",
-        "ai_withheld": "An AI summary was written but withheld: it contained a number that is not "
-        "in the results.",
-        "ai_disabled": "An AI summary was not written because sending results to the AI provider "
-        "is turned off.",
-        "methods": "Methods and checks",
-        "method_operation": "Calculation",
-        "method_columns": "Columns",
-        "method_rows": "Rows used",
-        "method_status": "Status",
-        "method_run": "Run ID",
-        "method_text": "Every figure comes from the DATAANALIX analytics engine, calculated from "
-        "the uploaded file. A separate checker that uses no AI then reads the file again and "
-        "calculates the same numbers with its own code. The status of each section is the "
-        "outcome of that check.",
-        "limitations": "Limitations",
-        "privacy": "This report holds totals and labels only. It does not contain rows of your "
-        "file.",
-        "page": "Page",
-        "of": "of",
-        "more_rows": "{count} more rows are in the Excel file.",
-        "all_in_excel": "Showing {shown} of {total}. The Excel file holds the full list.",
-        "top": "Highest",
-        "bottom": "Lowest",
-        "share": "Share, %",
-        "value": "Value",
-        "label": "Label",
-        "column": "Column",
-        "count": "Count",
-        "missing": "Missing",
-        "total": "Total",
-        "mean": "Average",
-        "median": "Median",
-        "min": "Smallest",
-        "max": "Largest",
-        "period": "Period",
-        "rows_in_period": "Records",
-        "change": "Change",
-        "change_percent": "Change, %",
-        "first": "First",
-        "second": "Second",
-        "difference": "Difference",
-        "ratio": "Ratio",
-        "group": "Group",
-        "groups_shown": "Groups: {count}",
-        "distinct": "Distinct values",
-        "other": "All others",
-        "correlation": "Correlation",
-        "pairs": "Pairs",
-        "pair_rows": "Rows used",
-        "std_dev": "Standard deviation",
-        "from": "From",
-        "to": "To",
-        "quantile": "Percentile",
-        "histogram": "Histogram",
-        # section titles
-        "s_overview": "Sales overview",
-        "s_quantity": "Quantity sold",
-        "s_trend": "Sales over time",
-        "s_daily": "An average day",
-        "s_products": "Products by sales",
-        "s_categories": "Categories by sales",
-        "s_locations": "Sales by store or city",
-        "s_quality": "Data quality",
-        "s_run": "Calculation",
-        # operation names
-        "op_summary": "Summary of columns",
-        "op_frequency": "Frequency of values",
-        "op_aggregate": "Totals by group",
-        "op_ranking": "Ranking",
-        "op_compare": "Comparison",
-        "op_trend": "Trend over time",
-        "op_correlation": "Correlation",
-        "op_distribution": "Distribution",
-        "op_ratio": "Ratio",
-        "op_crosstab": "Cross-tabulation",
-        "op_outliers": "Outliers",
-        "op_profile": "Duplicate rows",
-        "op_rows": "Rows",
-        "of_column": "{fn} of {column}",
-        "fn_count": "Count",
-        "fn_unique": "Distinct count",
-        "fn_sum": "Sum",
-        "fn_mean": "Average",
-        "fn_median": "Median",
-        "fn_min": "Smallest",
-        "fn_max": "Largest",
-        "fn_variance": "Variance",
-        "fn_std_dev": "Standard deviation",
-        "records": "Records",
-        # an average day
-        "average_day": "Sales on an average day",
-        "days_with_sales": "Days that have sales",
-        # quality
-        "q_rows": "Rows in the sheet",
-        "q_duplicates": "Duplicate rows",
-        "q_duplicates_percent": "Duplicate rows, %",
-        # reasons (verification and calculation)
-        "r_mismatch": "a recalculated number differs from the stored one",
-        "r_too_large": "the table is too large to check again",
-        "r_busy": "the checker was busy",
-        "r_timeout": "the check ran out of time",
-        "r_unsupported_operation": "this kind of result has no second calculation yet",
-        "r_run_not_recorded": "the calculation could not be saved to the history",
-        "r_file_not_ready": "the file was not ready",
-        "r_verification_error": "the checker failed",
-        "r_precision_limited": "numbers beyond exact precision",
-        "r_dataset_changed": "the file is not the one the result was calculated from",
-        "r_reading": "a part of the file was read by guess",
-        "r_other": "see the verification record",
-        "r_analysis_wrong_type": "a column does not hold the kind of values needed",
-        "r_analysis_too_many_groups": "there are too many different values to list",
-        "r_analysis_too_large": "the file is too large for this calculation",
-        "r_analysis_timeout": "the calculation ran out of time",
-        "r_analysis_busy": "the server was busy",
-        "r_analysis_bad_column": "a column was not found",
-        "r_analysis_failed": "the calculation failed",
-        "r_report_time_limit": "the report ran out of time",
-        "r_profile_missing": "the dataset has no stored data profile",
-        "r_no_rows": "no rows matched",
-        "r_not_found": "the calculation is no longer in the history",
-        # findings
-        "f_total": "Total sales are {total} over {rows} records, an average of {mean} per record.",
-        "f_total_range": "Sales cover {first} to {last}.",
-        "f_average_day": "An average day brings {value}, over the {count} days that have sales.",
-        "f_best_period": "The best {period} was {label} with {value}.",
-        "f_worst_period": "The weakest {period} was {label} with {value}.",
-        "f_trend_up": "In the last {count} {periods} sales were {percent}% higher than in the "
-        "{count} before.",
-        "f_trend_down": "In the last {count} {periods} sales were {percent}% lower than in the "
-        "{count} before.",
-        "f_trend_same": "Sales show no clear change: the last {count} {periods} and the {count} "
-        "before differ by {percent}%, which is usual for this file.",
-        "f_top_item": "{label} is first by sales with {value}, {share}% of the total.",
-        "f_top3": "The three highest account for {share}% of the total.",
-        "f_bottom_item": "{label} is last of the ranked values with {value}.",
-        "f_duplicates": "{count} duplicate rows ({percent}% of rows) were found. Check that "
-        "sales are not counted twice.",
-        "f_same_rows": "{count} rows ({percent}%) are the same as another row. That is normal when "
-        "the same goods are sold several times a day.",
-        "f_missing": "{count} values of the sales amount are missing and were left out.",
-        "p_day": "day",
-        "p_week": "week",
-        "p_month": "month",
-        "p_quarter": "quarter",
-        "p_year": "year",
-        "pp_day": "days",
-        "pp_week": "weeks",
-        "pp_month": "months",
-        "pp_quarter": "quarters",
-        "pp_year": "years",
-        # limitations
-        "l_columns_guessed": "Columns were chosen from their names and numbers. Check the list of "
-        "columns used and generate the report again with other columns if one is wrong.",
-        "l_no_amount": "No numeric sales column was found, so no sales report can be made.",
-        "l_no_date": "No date column was found, so there is no trend over time.",
-        "l_amount_is_price": "The sales amount column is a price. Totals are sums of the price "
-        "column, not price times quantity.",
-        "l_section_cap": "Tables show up to {rows} rows and charts up to {points} points. Excel "
-        "holds more.",
-        "l_partial_edge": "A first or last period that the file covers only in part is on the "
-        "chart, but was not used to find the weakest period or a change.",
-        "l_ai_numbers": "Numbers in the AI text are checked to appear in the results; the "
-        "conclusions are not verified.",
-        "l_currency": "Amounts are shown as they are in the file, without a currency.",
-        "l_no_profile": "Duplicate rows are not reported because the dataset has no stored data "
-        "profile.",
-        # warnings from the engine
-        "w_missing_excluded": "{count} missing values were left out",
-        "w_invalid_excluded": "{count} unreadable values were left out",
-        "w_periods_without_rows": "{count} periods have no records and count as zero",
-        "w_edge_periods_may_be_partial": "the first and last periods may be partial",
-        "w_top_bottom_overlap": "few categories: the highest and lowest lists overlap",
-        "w_precision_limited": "very large numbers lose exactness",
-        "w_division_by_zero": "a division by zero gave no value",
-        "w_similar_categories": "some labels differ only in capitals or spaces",
-        "w_correlation_not_causation": "correlation does not show cause",
-        "w_small_sample": "the sample is small",
-        # excel
-        "x_summary": "Summary",
-        "x_methods": "Methods",
-        "x_chart": "Chart",
-        "x_status_col": "Status",
-    },
-    "uz": {
-        "app": "DATAANALIX",
-        "report": "Hisobot",
-        "kind_sales": "Savdo hisoboti",
-        "kind_runs": "Tahlil hisoboti",
-        "generated": "Tayyorlangan",
-        "dataset": "Dataset",
-        "file": "Fayl",
-        "version_original": "Asl fayl",
-        "version_cleaned": "Tozalangan versiya",
-        "sheet": "Varaq",
-        "rows": "Qatorlar",
-        "columns": "Ustunlar",
-        "fingerprint": "Fayl izi (SHA-256, dastlabki 12)",
-        "report_id": "Hisobot ID",
-        "columns_used": "Ishlatilgan ustunlar",
-        "role_date": "Sana",
-        "role_amount": "Savdo summasi",
-        "role_product": "Mahsulot",
-        "role_category": "Kategoriya",
-        "role_location": "Do'kon yoki shahar",
-        "role_quantity": "Miqdor",
-        "status_verified": "Tasdiqlangan",
-        "status_partially_verified": "Qisman tasdiqlangan",
-        "status_unverified": "Mustaqil tekshirilmagan",
-        "status_failed": "Tekshiruvdan o'tmadi",
-        "status_error": "Hisoblanmadi",
-        "status_skipped": "O'tkazib yuborildi",
-        "trust_title": "Bu sonlarga qanchalik ishonish mumkin",
-        "trust_verified": "Hisobotdagi har bir son AI ishlatmaydigan alohida tekshiruvchi "
-        "tomonidan ikkinchi marta hisoblandi va mos keldi. Bu hisob-kitob to'g'riligini "
-        "bildiradi. Fayldagi ma'lumotning o'zi to'liq va to'g'riligini esa faqat siz bilasiz.",
-        "trust_reading": "Har bir son ikki marta hisoblandi va mos keldi, lekin faylning bir "
-        "qismini turlicha o'qish mumkin edi va eng ehtimollisi olindi. Quyidagi \"Fayl qanday "
-        "o'qildi\" qismini ko'rib chiqing.",
-        "trust_partially_verified": "Hech narsa farq qilmadi, lekin ba'zi sonlarni ikkinchi marta "
-        "hisoblab bo'lmadi. Quyida belgilangan bo'limlar to'liq tasdiqlanmagan.",
-        "trust_unverified": "Bu sonlar tahlil dvigatelidan olingan, lekin ikkinchi marta "
-        "tekshirilmagan. Ularni tasdiqlangan deb hisoblamang.",
-        "trust_failed": "Kamida bitta bo'lim tekshiruvdan o'tmadi. Uning sonlari ko'rsatilmaydi. "
-        "Boshqa bo'limlar o'z holati bilan belgilangan.",
-        "trust_counts": "Bo'limlar: {verified} tasdiqlangan, {partially_verified} qisman "
-        "tasdiqlangan, {unverified} mustaqil tekshirilmagan, {failed} tekshiruvdan o'tmagan, "
-        "{errors} hisoblanmagan.",
-        "withheld": "Tekshiruvdan o'tmagani uchun bu bo'limning sonlari ko'rsatilmaydi.",
-        "not_calculated": "Bu bo'limni hisoblab bo'lmadi: {reason}.",
-        "skipped": "Bu bo'lim o'tkazib yuborildi: {reason}.",
-        "reused": "Shu fayldagi xuddi shu savolning avvalgi hisobi qayta ishlatildi.",
-        "unverified_note": "Bu sonlar ikkinchi marta tekshirilmagan ({reason}). Ularni "
-        "tasdiqlanmagan deb hisoblang.",
-        "partial_note": "Ba'zi sonlarni ikkinchi marta hisoblab bo'lmadi ({reason}). Ularni "
-        "to'liq tasdiqlanmagan deb hisoblang.",
-        "guessed_note": "Ikki marta hisoblandi va mos keldi, lekin faylning bir qismi taxmin bilan "
-        "o'qilgan. \"Fayl qanday o'qildi\" qismiga qarang.",
-        "reading_title": "Fayl qanday o'qildi",
-        "reading_check": "Tekshiring",
-        "reading_confirmed": "Hisobotni yaratgan odam buni ko'rib chiqdi va tasdiqladi.",
-        "n_number": '"{name}" ustunidagi sonlar: {written} yozuvi {read} deb o\'qildi.',
-        "n_number_unsure": '"{name}" ustunidagi sonlar: {written} yozuvi {read} deb o\'qildi, '
-        "lekin u boshqa sonni bildirishi ham mumkin.",
-        "n_date": '"{name}" ustunidagi sanalar: {written} yozuvi {read} deb o\'qildi (kun, oy, '
-        "yil).",
-        "n_date_unsure": '"{name}" ustunidagi sanalar: {written} yozuvi {read} deb o\'qildi (kun, '
-        "oy, yil). Balki oy oldin yozilgandir.",
-        "n_moment": '"{name}" ustunidagi vaqtlar Toshkent vaqti bilan olindi: {written} yozuvi '
-        "{read} deb o'qildi (kun, oy, yil).",
-        "n_unclear": '"{name}" ustuni matn deb qoldirildi: {written} yozuvi ikki xil sonni '
-        "bildirishi mumkin.",
-        "n_not_number": '"{name}" ustunida son bo\'lmagan yozuvlar bor, masalan: {written}.',
-        "n_title": "Jadval ustidagi ma'lumot bo'lmagan qatorlar: {count} ta.",
-        "n_totals": "Jami qatorlari va ularning ostidagi yozuvlar savdoga qo'shilmadi: {count} ta. "
-        "Birinchisi: {written}.",
-        "n_totals_unsure": "Jami qatorlari savdoga qo'shilmadi: {count} ta. Birinchisi: {written}. "
-        "Faylda yozilgan jami o'z qatorlarining yig'indisiga teng emas.",
-        "n_maybe_total": "Jami qatoriga o'xshagan, lekin savdo deb hisoblangan qatorlar: {count} "
-        "ta. Birinchisi jadvalning {row}-qatori: {written}.",
-        "n_joined": "Ustunlari bir xil varaqlar birlashtirildi: {names}.",
-        "n_multiplied": "Faylda savdo summasi ustuni yo'q, shuning uchun u hisoblab chiqildi: "
-        "{names}. Chegirmalar hisobga olinmagan.",
-        "n_chosen": "{role}: \"{name}\" ustuni olindi, lekin boshqasi ham to'g'ri kelishi mumkin.",
-        "n_sheet": 'Bu hisobotda faqat "{name}" varag\'i bor. Kirmagan varaqlar: {names}.',
-        "n_sheet_unsure": 'Hisobot uchun "{name}" varag\'i olindi. Kirmagan varaqlar: {names}.',
-        "key_findings": "Asosiy xulosalar",
-        "findings_note": "Tasdiqlangan yoki qisman tasdiqlangan sonlardan qat'iy qoidalar bilan "
-        "yozilgan. Bu yerda AI ishtirok etmagan.",
-        "no_findings": "Tasdiqlangan sonlardan xulosa chiqarib bo'lmadi.",
-        "ai_title": "AI yozgan xulosa va tavsiyalar",
-        "ai_note": "AI model yuqoridagi natijalardan yozgan. Bu talqin, tasdiqlangan natija "
-        "emas: undagi har bir son natijalarda borligi tekshirilgan, lekin xulosalar "
+TEXTS: dict[str, tuple[str, str, str]] = {
+    # --- the report itself ---------------------------------------------------------------------
+    "app": ("DATAANALIX", "DATAANALIX", "DATAANALIX"),
+    "kind_sales": ("Sales report", "Savdo hisoboti", "Отчёт о продажах"),
+    "kind_runs": ("Chosen calculations", "Tanlangan hisob-kitoblar", "Выбранные расчёты"),
+    "generated": ("Made on", "Tayyorlangan", "Составлен"),
+    "days": ("Days", "Kunlar", "Дни"),
+    "whole_file": ("the whole file", "butun fayl", "весь файл"),
+    "dataset": ("About the file", "Fayl haqida", "О файле"),
+    "file": ("File", "Fayl", "Файл"),
+    "version_original": ("As uploaded", "Yuklangan holida", "Как загружен"),
+    "version_cleaned": ("Mended copy", "Tuzatilgan nusxa", "Исправленная копия"),
+    "version": ("Version", "Holati", "Версия"),
+    "sheet": ("Sheet", "Varaq", "Лист"),
+    "rows": ("Rows", "Qatorlar", "Строки"),
+    "columns": ("Columns", "Ustunlar", "Столбцы"),
+    "fingerprint": (
+        "Fingerprint of the file (first 12 characters)",
+        "Fayl izi (dastlabki 12 belgi)",
+        "Отпечаток файла (первые 12 знаков)",
+    ),
+    "report_id": ("Number of the report", "Hisobot raqami", "Номер отчёта"),
+    "columns_used": ("Columns used", "Ishlatilgan ustunlar", "Использованные столбцы"),
+    "role_date": ("Date", "Sana", "Дата"),
+    "role_amount": ("Amount of the sale", "Savdo summasi", "Сумма продажи"),
+    "role_product": ("Product", "Mahsulot", "Товар"),
+    "role_category": ("Category", "Toifa", "Категория"),
+    "role_location": ("Store or city", "Do'kon yoki shahar", "Магазин или город"),
+    "role_quantity": ("Quantity", "Soni", "Количество"),
+    # --- how far the figures can be trusted ----------------------------------------------------
+    "status_verified": ("Checked", "Tekshirildi", "Проверено"),
+    "status_partially_verified": (
+        "Partly checked",
+        "Bir qismi tekshirildi",
+        "Проверено частично",
+    ),
+    "status_unverified": ("Not checked", "Tekshirilmagan", "Не проверено"),
+    "status_failed": (
+        "Did not pass the check",
+        "Tekshiruvdan o'tmadi",
+        "Не прошло проверку",
+    ),
+    "status_error": ("Could not be calculated", "Hisoblab bo'lmadi", "Не удалось посчитать"),
+    "status_skipped": ("Left out", "Kiritilmagan", "Не вошло"),
+    "trust_verified": (
+        "Every figure was calculated twice, in two different ways, and matched. Whether the file "
+        "itself is complete and right, only you know.",
+        "Har bir son ikki xil yo'l bilan ikki marta hisoblandi va mos keldi. Faylning o'zi to'liq "
+        "va to'g'riligini esa faqat siz bilasiz.",
+        "Каждое число посчитано дважды, разными способами, и совпало. Полон ли сам файл и нет ли "
+        "в нём ошибок, знаете только вы.",
+    ),
+    "trust_reading": (
+        "Every figure was calculated twice and matched, but a part of the file could be read in "
+        "more than one way, and the likeliest one was taken. See what to check below.",
+        "Har bir son ikki marta hisoblandi va mos keldi, lekin faylning bir qismini turlicha "
+        "o'qish mumkin edi va eng ehtimollisi olindi. Nimani tekshirish kerakligi quyida.",
+        "Каждое число посчитано дважды и совпало, но часть файла можно было прочитать "
+        "по-разному, и взято самое вероятное. Что проверить, написано ниже.",
+    ),
+    "trust_partially_verified": (
+        "Nothing differed, but some figures could not be calculated a second time. They are "
+        "marked below.",
+        "Hech narsa farq qilmadi, lekin ba'zi sonlarni ikkinchi marta hisoblab bo'lmadi. Ular "
+        "quyida belgilangan.",
+        "Расхождений нет, но некоторые числа не удалось посчитать второй раз. Они отмечены ниже.",
+    ),
+    "trust_unverified": (
+        "The figures come from your file, but they were not calculated a second time. Do not take "
+        "them as confirmed.",
+        "Sonlar faylingizdan olindi, lekin ikkinchi marta hisoblab ko'rilmadi. Ularni "
+        "tasdiqlangan deb hisoblamang.",
+        "Числа взяты из вашего файла, но второй раз не пересчитаны. Не считайте их "
+        "подтверждёнными.",
+    ),
+    "trust_failed": (
+        "At least one part did not pass the check, and its figures are not shown. The other parts "
+        "say how they were checked.",
+        "Kamida bitta bo'lim tekshiruvdan o'tmadi, uning sonlari ko'rsatilmaydi. Boshqa "
+        "bo'limlarda qanday tekshirilgani yozilgan.",
+        "Хотя бы одна часть не прошла проверку, её числа не показаны. У остальных частей "
+        "написано, как они проверены.",
+    ),
+    "trust_counts": (
+        "Parts of the report: {verified} checked, {partially_verified} partly checked, "
+        "{unverified} not checked, {failed} did not pass, {errors} not calculated.",
+        "Hisobot bo'limlari: {verified} tekshirildi, {partially_verified} qisman tekshirildi, "
+        "{unverified} tekshirilmagan, {failed} o'tmadi, {errors} hisoblanmadi.",
+        "Части отчёта: проверено {verified}, частично {partially_verified}, не проверено "
+        "{unverified}, не прошло {failed}, не посчитано {errors}.",
+    ),
+    "withheld": (
+        "These figures did not pass the check, so they are not shown.",
+        "Bu sonlar tekshiruvdan o'tmadi, shuning uchun ko'rsatilmaydi.",
+        "Эти числа не прошли проверку, поэтому не показаны.",
+    ),
+    "not_calculated": (
+        "This part could not be calculated: {reason}.",
+        "Bu bo'limni hisoblab bo'lmadi: {reason}.",
+        "Эту часть не удалось посчитать: {reason}.",
+    ),
+    "skipped": (
+        "This part was left out: {reason}.",
+        "Bu bo'lim kiritilmadi: {reason}.",
+        "Эта часть не вошла: {reason}.",
+    ),
+    "unverified_note": (
+        "These figures were not calculated a second time ({reason}). Do not take them as "
+        "confirmed.",
+        "Bu sonlar ikkinchi marta hisoblab ko'rilmagan ({reason}). Ularni tasdiqlanmagan deb "
+        "hisoblang.",
+        "Эти числа не пересчитаны второй раз ({reason}). Не считайте их подтверждёнными.",
+    ),
+    "partial_note": (
+        "Some of these figures could not be calculated a second time ({reason}).",
+        "Bu yerdagi ba'zi sonlarni ikkinchi marta hisoblab bo'lmadi ({reason}).",
+        "Некоторые из этих чисел не удалось посчитать второй раз ({reason}).",
+    ),
+    "guessed_note": (
+        "Calculated twice and matched, but a part of the file was read by a guess. See “How the "
+        "file was read”.",
+        "Ikki marta hisoblandi va mos keldi, lekin faylning bir qismi taxmin bilan o'qilgan. "
+        "“Fayl qanday o'qildi” qismiga qarang.",
+        "Посчитано дважды и совпало, но часть файла прочитана по догадке. Смотрите «Как "
+        "прочитан файл».",
+    ),
+    # --- how the file was read -----------------------------------------------------------------
+    "reading_title": ("How the file was read", "Fayl qanday o'qildi", "Как прочитан файл"),
+    "reading_check": ("Please check", "Tekshiring", "Проверьте"),
+    "reading_confirmed": (
+        "The person who made this report looked at this and confirmed it.",
+        "Hisobotni yaratgan odam buni ko'rib chiqdi va tasdiqladi.",
+        "Тот, кто делал отчёт, посмотрел это и подтвердил.",
+    ),
+    "n_number": (
+        "Numbers in “{name}”: {written} was read as {read}.",
+        "“{name}” ustunidagi sonlar: {written} yozuvi {read} deb o'qildi.",
+        "Числа в «{name}»: {written} прочитано как {read}.",
+    ),
+    "n_number_unsure": (
+        "Numbers in “{name}”: {written} was read as {read}, but it could mean another number.",
+        "“{name}” ustunidagi sonlar: {written} yozuvi {read} deb o'qildi, lekin u boshqa sonni "
+        "bildirishi ham mumkin.",
+        "Числа в «{name}»: {written} прочитано как {read}, но это может быть и другое число.",
+    ),
+    "n_date": (
+        "Dates in “{name}”: {written} was read as {read} (day, month, year).",
+        "“{name}” ustunidagi sanalar: {written} yozuvi {read} deb o'qildi (kun, oy, yil).",
+        "Даты в «{name}»: {written} прочитано как {read} (день, месяц, год).",
+    ),
+    "n_date_unsure": (
+        "Dates in “{name}”: {written} was read as {read} (day, month, year), but the month may "
+        "come first.",
+        "“{name}” ustunidagi sanalar: {written} yozuvi {read} deb o'qildi (kun, oy, yil), lekin "
+        "oy oldin yozilgan bo'lishi ham mumkin.",
+        "Даты в «{name}»: {written} прочитано как {read} (день, месяц, год), но, возможно, "
+        "первым записан месяц.",
+    ),
+    "n_moment": (
+        "Times in “{name}” are told in Tashkent time: {written} was read as {read} (day, month, "
+        "year).",
+        "“{name}” ustunidagi vaqtlar Toshkent vaqti bilan olindi: {written} yozuvi {read} deb "
+        "o'qildi (kun, oy, yil).",
+        "Время в «{name}» показано по Ташкенту: {written} прочитано как {read} (день, месяц, год).",
+    ),
+    "n_unclear": (
+        "“{name}” was left as text, because {written} can be two different numbers.",
+        "“{name}” ustuni matn deb qoldirildi, chunki {written} yozuvi ikki xil sonni bildirishi "
+        "mumkin.",
+        "«{name}» оставлен текстом: {written} может означать два разных числа.",
+    ),
+    "n_not_number": (
+        "“{name}” has entries that are not numbers, such as {written}.",
+        "“{name}” ustunida son bo'lmagan yozuvlar bor, masalan: {written}.",
+        "В «{name}» есть записи, которые не являются числами, например {written}.",
+    ),
+    "n_title": (
+        "Lines above the table that were left out: {count}.",
+        "Jadval ustidagi {count} ta qator olinmadi.",
+        "Над таблицей пропущено строк: {count}.",
+    ),
+    "n_totals": (
+        "Total rows and what is written under them were left out, so that nothing is added up "
+        "twice: {count}. The first one: {written}.",
+        "Jami qatorlari va ularning ostidagi yozuvlar olinmadi, aks holda savdo ikki marta "
+        "qo'shilardi: {count} ta. Birinchisi: {written}.",
+        "Итоговые строки и то, что под ними, не взяты, чтобы ничего не посчиталось дважды: "
+        "{count}. Первая: {written}.",
+    ),
+    "n_totals_unsure": (
+        "Total rows were left out: {count}. The first one: {written}. A total written in the file "
+        "differs from the sum of its rows.",
+        "Jami qatorlari olinmadi: {count} ta. Birinchisi: {written}. Faylda yozilgan jami o'z "
+        "qatorlarining yig'indisiga teng emas.",
+        "Итоговые строки не взяты: {count}. Первая: {written}. Итог, записанный в файле, не "
+        "равен сумме его строк.",
+    ),
+    "n_maybe_total": (
+        "Rows that look like totals but were counted as sales: {count}. The first one is row "
+        "{row}: {written}.",
+        "Jami qatoriga o'xshagan, lekin savdo deb hisoblangan qatorlar: {count} ta. Birinchisi "
+        "{row}-qator: {written}.",
+        "Похожи на итоги, но посчитаны как продажи: {count}. Первая из них — строка {row}: "
+        "{written}.",
+    ),
+    "n_joined": (
+        "Sheets with the same columns were put together: {names}.",
+        "Ustunlari bir xil varaqlar birlashtirildi: {names}.",
+        "Листы с одинаковыми столбцами собраны вместе: {names}.",
+    ),
+    "n_multiplied": (
+        "The file has no column for the amount of a sale, so it was calculated: {names}. "
+        "Discounts are not counted.",
+        "Faylda savdo summasi ustuni yo'q, shuning uchun u hisoblab chiqildi: {names}. "
+        "Chegirmalar hisobga olinmagan.",
+        "В файле нет суммы продажи, поэтому она посчитана: {names}. Скидки не учтены.",
+    ),
+    "n_chosen": (
+        "{role}: the column “{name}” was taken, but another one may fit too.",
+        "{role}: “{name}” ustuni olindi, lekin boshqasi ham to'g'ri kelishi mumkin.",
+        "{role}: взят столбец «{name}», но может подойти и другой.",
+    ),
+    "n_sheet": (
+        "Only the sheet “{name}” is in this report. Not included: {names}.",
+        "Bu hisobotda faqat “{name}” varag'i bor. Kirmagan varaqlar: {names}.",
+        "В отчёт входит только лист «{name}». Не входят: {names}.",
+    ),
+    "n_sheet_unsure": (
+        "The sheet “{name}” was taken for the report. Not included: {names}.",
+        "Hisobot uchun “{name}” varag'i olindi. Kirmagan varaqlar: {names}.",
+        "Для отчёта взят лист «{name}». Не входят: {names}.",
+    ),
+    # --- in short ------------------------------------------------------------------------------
+    "key_findings": ("In short", "Qisqasi", "Коротко"),
+    "more_findings": ("What else is worth knowing", "Yana nimani bilish kerak", "Что ещё важно"),
+    "findings_note": (
+        "Written by fixed rules from the checked figures. No AI took part.",
+        "Tekshirilgan sonlardan qat'iy qoidalar bilan yozilgan. AI ishtirok etmagan.",
+        "Написано по твёрдым правилам из проверенных чисел. ИИ не участвовал.",
+    ),
+    "no_findings": (
+        "No conclusions could be drawn from checked figures.",
+        "Tekshirilgan sonlardan xulosa chiqarib bo'lmadi.",
+        "Из проверенных чисел нельзя сделать выводов.",
+    ),
+    "f_total": (
+        "Sales came to {total}: {rows}, {mean} each on average.",
+        "Jami savdo {total}: {rows}, har biri o'rtacha {mean}.",
+        "Всего продано на {total}: {rows}, в среднем по {mean}.",
+    ),
+    "f_more": (
+        "That is {percent} more than the time before ({before}), which brought {value}.",
+        "Bu avvalgi davrdan ({before}) {percent} ko'p: o'shanda {value} edi.",
+        "Это на {percent} больше, чем за прошлый срок ({before}): тогда было {value}.",
+    ),
+    "f_less": (
+        "That is {percent} less than the time before ({before}), which brought {value}.",
+        "Bu avvalgi davrdan ({before}) {percent} kam: o'shanda {value} edi.",
+        "Это на {percent} меньше, чем за прошлый срок ({before}): тогда было {value}.",
+    ),
+    "f_as_before": (
+        "That is about as much as the time before ({before}), which brought {value}.",
+        "Bu avvalgi davr ({before}) bilan deyarli bir xil: o'shanda {value} edi.",
+        "Это почти столько же, сколько за прошлый срок ({before}): тогда было {value}.",
+    ),
+    "f_average_day": (
+        "A day brings {value} on average. Days that have sales: {count}.",
+        "Kuniga o'rtacha {value} savdo bo'ladi. Savdo yozilgan kunlar: {count}.",
+        "В среднем за день продаётся на {value}. Дней с продажами: {count}.",
+    ),
+    "f_best_period_day": (
+        "The best day: {label}, {value}.",
+        "Eng yaxshi kun: {label}, {value}.",
+        "Лучший день: {label}, {value}.",
+    ),
+    "f_best_period_week": (
+        "The best week: {label}, {value}.",
+        "Eng yaxshi hafta: {label}, {value}.",
+        "Лучшая неделя: {label}, {value}.",
+    ),
+    "f_best_period_month": (
+        "The best month: {label}, {value}.",
+        "Eng yaxshi oy: {label}, {value}.",
+        "Лучший месяц: {label}, {value}.",
+    ),
+    "f_best_period_quarter": (
+        "The best quarter: {label}, {value}.",
+        "Eng yaxshi chorak: {label}, {value}.",
+        "Лучший квартал: {label}, {value}.",
+    ),
+    "f_worst_period_day": (
+        "The weakest day: {label}, {value}.",
+        "Eng sust kun: {label}, {value}.",
+        "Самый слабый день: {label}, {value}.",
+    ),
+    "f_worst_period_week": (
+        "The weakest week: {label}, {value}.",
+        "Eng sust hafta: {label}, {value}.",
+        "Самая слабая неделя: {label}, {value}.",
+    ),
+    "f_worst_period_month": (
+        "The weakest month: {label}, {value}.",
+        "Eng sust oy: {label}, {value}.",
+        "Самый слабый месяц: {label}, {value}.",
+    ),
+    "f_worst_period_quarter": (
+        "The weakest quarter: {label}, {value}.",
+        "Eng sust chorak: {label}, {value}.",
+        "Самый слабый квартал: {label}, {value}.",
+    ),
+    "f_trend_up": (
+        "Sales are growing: the last {periods} brought {percent} more than the same time before.",
+        "Savdo o'syapti: so'nggi {periods} davomida undan oldingi shuncha vaqtga nisbatan "
+        "{percent} ko'p.",
+        "Продажи растут: за последние {periods} на {percent} больше, чем за столько же до этого.",
+    ),
+    "f_trend_down": (
+        "Sales are falling: the last {periods} brought {percent} less than the same time before.",
+        "Savdo tushyapti: so'nggi {periods} davomida undan oldingi shuncha vaqtga nisbatan "
+        "{percent} kam.",
+        "Продажи падают: за последние {periods} на {percent} меньше, чем за столько же до этого.",
+    ),
+    "f_trend_same": (
+        "Sales are steady: the last {periods} differ from the same time before by {percent}.",
+        "Savdo bir tekis: so'nggi {periods} undan oldingi shuncha vaqtdan {percent} farq qiladi.",
+        "Продажи ровные: последние {periods} отличаются от такого же срока до этого на {percent}.",
+    ),
+    "f_trend_maybe_up": (
+        "The last {periods} brought {percent} more than the same time before. Sales in this file "
+        "often change that much, so it may be chance.",
+        "So'nggi {periods} undan oldingi shuncha vaqtdan {percent} ko'p savdo berdi. Bu faylda "
+        "bunday farq tez-tez uchraydi, shuning uchun tasodif bo'lishi mumkin.",
+        "Последние {periods} принесли на {percent} больше, чем такой же срок до этого. В этом "
+        "файле так бывает часто, поэтому это может быть случайностью.",
+    ),
+    "f_trend_maybe_down": (
+        "The last {periods} brought {percent} less than the same time before. Sales in this file "
+        "often change that much, so it may be chance.",
+        "So'nggi {periods} undan oldingi shuncha vaqtdan {percent} kam savdo berdi. Bu faylda "
+        "bunday farq tez-tez uchraydi, shuning uchun tasodif bo'lishi mumkin.",
+        "Последние {periods} принесли на {percent} меньше, чем такой же срок до этого. В этом "
+        "файле так бывает часто, поэтому это может быть случайностью.",
+    ),
+    "f_top_item_products": (
+        "The best seller is {label}: {value}, or {share} of all sales.",
+        "Mahsulotlar ichida birinchi: {label}. Savdosi {value}, bu jami savdoning {share} qismi.",
+        "Лидер продаж — {label}: {value}, это {share} всех продаж.",
+    ),
+    "f_top_item_categories": (
+        "The largest category is {label}: {value}, or {share} of all sales.",
+        "Eng katta toifa: {label}. Savdosi {value}, bu jami savdoning {share} qismi.",
+        "Самая большая категория — {label}: {value}, это {share} всех продаж.",
+    ),
+    "f_top_item_locations": (
+        "Most is sold in {label}: {value}, or {share} of all sales.",
+        "Eng ko'p savdo qiladigan joy: {label}. Savdosi {value}, bu jami savdoning {share} qismi.",
+        "Больше всего продаёт {label}: {value}, это {share} всех продаж.",
+    ),
+    "f_top3_products": (
+        "The three best sellers bring {share} of all sales.",
+        "Eng yaxshi sotiladigan uchta mahsulot jami savdoning {share} qismini beradi.",
+        "Три самых продаваемых товара дают {share} всех продаж.",
+    ),
+    "f_top3_categories": (
+        "The three largest categories bring {share} of all sales.",
+        "Eng katta uchta toifa jami savdoning {share} qismini beradi.",
+        "Три самые большие категории дают {share} всех продаж.",
+    ),
+    "f_duplicates": (
+        "Rows that repeat another one: {count} ({percent}). Check that no sale is counted twice.",
+        "Takroriy qatorlar: {count} ta ({percent}). Savdo ikki marta yozilib qolmaganini "
+        "tekshiring.",
+        "Повторяющихся строк: {count} ({percent}). Проверьте, что ни одна продажа не записана "
+        "дважды.",
+    ),
+    "f_same_rows": (
+        "Rows that are exactly like another one: {count} ({percent}). This is natural when the "
+        "same product is sold several times in a day.",
+        "Boshqa bir qator bilan aynan bir xil qatorlar: {count} ta ({percent}). Bir xil mahsulot "
+        "bir kunda bir necha marta sotilsa, bu tabiiy.",
+        "Строк, полностью одинаковых с другой: {count} ({percent}). Это нормально, если один "
+        "товар продаётся несколько раз за день.",
+    ),
+    "f_missing": (
+        "Rows without an amount: {count}. They are not in the total.",
+        "Summasi yozilmagan qatorlar: {count} ta. Ular jamiga kirmagan.",
+        "Строк без суммы: {count}. В итог они не вошли.",
+    ),
+    # --- the text written by the AI ------------------------------------------------------------
+    "ai_title": ("Written by the AI", "AI yozgan xulosa", "Вывод ИИ"),
+    "ai_note": (
+        "An AI model wrote this from the figures of the report. Each number in it is among them, "
+        "but its conclusions were not checked.",
+        "Buni AI hisobotdagi sonlardan yozgan. Undagi har bir son hisobotda bor, lekin xulosalari "
         "tekshirilmagan.",
-        "ai_summary": "Xulosa",
-        "ai_recommendations": "Tavsiyalar",
-        "ai_caveats": "Ehtiyot choralari",
-        "ai_off": "AI xulosasi so'ralmagan.",
-        "ai_unavailable": "AI xulosasi so'ralgan, lekin AI provayder mavjud emas edi.",
-        "ai_withheld": "AI xulosasi yozilgan, lekin natijalarda yo'q son borligi uchun "
-        "ko'rsatilmadi.",
-        "ai_disabled": "Natijalarni AI provayderga yuborish o'chirilgani uchun AI xulosasi "
-        "yozilmadi.",
-        "methods": "Usullar va tekshiruvlar",
-        "method_operation": "Hisob",
-        "method_columns": "Ustunlar",
-        "method_rows": "Ishlatilgan qatorlar",
-        "method_status": "Holat",
-        "method_run": "Hisob ID",
-        "method_text": "Har bir son yuklangan fayldan DATAANALIX tahlil dvigateli bilan "
-        "hisoblangan. Keyin AI ishlatmaydigan alohida tekshiruvchi faylni qayta o'qib, "
-        "o'z kodi bilan xuddi shu sonlarni hisoblaydi. Har bir bo'limning holati shu "
-        "tekshiruv natijasidir.",
-        "limitations": "Cheklovlar",
-        "privacy": "Hisobotda faqat jami sonlar va yorliqlar bor. Faylingizdagi qatorlar yo'q.",
-        "page": "Sahifa",
-        "of": "/",
-        "more_rows": "Yana {count} ta qator Excel faylida.",
-        "all_in_excel": "{total} tadan {shown} tasi ko'rsatilgan. To'liq ro'yxat Excel faylida.",
-        "top": "Eng yuqori",
-        "bottom": "Eng past",
-        "share": "Ulush, %",
-        "value": "Qiymat",
-        "label": "Yorliq",
-        "column": "Ustun",
-        "count": "Soni",
-        "missing": "Yo'q qiymat",
-        "total": "Jami",
-        "mean": "O'rtacha",
-        "median": "Median",
-        "min": "Eng kichik",
-        "max": "Eng katta",
-        "period": "Davr",
-        "rows_in_period": "Yozuvlar",
-        "change": "O'zgarish",
-        "change_percent": "O'zgarish, %",
-        "first": "Birinchi",
-        "second": "Ikkinchi",
-        "difference": "Farq",
-        "ratio": "Nisbat",
-        "group": "Guruh",
-        "groups_shown": "Guruhlar: {count}",
-        "distinct": "Noyob qiymatlar",
-        "other": "Qolganlari",
-        "correlation": "Korrelyatsiya",
-        "pairs": "Juftliklar",
-        "pair_rows": "Ishlatilgan qatorlar",
-        "std_dev": "Standart og'ish",
-        "from": "Dan",
-        "to": "Gacha",
-        "quantile": "Persentil",
-        "histogram": "Gistogramma",
-        "s_overview": "Savdo ko'rsatkichlari",
-        "s_quantity": "Sotilgan miqdor",
-        "s_trend": "Vaqt bo'yicha savdo",
-        "s_daily": "Kunlik o'rtacha",
-        "s_products": "Mahsulotlar bo'yicha savdo",
-        "s_categories": "Kategoriyalar bo'yicha savdo",
-        "s_locations": "Do'kon yoki shahar bo'yicha savdo",
-        "s_quality": "Ma'lumot sifati",
-        "s_run": "Hisob",
-        "op_summary": "Ustunlar xulosasi",
-        "op_frequency": "Qiymatlar chastotasi",
-        "op_aggregate": "Guruhlar bo'yicha jami",
-        "op_ranking": "Reyting",
-        "op_compare": "Taqqoslash",
-        "op_trend": "Vaqt bo'yicha trend",
-        "op_correlation": "Korrelyatsiya",
-        "op_distribution": "Taqsimot",
-        "op_ratio": "Nisbat",
-        "op_crosstab": "Kesishma jadvali",
-        "op_outliers": "Chetki qiymatlar",
-        "op_profile": "Takroriy qatorlar",
-        "op_rows": "Qatorlar",
-        "of_column": "{column}: {fn}",
-        "fn_count": "Soni",
-        "fn_unique": "Noyob soni",
-        "fn_sum": "Jami",
-        "fn_mean": "O'rtacha",
-        "fn_median": "Median",
-        "fn_min": "Eng kichik",
-        "fn_max": "Eng katta",
-        "fn_variance": "Dispersiya",
-        "fn_std_dev": "Standart og'ish",
-        "records": "Yozuvlar",
-        "average_day": "Kuniga o'rtacha savdo",
-        "days_with_sales": "Savdo yozilgan kunlar",
-        "q_rows": "Varaqdagi qatorlar",
-        "q_duplicates": "Takroriy qatorlar",
-        "q_duplicates_percent": "Takroriy qatorlar, %",
-        "r_mismatch": "qayta hisoblangan son saqlangan sondan farq qiladi",
-        "r_too_large": "jadval qayta tekshirish uchun juda katta",
-        "r_busy": "tekshiruvchi band edi",
-        "r_timeout": "tekshiruv vaqti tugadi",
-        "r_unsupported_operation": "bu turdagi natija uchun ikkinchi hisob hali yo'q",
-        "r_run_not_recorded": "hisobni tarixga saqlab bo'lmadi",
-        "r_file_not_ready": "fayl tayyor emas edi",
-        "r_verification_error": "tekshiruvchi xatoga uchradi",
-        "r_precision_limited": "aniq hisoblash chegarasidan katta sonlar",
-        "r_dataset_changed": "fayl natija hisoblangan fayl emas",
-        "r_reading": "faylning bir qismi taxmin bilan o'qilgan",
-        "r_other": "tekshiruv yozuviga qarang",
-        "r_analysis_wrong_type": "ustunda kerakli turdagi qiymatlar yo'q",
-        "r_analysis_too_many_groups": "turli qiymatlar ro'yxatga sig'maydigan darajada ko'p",
-        "r_analysis_too_large": "fayl bu hisob uchun juda katta",
-        "r_analysis_timeout": "hisob vaqti tugadi",
-        "r_analysis_busy": "server band edi",
-        "r_analysis_bad_column": "ustun topilmadi",
-        "r_analysis_failed": "hisob bajarilmadi",
-        "r_report_time_limit": "hisobot vaqti tugadi",
-        "r_profile_missing": "datasetning saqlangan ma'lumot profili yo'q",
-        "r_no_rows": "hech bir qator mos kelmadi",
-        "r_not_found": "hisob endi tarixda yo'q",
-        "f_total": "Jami savdo {total}: {rows} ta yozuv bo'yicha, har bir yozuvga o'rtacha {mean}.",
-        "f_total_range": "Savdo {first} dan {last} gacha bo'lgan davrni qamrab oladi.",
-        "f_average_day": "Kuniga o'rtacha savdo {value}: savdo yozilgan {count} kun bo'yicha.",
-        "f_best_period": "Eng yaxshi {period} {label} bo'ldi: {value}.",
-        "f_worst_period": "Eng zaif {period} {label} bo'ldi: {value}.",
-        "f_trend_up": "Oxirgi {count} {period}da savdo undan oldingi {count} {period}dagidan "
-        "{percent}% ko'p bo'ldi.",
-        "f_trend_down": "Oxirgi {count} {period}da savdo undan oldingi {count} {period}dagidan "
-        "{percent}% kam bo'ldi.",
-        "f_trend_same": "Savdoda aniq o'zgarish yo'q: oxirgi {count} {period} undan oldingi "
-        "{count} {period}dan {percent}% farq qiladi, bu shu fayl uchun odatdagi tebranish.",
-        "f_top_item": "Savdo bo'yicha {label} birinchi: {value}, jamining {share}% i.",
-        "f_top3": "Eng yuqori uchtasi jamining {share}% ini tashkil qiladi.",
-        "f_bottom_item": "Reytingdagi qiymatlar ichida {label} oxirgi: {value}.",
-        "f_duplicates": "{count} ta takroriy qator topildi (qatorlarning {percent}% i). Savdo ikki "
-        "marta sanalmaganini tekshiring.",
-        "f_same_rows": "{count} ta qator ({percent}%) boshqa bir qator bilan aynan bir xil. Bir "
-        "xil mahsulot bir kunda bir necha marta sotilsa, bu tabiiy.",
-        "f_missing": "Savdo summasining {count} ta qiymati yo'q va hisobga olinmadi.",
-        "p_day": "kun",
-        "p_week": "hafta",
-        "p_month": "oy",
-        "p_quarter": "chorak",
-        "p_year": "yil",
-        "pp_day": "kun",
-        "pp_week": "hafta",
-        "pp_month": "oy",
-        "pp_quarter": "chorak",
-        "pp_year": "yil",
-        "l_columns_guessed": "Ustunlar nomi va ichidagi sonlarga qarab tanlandi. Ishlatilgan "
-        "ustunlar ro'yxatini tekshiring; biri noto'g'ri bo'lsa, boshqa ustunlar bilan hisobotni "
-        "qayta tuzing.",
-        "l_no_amount": "Savdo summasi uchun sonli ustun topilmadi, shuning uchun savdo hisobotini "
-        "tuzib bo'lmaydi.",
-        "l_no_date": "Sana ustuni topilmadi, shuning uchun vaqt bo'yicha trend yo'q.",
-        "l_amount_is_price": "Savdo summasi ustuni narx ekan. Jami sonlar narx ustunining "
-        "yig'indisi, narx va miqdor ko'paytmasi emas.",
-        "l_section_cap": "Jadvallarda {rows} tagacha qator, grafiklarda {points} tagacha nuqta "
-        "ko'rsatiladi. Excelda ko'proq bor.",
-        "l_partial_edge": "Fayl faqat bir qismini qamragan birinchi yoki oxirgi davr grafikda bor, "
-        "lekin eng zaif davrni va o'zgarishni topishda ishlatilmadi.",
-        "l_ai_numbers": "AI matnidagi sonlar natijalarda borligi tekshirilgan; xulosalar "
-        "tasdiqlanmagan.",
-        "l_currency": "Summalar fayldagidek, valyutasiz ko'rsatilgan.",
-        "l_no_profile": "Datasetning saqlangan ma'lumot profili yo'qligi uchun takroriy "
-        "qatorlar haqida xabar berilmaydi.",
-        "w_missing_excluded": "{count} ta yo'q qiymat hisobga olinmadi",
-        "w_invalid_excluded": "{count} ta o'qib bo'lmaydigan qiymat hisobga olinmadi",
-        "w_periods_without_rows": "{count} ta davrda yozuv yo'q va nol deb hisoblandi",
-        "w_edge_periods_may_be_partial": "birinchi va oxirgi davr to'liq bo'lmasligi mumkin",
-        "w_top_bottom_overlap": "kategoriyalar kam: eng yuqori va eng past ro'yxatlar mos tushadi",
-        "w_precision_limited": "juda katta sonlarning aniqligi pasayadi",
-        "w_division_by_zero": "nolga bo'lish qiymat bermadi",
-        "w_similar_categories": "ba'zi yorliqlar faqat bosh harf yoki bo'shliq bilan farq qiladi",
-        "w_correlation_not_causation": "korrelyatsiya sababni ko'rsatmaydi",
-        "w_small_sample": "tanlama kichik",
-        "x_summary": "Xulosa",
-        "x_methods": "Usullar",
-        "x_chart": "Grafik",
-        "x_status_col": "Holat",
-    },
+        "Это написал ИИ по числам отчёта. Каждое число в тексте есть в отчёте, но сами выводы не "
+        "проверены.",
+    ),
+    "ai_summary": ("In general", "Umuman", "В целом"),
+    "ai_recommendations": ("What could be done", "Nima qilsa bo'ladi", "Что можно сделать"),
+    "ai_caveats": ("What to be careful with", "Nimaga ehtiyot bo'lish kerak", "С чем осторожнее"),
+    "ai_off": ("Not asked for.", "So'ralmagan.", "Не запрашивался."),
+    "ai_unavailable": (
+        "The AI could not write its text. The report is complete without it.",
+        "AI xulosasini yozib bo'lmadi. Hisobot usiz ham to'liq.",
+        "ИИ не смог написать вывод. Отчёт полон и без него.",
+    ),
+    "ai_withheld": (
+        "The text of the AI mentioned numbers that are not in the results, so it was left out.",
+        "AI matnida natijalarda yo'q sonlar bor edi, shuning uchun qo'shilmadi.",
+        "В тексте ИИ были числа, которых нет в результатах, поэтому он не добавлен.",
+    ),
+    "ai_disabled": (
+        "AI text is turned off here.",
+        "Bu yerda AI matni o'chirilgan.",
+        "Текст ИИ здесь выключен.",
+    ),
+    # --- how it was made -----------------------------------------------------------------------
+    "methods": ("How it was calculated", "Qanday hisoblandi", "Как это посчитано"),
+    "method_operation": ("Part of the report", "Hisobot bo'limi", "Часть отчёта"),
+    "method_columns": ("Columns", "Ustunlar", "Столбцы"),
+    "method_rows": ("Rows used", "Ishlatilgan qatorlar", "Использовано строк"),
+    "method_status": ("Check", "Tekshiruv", "Проверка"),
+    "method_run": ("Number of the calculation", "Hisob raqami", "Номер расчёта"),
+    "method_text": (
+        "The figures were calculated from your file by a program, without any AI. Then a separate "
+        "program read the file again, calculated them a second time in its own way and compared.",
+        "Sonlarni faylingizdan dastur hisobladi, AI ishtirok etmagan. Keyin alohida dastur faylni "
+        "qayta o'qib, ularni o'z yo'li bilan ikkinchi marta hisobladi va solishtirdi.",
+        "Числа посчитала по вашему файлу программа, без ИИ. Затем отдельная программа прочитала "
+        "файл заново, посчитала их второй раз своим способом и сравнила.",
+    ),
+    "limitations": ("What to keep in mind", "Nimani hisobga olish kerak", "Что стоит учесть"),
+    "privacy": (
+        "The report holds totals and names only. The rows of your file are not in it.",
+        "Hisobotda faqat jami sonlar va nomlar bor. Faylingiz qatorlari yo'q.",
+        "В отчёте только итоги и названия. Строк вашего файла в нём нет.",
+    ),
+    "page": ("Page {n} of {total}", "{n}-sahifa, jami {total}", "Страница {n} из {total}"),
+    "each_in_excel": (
+        "The table with every figure is in the Excel file.",
+        "Har bir son yozilgan jadval Excel faylida.",
+        "Таблица со всеми числами в файле Excel.",
+    ),
+    "all_in_excel": (
+        "Shown: {shown} of {total}. The full list is in the Excel file.",
+        "{total} tadan {shown} tasi ko'rsatilgan. To'liq ro'yxat Excel faylida.",
+        "Показано {shown} из {total}. Полный список в файле Excel.",
+    ),
+    "l_columns_guessed": (
+        "The columns were chosen by their names and numbers. If one is wrong, make the report "
+        "again with other columns.",
+        "Ustunlar nomi va ichidagi sonlarga qarab tanlandi. Biri noto'g'ri bo'lsa, boshqa "
+        "ustunlar bilan hisobotni qayta yarating.",
+        "Столбцы выбраны по названиям и числам. Если что-то не так, сделайте отчёт заново с "
+        "другими столбцами.",
+    ),
+    "l_no_amount": (
+        "No column with amounts was found.",
+        "Summa ustuni topilmadi.",
+        "Столбец с суммами не найден.",
+    ),
+    "l_no_date": (
+        "No date column was found, so there is no chart over time.",
+        "Sana ustuni topilmadi, shuning uchun vaqt bo'yicha grafik yo'q.",
+        "Столбец с датой не найден, поэтому графика по времени нет.",
+    ),
+    "l_amount_is_price": (
+        "The column used for the amount looks like the price of one item, so the totals are sums "
+        "of prices, not of sales.",
+        "Summa sifatida olingan ustun bitta mahsulot narxiga o'xshaydi, shuning uchun jami sonlar "
+        "savdo emas, narxlar yig'indisi.",
+        "Столбец, взятый как сумма, похож на цену за штуку, поэтому итоги — это сумма цен, а не "
+        "продаж.",
+    ),
+    "l_section_cap": (
+        "Tables show up to {rows} rows. The Excel file has more.",
+        "Jadvallarda {rows} tagacha qator ko'rsatiladi. Excel faylida ko'proq.",
+        "В таблицах показано до {rows} строк. В файле Excel больше.",
+    ),
+    "l_partial_edge": (
+        "The first or the last week or month may be covered only in part. It is in the chart, but "
+        "it was not used to find the weakest one or a change.",
+        "Birinchi yoki oxirgi hafta yoxud oy to'liq bo'lmasligi mumkin. U grafikda bor, lekin eng "
+        "sust davr va o'zgarishni topishda ishlatilmadi.",
+        "Первая или последняя неделя или месяц могут быть неполными. На графике они есть, но при "
+        "поиске слабого срока и изменений не учитывались.",
+    ),
+    "l_ai_numbers": (
+        "The numbers in the text of the AI were compared with the results. Its conclusions were "
+        "not checked.",
+        "AI matnidagi sonlar natijalar bilan solishtirilgan. Xulosalari tekshirilmagan.",
+        "Числа в тексте ИИ сверены с результатами. Его выводы не проверены.",
+    ),
+    "l_currency": (
+        "Amounts are written as in the file, without a currency.",
+        "Summalar fayldagidek, valyutasiz yozilgan.",
+        "Суммы записаны как в файле, без валюты.",
+    ),
+    "l_no_profile": (
+        "The file was not examined for repeated rows.",
+        "Faylda takroriy qatorlar bor-yo'qligi ko'rilmadi.",
+        "Повторяющиеся строки в файле не проверялись.",
+    ),
+    # --- tables and charts ---------------------------------------------------------------------
+    "s_overview": ("Sales in figures", "Savdo raqamlarda", "Продажи в числах"),
+    "s_before": (
+        "Compared with the time before",
+        "Avvalgi davr bilan solishtirish",
+        "Сравнение с прошлым сроком",
+    ),
+    "s_quantity": ("Quantity sold", "Sotilgan miqdor", "Продано штук"),
+    "s_trend": ("Sales over time", "Vaqt bo'yicha savdo", "Продажи по времени"),
+    "s_daily": ("An average day", "O'rtacha kun", "Средний день"),
+    "s_products": ("Products", "Mahsulotlar", "Товары"),
+    "s_categories": ("Categories", "Toifalar", "Категории"),
+    "s_locations": ("Stores or cities", "Do'konlar yoki shaharlar", "Магазины или города"),
+    "s_quality": ("Repeated rows", "Takroriy qatorlar", "Повторяющиеся строки"),
+    "s_run": ("Calculation", "Hisob", "Расчёт"),
+    "op_summary": ("Totals and averages", "Jami va o'rtacha", "Итоги и средние"),
+    "op_frequency": (
+        "How often each value occurs",
+        "Qaysi qiymat necha marta uchraydi",
+        "Как часто встречается значение",
+    ),
+    "op_aggregate": ("Totals by group", "Guruhlar bo'yicha jami", "Итоги по группам"),
+    "op_ranking": ("The highest and the lowest", "Eng ko'p va eng kam", "Самые большие и малые"),
+    "op_compare": ("Comparison", "Solishtirish", "Сравнение"),
+    "op_trend": ("Change over time", "Vaqt bo'yicha o'zgarish", "Изменение во времени"),
+    "op_correlation": (
+        "Relation of two columns",
+        "Ikki ustun bog'liqligi",
+        "Связь двух столбцов",
+    ),
+    "op_distribution": (
+        "How values are spread",
+        "Qiymatlar taqsimoti",
+        "Распределение значений",
+    ),
+    "op_ratio": ("Share of rows", "Qatorlar ulushi", "Доля строк"),
+    "op_crosstab": ("Two columns crossed", "Ikki ustun kesishmasi", "Пересечение двух столбцов"),
+    "op_outliers": ("Unusual values", "Odatdan tashqari qiymatlar", "Необычные значения"),
+    "op_profile": ("Repeated rows", "Takroriy qatorlar", "Повторяющиеся строки"),
+    "op_rows": ("Chosen rows", "Tanlangan qatorlar", "Выбранные строки"),
+    "top": ("Sold most", "Eng ko'p sotilgan", "Продаются лучше всего"),
+    "bottom": ("Sold least", "Eng kam sotilgan", "Продаются хуже всего"),
+    "highest": ("The highest", "Eng yuqori", "Самые большие"),
+    "lowest": ("The lowest", "Eng past", "Самые малые"),
+    "share": ("Share", "Ulushi", "Доля"),
+    "value": ("Value", "Qiymat", "Значение"),
+    "label": ("Name", "Nomi", "Название"),
+    "column": ("Column", "Ustun", "Столбец"),
+    "count": ("How many", "Nechta", "Сколько"),
+    "missing": ("Empty", "Bo'sh", "Пусто"),
+    "total": ("Total", "Jami", "Итого"),
+    "mean": ("Average", "O'rtacha", "Среднее"),
+    "median": ("Median", "Mediana", "Медиана"),
+    "min": ("Smallest", "Eng kichik", "Минимум"),
+    "max": ("Largest", "Eng katta", "Максимум"),
+    "period_day": ("Day", "Kun", "День"),
+    "period_week": ("Week", "Hafta", "Неделя"),
+    "period_month": ("Month", "Oy", "Месяц"),
+    "period_quarter": ("Quarter", "Chorak", "Квартал"),
+    "period_year": ("Year", "Yil", "Год"),
+    "sales": ("Sales", "Savdo", "Продажи"),
+    "rows_in_period": ("Rows", "Qatorlar", "Строк"),
+    "change_percent": ("Change", "O'zgarish", "Изменение"),
+    "first": ("First", "Birinchi", "Первое"),
+    "second": ("Second", "Ikkinchi", "Второе"),
+    "difference": ("Difference", "Farq", "Разница"),
+    "ratio": ("Ratio", "Nisbat", "Отношение"),
+    "distinct": ("Different values", "Turli qiymatlar", "Разных значений"),
+    "correlation": ("Relation (-1 to 1)", "Bog'liqlik (-1 dan 1 gacha)", "Связь (от -1 до 1)"),
+    "pairs": ("Columns", "Ustunlar", "Столбцы"),
+    "pair_rows": ("Rows used", "Ishlatilgan qatorlar", "Использовано строк"),
+    "std_dev": ("Standard deviation", "Standart og'ish", "Стандартное отклонение"),
+    "from": ("From", "Dan", "От"),
+    "to": ("To", "Gacha", "До"),
+    "below": (
+        "{share} of the values are below",
+        "Qiymatlarning {share} shundan past",
+        "{share} значений ниже",
+    ),
+    "histogram": ("How values are spread", "Qiymatlar taqsimoti", "Распределение значений"),
+    "of_column": ("{column}: {fn}", "{column}: {fn}", "{column}: {fn}"),
+    "fn_count": ("how many", "nechta", "сколько"),
+    "fn_unique": ("different ones", "turlicha", "разных"),
+    "fn_sum": ("total", "jami", "итого"),
+    "fn_mean": ("average", "o'rtacha", "среднее"),
+    "fn_median": ("median", "mediana", "медиана"),
+    "fn_min": ("smallest", "eng kichik", "наименьшее"),
+    "fn_max": ("largest", "eng katta", "наибольшее"),
+    "fn_variance": ("variance", "dispersiya", "дисперсия"),
+    "fn_std_dev": ("standard deviation", "standart og'ish", "стандартное отклонение"),
+    "records": ("Rows", "Qatorlar", "Строк"),
+    "thousand": ("K", "ming", "тыс."),
+    "million": ("M", "mln", "млн"),
+    "billion": ("B", "mlrd", "млрд"),
+    "average_day": (
+        "Sales on an average day",
+        "Kuniga o'rtacha savdo",
+        "Продажи в среднем за день",
+    ),
+    "days_with_sales": ("Days that have sales", "Savdo yozilgan kunlar", "Дней с продажами"),
+    "now": ("This report", "Shu hisobot", "Этот отчёт"),
+    "before": ("The time before", "Avvalgi davr", "Прошлый срок"),
+    "than_before": (
+        "{percent} against the time before",
+        "avvalgi davrga nisbatan {percent}",
+        "{percent} к прошлому сроку",
+    ),
+    "each": ("{value} each on average", "har biri o'rtacha {value}", "в среднем по {value}"),
+    "q_rows": ("Rows in the sheet", "Varaqdagi qatorlar", "Строк на листе"),
+    "q_duplicates": ("Repeated rows", "Takroriy qatorlar", "Повторяющихся строк"),
+    "q_duplicates_percent": (
+        "Share of repeated rows",
+        "Takroriy qatorlar ulushi",
+        "Доля повторяющихся строк",
+    ),
+    # --- why something is missing or not certain -----------------------------------------------
+    "r_mismatch": (
+        "the second calculation gave another figure",
+        "ikkinchi hisob boshqa son berdi",
+        "второй расчёт дал другое число",
+    ),
+    "r_too_large": (
+        "the file is too large to calculate a second time",
+        "fayl ikkinchi marta hisoblash uchun juda katta",
+        "файл слишком большой для второго расчёта",
+    ),
+    "r_busy": (
+        "the checking program was busy",
+        "tekshiruvchi dastur band edi",
+        "программа проверки была занята",
+    ),
+    "r_timeout": (
+        "the second calculation took too long",
+        "ikkinchi hisob juda uzoq davom etdi",
+        "второй расчёт занял слишком много времени",
+    ),
+    "r_unsupported_operation": (
+        "there is no second calculation for this kind yet",
+        "bunday hisob uchun hali ikkinchi hisob yo'q",
+        "для такого расчёта пока нет второго способа",
+    ),
+    "r_run_not_recorded": (
+        "the calculation was not kept in the log",
+        "hisob jurnalda saqlanmagan",
+        "расчёт не сохранён в журнале",
+    ),
+    "r_file_not_ready": (
+        "the file was not ready",
+        "fayl tayyor emas edi",
+        "файл не был готов",
+    ),
+    "r_verification_error": (
+        "the check could not be finished",
+        "tekshiruvni tugatib bo'lmadi",
+        "проверку не удалось завершить",
+    ),
+    "r_precision_limited": (
+        "such large numbers cannot be compared exactly",
+        "bunday katta sonlarni aniq solishtirib bo'lmaydi",
+        "такие большие числа нельзя сравнить точно",
+    ),
+    "r_dataset_changed": (
+        "the file is not the one it was calculated from",
+        "fayl hisoblangan fayl emas",
+        "это не тот файл, по которому считали",
+    ),
+    "r_reading": (
+        "a part of the file was read by a guess",
+        "faylning bir qismi taxmin bilan o'qilgan",
+        "часть файла прочитана по догадке",
+    ),
+    "r_other": (
+        "the check gave no answer",
+        "tekshiruv javob bermadi",
+        "проверка не дала ответа",
+    ),
+    "r_analysis_wrong_type": (
+        "the column has no values of the needed kind",
+        "ustunda kerakli turdagi qiymatlar yo'q",
+        "в столбце нет значений нужного вида",
+    ),
+    "r_analysis_too_many_groups": (
+        "there are too many different values to list",
+        "turli qiymatlar ro'yxatga sig'maydigan darajada ko'p",
+        "слишком много разных значений для списка",
+    ),
+    "r_analysis_too_large": (
+        "the file is too large for this calculation",
+        "fayl bu hisob uchun juda katta",
+        "файл слишком большой для этого расчёта",
+    ),
+    "r_analysis_timeout": (
+        "the calculation took too long",
+        "hisob juda uzoq davom etdi",
+        "расчёт занял слишком много времени",
+    ),
+    "r_analysis_busy": ("the server was busy", "server band edi", "сервер был занят"),
+    "r_analysis_bad_column": (
+        "the column was not found",
+        "ustun topilmadi",
+        "столбец не найден",
+    ),
+    "r_analysis_failed": (
+        "the calculation could not be finished",
+        "hisobni tugatib bo'lmadi",
+        "расчёт не удалось завершить",
+    ),
+    "r_report_time_limit": (
+        "there was no time left for it",
+        "unga vaqt yetmadi",
+        "на неё не хватило времени",
+    ),
+    "r_profile_missing": (
+        "the file was not examined for it",
+        "fayl bu jihatdan ko'rilmagan",
+        "файл на это не проверялся",
+    ),
+    "r_no_rows": (
+        "there are no rows for it",
+        "unga mos qator yo'q",
+        "для неё нет строк",
+    ),
+    "r_not_found": (
+        "the calculation is no longer in the log",
+        "hisob endi jurnalda yo'q",
+        "расчёта больше нет в журнале",
+    ),
+    "w_missing_excluded": (
+        "empty cells left out: {count}",
+        "bo'sh kataklar hisobga olinmadi: {count} ta",
+        "пустые ячейки не учтены: {count}",
+    ),
+    "w_invalid_excluded": (
+        "cells that could not be read left out: {count}",
+        "o'qib bo'lmagan kataklar hisobga olinmadi: {count} ta",
+        "нечитаемые ячейки не учтены: {count}",
+    ),
+    "w_periods_without_rows": (
+        "times without any rows, counted as zero: {count}",
+        "yozuvi yo'q davrlar nol deb olindi: {count} ta",
+        "сроки без записей посчитаны как ноль: {count}",
+    ),
+    "w_edge_periods_may_be_partial": (
+        "the first and the last one may not be complete",
+        "birinchi va oxirgisi to'liq bo'lmasligi mumkin",
+        "первый и последний сроки могут быть неполными",
+    ),
+    "w_precision_limited": (
+        "very large numbers lose some of their last digits",
+        "juda katta sonlarning oxirgi xonalari aniq emas",
+        "у очень больших чисел последние цифры неточны",
+    ),
+    "w_division_by_zero": (
+        "dividing by zero gave no value",
+        "nolga bo'lish qiymat bermadi",
+        "деление на ноль не дало значения",
+    ),
+    "w_similar_categories": (
+        "some names differ only in capital letters or spaces",
+        "ba'zi nomlar faqat bosh harf yoki bo'shliq bilan farq qiladi",
+        "некоторые названия отличаются только большими буквами или пробелами",
+    ),
+    "w_correlation_not_causation": (
+        "a relation does not show a cause",
+        "bog'liqlik sababni ko'rsatmaydi",
+        "связь не означает причину",
+    ),
+    "w_small_sample": ("there are few values", "qiymatlar kam", "значений мало"),
+    # --- the Excel file ------------------------------------------------------------------------
+    "x_summary": ("In short", "Qisqasi", "Коротко"),
+    "x_methods": ("How calculated", "Qanday hisoblandi", "Как посчитано"),
+    "x_status_col": ("Check", "Tekshiruv", "Проверка"),
+}
+
+# What is counted: one, a few (Russian: 2 to 4), many.
+NOUNS: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
+    "day": (("day", "days"), ("kun",), ("день", "дня", "дней")),
+    "week": (("week", "weeks"), ("hafta",), ("неделя", "недели", "недель")),
+    "month": (("month", "months"), ("oy",), ("месяц", "месяца", "месяцев")),
+    "quarter": (("quarter", "quarters"), ("chorak",), ("квартал", "квартала", "кварталов")),
+    "year": (("year", "years"), ("yil",), ("год", "года", "лет")),
+    "row": (("row", "rows"), ("ta qator",), ("строка", "строки", "строк")),
+}
+
+STRINGS = {
+    language: {key: texts[at] for key, texts in TEXTS.items()}
+    for at, language in enumerate(LANGUAGES)
 }
 
 
-def missing_keys() -> list[str]:
-    """Keys one language has and the other lacks. Empty when the translations are complete."""
-    en, uz = set(STRINGS["en"]), set(STRINGS["uz"])
-    return sorted(en ^ uz)
+def _form(count: float, forms: tuple[str, ...]) -> str:
+    """The form of a noun that goes with a number. Uzbek has one, English two, Russian three."""
+    if len(forms) == 3:
+        last, teens = int(count) % 10, 11 <= int(count) % 100 <= 14
+        if last == 1 and not teens:
+            return forms[0]
+        return forms[1] if 2 <= last <= 4 and not teens else forms[2]
+    return forms[0] if count == 1 else forms[-1]
 
 
 class Words:
@@ -576,6 +824,11 @@ class Words:
     def maybe(self, key: str, fallback: str | None = None) -> str | None:
         return self._strings.get(key, fallback)
 
+    def many(self, count: int, noun: str, written: str | None = None) -> str:
+        """What is counted, with its number: "5 weeks". `written`: the number as `fmt` has it."""
+        forms = NOUNS[noun][LANGUAGES.index(self.language)]
+        return f"{count if written is None else written} {_form(count, forms)}"
+
     def status(self, status: str) -> str:
         return self(f"status_{status}")
 
@@ -583,9 +836,6 @@ class Words:
         if not code:
             return self("r_other")
         return self.maybe(f"r_{code}") or self("r_other")
-
-    def period(self, name: str, many: bool = False) -> str:
-        return self.maybe(f"{'pp' if many else 'p'}_{name}") or name
 
     def trust(self, verification: dict) -> str:
         """What the status of a whole report means."""
@@ -632,3 +882,15 @@ class Words:
 
     def operation(self, operation: str) -> str:
         return self.maybe(f"op_{operation}") or operation
+
+    def title(self, section: dict) -> str:
+        """The heading of a section. A calculation the user picked is named by what it does."""
+        if section["title"] != "s_run":
+            return self(section["title"])
+        columns = ", ".join(section.get("columns", []))
+        return self.operation(section["operation"]) + (f": {columns}" if columns else "")
+
+    def measure(self, measure: dict) -> str:
+        if measure["column"] is None:
+            return self("records")
+        return self("of_column", fn=self.function(measure["fn"]), column=measure["column"])

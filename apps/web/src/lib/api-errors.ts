@@ -75,6 +75,8 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   report_unsupported_run: "reportUnsupportedRun",
   report_sensitive_column: "reportSensitiveColumn",
   report_not_ready: "reportNotReady",
+  report_no_dates: "reportNoDates",
+  report_no_rows: "reportNoRows",
   report_nothing_to_show: "reportNothingToShow",
   report_too_large: "reportTooLarge",
   report_busy: "reportBusy",

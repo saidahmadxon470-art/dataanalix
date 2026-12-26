@@ -237,7 +237,7 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
       {!canned && !full && (
         <div className="flex flex-wrap gap-2">
           <Link
-            href={`/datasets/${dataset.id}/reports/new${addressQuery(desk.window && query.days ? { from: desk.window.first, to: desk.window.last } : {})}`}
+            href={`/datasets/${dataset.id}/reports/new${addressQuery(desk.window && Object.keys(addressOf(query)).length > 0 ? { from: desk.window.first, to: desk.window.last } : {})}`}
             className={buttonClass("primary")}
           >
             <Icon name="report" className="size-5" />

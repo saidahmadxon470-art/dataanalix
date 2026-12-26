@@ -28,10 +28,19 @@ type OutlineSection = {
   note: string | null;
   rows_used: number | null;
   reused: boolean;
+  /** The days that a comparison goes back to, in words. */
+  before: string | null;
 };
 
+type Finding = { text: string; status: "verified" | "partially_verified" };
+
+/** What the page shows, worded by the API in the language of the report. */
 type Outline = {
-  findings: { text: string; status: "verified" | "partially_verified" }[];
+  /** The days the report is about. */
+  days: string | null;
+  figures: { label: string; value: string; note: string | null }[];
+  findings: Finding[];
+  more_findings: Finding[];
   sections: OutlineSection[];
   limitations: string[];
   columns_used: Record<string, string | boolean | null> | null;
@@ -39,8 +48,16 @@ type Outline = {
   reading?: { text: string; check: boolean }[];
   /** Every number was confirmed; only the reading of the file is not certain. */
   reading_guessed?: boolean;
-  ai: { state: string } | null;
+  ai: {
+    state: string;
+    summary?: string | null;
+    recommendations?: string[];
+    caveats?: string[];
+  } | null;
 };
+
+/** Tables for checking. What they say first is among the big figures already. */
+const QUIET = ["daily", "overview", "quantity", "quality"];
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("reports"))("title") };
@@ -77,6 +94,14 @@ export default async function ReportPage({
   const doubts = outline?.reading?.filter((note) => note.check) ?? [];
   const file = (kind: "pdf" | "xlsx") => `/api/reports/${report.id}/file?format=${kind}`;
   const leftOut = outline?.sections.filter((section) => section.state === "skipped") ?? [];
+  // A section that the check did not confirm is never put away.
+  const quiet = (section: OutlineSection) =>
+    report.kind === "sales" &&
+    QUIET.includes(section.id) &&
+    section.state === "ok" &&
+    section.status === "verified";
+  const sections = outline?.sections.filter((section) => section.state !== "skipped") ?? [];
+  const ai = outline?.ai?.state === "written" ? outline.ai : null;
   const viewOf = (section: OutlineSection) =>
     section.state === "ok" ? shown.get(section.id)?.view : undefined;
   /** A chart over time takes the whole width; the others stand in two columns between such charts. */
@@ -102,13 +127,20 @@ export default async function ReportPage({
             <VerificationBadge status={section.status} />
           )}
         </div>
-        {view && <ReportPreview view={view} />}
+        {view && (
+          <ReportPreview
+            view={view}
+            now={outline?.days ?? undefined}
+            before={section.before ?? undefined}
+          />
+        )}
       </Card>
     );
   };
   const tall = (section: OutlineSection) => {
     const view = viewOf(section);
     if (view?.kind === "ranking") return 3 + view.top.length + (view.top.length > 5 ? 4 : 0);
+    if (view?.kind === "before") return 5;
     return view?.kind === "groups" ? 3 + Math.min(view.rows.length, 8) : 4;
   };
 
@@ -122,7 +154,8 @@ export default async function ReportPage({
             <Link href={`/datasets/${report.dataset_id}`} className="break-words underline">
               {report.dataset_name}
             </Link>
-            <span>{format.dateTime(new Date(report.created_at), "date")}</span>
+            {outline?.days && !report.title.includes(outline.days) && <span>{outline.days}</span>}
+            <span>{t("reports.madeOn", { date: format.dateTime(new Date(report.created_at), "date") })}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -182,22 +215,64 @@ export default async function ReportPage({
         </Card>
       )}
 
+      {outline && outline.figures.length > 0 && (
+        <Card>
+          <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            {outline.figures.map((figure, index) => (
+              <div key={figure.label} className="min-w-0">
+                <dt className="text-sm text-muted">{figure.label}</dt>
+                <dd>
+                  <span
+                    className={`figure block font-bold tracking-tight break-words ${index === 0 ? "text-3xl" : "text-2xl"}`}
+                  >
+                    {figure.value}
+                  </span>
+                  {figure.note && <span className="text-sm text-muted">{figure.note}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
+
       {outline && outline.findings.length > 0 && (
         <Card>
           <h2 className="text-xl font-semibold tracking-tight">{t("reports.findings")}</h2>
-          <ul className="mt-4 flex flex-col gap-3">
-            {outline.findings.map((finding, index) => (
-              <li key={index} className="flex gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                  <Icon name="lamp" className="size-4" />
-                </span>
-                <span className="min-w-0 pt-1 break-words">
-                  {finding.text}{" "}
-                  {finding.status !== "verified" && <VerificationBadge status={finding.status} />}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Findings items={outline.findings} />
+          {outline.more_findings.length > 0 && (
+            <Fold label={t("reports.moreFindings")} className="mt-4">
+              <Findings items={outline.more_findings} />
+            </Fold>
+          )}
+        </Card>
+      )}
+
+      {ai && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold tracking-tight">{t("reports.aiTitle")}</h2>
+          <p className="break-words">{ai.summary}</p>
+          {(
+            [
+              ["aiRecommendations", ai.recommendations],
+              ["aiCaveats", ai.caveats],
+            ] as const
+          ).map(
+            ([title, lines]) =>
+              lines &&
+              lines.length > 0 && (
+                <div key={title}>
+                  <h3 className="font-semibold">{t(`reports.${title}`)}</h3>
+                  <ul className="mt-1 list-disc pl-5">
+                    {lines.map((line) => (
+                      <li key={line} className="break-words">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+          )}
+          <p className="text-sm text-muted">{t("reports.ai_written")}</p>
         </Card>
       )}
 
@@ -227,12 +302,30 @@ export default async function ReportPage({
 
       {outline && (
         <Section title={t("reports.sections")}>
-          {inRows(outline.sections.filter((section) => section.state !== "skipped")).map((row) => (
+          {inRows(sections.filter((section) => !quiet(section))).map((row) => (
             <TwoColumnsOrOne
               key={row[0].id}
               items={row.map((section) => ({ key: section.id, tall: tall(section), node: pane(section) }))}
             />
           ))}
+          {sections.some(quiet) && (
+            <Card>
+              <Fold label={t("reports.moreFigures")}>
+                <TwoColumns
+                  items={sections.filter(quiet).map((section) => ({
+                    key: section.id,
+                    tall: tall(section),
+                    node: (
+                      <div className="flex min-w-0 flex-col gap-3">
+                        <h3 className="font-semibold break-words">{section.title}</h3>
+                        <ReportPreview view={viewOf(section)!} />
+                      </div>
+                    ),
+                  }))}
+                />
+              </Fold>
+            </Card>
+          )}
           <p className="px-1 text-sm text-muted">{t("reports.preview.shown")}</p>
         </Section>
       )}
@@ -284,15 +377,35 @@ export default async function ReportPage({
                   </ul>
                 </div>
               )}
-              <div>
-                <h3 className="font-semibold">{t("reports.aiTitle")}</h3>
-                <p className="text-muted">{t(`reports.ai_${aiState}` as "reports.ai_off")}</p>
-              </div>
+              {aiState !== "off" && !ai && (
+                <div>
+                  <h3 className="font-semibold">{t("reports.aiTitle")}</h3>
+                  <p className="text-muted">{t(`reports.ai_${aiState}` as "reports.ai_disabled")}</p>
+                </div>
+              )}
             </div>
           </Fold>
         </Card>
       )}
     </>
+  );
+}
+
+function Findings({ items }: { items: Finding[] }) {
+  return (
+    <ul className="mt-4 flex flex-col gap-3">
+      {items.map((finding) => (
+        <li key={finding.text} className="flex gap-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <Icon name="lamp" className="size-4" />
+          </span>
+          <span className="min-w-0 pt-1 break-words">
+            {finding.text}{" "}
+            {finding.status !== "verified" && <VerificationBadge status={finding.status} />}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

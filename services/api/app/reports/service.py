@@ -29,7 +29,7 @@ from app.preview import index
 from app.preview.cache import PreviewCache
 from app.preview.service import indexed
 from app.reports import ai as report_ai
-from app.reports import collect, detect, findings, pdf, reading, xlsx
+from app.reports import collect, detect, findings, fmt, pdf, reading, xlsx
 from app.reports.text import Words
 from app.schemas.reports import ReportCreate
 from app.services import datasets, projects
@@ -39,7 +39,7 @@ from app.verification import service as verifying
 
 logger = logging.getLogger("dataanalix.reports")
 
-VERSION = "3"
+VERSION = "4"
 PDF_TYPE = "application/pdf"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_CONTENT_BYTES = 900_000
@@ -110,7 +110,9 @@ def _source(sheets: list[dict], asked: int | None) -> _Source:
     return _Source(sheets, number, clear)
 
 
-def guess_columns(cache: PreviewCache, build, dataset: Row, sheet: int | None) -> dict:
+def guess_columns(
+    cache: PreviewCache, build, dataset: Row, sheet: int | None, profile: dict | None = None
+) -> dict:
     """What a sales report would use, shown to the user before they make one."""
     path, failure = indexed(cache, build, dataset)
     if failure:
@@ -140,11 +142,23 @@ def guess_columns(cache: PreviewCache, build, dataset: Row, sheet: int | None) -
             for i, c in enumerate(info["columns"])
         ],
         "detected": chosen,
+        "days": _known_days(profile, source.number, chosen["date"]),
         "amount_is_price": found["amount_is_price"],
         "unsure": found["unsure"],
         # The roles in `unsure` are told apart from the other notes.
         "notes": [note for note in told if note["code"] != "chosen"],
     }
+
+
+def _known_days(profile: dict | None, sheet: int, date: int | None) -> dict | None:
+    """The first and the last day of the file, if they were found out when it was examined."""
+    if profile is None or date is None or sheet >= len(profile["sheets"]):
+        return None
+    columns = profile["sheets"][sheet]["columns"]
+    found = (columns[date].get("date") or {}) if date < len(columns) else {}
+    if not found.get("min") or not found.get("max"):
+        return None
+    return {"first": found["min"][:10], "last": found["max"][:10]}
 
 
 # --- making one ------------------------------------------------------------------------------
@@ -223,6 +237,8 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
             raise ReportRejected("report_no_amount_column")
         if problem:
             raise ReportRejected("report_bad_columns")
+        if body.first and source.chosen["date"] is None:
+            raise ReportRejected("report_no_dates")
         names = [str(columns[at]["name"]) for at in source.chosen.values() if at is not None]
     else:
         with database.session(principal) as db:
@@ -233,8 +249,7 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
     if not body.allow_sensitive and collect.sensitive_columns(names):
         raise ReportRejected("report_sensitive_column")
 
-    kind_label = words(f"kind_{body.kind}")
-    title = body.title or f"{kind_label} · {dataset['name']}"[:120]
+    title = body.title or _title(words, dataset, body)
     stem = uuid4().hex
     pdf_path = f"{principal.user_id}/{stem}.pdf"
     xlsx_path = f"{principal.user_id}/{stem}.xlsx"
@@ -280,6 +295,13 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
         return get(db, report_id)
 
 
+def _title(words: Words, dataset: Row, body: ReportCreate) -> str:
+    kind = words(f"kind_{body.kind}")
+    if body.first and body.last:
+        return f"{kind}, {fmt.span(body.first, body.last, words.language)}"
+    return f"{kind}: {dataset['name']}"[:120]
+
+
 def _mark_ready(database, principal, report_id, content, stored, pdf_bytes, xlsx_bytes):
     with database.session(principal) as db, db.writer():
         db.one(
@@ -320,9 +342,11 @@ def _content(
     limitations: list[str] = ["section_cap", "currency"]
     columns_used: dict[str, str | None] = {}
     info, chosen = source.info, source.chosen
+    days = None
     if body.kind == "sales":
-        profile = _stored_profile(database, principal, dataset)
-        sections = collect.sales_sections(collector, chosen, profile)
+        profile = stored_profile(database, principal, dataset)
+        asked = (body.first, body.last) if body.first and body.last else None
+        sections, days = collect.sales_sections(collector, chosen, profile, asked)
         names = info["columns"]
         columns_used = {
             role: (str(names[at]["name"])[:80] if at is not None else None)
@@ -343,7 +367,7 @@ def _content(
             collector.existing(f"run{i}", run) for i, run in enumerate(source.runs, start=1)
         ]
     if not any(s["state"] == "ok" for s in sections):
-        raise ReportRejected("report_nothing_to_show")
+        raise ReportRejected("report_no_rows" if body.first else "report_nothing_to_show")
     told = _how_read(source, sections, body.confirmed)
 
     statuses = [s["verification"]["status"] for s in sections if "verification" in s]
@@ -361,6 +385,12 @@ def _content(
         "language": body.language,
         "title": title,
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "days": days
+        and {
+            "first": days[0].isoformat(),
+            "last": days[1].isoformat(),
+            "whole": body.first is None,
+        },  # fmt: skip
         "dataset": {
             "id": str(dataset["id"]),
             "name": str(dataset["name"])[:120],
@@ -428,7 +458,7 @@ def _ai_text(ai, principal, settings, dataset, body, sections, found) -> tuple[s
     )  # fmt: skip
 
 
-def _stored_profile(database: Database, principal: Principal, dataset: Row) -> dict | None:
+def stored_profile(database: Database, principal: Principal, dataset: Row) -> dict | None:
     from app.analyst.service import _stored_profile as stored  # the stored copy only
 
     return stored(database, principal, dataset)
@@ -485,36 +515,36 @@ def outline(content: dict | None, language: str) -> dict | None:
     words = Words(language)
     sections = []
     for section in content.get("sections", []):
-        title = section["title"]
-        if title == "s_run":
-            columns = ", ".join(section.get("columns", []))
-            name = words.operation(section["operation"]) + (f": {columns}" if columns else "")
-        else:
-            name = words(title)
         reason = section.get("reason")
+        told = words.reason(reason) if reason else None
         sections.append(
             {
                 "id": section["id"],
-                "title": name,
+                "title": words.title(section),
                 "state": section["state"],
                 "status": section["verification"]["status"] if "verification" in section else None,
-                "note": (words.reason(reason)[:1].upper() + words.reason(reason)[1:])
-                if reason
-                else None,
+                "note": told and told[:1].upper() + told[1:],
                 "rows_used": section.get("rows_used"),
                 "reused": bool(section.get("reused")),
+                "before": fmt.days(section["view"], language, "")
+                if section["id"] == "before" and section["state"] == "ok"
+                else None,
             }
         )
+    told = [
+        {"text": findings.text(f, words), "status": f["status"], "section": f["section"]}
+        for f in content.get("findings", [])
+    ]
     return {
-        "findings": [
-            {"text": findings.text(f, words), "status": f["status"], "section": f["section"]}
-            for f in content.get("findings", [])
-        ],
+        "days": fmt.days(content.get("days"), language, words("whole_file")),
+        "figures": findings.figures(content["sections"], words)
+        if content.get("kind") == "sales"
+        else [],
+        "findings": told[: findings.KEY],
+        "more_findings": told[findings.KEY :],
         "sections": sections,
         "limitations": [
-            words(f"l_{code}", rows=pdf.PDF_ROWS, points=pdf.PDF_POINTS)
-            if code == "section_cap"
-            else words(f"l_{code}")
+            words(f"l_{code}", rows=pdf.PDF_ROWS) if code == "section_cap" else words(f"l_{code}")
             for code in content.get("limitations", [])
         ],
         "columns_used": content.get("columns_used"),

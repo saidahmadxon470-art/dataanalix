@@ -161,8 +161,8 @@ def test_the_mark_says_what_was_not_certain():
     guessed = {"overall": "partially_verified", "reading": True}
     assert "read in more than one way" in words.trust(guessed)
     assert words.trust(guessed) != words.trust(guessed | {"reading": False})
-    assert "by guess" in words.doubt({"status": "partially_verified", "reason": reading.GUESSED})
-    assert "by guess" not in words.doubt({"status": "unverified", "reason": "analysis_timeout"})
+    assert "by a guess" in words.doubt({"status": "partially_verified", "reason": reading.GUESSED})
+    assert "by a guess" not in words.doubt({"status": "unverified", "reason": "analysis_timeout"})
     assert words.doubt({"status": "verified", "reason": None}) is None
 
 
@@ -248,9 +248,11 @@ def test_the_weakest_period_is_never_one_that_the_file_only_touches():
 @pytest.mark.parametrize(
     "values, code, english, uzbek",
     [
-        ([100, 110, 118, 131, 142, 150], "trend_up", "29% higher", "29% ko'p"),
-        ([150, 142, 131, 118, 110, 100], "trend_down", "22.5% lower", "22,5% kam"),
-        ([100, 140, 90, 150, 95, 135], "trend_same", "no clear change", "15,2%"),
+        ([100, 110, 118, 131, 142, 150], "trend_up", "29% more", "29% ko'p"),
+        ([150, 142, 131, 118, 110, 100], "trend_down", "22.5% less", "22,5% kam"),
+        ([100, 140, 90, 150, 95, 135], "trend_maybe_up", "may be chance", "15,2% ko'p"),
+        ([135, 95, 150, 90, 140, 100], "trend_maybe_down", "may be chance", "13,2% kam"),
+        ([100, 102, 99, 101, 103, 100], "trend_same", "Sales are steady", "1% farq"),
     ],
 )
 def test_what_is_said_about_a_change(values, code, english, uzbek):
@@ -269,4 +271,4 @@ def test_equal_rows_are_a_warning_only_when_something_tells_records_apart():
 
     assert [f["code"] for f in quality(has_key=True)] == ["duplicates"]
     [usual] = quality(has_key=False)
-    assert usual["code"] == "same_rows" and "normal" in findings.text(usual, Words("en"))
+    assert usual["code"] == "same_rows" and "natural" in findings.text(usual, Words("en"))

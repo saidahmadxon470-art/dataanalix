@@ -7,6 +7,8 @@ import { api } from "@/lib/api";
 import { apiErrorKey } from "@/lib/api-errors";
 import { requireUser } from "@/lib/auth/session";
 import { field } from "@/lib/auth/validation";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
+import { isDay } from "@/lib/desk";
 import type { FormState } from "@/lib/form-state";
 import { isUuid } from "@/lib/format";
 import type { Report, ReportCreate } from "@dataanalix/shared-types";
@@ -30,10 +32,14 @@ export async function createReport(_: FormState, form: FormData): Promise<FormSt
   }
   const sheet = field(form, "sheet"); // empty: the API takes the likeliest one
   const title = field(form, "title").trim();
-  const language = field(form, "language") === "uz" ? "uz" : "en";
+  const wanted = field(form, "language");
+  const language = isLocale(wanted) ? wanted : DEFAULT_LOCALE;
   const includeAi = field(form, "includeAi");
   const values = { title, language, includeAi };
   if (title.length > MAX_TITLE) return { error: "invalidTitle", values };
+  const [first, last] = [field(form, "first"), field(form, "last")]; // both empty: the whole file
+  const days = isDay(first) && isDay(last) && first <= last ? { first, last } : null;
+  if (!days && (first || last)) return { error: "reportDays", values };
   const body: ReportCreate = {
     kind: "sales",
     language,
@@ -43,6 +49,7 @@ export async function createReport(_: FormState, form: FormData): Promise<FormSt
     confirmed: field(form, "confirmed") === "on",
     ...(/^\d{1,2}$/.test(sheet) ? { sheet: Number(sheet) } : {}),
     ...(field(form, "changed") === "yes" ? { columns } : {}),
+    ...days,
   };
 
   const result = await api<Report>(`/datasets/${datasetId}/reports`, {

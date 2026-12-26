@@ -8,11 +8,13 @@ import { createReport } from "@/actions/reports";
 import type { SalesColumnsGuess } from "@dataanalix/shared-types";
 
 import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/config";
+import { query as addressQuery } from "@/lib/list-query";
 
 import { buttonClass, fieldClass } from "./button";
 import { Card } from "./card";
 import { LocalizedForm } from "./localized-form";
 import { ReadingNotes } from "./reading-notes";
+import { ReportDays, type Days } from "./report-days";
 import { Fold } from "./ui";
 
 const ROLES = ["date", "amount", "product", "category", "location", "quantity"] as const;
@@ -20,6 +22,8 @@ type Role = (typeof ROLES)[number];
 
 type SourceProps = {
   guess: SalesColumnsGuess;
+  /** The days the address asks for: those that the desk showed. */
+  asked: Partial<Days>;
   /** Whether the user picked this sheet; otherwise it is only the likeliest one. */
   sheetChosen: boolean;
 };
@@ -29,7 +33,7 @@ type Props = SourceProps & { datasetId: string; defaultLanguage: Locale };
  * Makes a sales report. One button is enough: the columns are found by the server. They are shown
  * openly only when it was not sure of them, and otherwise under a fold.
  */
-export function ReportForm({ datasetId, guess, sheetChosen, defaultLanguage }: Props) {
+export function ReportForm({ datasetId, guess, asked, sheetChosen, defaultLanguage }: Props) {
   const t = useTranslations("reports");
   const te = useTranslations("errors");
   const [state, submit, pending] = useActionState(createReport, {});
@@ -39,7 +43,7 @@ export function ReportForm({ datasetId, guess, sheetChosen, defaultLanguage }: P
     <LocalizedForm action={submit} className="flex w-full max-w-2xl flex-col gap-4">
       <input type="hidden" name="datasetId" value={datasetId} />
 
-      <Source key={guess.sheet} guess={guess} sheetChosen={sheetChosen} />
+      <Source key={guess.sheet} guess={guess} asked={asked} sheetChosen={sheetChosen} />
 
       <Card className="flex flex-col gap-5">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -114,8 +118,8 @@ function Tick({
   );
 }
 
-/** The sheet and the columns the report is about, and how they were read. */
-function Source({ guess, sheetChosen }: SourceProps) {
+/** The days, the sheet and the columns the report is about, and how they were read. */
+function Source({ guess, asked, sheetChosen }: SourceProps) {
   const t = useTranslations("reports");
   const reading = useTranslations("reading");
   const preview = useTranslations("preview");
@@ -147,7 +151,8 @@ function Source({ guess, sheetChosen }: SourceProps) {
             disabled={switching}
             onChange={(event) => {
               const next = event.target.value;
-              startSwitching(() => router.replace(`?sheet=${next}`, { scroll: false }));
+              const address = addressQuery({ sheet: next, from: asked.first, to: asked.last });
+              startSwitching(() => router.replace(address, { scroll: false }));
             }}
             className={fieldClass}
           >
@@ -199,44 +204,54 @@ function Source({ guess, sheetChosen }: SourceProps) {
     </div>
   );
 
+  // The days are known for the column that was found, not for another one chosen instead of it.
+  const known = value("date") === String(detected.date) ? (guess.days ?? null) : null;
+
   return (
-    <Card className="flex flex-col gap-4">
-      <input type="hidden" name="changed" value={changed ? "yes" : "no"} />
-      <input type="hidden" name="sheet" value={changed || sheetChosen ? guess.sheet : ""} />
-      {value("amount") === "none" && (
-        <p role="status" className="text-amber-800">
-          {t("noAmount")}
-        </p>
+    <>
+      {value("date") !== "none" && (
+        <Card>
+          <ReportDays key={value("date")} known={known} asked={asked} />
+        </Card>
       )}
-      {doubtful || sheets.length > 1 ? (
-        <>
-          <h2 className="text-lg font-semibold">{t("columns")}</h2>
-          {columns}
-        </>
-      ) : (
-        <>
-          <p>
-            {t("columnsFound", {
-              names: format.list(
-                ROLES.filter((role) => value(role) !== "none").map((role) => columnName(Number(value(role)))),
-                { type: "conjunction" },
-              ),
-            })}
+      <Card className="flex flex-col gap-4">
+        <input type="hidden" name="changed" value={changed ? "yes" : "no"} />
+        <input type="hidden" name="sheet" value={changed || sheetChosen ? guess.sheet : ""} />
+        {value("amount") === "none" && (
+          <p role="status" className="text-amber-800">
+            {t("noAmount")}
           </p>
-          <Fold label={t("columnsChange")} open={changed}>
+        )}
+        {doubtful || sheets.length > 1 ? (
+          <>
+            <h2 className="text-lg font-semibold">{t("columns")}</h2>
             {columns}
-          </Fold>
-        </>
-      )}
-      {doubtful && (
-        <Tick
-          name="confirmed"
-          label={t("confirm")}
-          hint={t("confirmHint")}
-          checked={confirmed}
-          onChange={(event) => setConfirmed(event.target.checked)}
-        />
-      )}
-    </Card>
+          </>
+        ) : (
+          <>
+            <p>
+              {t("columnsFound", {
+                names: format.list(
+                  ROLES.filter((role) => value(role) !== "none").map((role) => columnName(Number(value(role)))),
+                  { type: "conjunction" },
+                ),
+              })}
+            </p>
+            <Fold label={t("columnsChange")} open={changed}>
+              {columns}
+            </Fold>
+          </>
+        )}
+        {doubtful && (
+          <Tick
+            name="confirmed"
+            label={t("confirm")}
+            hint={t("confirmHint")}
+            checked={confirmed}
+            onChange={(event) => setConfirmed(event.target.checked)}
+          />
+        )}
+      </Card>
+    </>
   );
 }

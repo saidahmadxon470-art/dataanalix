@@ -23,7 +23,7 @@ from app.models import Principal
 logger = logging.getLogger("dataanalix.reports")
 
 TOKENS = 700
-LANGUAGE_NAME = {"en": "English", "uz": "Uzbek (Latin script)"}
+LANGUAGE_NAME = {"en": "English", "uz": "Uzbek (Latin script)", "ru": "Russian"}
 
 SYSTEM = """You write the summary and recommendations of a business report for the owner of a \
 small shop. You never calculate anything: a deterministic engine did, and you only interpret \

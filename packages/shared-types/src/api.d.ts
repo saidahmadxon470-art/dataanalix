@@ -4890,7 +4890,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /** Outline */
             outline?: {
                 [key: string]: unknown;
@@ -4938,6 +4938,8 @@ export interface components {
              * @default false
              */
             confirmed: boolean;
+            /** First */
+            first?: string | null;
             /**
              * Include Ai
              * @default false
@@ -4954,13 +4956,28 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
+            /** Last */
+            last?: string | null;
             /** Run Ids */
             run_ids?: string[] | null;
             /** Sheet */
             sheet?: number | null;
             /** Title */
             title?: string | null;
+        };
+        /** ReportDays */
+        ReportDays: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
         };
         /** ReportListItem */
         ReportListItem: {
@@ -4995,7 +5012,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /** Pdf Bytes */
             pdf_bytes: number | null;
             /**
@@ -5115,6 +5132,7 @@ export interface components {
              * @default []
              */
             columns: components["schemas"]["ReportColumn"][];
+            days?: components["schemas"]["ReportDays"] | null;
             detected?: components["schemas"]["SalesColumns"] | null;
             /**
              * Notes

@@ -9070,7 +9070,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -9216,6 +9217,18 @@
             "title": "Confirmed",
             "type": "boolean"
           },
+          "first": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
           "include_ai": {
             "default": false,
             "title": "Include Ai",
@@ -9234,10 +9247,23 @@
             "default": "en",
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
           },
           "run_ids": {
             "anyOf": [
@@ -9287,6 +9313,26 @@
         "title": "ReportCreate",
         "type": "object"
       },
+      "ReportDays": {
+        "properties": {
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "last"
+        ],
+        "title": "ReportDays",
+        "type": "object"
+      },
       "ReportListItem": {
         "properties": {
           "ai_state": {
@@ -9329,7 +9375,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -9649,6 +9696,16 @@
             },
             "title": "Columns",
             "type": "array"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportDays"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "detected": {
             "anyOf": [

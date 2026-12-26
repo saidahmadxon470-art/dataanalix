@@ -164,7 +164,10 @@
     "deletionIncomplete": "Ma'lumotlaringiz o'chirildi, lekin bir nechta fayl qoldi. Tugatish uchun tugmani yana bosing.",
     "feedbackEmpty": "Avval biror narsa yozing.",
     "codeWrong": "Kod noto'g'ri. Bot yuborgan oxirgi kodni yozing.",
-    "codeExpired": "Bu kod endi ishlamaydi. Botni yana ochib, Start'ni bosing: yangi kod keladi."
+    "codeExpired": "Bu kod endi ishlamaydi. Botni yana ochib, Start'ni bosing: yangi kod keladi.",
+    "reportNoDates": "Faylda sana ustuni yo'q, shuning uchun kunlarni tanlab bo'lmaydi.",
+    "reportNoRows": "Bu kunlarda savdo yozilmagan. Boshqa kunlarni tanlang.",
+    "reportDays": "Birinchi va oxirgi kunni tanlang."
   },
   "upload": {
     "drop": "Faylni shu yerga tashlang",
@@ -1638,10 +1641,9 @@
     "how": "Qanday hisoblandi?",
     "limitations": "Nimani hisobga olish kerak",
     "aiTitle": "AI xulosasi",
-    "ai_off": "So'ralmagan.",
     "ai_unavailable": "Yozib bo'lmadi. Hisobot usiz ham to'liq.",
     "ai_withheld": "Unda natijalarda yo'q sonlar bor edi, shuning uchun qo'shilmadi.",
-    "ai_written": "PDF va Excel fayllarida, AI matni deb belgilangan.",
+    "ai_written": "U shu hisobotdagi sonlardan yozilgan. Undagi har bir son hisobotda bor, lekin xulosalari tekshirilmagan.",
     "ai_disabled": "Bu yerda AI matni o'chirilgan.",
     "columnsUsed": "Ishlatilgan ustunlar",
     "history": "Shu fayldan qilingan hisobotlar",
@@ -1668,7 +1670,20 @@
       "shown": "Qisqa ko'rinish. To'liq jadvallar PDF va Excel fayllarida."
     },
     "allFiles": "Hamma fayllar",
-    "leftOut": "Kiritilmagan"
+    "leftOut": "Kiritilmagan",
+    "days": "Qaysi kunlar uchun?",
+    "daysAll": "Butun fayl",
+    "daysAllFrom": "Butun fayl: {days}",
+    "daysOwn": "Boshqa sanalar",
+    "daysFrom": "Birinchi kun",
+    "daysTo": "Oxirgi kun",
+    "daysHint": "Faylda undan oldingi davr ham bo'lsa, hisobot ikkalasini solishtiradi.",
+    "moreFindings": "Yana nimani bilish kerak",
+    "moreFigures": "Yana sonlar",
+    "aiRecommendations": "Nima qilsa bo'ladi",
+    "aiCaveats": "Nimaga ehtiyot bo'lish kerak",
+    "madeOn": "{date} yaratilgan",
+    "daysLast": "So'nggi {count} kun"
   },
   "reading": {
     "heading": "Fayl qanday o'qildi",
