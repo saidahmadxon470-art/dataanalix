@@ -17,14 +17,18 @@ export function LocalizedForm(props: ComponentProps<"form">) {
     control.setCustomValidity("");
     const { validity } = control;
     if (validity.valid) return;
+    const choice = control instanceof HTMLSelectElement || control.type === "radio";
     control.setCustomValidity(
-      validity.valueMissing
-        ? t(control instanceof HTMLSelectElement ? "select" : "required")
-        : t("invalid"),
+      validity.valueMissing ? t(choice ? "select" : "required") : t("invalid"),
     );
   }
 
-  const clear = (event: FormEvent) => (event.target as Control).setCustomValidity?.("");
+  /** On every control: one pick in a group answers for all its buttons, and each has a message. */
+  function clear(event: FormEvent<HTMLFormElement>) {
+    for (const control of event.currentTarget.elements) {
+      (control as Control).setCustomValidity?.("");
+    }
+  }
 
   return <form {...props} onInvalidCapture={explain} onInputCapture={clear} />;
 }

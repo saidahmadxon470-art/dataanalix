@@ -2,7 +2,12 @@
 
 import datetime as dt
 
-from dataanalix_engine.analytics.aggregation import as_measure, describe, measure_field
+from dataanalix_engine.analytics.aggregation import (
+    as_measure,
+    averages,
+    describe,
+    measure_field,
+)
 from dataanalix_engine.analytics.context import Context
 from dataanalix_engine.analytics.errors import AnalyticsError
 from dataanalix_engine.analytics.loading import Field, period_key
@@ -84,5 +89,6 @@ def trend(context: Context, params: dict) -> dict:
         "measure": describe(*chosen),
         "first_date": None if first_day is None else first_day[:10],
         "last_date": None if last_day is None else last_day[:10],
+        **averages(context, [key], [chosen], 1),
         "series": series,
     }

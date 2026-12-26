@@ -32,6 +32,10 @@ def build(sections: list[dict]) -> list[dict]:
         if stat.get("missing"):
             add("missing", overview, count=stat["missing"])
 
+    daily = by_id.get("daily")
+    if daily and _ok(daily):
+        add("average_day", daily, value=daily["view"]["average"], count=daily["view"]["days"])
+
     trend = by_id.get("trend")
     if trend and _ok(trend):
         period, full = trend["view"]["period"], change.whole(trend["view"])

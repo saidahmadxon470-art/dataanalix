@@ -79,9 +79,11 @@ class Collector:
     # --- one section -----------------------------------------------------------------------
 
     def section(
-        self, sid: str, title: str, operation: str, parameters: dict, filters: list | None = None
-    ) -> dict:
-        """A section from one engine operation: reused if it exists, calculated if not."""
+        self, sid: str, title: str, operation: str, parameters: dict,
+        filters: list | None = None, shape=None,
+    ) -> dict:  # fmt: skip
+        """A section from one engine operation: reused if it exists, calculated if not.
+        `shape` picks what to show of the result, if not what is usual for the operation."""
         filters = filters or []
         base = {"id": sid, "title": title, "operation": operation, "run_id": None, "reused": False}
         if self.budget.over:
@@ -99,7 +101,9 @@ class Collector:
         except AnalysisRejected as exc:
             return base | {"state": "error", "reason": exc.code}
         asked = {"operation": operation, "parameters": parameters, "filters": filters}
-        return self._assemble(base, operation, found["run_id"], found["result"], asked, reused)
+        return self._assemble(
+            base, operation, found["run_id"], found["result"], asked, reused, shape
+        )
 
     def existing(self, sid: str, run: Row) -> dict:
         """A section from a calculation the user picked from the history of this dataset."""
@@ -114,7 +118,7 @@ class Collector:
                  "filters": stored.get("filters") or []}  # fmt: skip
         return self._assemble(base, operation, run["id"], run["result"], asked, True)
 
-    def _assemble(self, base, operation, run_id, result, asked, reused) -> dict:
+    def _assemble(self, base, operation, run_id, result, asked, reused, shape=None) -> dict:
         status = self._verification(run_id, operation, asked, reused)
         section = base | {
             "run_id": str(run_id) if run_id else None,
@@ -132,10 +136,9 @@ class Collector:
             return section | {"state": "error", "reason": "no_rows"}
         self.reused += reused
         self.calculated += not reused
-        return section | {
-            "state": "ok",
-            "view": view.normalize(operation, result["data"], result["columns"]),
-        }
+        data, columns = result["data"], result["columns"]
+        shown = shape(data, columns) if shape else view.normalize(operation, data, columns)
+        return section | {"state": "ok", "view": shown}
 
     def quality(self, sid: str, title: str, profile: dict | None) -> dict:
         """Duplicate rows from the stored profile, checked like an analyst answer's are."""
@@ -315,6 +318,17 @@ def sales_sections(collector: Collector, columns: dict, profile: dict | None) ->
             {"column": columns["date"], "period": period, "measure": total},
         )  # fmt: skip
         sections.append(trend)
+        daily = collector.section(
+            "daily", "s_daily", "aggregate",
+            {
+                "group_by": [{"column": columns["date"], "period": "day"}],
+                "measures": [total],
+                "limit": view.MAX_GROUPS,
+            },
+            shape=view.average_day,
+        )  # fmt: skip
+        if daily["state"] != "ok" or daily["view"]:  # some files do not tell days
+            sections.append(daily)
     for sid, title, role in (
         ("products", "s_products", "product"),
         ("categories", "s_categories", "category"),

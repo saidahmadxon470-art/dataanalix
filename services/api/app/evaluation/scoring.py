@@ -38,7 +38,12 @@ CHECK_METRICS = {
     "explanation_guards": (("explanation",), ("explanation_state", "cited_sources_only")),
     "explanation_quality": (
         ("analysis",),
-        ("explanation_written", "explanation_cites_real_sources"),
+        (
+            "explanation_written",
+            "explanation_cites_real_sources",
+            "plan_language",
+            "explanation_language",
+        ),
     ),  # fmt: skip
 }
 

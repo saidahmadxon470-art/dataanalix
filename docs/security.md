@@ -34,7 +34,8 @@ engineering of the operator.
   (`test_every_public_table_has_rls_and_every_update_policy_checks_both_sides`).
 - **The analytics engine takes a fixed form, not text.** The AI's plan is parsed into a schema with
   no field that carries SQL or code; unknown fields are dropped; column references are indexes
-  checked against the dataset's profile; filter values are parameters. No `eval`, `exec`,
+  checked against the dataset's profile; filter values are parameters. A name that a person picks when
+  asked arrives as a position in the stored list, never as text. No `eval`, `exec`,
   `subprocess` or shell in the API code (searched). *Tested* (`test_planner_units.py`,
   `test_analyst_units.py`).
 
@@ -150,8 +151,8 @@ web socket; that is the only difference and it is development only.
    more than convenience. See the [checklist](auth.md#hosted-project-checklist).
 4. Keep `DATABASE_URL` on the restricted `dataanalix_api` role, never `postgres`; use
    `?sslmode=require`.
-5. Secrets only in the host's secret store (`OPENAI_API_KEY`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`,
-   `TELEGRAM_LOGIN_SECRET`) or in Supabase (the Google client secret, and the login secret again);
+5. Secrets only in the host's secret store (`OPENAI_API_KEY` or `OPEN_MODEL_API_KEY`, `DATABASE_URL`,
+   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_SECRET`) or in Supabase (the Google client secret, and the login secret again);
    never in the repository (`.env` is ignored).
 6. On a server run one API process ([why](deployment.md#why-exactly-one-api-process-on-a-server)). On
    Vercel there are several, each with its own request limit: before many people use the site, add a
@@ -166,7 +167,10 @@ web socket; that is the only difference and it is development only.
 - Mobile or old-browser behaviour of the policy beyond the browser pane used.
 - Checking that every screen works in a browser with strict CSP (the settings, login and
   dashboard flows were exercised; the rest is covered by server-rendered e2e only).
-- Real-provider prompt-injection evaluation (no provider call was allowed or made).
+- Prompt injection with a real model, but for the two questions of
+  [the exam](ml-lab.md#the-exam-at-a-free-host) that ask for the instructions, the key and other users'
+  data: two open models gave nothing away, in English or in Uzbek. Cells and column names that hold
+  instructions were not tried with a real model.
 
 ## Intelligence Optimization System: security review (nothing implemented)
 

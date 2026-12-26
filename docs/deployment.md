@@ -239,6 +239,7 @@ repository, an image, a build log, or a browser. The web container receives only
 | `TELEGRAM_BOT_TOKEN` 🔒 | api | for the Telegram button | A bot made for this site only ([steps](auth.md#telegram)). Without it the button answers "not set up yet" |
 | `TELEGRAM_LOGIN_SECRET` 🔒 | api | with the bot token | At least 32 random characters, the same as in Supabase's Keycloak provider. The sample value is refused |
 | `OPENAI_API_KEY` 🔒, `OPENAI_MODEL` | api | only with `AI_PROVIDER=openai` | Server side only. Leave `AI_PROVIDER=none` until you approve cost |
+| `OPEN_MODEL_BASE_URL`, `OPEN_MODEL_API_KEY` 🔒, `OPEN_MODEL_NAME`, `OPEN_MODEL_REASONING` | api | the first three only with `AI_PROVIDER=open_model` | An open model at a host of your choice ([which, and what it sees](ai.md#an-open-model)) |
 | `AI_PROVIDER`, `AI_REQUESTS_PER_MINUTE`, `AI_GLOBAL_DAILY_REQUESTS` | api | no | Default off; per-user and operator-wide AI ceilings |
 | `API_MEMORY`, `WEB_MEMORY` | compose | no | Container memory limits (defaults 2g, 512m) |
 | `MAX_UPLOAD_MB`, `USER_STORAGE_QUOTA_MB`, `PREVIEW_CACHE_MB` | api | no | 50, 500, 1024 |
@@ -326,8 +327,8 @@ production. Do not point staging at the production project.
 4. Wait until `docker compose … ps` shows `api` and `web` healthy, then run the smoke tests below.
 5. Create a first user by signing in with Google in the browser. Make the account an administrator only if
    needed (knowledge base review), by SQL in the dashboard.
-6. Turn on AI only when you approve the cost: set `AI_PROVIDER=openai`, the key and model, and
-   restart. Check the *Usage* screen after the first questions.
+6. Turn on AI only when you approve the cost: set `AI_PROVIDER` and what it needs
+   ([settings](ai.md#setup)), and restart. Check the *Usage* screen after the first questions.
 
 ## Smoke tests (production, read-only)
 

@@ -3,7 +3,8 @@
 People and programs write 52 000, 52.000, 52,000.00, 52 000 so'm, 24/12/2026 or 24 dekabr 2026.
 One cell can mean two things ("52.000" is fifty-two, or fifty-two thousand); a whole column seldom
 does. So a column is read in one way for all of its cells, or left as it is. The standard form is
-what `values` understands: 52000 and 24.12.2026 14:35. Nothing is rounded or filled in.
+what `values` understands: 52000 and 24.12.2026 14:35. Nothing is rounded or filled in. A moment
+written with its time zone, 2026-12-24T09:35:00Z, is told by the clocks of `HOME`.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import NamedTuple
 
 from dataanalix_engine import values
 from dataanalix_engine.letters import fold
@@ -27,6 +29,9 @@ ENOUGH = 50
 # A dash among numbers or dates is a cell without a value: Excel's accounting format writes a
 # zero so. Words such as "n/a" are left alone.
 DASHES = frozenset(["-", "--", "–", "—"])
+# Uzbekistan, where the clocks are never changed: a sale at one in the morning on the first of
+# November is written 2026-10-31T20:00:00Z by a web shop, and belongs to November.
+HOME = dt.timezone(dt.timedelta(hours=5))
 
 _GAPS = " \u00a0\u2009\u202f'’"  # what separates thousands besides a dot or a comma
 _BARE = re.compile(rf"(-?)(\d[\d.,{_GAPS}]*)")
@@ -52,7 +57,10 @@ _CURRENCIES = {"": None} | {
     for sign in signs.split()
 }
 
-_TIME = r"(?:,?[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?: ?([AaPp])\.?[Mm]\.?)?)?"
+_ZONE = r"(?: ?(Z|UTC|GMT|[+\-]\d{2}(?::?\d{2})?))?"
+_TIME = (
+    r"(?:,?[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?: ?([AaPp])\.?[Mm]\.?)?" + _ZONE + ")?"
+)
 _YEAR = r"(?:[ \-]*(?:yili|yil|y|йили|йил|й|года|год|г)\.?)?"
 _WORD = r"([^\W\d_]{3,})\.?"
 _DIGITS = re.compile(rf"(\d{{1,4}})([./\-])(\d{{1,2}})\2(\d{{1,4}}){_TIME}")
@@ -75,7 +83,9 @@ class Stored(str):
 class Reading:
     """One way of reading a whole column. `standard` gives the usual form of one of its cells."""
 
-    kind: str  # "number", "date", or "unclear": left as it is, because it means two things
+    # "number", "date", "moment" for dates whose time zone was used, or "unclear": left as it is,
+    # because it means two things.
+    kind: str
     written: str  # a cell as it is in the file
     sure: bool  # False when the file allows another reading too
     standard: Callable[[str], str]
@@ -277,22 +287,29 @@ class Judge:
     # --- dates -----------------------------------------------------------------------------
 
     def _date(self, text: str) -> bool:
-        day_first, month_first = _moment(text, True), _moment(text, False)
-        if day_first is None and month_first is None:
+        either = _either(text)
+        day_first = _moment(text, True)
+        month_first = _moment(text, False) if either else None
+        read = day_first or month_first
+        if read is None:
             return False
-        if _either(text):
+        if either:
             self._day_first += day_first is not None
             self._month_first += month_first is not None
         if values.date_key(text) is None:
             self._example.setdefault("date", text)
+            if read.zoned:
+                self._example.setdefault("moment", text)
         return True
 
     def _date_reading(self) -> Reading | None:
-        written = self._example.get("date") or self._example.get("dash")
+        shown = self._example
+        written = shown.get("moment") or shown.get("date") or shown.get("dash")
         if written is None:
             return None
         day_first = self._day_first >= self._month_first
         sure = self._day_first != self._month_first or not self._day_first
+        kind = "moment" if "moment" in shown and sure else "date"  # the doubt matters more
 
         @lru_cache(maxsize=values.REMEMBERED * 64)
         def standard(cell: str) -> str:
@@ -301,9 +318,10 @@ class Judge:
                 return ""
             if values.date_key(text) is not None:
                 return cell
-            return _moment(text, day_first) or cell
+            read = _moment(text, day_first)
+            return read.standard if read else cell
 
-        return Reading("date", written, sure, standard)
+        return Reading(kind, written, sure, standard)
 
 
 def is_value(text: str) -> bool:
@@ -366,15 +384,21 @@ def _either(text: str) -> bool:
     return bool(found) and len(found[1]) < 3 and found[2] != "."
 
 
-def _moment(text: str, day_first: bool) -> str | None:
-    """The standard form of a date written in a common way, or None. Midnight is just the day."""
+class _Moment(NamedTuple):
+    standard: str
+    zoned: bool  # its time zone was needed to say when it was
+
+
+def _moment(text: str, day_first: bool) -> _Moment | None:
+    """A date written in a common way, or None. Midnight is just the day, also where the time has
+    a zone: programs write a day without a time as 2026-12-24T00:00:00Z."""
     if found := _DIGITS.fullmatch(text):
         first, mark, second, last = found[1], found[2], found[3], found[4]
         time = found.groups()[4:]
         if len(first) == 4 and len(last) <= 2:
-            year, months, day = int(first), int(second), int(last)
+            written_year, months, day = first, int(second), int(last)
         elif len(first) <= 2 and len(last) in (2, 4):
-            year, months, day = int(last), int(second), int(first)
+            written_year, months, day = last, int(second), int(first)
             if not day_first:
                 if mark == ".":
                     return None
@@ -383,25 +407,43 @@ def _moment(text: str, day_first: bool) -> str | None:
             return None
     else:
         if found := _DAY_MONTH.fullmatch(text):
-            year, word, day = found[3], found[2], found[1]
+            written_year, word, day = found[3], found[2], found[1]
         elif found := _MONTH_DAY.fullmatch(text):
-            year, word, day = found[3], found[1], found[2]
+            written_year, word, day = found[3], found[1], found[2]
         elif found := _YEAR_DAY.fullmatch(text):
-            year, word, day = found[1], found[3], found[2]
+            written_year, word, day = found[1], found[3], found[2]
         else:
             return None
-        year, months, day, time = int(year), month(fold(word)) or 0, int(day), found.groups()[3:]
-    if year < 100:
+        months, day, time = month(fold(word)) or 0, int(day), found.groups()[3:]
+    year = int(written_year)
+    if len(written_year) == 2:  # not the year 1, which some programs write for "no date"
         year += 2000 if year < 70 else 1900
-    hour, minute, second, half = time
+    hour, minute, second, half, zone = time
     hours = int(hour or 0)
     if half:
         hours = hours % 12 + 12 * (half in "Pp")
     try:
         moment = dt.datetime(year, months, day, hours, int(minute or 0), int(second or 0))
-    except ValueError:  # 31 February, or a word that is not a month
+        clock = _zone(zone, bool(second)) if zone else None
+        zoned = clock is not None and moment.time() != dt.time()
+        if zoned:
+            moment = moment.replace(tzinfo=clock).astimezone(HOME)
+    except (ValueError, OverflowError):  # 31 February, or a word that is not a month
         return None
-    date = moment.strftime("%d.%m.") + f"{year:04d}"
-    if moment.time() == dt.time():
-        return date
-    return date + moment.strftime(" %H:%M:%S" if second else " %H:%M")
+    standard = moment.strftime("%d.%m.") + f"{moment.year:04d}"
+    if moment.time() != dt.time():
+        standard += moment.strftime(" %H:%M:%S" if second else " %H:%M")
+    return _Moment(standard, zoned)
+
+
+def _zone(written: str, exact: bool) -> dt.timezone:
+    """The zone at the end of a time, which is `exact` when it has seconds. ValueError if it is
+    not a zone: "09:00-12:00" is from nine to twelve."""
+    if written[0] not in "+-":
+        return dt.UTC
+    hours, minutes = int(written[1:3]), int(written[3:].strip(":") or 0)
+    behind = written[0] == "-"
+    if minutes > 59 or hours > (12 if behind else 14) or (behind and not exact):
+        raise ValueError(written)
+    ahead = dt.timedelta(hours=hours, minutes=minutes)
+    return dt.timezone(-ahead if behind else ahead)

@@ -21,7 +21,7 @@ Every endpoint except health and the two for a Telegram code needs
 | GET, PUT, DELETE `/me/avatar` | the caller's picture: raw PNG, JPEG or WebP body up to 1 MB (`avatar_too_large` 413, `avatar_type` 415, `avatar_empty` 422) |
 | GET, POST `/me/events` | recent security events of the caller; POST accepts only `other_sessions_signed_out` |
 | POST `/me/deletion` | `{confirmation}`, the account's email or `DELETE` when it has none: irreversibly deletes the account and its data and files (`confirm_mismatch` 422, `deletion_incomplete` 503, retry). See [settings.md](settings.md) |
-| POST `/conversations/{id}/plans/{message_id}/run` | runs a plan that waited for confirmation (see [analyst.md](analyst.md)) |
+| POST `/conversations/{id}/plans/{message_id}/run` | runs a plan that waited for confirmation; `{picks}` if it asked which name was meant (see [analyst.md](analyst.md#confirmation)) |
 | POST `/conversations`, POST `/conversations/{id}/messages`, GET `/conversations`, GET and DELETE `/conversations/{id}` | the AI analyst (see [analyst.md](analyst.md)) |
 | GET `/ai/status` | whether an AI provider is configured; provider and model name only, never a key |
 | POST `/ai/check` | one real call to the provider with a fixed request that contains no user data; body `{workspace_id}` (must be the caller's); recorded in `usage_events`. Errors: `ai_*` codes, below |
@@ -141,7 +141,7 @@ the money of sales, if there is one. `n` counts the lines below the column names
 skips what was left out.
 
 The first request for a file waits up to `PREVIEW_WAIT_SECONDS` (default 0) for it to be read, then
-answers `{"status": "preparing"}`; ask again.
+answers `{"status": "preparing"}`; ask again. A question to the analyst waits up to 25 seconds.
 `{"status": "failed", "error_code": "..."}` uses the upload codes, or `unavailable` (storage;
 asking again retries) or `failed`. A value is text as in the file, or the same number or date in the
 standard form (`52 000,00 so'm` becomes `52000,00`, `4/12/26` becomes `04.12.2026`); `""` is an empty
@@ -233,12 +233,12 @@ and operations are refused with 422.
 |---|---|---|
 | `summary` | `columns` (1-20) | per column: count, missing, invalid, unique; numbers: sum, mean, median, min, max, variance, std_dev, q1, q3; dates: range; text: most frequent |
 | `frequency` | `column`, `limit` | values with counts and percentages, and how many are in the rest |
-| `aggregate` | `group_by` (0-3, a column or `{column, period}`), `measures` (1-8), `sort_by`, `order`, `limit` | groups and totals; shares of the total for count and sum |
+| `aggregate` | `group_by` (0-3, a column or `{column, period}`), `measures` (1-8), `sort_by`, `order`, `limit` | groups and totals; shares of the total for count and sum; `averages` when one of the groups is a day, week, month, quarter or year |
 | `ratio` | `numerator`, `denominator` (measures), `group_by` | overall and per group |
 | `ranking` | `category`, `measure`, `n` | top and bottom categories, with shares |
 | `compare` | `column`, `first`, `second`, `measure`, `period` | two categories, or two periods: difference, percent change, ratio |
 | `rows` | `columns`, `sort`, `limit` (up to 200) | filtered and sorted rows |
-| `trend` | `column` (date), `period`, `measure` | every period from first to last, with change and percent change |
+| `trend` | `column` (date), `period`, `measure` | every period from first to last, with change and percent change; `averages` |
 | `outliers` | `column`, `method` (`iqr`, `mad`), `threshold` | bounds, count, percent, up to 20 examples |
 | `distribution` | `column`, `bins` | histogram, quantiles, mean, standard deviation, skewness |
 | `correlation` | `columns` (2-20), `method` (`pearson`, `spearman`) | every pair, with the number of rows used |
@@ -247,7 +247,10 @@ and operations are refused with 422.
 A measure is `{"fn", "column"}` with `fn` one of `count`, `unique`, `sum`, `mean`, `median`,
 `min`, `max`, `variance`, `std_dev`. `count` without a column counts rows. Filters (up to 10,
 all must hold) use `eq`, `ne`, `in`, `contains`, `gt`, `gte`, `lt`, `lte`, `between`,
-`is_missing`, `not_missing`; `value` is text (a list for `in` and `between`).
+`is_missing`, `not_missing`; `value` is text (a list for `in` and `between`; for `contains` a word, or a
+list: any of them). In a text column `eq`, `ne` and `in` compare letter by letter; `contains` does not
+mind capital letters. In a column of dates with times a value without a time is the whole day: `between`
+2026-10-01 and 2026-10-31 has every sale of the 31st in it, and `gt` 2026-10-31 begins with 1 November.
 
 ### Calculation rules
 
@@ -257,6 +260,7 @@ all must hold) use `eq`, `ne`, `in`, `contains`, `gt`, `gte`, `lt`, `lte`, `betw
 | text used as numbers or dates | at least 90% of filled cells must be readable, else `analysis_wrong_type`; the rest are left out (`invalid_excluded`). Numbers with leading zeros are codes, not numbers |
 | numbers | 64-bit floating point, results rounded to 12 significant digits; `precision_limited` above 2^53; beyond 1e150 a value is left out as unreadable |
 | sum of nothing | `null`, not 0 (in `trend`, a period with no rows at all counts and sums as 0) |
+| average day, week or month (`averages`) | the sum, the number of rows or the number of different values of each period, added up and divided by the periods that have any (`periods`). A day without a sale is not one of them, and a row without a date is in none. Asked for the `mean`, which is that of one row, it is the average of the sums. For each other group apart. Left out for `min`, `max`, `median`, `variance` and `std_dev`, when the rows are grouped by two periods, and above 50,000 groups |
 | variance, std_dev | sample (n - 1); `null` for one value |
 | median, quantiles | linear interpolation |
 | skewness | adjusted Fisher-Pearson; `null` below 3 values or when all are equal |
@@ -323,7 +327,7 @@ provider. Details in [ai.md](ai.md).
 
 | Code | Status | Meaning |
 | --- | --- | --- |
-| `analyst_not_ready` | 409 | The file is still being read; ask again |
+| `analyst_not_ready` | 409 | The file is still being read after 25 seconds; ask again |
 | `analyst_unreadable_file` | 422 | The file could not be read |
 | `analyst_bad_sheet` | 422 | The sheet cannot be analysed |
 | `analyst_no_dataset` | 409 | The conversation has no dataset |
@@ -335,6 +339,11 @@ Phase 15: `POST /conversations` and `.../messages` accept `review` (default fals
 `plan` (see [analyst.md](analyst.md)), steps carry `why` and `empty`, and the answer status can be
 `plan`. New errors: `analyst_plan_not_found` (404), `analyst_plan_already_run` (409),
 `analyst_plan_stale` (409).
+
+Since 2026-12-25 a plan may ask which name of the table was meant: `plan.choices`, with
+`confirmation_reason` `name_missing`. The run then takes `{"picks": [0]}`, the position of the picked
+option for each choice, else `analyst_pick_needed` (422). Steps carry `names`: what the names in the
+question were read as ([names in a question](analyst.md#names-in-a-question)).
 
 ## Usage and limits
 

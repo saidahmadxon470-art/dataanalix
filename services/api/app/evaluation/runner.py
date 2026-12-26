@@ -9,9 +9,11 @@ import copy
 import hashlib
 import json
 import math
+import re
 import tempfile
 import time
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from dataanalix_engine import analytics, profiling, verification
@@ -19,7 +21,7 @@ from dataanalix_engine import analytics, profiling, verification
 from app.analysis import service as analysis
 from app.analysis.source import IndexSource
 from app.analyst import context as dataset_context
-from app.analyst import narrative, plan, planner, prompts
+from app.analyst import matching, narrative, plan, planner, prompts
 from app.analyst.service import _for_model, check_explanation
 from app.evaluation import cases as library
 from app.evaluation.models import PROMPT_SOURCES, Meter, Scripted
@@ -30,18 +32,22 @@ from app.profiling import service as profiling_service
 
 STARTER = Path(__file__).resolve().parents[2] / "knowledge" / "starter.json"
 REL_TOLERANCE = 1e-9
+TODAY = date(2026, 12, 25)  # always the same day, so that two runs ask a model the same
 
 
 class Setup:
-    """One dataset, indexed and profiled exactly as an upload is."""
+    """One dataset, indexed and profiled exactly as an upload is. `table`: a CSV file that is not
+    one of the library's."""
 
-    def __init__(self, name: str, folder: Path):
-        target = folder / f"{name}.sqlite"
-        self.sheets = index.build(library.dataset_path(name), "csv", target)["sheets"]
+    def __init__(self, name: str, folder: Path, table: Path | None = None):
+        table = table or library.dataset_path(name)
+        target = folder / f"{table.stem}.sqlite"
+        self.sheets = index.build(table, "csv", target)["sheets"]
         self.path = target
         self.columns = self.sheets[0]["columns"]
         self.names = [c["name"] for c in self.columns]
-        content = library.dataset_path(name).read_bytes().replace(b"\r\n", b"\n")
+        self.look = matching.reader(self.source())
+        content = table.read_bytes().replace(b"\r\n", b"\n")
         self.dataset = {
             "id": f"eval-{name}",
             "name": name,
@@ -232,12 +238,17 @@ def same_step(setup: Setup, wanted: dict, built: dict) -> dict[str, bool]:
             (f["column"], f["op"], tuple(f.get("values") or [])) for f in s.get("filters") or []
         )
 
+    listed = set(spec.get("columns") or [])
+    if expected["kind"] not in ("summary", "correlation"):
+        # Only those two read the list. Elsewhere it may name again what the step uses anyway.
+        parts = (spec.get("measures"), spec.get("group_by"), spec.get("filters"), [spec])
+        listed -= {used.get("column") for part in parts for used in part or []}
     columns = (
         operation
         and measures(expected) == measures(spec)
         and groups(expected) == groups(spec)
         and expected["column"] == spec.get("column")
-        and set(expected["columns"]) == set(spec.get("columns") or [])
+        and set(expected["columns"]) == listed
         and all(expected[k] == spec.get(k) for k in ("first", "second"))
         and (expected["period"] is None or expected["period"] == spec.get("period"))
     )
@@ -249,7 +260,7 @@ def build_plan(setup: Setup, case: library.Case, raw: dict) -> dict:
     return planner.build(
         question=case.question, chosen=plan.parse(raw), dataset=setup.dataset, version="original",
         sheet=0, columns=setup.columns, stats=setup.stats, profile=bool(setup.profile),
-        review=False,
+        review=False, look=setup.look,
     )  # fmt: skip
 
 
@@ -285,6 +296,33 @@ def run_step(setup: Setup, step: dict) -> dict:
     }  # fmt: skip
 
 
+# Words that hold a sentence together: the names of columns and products say nothing about its
+# language.
+_ENGLISH = frozenset(
+    "the a an is are was were be of and or to by in on for with from each this that which not no"
+    " what how".split()
+)
+_UZBEK = frozenset(
+    "va yoki bu shu esa ham har bir eng uchun bilan bo'yicha emas yo'q jami barcha umumiy sifatida"
+    " asosida bo'lgan bo'lib teng ta qaysi qancha qanday nechta".split()
+)
+_UZBEK_END = re.compile(r"\w{2}(?:ning|lar|lari|larni|dagi|gan|adi|ishi|sini|ini|ldi)$")
+
+
+def written_in(text: str) -> str | None:
+    """English or Uzbek, for a text of a sentence or more. None when its words do not tell."""
+    words = re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)*", safety.normalize(text))
+    english = sum(w in _ENGLISH for w in words)
+    uzbek = sum(w in _UZBEK or bool(_UZBEK_END.search(w)) for w in words)
+    return None if english == uzbek else "en" if english > uzbek else "uz"
+
+
+def language_check(name: str, case: library.Case, *texts: str) -> dict:
+    """People read these texts, so they have to be in the language of the question."""
+    found = written_in("\n".join(str(t) for t in texts if t))
+    return check(name, found in (None, case.language), found)
+
+
 # --- one suite each -----------------------------------------------------------------------------
 
 
@@ -304,22 +342,27 @@ def analysis_case(ctx: Context, case: library.Case) -> tuple[list[dict], dict]:
         }
     raw = ctx.meter.ask(
         prompts.PLAN_SYSTEM,
-        prompts.plan_user(setup.context, [], case.question, knowledge.for_prompt(guidance)),
+        prompts.plan_user(setup.context, [], case.question, knowledge.for_prompt(guidance), TODAY),
         plan.PLAN_SCHEMA,
         "analysis_plan",
     )
     built = build_plan(setup, case, raw)
+    # What a real model planned, so that a person can tell a wrong plan from a different one.
+    planned = {"planned": {k: raw[k] for k in ("message", "steps")}} if ctx.real else {}
     checks = []
     status = check("status", built["status"] == wanted["status"], built["status"])
     if ctx.real:
         checks.append(status | {"name": "intent_status"})
+        said = [s.get(k) for s in raw["steps"] for k in ("title", "why")]
+        said += [raw["message"], raw.get("objective"), *(raw.get("assumptions") or [])]
+        checks.append(language_check("plan_language", case, *said))
     issues = [i for s in built["steps"] for i in s["issues"]]
     checks.append(check("plan_valid", not issues, issues or None))
     if wanted["status"] != "ready":
         checks.append(check("nothing_to_run", built["status"] != "ready" or not ctx.scripted))
         if not ctx.real:
             checks.insert(0, status)
-        return checks, {"plan_status": built["status"]}
+        return checks, {"plan_status": built["status"]} | planned
 
     matched = [
         same_step(setup, w, s) for w, s in zip(wanted["steps"], built["steps"], strict=False)
@@ -328,9 +371,15 @@ def analysis_case(ctx: Context, case: library.Case) -> tuple[list[dict], dict]:
     for name in ("operation", "columns", "filters"):
         ok = enough and all(m[name] for m in matched)
         checks.append(check(f"intent_{name}" if ctx.real else f"plan_{name}", ok))
-    steps = [run_step(setup, s) for s in built["steps"]]
+    asked = built["choices"]
+    if asked:  # as the analyst does: the person is asked, and nothing is calculated before
+        offered = [
+            {"written": c["written"], "options": [o["label"] for o in c["options"]]} for c in asked
+        ]
+        checks.append(check("names_found", False, offered))
+    steps = [] if asked else [run_step(setup, s) for s in built["steps"]]
     detail = {"plan_status": built["status"],
-              "operations": [s.get("operation") for s in steps]}  # fmt: skip
+              "operations": [s.get("operation") for s in steps]} | planned  # fmt: skip
     for position, expected in enumerate(wanted["numbers"]):
         got = None
         if position < len(steps) and steps[position]["status"] == "succeeded":
@@ -359,11 +408,16 @@ def explain_real(ctx, setup, case, steps, guidance, checks, detail) -> None:
         prompts.EXPLAIN_SCHEMA,
         "explanation",
     )  # fmt: skip
-    parts, state = check_explanation(raw, guidance, results, case.question)
+    told = [setup.context["dataset"], *results]
+    parts, state = check_explanation(raw, guidance, told, case.question)
     checks.append(check("explanation_written", state == "written", state))
     cited = [n.get("source") for n in (raw.get("domain_notes") or []) if isinstance(n, dict)]
     known = {i["key"] for i in guidance["items"]}
     checks.append(check("explanation_cites_real_sources", all(c in known for c in cited), cited))
+    if parts:
+        checks.append(
+            language_check("explanation_language", case, parts["answer"], parts["method"])
+        )
     detail["explanation_state"] = state
     detail["answer"] = (parts or {}).get("answer", "")[:600]
 

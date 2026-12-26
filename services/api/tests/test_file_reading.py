@@ -9,10 +9,11 @@ import datetime as dt
 import io
 
 import pytest
-from dataanalix_engine import analytics
+from dataanalix_engine import analytics, verification
 from openpyxl import Workbook
 
 from app.analysis import service as analysis
+from app.analysis.source import IndexSource
 from app.cleaning import engine as cleaning
 from app.preview import index
 from app.reports import detect
@@ -144,9 +145,14 @@ def test_money_is_read_however_it_is_written(read, money):
         lambda d: day(d) + " 14:35",
         lambda d: f"{d.day} {({10: 'oktabr', 11: 'noyabr', 12: 'dekabr'})[d.month]} {d.year}",
         lambda d: f"{d.day} {({10: 'октября', 11: 'ноября', 12: 'декабря'})[d.month]} {d.year} г.",
+        lambda d: f"{d}T08:40:05Z",
+        lambda d: f"{d - dt.timedelta(days=1)}T21:40:05.123Z",
+        lambda d: f"{d} 23:40:05 +0500",
+        lambda d: f"{d}T00:00:00.000Z",
     ],
-    ids=["iso", "24/12/2026", "4.12.2026", "24.12.26", "14:35", "oktabr", "октября"],
-)
+    ids=["iso", "24/12/2026", "4.12.2026", "24.12.26", "14:35", "oktabr", "октября", "Z",
+         "Z of the day before", "+0500", "midnight Z"],
+)  # fmt: skip
 def test_dates_are_read_however_they_are_written(read, date):
     file = read(csv_file([NAMES, *table(date=date)]))
     assert file.total == TOTAL and file.found["date"] == 0
@@ -156,6 +162,30 @@ def test_dates_are_read_however_they_are_written(read, date):
     )["data"]["columns"][0]  # fmt: skip
     first, last = SALES[0][0], SALES[-1][0]
     assert result["min"][:10] == first.isoformat() and result["max"][:10] == last.isoformat()
+
+
+@pytest.mark.parametrize(
+    "make", [csv_file, lambda rows: book(Buyurtmalar=rows)], ids=["csv", "xlsx"]
+)
+def test_a_sale_at_night_belongs_to_its_day_in_tashkent(read, make):
+    """As a web shop saves its orders: in the time of Greenwich, five hours behind."""
+    rows = [
+        ["2026-10-31T10:00:00Z", 1000],
+        ["2026-10-31T18:59:59Z", 200],  # one second before midnight
+        ["2026-10-31T19:00:00Z", 30],
+        ["2026-10-31T23:15:00Z", 4],
+    ]
+    file = read(make([["created_at", "Summa"], *rows]))
+    assert file.found["date"] == 0 and file.info["columns"][0]["type"] == "datetime"
+    note = file.note("moment")
+    assert note["sure"] and (note["written"], note["read"]) == (rows[0][0], "31.10.2026 15:00:00")
+
+    source = IndexSource(file.path, 0, file.info)
+    asked = {"column": 0, "period": "month", "measure": {"column": 1, "fn": "sum"}}
+    found = analytics.run(source, "trend", asked)
+    months = [(month["period"], month["result"]) for month in found["data"]["series"]]
+    assert months == [("2026-10", 1200), ("2026-11", 34)]
+    assert verification.verify(source, "trend", asked, [], found)["status"] == "verified"
 
 
 @pytest.mark.parametrize(

@@ -68,6 +68,7 @@ export const API_ERRORS: Record<string, ErrorKey> = {
   analyst_plan_not_found: "analystPlanNotFound",
   analyst_plan_already_run: "analystPlanAlreadyRun",
   analyst_plan_stale: "analystPlanStale",
+  analyst_pick_needed: "analystPickNeeded",
   report_bad_columns: "reportBadColumns",
   report_no_amount_column: "reportNoAmountColumn",
   report_bad_runs: "reportBadRuns",

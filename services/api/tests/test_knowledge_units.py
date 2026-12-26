@@ -177,7 +177,14 @@ def test_notes_need_guidance_that_was_given():
 
 def test_prompt_excerpts_hold_wording_and_source_only():
     shown = context.for_prompt(guidance())
-    assert set(shown[0]) == {"key", "title", "text", "source", "version"}
+    assert set(shown[0]) == {"source", "title", "text", "publisher", "version"}
+
+
+def test_an_excerpt_carries_its_label_under_the_name_that_a_note_uses():
+    g = guidance()
+    label = context.for_prompt(g)[0]["source"]
+    assert label == g["items"][0]["key"]
+    assert context.notes([{"text": "Values far away are flagged.", "source": label}], g, [], "q")
 
 
 def test_the_starter_collection_is_valid_balanced_and_safe():

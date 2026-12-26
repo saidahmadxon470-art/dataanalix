@@ -64,7 +64,8 @@ immediate and irreversible; there is no grace period. Signing in again opens a n
    conversations, reports and queues every stored file in `file_deletions`;
 3. remove those files from Storage (retrying up to 50 rounds of 100);
 4. only if nothing is queued and no workspace remains, call `delete_my_account()`, which
-   records the event and deletes the auth user (profile, usage and settings cascade).
+   records the event and deletes the auth user (profile, usage and settings cascade). Pressed in
+   two places at once, the second waits for the first, finds the account gone and is done too.
 
 If Storage fails, the account stays, the answer is `deletion_incomplete` (503) and pressing the
 button again finishes the job, so no file can be left without an owner. Tested with a failing

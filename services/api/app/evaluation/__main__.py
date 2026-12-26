@@ -63,7 +63,7 @@ def real_provider(args):
         raise SystemExit(f"A real run takes 1 to {REAL_MAXIMUM} cases.")
     settings = get_settings()
     if settings.ai_provider == "none":
-        raise SystemExit("Set AI_PROVIDER, OPENAI_API_KEY and OPENAI_MODEL first.")
+        raise SystemExit("Set AI_PROVIDER and what it needs first (docs/ai.md).")
     # No automatic retries: every paid request is one the operator approved and can count.
     settings = settings.model_copy(update={"ai_max_retries": 0})
     return Recorder(

@@ -15,7 +15,7 @@ from app.ai.base import (
     CompletionResponse,
     Message,
 )
-from app.analyst import plan, prompts
+from app.analyst import language, plan, prompts
 from app.analyst.service import EXPLAIN_TOKENS, PLAN_TOKENS
 
 PROMPT_SOURCES = (
@@ -23,6 +23,9 @@ PROMPT_SOURCES = (
     json.dumps(plan.PLAN_SCHEMA, sort_keys=True),
     prompts.EXPLAIN_SYSTEM,
     json.dumps(prompts.EXPLAIN_SCHEMA, sort_keys=True),
+    prompts.plan_user({}, [], ""),
+    prompts.explain_user({"dataset": {}}, "", ""),
+    json.dumps(language.NAMES),
 )
 
 

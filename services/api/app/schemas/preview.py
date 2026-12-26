@@ -16,6 +16,7 @@ class ReadingNote(BaseModel):
     code: Literal[
         "number",  # the numbers of `column` are written like `written`, which was read as `read`
         "date",  # the same for dates
+        "moment",  # the same for dates with a time zone, which are told in Tashkent time
         "unclear",  # `written` can be read in two ways, so the column was left as text
         "not_number",  # a column of numbers is text because of cells like `written`
         "title",  # `count` lines above the table were left out

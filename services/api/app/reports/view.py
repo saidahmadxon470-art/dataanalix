@@ -5,6 +5,8 @@ fields, names the columns, and cuts long lists to what a document can hold (the 
 so the report can say so). Rows of a dataset never pass through here: `rows` is not supported.
 """
 
+import datetime as dt
+from itertools import pairwise
 from typing import Any
 
 SUPPORTED = (
@@ -17,6 +19,9 @@ MAX_POINTS = 400
 MAX_FREQUENCY = 30
 MAX_BINS = 30
 MAX_LABEL = 80
+# A shop that opens on two days of a week still has days close to each other. A file with one
+# row for each week or month has none.
+CLOSE_DAYS = 3
 
 _STATS = (
     "count",
@@ -184,6 +189,22 @@ def normalize(operation: str, data: dict, columns: list[dict]) -> dict:
                 "duplicate_percent": data["duplicate_percent"],
             }
     raise ValueError(f"unsupported operation: {operation}")
+
+
+def average_day(data: dict, columns: list[dict]) -> dict | None:
+    """What a day comes to, from rows grouped by the day. None if the file does not tell days: the
+    average of twelve monthly totals is not what a day brings."""
+    days = sorted(dt.date.fromisoformat(g["key"][0]) for g in data["groups"] if g["key"][0])
+    close = sum((after - before).days <= CLOSE_DAYS for before, after in pairwise(days))
+    if not data.get("averages") or not close or close * 3 < len(days) - 1:
+        return None
+    [found, *_] = data["averages"]
+    return {
+        "kind": "average_day",
+        "measure": _measure(found, _names(columns)),
+        "average": found["average"],
+        "days": found["periods"],
+    }
 
 
 def used_columns(columns: list[dict]) -> list[str]:

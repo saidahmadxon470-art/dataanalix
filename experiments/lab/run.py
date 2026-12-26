@@ -2,10 +2,13 @@
 repeat it. From the repository root, with the API's virtual environment:
 
     python experiments/lab/run.py --model qwen2.5-0.5b-q4 --lab C:\\dev\\dataanalix-lab
+    python experiments/lab/run.py --model gemma-4-31b-google --lab C:\\dev\\dataanalix-lab
+    python experiments/lab/run.py --review experiments/results/gemma-4-31b-google.json
     python experiments/lab/run.py --summary experiments/results
 """
 
 import argparse
+import csv
 import hashlib
 import json
 import socket
@@ -13,6 +16,8 @@ import statistics
 import subprocess
 import sys
 import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 EXPERIMENTS = Path(__file__).resolve().parents[1]
@@ -20,12 +25,15 @@ sys.path[:0] = [str(EXPERIMENTS), str(EXPERIMENTS.parent / "services" / "api")]
 
 import httpx2  # noqa: E402
 
-from app.evaluation import service  # noqa: E402
+from app.analysis import service as analysis  # noqa: E402
+from app.config import Settings  # noqa: E402
+from app.evaluation import cases, runner, service  # noqa: E402
 from lab import monitor, providers  # noqa: E402
 
 PINNED = json.loads((EXPERIMENTS / "models.json").read_text(encoding="utf-8"))
 PORT = 8089
 CONTAINER = "dataanalix-llm"
+PRODUCT_WAITS = Settings.model_fields["ai_timeout_seconds"].default
 
 
 def sha256(path: Path) -> str:
@@ -98,6 +106,7 @@ def timing_summary(timings: list[dict]) -> dict:
         "calls": len(timings),
         "median_ms": statistics.median(times),
         "p95_ms": times[min(len(times) - 1, int(len(times) * 0.95))],
+        "longer_than_the_product_waits": sum(ms > PRODUCT_WAITS * 1000 for ms in times),
         "median_output_tokens_per_second": round(statistics.median(speeds), 1) if speeds else None,
         "valid_json": sum(t["valid_json"] for t in timings),
         "cut_off": sum(t.get("finish") == "length" for t in timings),
@@ -163,7 +172,7 @@ def row(done: dict) -> str:
             percent("intent_accuracy"),
             percent("numerical_correctness"),
             str(experiment_["timing"].get("median_ms")),
-            str(experiment_["resources"]["peak_model_memory_mb"]),
+            str(experiment_["resources"]["peak_model_memory_mb"] or "-"),
         ]
     )
 
@@ -171,29 +180,86 @@ def row(done: dict) -> str:
 HEADER = "run | passed | en | uz | intent | numbers | median ms per call | peak MB"
 
 
-def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--model", choices=sorted(PINNED["models"]))
-    p.add_argument("--lab", type=Path, help="folder with models/ (outside the repository)")
-    p.add_argument("--limit", type=int, help="a sample spread over categories and languages")
-    p.add_argument("--no-schema", action="store_true", help="do not constrain the output format")
-    p.add_argument("--threads", type=int, default=4)
-    p.add_argument("--context", type=int, default=8192)
-    p.add_argument("--fresh", action="store_true", help="ignore answers kept from earlier runs")
-    p.add_argument("--summary", type=Path, help="print a table of the runs in a folder")
-    args = p.parse_args(argv)
-    if args.summary:
-        print(HEADER)
-        for path in sorted(args.summary.glob("*.json")):
-            print(row(json.loads(path.read_text(encoding="utf-8"))))
-        return 0
-    if not args.model or not args.lab:
-        p.error("--model and --lab are required")
+def named(part, names: list[str], field: str = ""):
+    """What the model planned, without empty fields and with names for the column positions."""
+    if isinstance(part, dict):
+        return {k: named(v, names, k) for k, v in part.items() if v not in (None, [], "")}
+    if isinstance(part, list):
+        return [named(v, names, field) for v in part]
+    is_column = field in ("column", "columns") and type(part) is int and 0 <= part < len(names)
+    return names[part] if is_column else part
 
+
+def review(done: dict) -> None:
+    """The cases that did not pass, for a person to judge: a plan that differs from the expected
+    one is not always wrong."""
+    _, every = cases.load()
+    library = {c.id: c for c in every}
+    for result in done["results"]:
+        if result["status"] == "passed":
+            continue
+        case, detail = library[result["case_id"]], result["detail"]
+        with cases.dataset_path(case.dataset).open(encoding="utf-8", newline="") as table:
+            names = next(csv.reader(table))
+        planned = detail.get("planned") or {}
+        missed = [c["name"] for c in result["checks"] if not c["ok"]] or [detail.get("exception")]
+        expected = json.dumps(case.expected["steps"], ensure_ascii=False)
+        steps = json.dumps(named(planned.get("steps") or [], names), ensure_ascii=False)
+        print(f"\n{case.id} {case.language} {case.category}: {', '.join(missed)}")
+        print(f"  asked     {case.question}")
+        print(f"  expected  {case.expected['status']} {expected}")
+        print(f"  planned   {detail.get('plan_status')} {steps}")
+        for name, text in (("said", planned.get("message")), ("answer", detail.get("answer"))):
+            if text:
+                print(f"  {name:9} {text}")
+
+
+def ahead(student, chosen: list, at_once: int) -> Counter:
+    """Asks several cases at a time, because a busy host lets each of them wait. All that remains
+    is the answers on disk, which the run that follows reads as if it had asked for them."""
+
+    def work(part: list) -> Counter:
+        one = student()
+        service.run(provider=one, ids={c.id for c in part})
+        return one.exam.refusals
+
+    analysis.set_parallel(at_once)  # the product calculates two at a time and refuses a third
+    parts = [part for n in range(at_once) if (part := chosen[n::at_once])]
+    with ThreadPoolExecutor(at_once) as pool:
+        return sum(pool.map(work, parts), Counter())
+
+
+def at_a_host(args, label: str, cache: Path | None) -> dict:
+    from lab import hosted  # not needed in a notebook
+
+    pin = PINNED["hosted"][args.model]
+    secret, minute = hosted.key(pin["key"]), hosted.Minute(pin["per_minute"])
+
+    def student():
+        return hosted.Hosted(
+            pin, secret, cache=cache, force_schema=not args.no_schema, minute=minute
+        )
+
+    refusals = Counter()  # the host's, not the model's
+    if cache and args.at_once > 1:
+        _, every = cases.load()
+        refusals = ahead(student, runner.select(every, real=True, limit=args.limit), args.at_once)
+    settings = {
+        "label": label,
+        "model": pin,
+        "constrained_output": not args.no_schema,
+        "at_once": args.at_once,
+        "limit": args.limit,
+    }
+    provider = student()
+    done = experiment(provider, memory=lambda: None, settings=settings, limit=args.limit)
+    done["experiment"]["refusals"] = dict(refusals + provider.exam.refusals)
+    return done
+
+
+def on_this_computer(args, label: str, cache: Path | None) -> dict:
     pin = PINNED["models"][args.model]
     model = verified(args.lab / "models" / pin["file"], pin["sha256"])
-    label = args.model + ("-noschema" if args.no_schema else "")
-    label += f"-n{args.limit}" if args.limit else ""
     log = args.lab / f"server-{label}.log"
     serve(model, log, threads=args.threads, context=args.context)
     try:
@@ -201,7 +267,7 @@ def main(argv=None) -> int:
             f"{args.model}@{pin['revision'][:8]}",
             f"http://127.0.0.1:{PORT}/v1",
             constrain=not args.no_schema,
-            cache=None if args.fresh else args.lab / "cache",
+            cache=cache,
             cache_key=json.dumps(
                 [pin["sha256"], PINNED["runtime"]["llama.cpp"]["image"], args.context]
             ),
@@ -217,7 +283,7 @@ def main(argv=None) -> int:
             "seed": 0,
             "limit": args.limit,
         }
-        done = experiment(
+        return experiment(
             provider,
             memory=lambda: monitor.container_memory_mb(CONTAINER),
             settings=settings,
@@ -225,6 +291,38 @@ def main(argv=None) -> int:
         )
     finally:
         stop(log)
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--model", choices=sorted([*PINNED["models"], *PINNED["hosted"]]))
+    p.add_argument("--lab", type=Path, help="folder with models/ (outside the repository)")
+    p.add_argument("--limit", type=int, help="a sample spread over categories and languages")
+    p.add_argument("--no-schema", action="store_true", help="do not constrain the output format")
+    p.add_argument("--at-once", type=int, default=6, help="cases asked at a time, at a host")
+    p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--context", type=int, default=8192)
+    p.add_argument("--fresh", action="store_true", help="ignore answers kept from earlier runs")
+    p.add_argument("--summary", type=Path, help="print a table of the runs in a folder")
+    p.add_argument("--review", type=Path, help="print what went wrong in one run, case by case")
+    args = p.parse_args(argv)
+    if args.review:
+        review(json.loads(args.review.read_text(encoding="utf-8")))
+        return 0
+    if args.summary:
+        print(HEADER)
+        for path in sorted(args.summary.glob("*.json")):
+            done = json.loads(path.read_text(encoding="utf-8"))
+            if "experiment" in done:  # the refused OpenAI run was not made by this program
+                print(row(done))
+        return 0
+    if not args.model or not args.lab:
+        p.error("--model and --lab are required")
+
+    label = args.model + ("-noschema" if args.no_schema else "")
+    label += f"-n{args.limit}" if args.limit else ""
+    run_it = at_a_host if args.model in PINNED["hosted"] else on_this_computer
+    done = run_it(args, label, None if args.fresh else args.lab / "cache")
     out = EXPERIMENTS / "results" / f"{label}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

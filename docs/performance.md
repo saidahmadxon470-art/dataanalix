@@ -59,6 +59,9 @@ Through the real API (one process, local Supabase):
 | Server CPU over the whole run | 126 s | 74 s |
 | Endpoint p50 (`/me`, `/datasets`, `/overview`) | 11–15 ms | 7–12 ms |
 
+Since 2026-12-26 a report also tells [an average day](reports.md#an-average-day): one more calculation with its check,
+1.8 s for 300,000 rows (15 MB) and 6 to 7 s for the 50 MiB file, measured in one process of its own.
+
 The two runs of each pair come from separate processes on a busy machine; differences of about 10 % are noise.
 The large improvements (index, clean, report, preview-ready) are far outside that.
 
@@ -111,6 +114,11 @@ The prompt order is already cache-friendly (static system text first). Compact J
 be tested without a real provider, so it was not applied; this and any further token work belongs to the future Intelligence Optimization System,
 which is a separate roadmap extension and was not started. Tests pin the call count (two) and a prompt budget.
 
+The instructions have grown since, because they tell how the owner of a shop asks (other names for goods, days
+counted from today, an average day). Measured again on 2026-12-26 with a table of numbers, dates and text whose
+profile is ready: 6 columns plan 7,020 and explanation 3,054 characters; 30 columns 10,800; 100 columns 21,785.
+With the default setting the widest table that can be asked about has about 88 columns (it was 99).
+
 ## Reading files the way people write them (2026-12-25)
 
 Making an index now also looks for titles, totals, and loosely written money and dates
@@ -137,7 +145,7 @@ What costs more is a file that has to be rewritten into the standard form, 300,0
 | `REPORT_MAX_SECONDS` | 180 | one report |
 | `ANALYSIS_PARALLEL`, `VERIFICATION_PARALLEL`, `REPORT_PARALLEL`, `CLEANING_PARALLEL` | 2 each | heavy jobs at once per process |
 | `UPLOAD_PARALLEL`, `PREVIEW_WORKERS` | 4, 2 | uploads being checked (more wait up to half a minute), indexes being built |
-| `PREVIEW_WAIT_SECONDS` | 0 | how long a request waits for its index; above 0 where nothing runs between requests ([Vercel](deployment.md#the-settings-on-vercel)) |
+| `PREVIEW_WAIT_SECONDS` | 0 | how long a request waits for its index (a question at least 25 s); above 0 where nothing runs between requests ([Vercel](deployment.md#the-settings-on-vercel)) |
 | `PREVIEW_CACHE_MB` | 1024 | preview indexes kept on disk |
 | `DATABASE_POOL_SIZE` | 10 | connections per process |
 | `API_REQUESTS_PER_MINUTE` | 600 | per user, per process, in memory |

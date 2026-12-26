@@ -225,6 +225,11 @@ def _label(stored: str, expected: str) -> bool:
     return stored == expected or (stored.endswith("…") and expected.startswith(stored[:-1]))
 
 
+def _stored(label: str | None) -> str | None:
+    """A label as a result keeps it."""
+    return f"{label[:200]}…" if label is not None and len(label) > 200 else label
+
+
 # --- operations ---------------------------------------------------------------------------
 
 
@@ -312,6 +317,47 @@ def frequency(table: Table, params: dict, data: dict, parts: dict) -> None:
     part.same("other_count", data["other_count"], len(cells) - sum(v["count"] for v in listed))
 
 
+def _averages(table: Table, part: Part, data: dict, asked: list, specs: list, most: int) -> None:
+    """What an average period comes to, for each of the other keys: a result of an older engine does
+    not have it. `asked` are the keys, `specs` the measures, `most` how many categories are told."""
+    if "averages" not in data:
+        return
+    listed = data["averages"]
+    dated = [i for i, key in enumerate(asked) if isinstance(key, dict) and key.get("period")]
+    if len(dated) != 1:
+        part.same("averages", "given", "nothing to average")
+        return
+    keys = [_key_values(table, key) for key in asked]
+    dates = keys.pop(dated[0])
+    inside: dict[tuple, dict[str, list[int]]] = {}
+    for i, date in enumerate(dates):
+        if date is not None:
+            others = tuple(_stored(key[i]) for key in keys)
+            inside.setdefault(others, {}).setdefault(date, []).append(i)
+    expected = {}
+    for spec in specs:
+        fn = "sum" if spec["fn"] == "mean" else spec["fn"]  # the mean is that of a row
+        if fn not in ("sum", "count", "unique"):
+            continue
+        values = _column_values(table, spec | {"fn": fn})
+        for others, periods in inside.items():
+            of_each = [measure(fn, _pick(values, rows), len(rows)) for rows in periods.values()]
+            if known := [value for value in of_each if value is not None]:
+                expected[others, fn, spec.get("column")] = len(known), stats.mean(known)
+    shown = {tuple(item.get("key", ())) for item in listed}
+    part.same("averages.keys", len(shown), min(most, len({others for others, *_ in expected})))
+    due = sum(others in shown for others, *_ in expected)
+    part.same("averages.length", len(listed), due)
+    for i, item in enumerate(listed):
+        found = expected.get((tuple(item.get("key", ())), item["fn"], item["column"]))
+        if found is None:
+            part.same(f"averages[{i}]", "an average of the file", "not in the file")
+            continue
+        part.same(f"averages[{i}].per", item["per"], asked[dated[0]]["period"])
+        part.same(f"averages[{i}].periods", item["periods"], found[0])
+        part.check(f"averages[{i}].average", item["average"], found[1])
+
+
 def aggregate(table: Table, params: dict, data: dict, parts: dict) -> None:
     keys = [_key_values(table, k) for k in params.get("group_by", [])]
     specs = params["measures"]
@@ -325,7 +371,7 @@ def aggregate(table: Table, params: dict, data: dict, parts: dict) -> None:
         return
     grouped = _groups(keys, n)
     expected = {
-        key: [
+        tuple(map(_stored, key)): [
             measure(m["fn"], _pick(v, rows), len(rows)) for m, v in zip(specs, values, strict=True)
         ]
         for key, rows in grouped.items()
@@ -353,6 +399,7 @@ def aggregate(table: Table, params: dict, data: dict, parts: dict) -> None:
         part.same("groups.order", shown == sorted(shown, reverse=descending), True)
         for at, (a, b) in enumerate(zip(shown, every, strict=False)):
             part.check(f"groups.rank[{at}]", a, b)
+    _averages(table, part, data, params["group_by"], specs, params.get("limit", 100))
 
 
 def ranking(table: Table, params: dict, data: dict, parts: dict) -> None:
@@ -403,7 +450,7 @@ def compare(table: Table, params: dict, data: dict, parts: dict) -> None:
         rows = grouped.get((value,), [])
         result = measure(spec["fn"], _pick(values, rows), len(rows)) if rows else None
         results.append(result)
-        part.same(f"{name}.value", data[name]["value"], value)
+        part.same(f"{name}.value", data[name]["value"], _stored(value))
         part.check(f"{name}.result", data[name]["result"], result)
         part.same(f"{name}.rows", data[name]["rows"], len(rows))
     a, b = results
@@ -467,6 +514,7 @@ def trend(table: Table, params: dict, data: dict, parts: dict) -> None:
         part.same(f"series[{i}].rows", item["rows"], want[2])
         part.check(f"series[{i}].change", item["change"], want[3])
         part.check(f"series[{i}].percent_change", item["percent_change"], want[4])
+    _averages(table, part, data, [{"column": params["column"], "period": period}], [spec], 1)
 
 
 def correlation(table: Table, params: dict, data: dict, parts: dict) -> None:

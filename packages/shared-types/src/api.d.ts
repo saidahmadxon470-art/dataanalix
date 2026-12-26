@@ -389,7 +389,8 @@ export interface paths {
         put?: never;
         /**
          * Run Plan
-         * @description Calculates a plan the user reviewed. It is checked again, and runs once.
+         * @description Calculates a plan the user reviewed. It is checked again, and runs once. A plan with
+         *     `choices` needs the user's pick for each of them.
          */
         post: operations["runPlan"];
         delete?: never;
@@ -1533,10 +1534,16 @@ export interface components {
         AnalysisPlan: {
             /** Assumptions */
             assumptions: string[];
+            /**
+             * Choices
+             * @description What the user has to pick before the plan can run
+             * @default []
+             */
+            choices: components["schemas"]["NameChoice"][];
             /** Columns */
             columns: string[];
             /** Confirmation Reason */
-            confirmation_reason?: ("requested" | "many_steps" | "partial") | null;
+            confirmation_reason?: ("requested" | "many_steps" | "partial" | "name_missing") | null;
             dataset: components["schemas"]["AnswerDataset"];
             /** Limitations */
             limitations: string[];
@@ -1789,6 +1796,8 @@ export interface components {
              * @default []
              */
             columns: string[];
+            /** @description None for a step that never ran, and for older answers */
+            counted?: components["schemas"]["Counted"] | null;
             /**
              * Empty
              * @description No row matched: no data, not a result of 0
@@ -1799,6 +1808,11 @@ export interface components {
             error_code?: string | null;
             /** Kind */
             kind: string;
+            /**
+             * Names
+             * @default []
+             */
+            names: components["schemas"]["NameRead"][];
             /** Operation */
             operation?: string | null;
             /** Request */
@@ -2538,6 +2552,82 @@ export interface components {
              */
             sheet: number;
         };
+        /**
+         * Counted
+         * @description What a step counts, read from its request to the engine and never from the model's words.
+         */
+        Counted: {
+            /**
+             * Compared
+             * @description The two sides of a comparison, else empty
+             */
+            compared: string[];
+            /**
+             * Conditions
+             * @description All must hold
+             */
+            conditions: components["schemas"]["CountedCondition"][];
+            /** Groups */
+            groups: components["schemas"]["CountedGroup"][];
+            /** Measures */
+            measures: components["schemas"]["CountedMeasure"][];
+            /**
+             * Whole
+             * @description Columns that people ask by (goods, time, place, payment, people...) and that no measure, group or condition has: all of each was counted
+             */
+            whole: string[];
+        };
+        /**
+         * CountedCondition
+         * @description A condition on the rows. A day is told as `YYYY-MM-DD` and is in: "before 1 November" is
+         *     `lte` 31 October. A value with a time in it is a moment, `YYYY-MM-DDTHH:MM:SS`.
+         */
+        CountedCondition: {
+            /** Column */
+            column: string;
+            /**
+             * Count
+             * @description How many values the condition has
+             */
+            count: number;
+            /**
+             * Kind
+             * @description What `values` are
+             * @enum {string}
+             */
+            kind: "text" | "number" | "date";
+            /**
+             * Op
+             * @description `ne`: none of the values; `contains`: any of them
+             * @enum {string}
+             */
+            op: "in" | "ne" | "contains" | "gt" | "gte" | "lt" | "lte" | "between" | "is_missing" | "not_missing";
+            /**
+             * Values
+             * @description The first ones; both ends of a range
+             */
+            values: string[];
+        };
+        /** CountedGroup */
+        CountedGroup: {
+            /** Column */
+            column: string;
+            /** Period */
+            period?: ("day" | "week" | "month" | "quarter" | "year") | null;
+        };
+        /** CountedMeasure */
+        CountedMeasure: {
+            /**
+             * Columns
+             * @description None for a number of rows
+             */
+            columns: string[];
+            /**
+             * Fn
+             * @enum {string}
+             */
+            fn: "count" | "unique" | "sum" | "mean" | "median" | "min" | "max" | "variance" | "std_dev" | "summary" | "distribution" | "correlation" | "duplicates";
+        };
         /** CrosstabRequest */
         CrosstabRequest: {
             /**
@@ -3147,7 +3237,7 @@ export interface components {
             op: "eq" | "ne" | "in" | "contains" | "gt" | "gte" | "lt" | "lte" | "between" | "is_missing" | "not_missing";
             /**
              * Value
-             * @description A list for `in` and `between`
+             * @description A list for `in` and `between`; for `contains` a word, or a list: any of them
              */
             value?: string | string[] | null;
         };
@@ -3888,6 +3978,78 @@ export interface components {
              */
             fn: "count" | "unique" | "sum" | "mean" | "median" | "min" | "max" | "variance" | "std_dev";
         };
+        /**
+         * NameChoice
+         * @description A name that the column does not have, and the names that the user can pick instead, the
+         *     likeliest first.
+         */
+        NameChoice: {
+            /** Column */
+            column: string;
+            /**
+             * More
+             * @description How many names of the column are not among the options
+             */
+            more: number;
+            /** Options */
+            options: components["schemas"]["NameOption"][];
+            /** Written */
+            written: string;
+        };
+        /** NameOption */
+        NameOption: {
+            /**
+             * Count
+             * @description How many names of the column it stands for
+             */
+            count: number;
+            /**
+             * Every
+             * @description All the names with `label` in them
+             * @default false
+             */
+            every: boolean;
+            /** Label */
+            label: string;
+        };
+        /**
+         * NameRead
+         * @description A name in the question that the table writes otherwise, or that stands for several there.
+         */
+        NameRead: {
+            /** Column */
+            column: string;
+            /**
+             * Count
+             * @description How many names it was read as
+             */
+            count: number;
+            /**
+             * Every
+             * @description All the names with one of `found` in them, not only these
+             * @default false
+             */
+            every: boolean;
+            /**
+             * Found
+             * @description The first of the table's names it was read as
+             */
+            found: string[];
+            /**
+             * Left Out
+             * @description Not counted: other ways of writing it, which a comparison could not take in, and names that have another form of the word
+             * @default []
+             */
+            left_out: string[];
+            /**
+             * Picked
+             * @description The user picked it when asked
+             * @default false
+             */
+            picked: boolean;
+            /** Written */
+            written: string;
+        };
         /** NumericStats */
         NumericStats: {
             /** Count */
@@ -4013,6 +4175,8 @@ export interface components {
              * @default []
              */
             columns: string[];
+            /** @description None for a step that cannot run, or waits for a name */
+            counted?: components["schemas"]["Counted"] | null;
             /** Expected Output */
             expected_output?: string | null;
             /**
@@ -4032,6 +4196,11 @@ export interface components {
             kind: string;
             /** N */
             n: number;
+            /**
+             * Names
+             * @default []
+             */
+            names: components["schemas"]["NameRead"][];
             /**
              * Operation
              * @description The engine operation, or 'profile'
@@ -4340,7 +4509,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "number" | "date" | "unclear" | "not_number" | "title" | "totals" | "maybe_total" | "joined" | "multiplied" | "sheet";
+            code: "number" | "date" | "moment" | "unclear" | "not_number" | "title" | "totals" | "maybe_total" | "joined" | "multiplied" | "sheet";
             /** Column */
             column?: number | null;
             /** Count */
@@ -4585,6 +4754,15 @@ export interface components {
              * @default []
              */
             sort: components["schemas"]["RowSort"][];
+        };
+        /** RunPlan */
+        RunPlan: {
+            /**
+             * Picks
+             * @description For a plan with `choices`: the position of the picked option, one for each
+             * @default []
+             */
+            picks: number[];
         };
         /**
          * RunStatus
@@ -6729,7 +6907,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunPlan"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None  # no default: the operator picks a model they can use
     openai_base_url: str = "https://api.openai.com/v1"
+    # An open model at a host that speaks /chat/completions (docs/ai.md). No defaults: the host,
+    # the model and what they cost are the operator's choice.
+    open_model_base_url: str | None = None
+    open_model_api_key: SecretStr | None = None
+    open_model_name: str | None = None
+    # How much the model may think before it answers, in the host's own words ("none", "minimal").
+    # Not set: nothing is sent, and the host decides.
+    open_model_reasoning: str | None = Field(default=None, pattern=r"^[a-z]{1,20}$")
     # Technical limits on one AI call. Not product quotas.
     ai_timeout_seconds: float = Field(default=30, ge=1, le=300)
     ai_max_retries: int = Field(default=2, ge=0, le=5)
@@ -133,7 +141,9 @@ class Settings(BaseSettings):
             raise ValueError(f"TELEGRAM_BOT_TOKEN also needs {', '.join(missing)}")
         return self
 
-    @field_validator("openai_base_url", "telegram_api_url", "telegram_webhook_url")
+    @field_validator(
+        "openai_base_url", "open_model_base_url", "telegram_api_url", "telegram_webhook_url"
+    )
     @classmethod
     def _secure_base_url(cls, value: str | None, field: ValidationInfo) -> str | None:
         """A key is sent here, so it travels over TLS (plain http only to this machine)."""

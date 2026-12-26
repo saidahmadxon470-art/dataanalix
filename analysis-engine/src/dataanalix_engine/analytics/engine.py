@@ -10,7 +10,7 @@ from dataanalix_engine.analytics.loading import compile_filters
 from dataanalix_engine.analytics.results import clean
 from dataanalix_engine.analytics.source import Source
 
-VERSION = "2"
+VERSION = "4"
 
 OPERATIONS = {
     "summary": statistics.summary,

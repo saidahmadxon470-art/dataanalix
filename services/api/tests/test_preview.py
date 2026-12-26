@@ -335,6 +335,21 @@ def test_a_server_that_stops_between_requests_waits_for_the_file(tmp_path):
     assert impatient.get(late) == late
 
 
+def test_one_request_may_wait_longer_than_the_others(tmp_path):
+    cache = PreviewCache(tmp_path / "cache", max_bytes=1000)
+    path, release = cache.path("a", "1" * 64), threading.Event()
+
+    def build(target):
+        assert release.wait(5)
+        target.write_bytes(b"1")
+
+    assert cache.request(path, build) is None and cache.get(path) is None
+    assert cache.request(path, build, 0.05) is None and cache.get(path) is None
+    threading.Timer(0.1, release.set).start()
+    assert cache.request(path, build, 5) is None and cache.get(path) == path
+    cache.close()
+
+
 def test_a_wide_table_gets_smaller_pages(tmp_path):
     header = ",".join(f"c{i}" for i in range(1000))
     target, sheets = build(tmp_path, f"{header}\n".encode() + b"x\n" * 100)

@@ -14,7 +14,7 @@ describe("web code and secrets", () => {
     const root = join(process.cwd(), "src");
     for (const file of walk(root).filter((f) => /\.(ts|tsx)$/.test(f))) {
       const text = readFileSync(file, "utf8");
-      expect(text, file).not.toMatch(/OPENAI_API_KEY|ANTHROPIC_API_KEY/);
+      expect(text, file).not.toMatch(/(OPENAI|ANTHROPIC|OPEN_MODEL)_API_KEY|EXAM_GOOGLE_KEY/);
       expect(text, file).not.toMatch(/sk-[A-Za-z0-9_-]{16,}/);
     }
   });

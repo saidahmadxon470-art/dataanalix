@@ -23,7 +23,7 @@ KINDS = (
     "distribution",
     "duplicates",
 )
-_PERIODS = ["day", "week", "month", "quarter", "year", None]
+_PERIODS = ["day", "week", "month", "quarter", "year"]
 _FUNCTIONS = ["count", "unique", "sum", "mean", "median", "min", "max", "variance", "std_dev"]
 _OPS = [
     "eq", "ne", "in", "contains", "gt", "gte", "lt", "lte", "between", "is_missing", "not_missing",
@@ -32,6 +32,11 @@ _OPS = [
 
 def _nullable(schema: dict) -> dict:
     return {"anyOf": [schema, {"type": "null"}]}
+
+
+def _one_of(values) -> dict:
+    """Providers want the type of a list of values said as well, and null kept out of the list."""
+    return {"type": "string", "enum": list(values)}
 
 
 _INT = {"type": "integer"}
@@ -54,7 +59,7 @@ _STEP = {
         "filters",
     ],  # fmt: skip
     "properties": {
-        "kind": {"type": "string", "enum": list(KINDS)},
+        "kind": _one_of(KINDS),
         "title": {"type": "string"},
         "why": {"type": "string"},
         "columns": {"type": "array", "items": _INT},
@@ -65,7 +70,7 @@ _STEP = {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["column", "period"],
-                "properties": {"column": _INT, "period": {"enum": _PERIODS}},
+                "properties": {"column": _INT, "period": _nullable(_one_of(_PERIODS))},
             },
         },
         "measures": {
@@ -74,11 +79,11 @@ _STEP = {
                 "type": "object",
                 "additionalProperties": False,
                 "required": ["fn", "column"],
-                "properties": {"fn": {"enum": _FUNCTIONS}, "column": _nullable(_INT)},
+                "properties": {"fn": _one_of(_FUNCTIONS), "column": _nullable(_INT)},
             },
         },
-        "period": {"enum": _PERIODS},
-        "order": {"enum": ["asc", "desc", None]},
+        "period": _nullable(_one_of(_PERIODS)),
+        "order": _nullable(_one_of(["asc", "desc"])),
         "limit": _nullable(_INT),
         "first": _nullable({"type": "string"}),
         "second": _nullable({"type": "string"}),
@@ -90,23 +95,35 @@ _STEP = {
                 "required": ["column", "op", "values"],
                 "properties": {
                     "column": _INT,
-                    "op": {"enum": _OPS},
+                    "op": _one_of(_OPS),
                     "values": {"type": "array", "items": {"type": "string"}},
                 },
             },
         },
     },
 }
+# What a name in the steps is also called. The table may have it in another language, and the model
+# is not told what the table has.
+_NAME = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["written", "also"],
+    "properties": {
+        "written": {"type": "string"},
+        "also": {"type": "array", "items": {"type": "string"}},
+    },
+}
 PLAN_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["status", "message", "objective", "assumptions", "steps"],
+    "required": ["status", "message", "objective", "assumptions", "steps", "names"],
     "properties": {
-        "status": {"enum": ["ready", "needs_clarification", "unsupported"]},
+        "status": _one_of(["ready", "needs_clarification", "unsupported"]),
         "message": {"type": "string"},
         "objective": {"type": "string"},
         "assumptions": {"type": "array", "items": {"type": "string"}},
         "steps": {"type": "array", "items": _STEP},
+        "names": {"type": "array", "items": _NAME},
     },
 }
 
@@ -119,6 +136,7 @@ class Plan(BaseModel):
     steps: list[dict[str, Any]] = Field(max_length=20)
     objective: str = Field(default="", max_length=2000)
     assumptions: list[str] = Field(default=[], max_length=20)
+    names: list[Any] = []  # read by `matching.synonyms`, which leaves out what makes no sense
 
 
 class Rejected(Exception):
@@ -150,13 +168,13 @@ def _filters(step: dict) -> list[dict]:
     out = []
     for item in step.get("filters") or []:
         values = item.get("values") or []
-        if item["op"] in ("in", "between"):
-            value: Any = values
-        elif item["op"] in ("is_missing", "not_missing"):
-            value = None
+        if item["op"] in ("is_missing", "not_missing"):
+            value: Any = None
+        elif not values or (item["op"] == "between" and len(values) != 2):
+            raise Rejected("bad_filter")
+        elif item["op"] in ("in", "between") or (item["op"] == "contains" and len(values) > 1):
+            value = values
         else:
-            if not values:
-                raise Rejected("bad_filter")
             value = values[0]
         out.append(
             {"column": item["column"], "op": item["op"]}

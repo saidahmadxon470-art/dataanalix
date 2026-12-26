@@ -22,6 +22,7 @@ SHOP = [
 ]
 SUM = {"fn": "sum", "column": SALES}
 NOTHING = {"fn": "count"}
+BY_MONTH = {"column": DAY, "period": "month"}
 
 
 def shop() -> MemorySource:
@@ -87,7 +88,25 @@ CASES = [
         },
     ),  # fmt: skip
     ("trend", {"column": DAY, "period": "month", "measure": SUM}),
+    ("trend", {"column": DAY, "period": "day", "measure": {"fn": "mean", "column": SALES}}),
     ("trend", {"column": DAY, "period": "week"}),
+    (
+        "aggregate",
+        {
+            "group_by": [CITY, {"column": DAY, "period": "month"}],
+            "measures": [
+                {"fn": "mean", "column": SALES},
+                SUM,
+                NOTHING,
+                {"fn": "unique", "column": PRODUCT},
+                {"fn": "max", "column": PRICE},
+            ],
+        },
+    ),
+    (
+        "aggregate",
+        {"group_by": [{"column": DAY, "period": "day"}, CITY], "measures": [SUM], "limit": 2},
+    ),
     ("correlation", {"columns": [QTY, PRICE, SALES]}),
     ("correlation", {"columns": [QTY, SALES], "method": "spearman"}),
     ("distribution", {"column": QTY}),
@@ -186,6 +205,22 @@ def corrupted(operation, parameters, change, filters=()):
          lambda s: s["data"]["totals"].__setitem__(0, 1), "totals[0]"),
         ("aggregate", {"group_by": [CITY], "measures": [SUM]},
          lambda s: s["data"].__setitem__("group_count", 9), "group_count"),
+        ("aggregate", {"group_by": [BY_MONTH], "measures": [SUM]},
+         lambda s: s["data"]["averages"][0].__setitem__("average", 320), "averages[0].average"),
+        ("aggregate", {"group_by": [BY_MONTH], "measures": [SUM]},
+         lambda s: s["data"]["averages"][0].__setitem__("periods", 4), "averages[0].periods"),
+        ("aggregate", {"group_by": [BY_MONTH], "measures": [SUM]},
+         lambda s: s["data"]["averages"][0].__setitem__("per", "day"), "averages[0].per"),
+        ("aggregate", {"group_by": [BY_MONTH], "measures": [SUM, NOTHING]},
+         lambda s: s["data"]["averages"].pop(), "averages.length"),
+        ("aggregate", {"group_by": [CITY, BY_MONTH], "measures": [SUM]},
+         lambda s: s["data"]["averages"].pop(), "averages.keys"),
+        ("aggregate", {"group_by": [CITY, BY_MONTH], "measures": [SUM]},
+         lambda s: s["data"]["averages"][0].__setitem__("key", ["Bukhara"]), "averages[0]"),
+        ("aggregate", {"group_by": [CITY], "measures": [SUM]},
+         lambda s: s["data"].__setitem__("averages", [{"per": "day", "average": 1}]), "averages"),
+        ("trend", {"column": DAY, "period": "month", "measure": SUM},
+         lambda s: s["data"]["averages"][0].__setitem__("average", 250), "averages[0].average"),
         ("frequency", {"column": CITY},
          lambda s: s["data"]["values"][0].__setitem__("count", 99),
          "frequency_counts_do_not_add_up"),
@@ -211,6 +246,34 @@ def test_a_changed_number_fails_verification_and_names_the_place(
     # Found by a recalculation (a path into the result) or sooner, by a self-contradiction.
     paths = [m["path"] for c in failing(report) for m in c["mismatches"]]
     assert any(path in p for p in paths), paths
+
+
+def test_a_result_of_an_older_engine_has_no_averages_and_is_still_right():
+    for operation, parameters in (
+        ("aggregate", {"group_by": [BY_MONTH], "measures": [SUM]}),
+        ("trend", {**BY_MONTH, "measure": SUM}),
+    ):
+        report = corrupted(operation, parameters, lambda s: s["data"].pop("averages"))
+        assert report["status"] == "verified", report["checks"]
+
+
+@pytest.mark.parametrize(
+    ("operation", "parameters"),
+    [
+        ("frequency", {"column": 0}),
+        ("aggregate", {"group_by": [0], "measures": [{"fn": "sum", "column": 1}]}),
+        ("aggregate", {"group_by": [0, {"column": 2, "period": "day"}],
+                       "measures": [{"fn": "sum", "column": 1}]}),
+        ("ranking", {"category": 0, "measure": {"fn": "sum", "column": 1}}),
+        ("compare", {"column": 0, "first": "Choy", "second": "Un " * 100 + "1",
+                     "measure": {"fn": "sum", "column": 1}}),
+    ],
+)  # fmt: skip
+def test_a_name_that_is_cut_is_still_the_same_name(operation, parameters):
+    rows = [["Un " * 100 + "1", "20", "2026-10-01"], ["Choy", "5", "2026-10-02"]]
+    source = MemorySource(["good", "money", "day"], rows)
+    report = verify(source, operation, parameters, run(source, operation, parameters))
+    assert report["status"] == "verified", report["checks"]
 
 
 def test_the_mismatch_shows_the_expected_and_the_stored_number():

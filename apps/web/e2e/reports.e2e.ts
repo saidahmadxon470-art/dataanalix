@@ -26,6 +26,15 @@ const LOOSE =
   "05.01.2026;Un;310.000;2\n06.01.2026;Choy;12.500;4\n" +
   "07.01.2026;Un;310.000;1\n08.01.2026;Shakar;13.500;10\n";
 
+// As a web shop keeps it, by the clocks of London: the second sale was on 1 November in Tashkent.
+const ONLINE =
+  "created_at,product,amount\n" +
+  "2026-10-30T09:15:00Z,Choy,100000\n2026-10-31T20:00:00Z,Un,310000\n" +
+  "2026-11-15T07:30:00Z,Shakar,13500\n";
+
+/** A page without its scripts, which carry every text that it may show. */
+const seen = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "");
+
 async function prepare(user: typeof owner, rows?: string) {
   await createUser(user.address);
   const access_token = await accessToken(user.address);
@@ -110,8 +119,6 @@ describe("reports", () => {
     const uploaded = await upload(owner.browser, owner.project, "kassa.csv", LOOSE);
     const dataset = JSON.parse(uploaded.html).id as string;
     await owner.browser.get(`/api/datasets/${dataset}/preview`);
-    // Without the scripts, which carry every text a page may show.
-    const seen = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "");
     const form = seen((await formPage(owner.browser, dataset, "Mahsulot")).html);
     expect(form).toContain("How the file was read");
     expect(form).toContain("Narx × Soni"); // the calculated column
@@ -123,6 +130,7 @@ describe("reports", () => {
       expect(made.status).toBe(303);
       const html = seen((await owner.browser.get(made.location!)).html);
       expect(html).toContain("Total sales are 1,115,000"); // 620,000 + 50,000 + 310,000 + 135,000
+      expect(html).toContain("An average day brings 278,750, over the 4 days that have sales.");
       expect(html).toContain("310.000 was read as 310000");
       return html;
     };
@@ -135,6 +143,22 @@ describe("reports", () => {
     expect(confirmed).not.toContain("Please check:");
     expect(confirmed).toContain("looked at this and confirmed it");
 
+    await owner.browser.submit(`/datasets/${dataset}`, "Delete permanently", {});
+  });
+
+  it("counts a night sale of a web shop on its day in Tashkent, and says so", async () => {
+    const uploaded = await upload(owner.browser, owner.project, "online.csv", ONLINE);
+    const dataset = JSON.parse(uploaded.html).id as string;
+    await owner.browser.get(`/api/datasets/${dataset}/preview`);
+    const form = seen((await formPage(owner.browser, dataset, "created_at")).html);
+    expect(form).toContain("are told in Tashkent time");
+
+    const url = `/datasets/${dataset}/reports/new`;
+    const made = await owner.browser.submit(url, "Make report", { language: "en" });
+    expect(made.status).toBe(303);
+    const html = seen((await owner.browser.get(made.location!)).html);
+    expect(html).toContain("2026-10-30T09:15:00Z was read as 30.10.2026 14:15:00");
+    expect(html).toContain("The best day was 2026-11-01 with 310,000");
     await owner.browser.submit(`/datasets/${dataset}`, "Delete permanently", {});
   });
 

@@ -70,6 +70,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "n_date": 'Dates in "{name}": {written} was read as {read} (day, month, year).',
         "n_date_unsure": 'Dates in "{name}": {written} was read as {read} (day, month, year). '
         "The month may come first instead.",
+        "n_moment": 'Times in "{name}" are told in Tashkent time: {written} was read as {read} '
+        "(day, month, year).",
         "n_unclear": '"{name}" was left as text, because {written} can be two different numbers.',
         "n_not_number": '"{name}" has entries that are not numbers, such as {written}.',
         "n_title": "Lines above the table that are not data: {count}.",
@@ -156,6 +158,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "s_overview": "Sales overview",
         "s_quantity": "Quantity sold",
         "s_trend": "Sales over time",
+        "s_daily": "An average day",
         "s_products": "Products by sales",
         "s_categories": "Categories by sales",
         "s_locations": "Sales by store or city",
@@ -186,6 +189,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "fn_variance": "Variance",
         "fn_std_dev": "Standard deviation",
         "records": "Records",
+        # an average day
+        "average_day": "Sales on an average day",
+        "days_with_sales": "Days that have sales",
         # quality
         "q_rows": "Rows in the sheet",
         "q_duplicates": "Duplicate rows",
@@ -217,6 +223,7 @@ STRINGS: dict[str, dict[str, str]] = {
         # findings
         "f_total": "Total sales are {total} over {rows} records, an average of {mean} per record.",
         "f_total_range": "Sales cover {first} to {last}.",
+        "f_average_day": "An average day brings {value}, over the {count} days that have sales.",
         "f_best_period": "The best {period} was {label} with {value}.",
         "f_worst_period": "The weakest {period} was {label} with {value}.",
         "f_trend_up": "In the last {count} {periods} sales were {percent}% higher than in the "
@@ -340,6 +347,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "yil).",
         "n_date_unsure": '"{name}" ustunidagi sanalar: {written} yozuvi {read} deb o\'qildi (kun, '
         "oy, yil). Balki oy oldin yozilgandir.",
+        "n_moment": '"{name}" ustunidagi vaqtlar Toshkent vaqti bilan olindi: {written} yozuvi '
+        "{read} deb o'qildi (kun, oy, yil).",
         "n_unclear": '"{name}" ustuni matn deb qoldirildi: {written} yozuvi ikki xil sonni '
         "bildirishi mumkin.",
         "n_not_number": '"{name}" ustunida son bo\'lmagan yozuvlar bor, masalan: {written}.',
@@ -425,6 +434,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "s_overview": "Savdo ko'rsatkichlari",
         "s_quantity": "Sotilgan miqdor",
         "s_trend": "Vaqt bo'yicha savdo",
+        "s_daily": "Kunlik o'rtacha",
         "s_products": "Mahsulotlar bo'yicha savdo",
         "s_categories": "Kategoriyalar bo'yicha savdo",
         "s_locations": "Do'kon yoki shahar bo'yicha savdo",
@@ -454,6 +464,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "fn_variance": "Dispersiya",
         "fn_std_dev": "Standart og'ish",
         "records": "Yozuvlar",
+        "average_day": "Kuniga o'rtacha savdo",
+        "days_with_sales": "Savdo yozilgan kunlar",
         "q_rows": "Varaqdagi qatorlar",
         "q_duplicates": "Takroriy qatorlar",
         "q_duplicates_percent": "Takroriy qatorlar, %",
@@ -482,6 +494,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "r_not_found": "hisob endi tarixda yo'q",
         "f_total": "Jami savdo {total}: {rows} ta yozuv bo'yicha, har bir yozuvga o'rtacha {mean}.",
         "f_total_range": "Savdo {first} dan {last} gacha bo'lgan davrni qamrab oladi.",
+        "f_average_day": "Kuniga o'rtacha savdo {value}: savdo yozilgan {count} kun bo'yicha.",
         "f_best_period": "Eng yaxshi {period} {label} bo'ldi: {value}.",
         "f_worst_period": "Eng zaif {period} {label} bo'ldi: {value}.",
         "f_trend_up": "Oxirgi {count} {period}da savdo undan oldingi {count} {period}dagidan "

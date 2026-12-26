@@ -39,7 +39,7 @@ from app.verification import service as verifying
 
 logger = logging.getLogger("dataanalix.reports")
 
-VERSION = "2"
+VERSION = "3"
 PDF_TYPE = "application/pdf"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_CONTENT_BYTES = 900_000

@@ -14,6 +14,10 @@ services:
       # Empty means unset. Reaches the API container only, never the web container.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPEN_MODEL_BASE_URL: ${OPEN_MODEL_BASE_URL:-}
+      OPEN_MODEL_API_KEY: ${OPEN_MODEL_API_KEY:-}
+      OPEN_MODEL_NAME: ${OPEN_MODEL_NAME:-}
+      OPEN_MODEL_REASONING: ${OPEN_MODEL_REASONING:-}
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-30}
       AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
       AI_MAX_INPUT_CHARS: ${AI_MAX_INPUT_CHARS:-20000}

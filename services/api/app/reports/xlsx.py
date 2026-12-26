@@ -242,6 +242,12 @@ def _body(sheet: Worksheet, row: int, words: Words, view: dict, title: str) -> i
             put(sheet, row, 2, p["r"], number="0.000")
             put(sheet, row, 3, p["n"], number="#,##0")
         return row + 2
+    if kind == "average_day":
+        for label, value in (("average_day", view["average"]), ("days_with_sales", view["days"])):
+            put(sheet, row, 1, words(label))
+            put(sheet, row, 2, value, number=n)
+            row += 1
+        return row + 1
     if kind == "quality":
         for label, value in (("q_rows", view["rows"]), ("q_duplicates", view["duplicate_rows"]),
                              ("q_duplicates_percent", view["duplicate_percent"])):  # fmt: skip

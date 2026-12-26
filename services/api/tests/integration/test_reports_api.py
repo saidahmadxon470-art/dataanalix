@@ -103,6 +103,8 @@ def test_a_shops_csv_becomes_a_verified_sales_report_in_pdf_and_excel(api, shop)
     overview = section(report, "overview")["view"]["columns"][0]
     assert (overview["sum"], overview["count"]) == (2700, 7)  # as the engine calculated
     assert {f["code"] for f in content["findings"]} >= {"total", "top_item"}
+    # Six days in ten weeks: this file does not tell what a day brings.
+    assert "daily" not in states and "average_day" not in str(content["findings"])
 
     pdf = fetch(api, tree, report["id"], "pdf")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
@@ -727,6 +729,13 @@ def test_a_sheet_for_each_month_makes_one_report(api, make_tree):
     assert told["code"] == "joined" and told["names"] == ["Yanvar", "Fevral", "Mart"]
     points = section(whole, "trend")["view"]["points"]
     assert len(points) > 3  # of three months, not of one
+    daily = section(whole, "daily")
+    assert (daily["view"]["average"], daily["view"]["days"]) == (2000, 30)
+    assert daily["verification"]["status"] == "verified" and daily["run_id"]
+    detail = api.get(f"/api/v1/reports/{whole['id']}", headers=tree.user.headers).json()
+    assert "An average day brings 2,000, over the 30 days that have sales." in [
+        found["text"] for found in detail["outline"]["findings"]
+    ]
     # One month can still be chosen, and the report says what it leaves out.
     one = made(api, tree, dataset, sheet=1)
     assert total(one) == 20000
@@ -764,7 +773,7 @@ def test_what_was_read_by_guess_keeps_a_report_from_verified_until_confirmed(api
         for s in guessed["content"]["sections"]
         if "verification" in s
     }
-    assert checks["overview"] == ("partially_verified", "reading")
+    assert checks["overview"] == checks["daily"] == ("partially_verified", "reading")
     detail = api.get(f"/api/v1/reports/{guessed['id']}", headers=tree.user.headers).json()
     assert any("12.500" in line["text"] for line in detail["outline"]["reading"])
 

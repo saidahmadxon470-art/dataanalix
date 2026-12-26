@@ -6,10 +6,13 @@ is told, which calculations run, what is saved, and what is refused.
 """
 
 import json
+import re
+import threading
 
 import httpx2
 import pytest
-from helpers import SUPABASE_URL, upload_as
+from fake_openai_server import running
+from helpers import SUPABASE_URL, make_settings, upload_as
 from test_cleaning_api import look as clean_look
 from test_cleaning_api import save
 from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
@@ -21,7 +24,10 @@ from app.ai.base import (
     CompletionResponse,
     TokenUsage,
 )
+from app.ai.registry import create_provider
 from app.ai.service import AIService
+from app.analyst import service as analyst
+from app.preview import index
 
 pytestmark = pytest.mark.integration
 
@@ -182,6 +188,40 @@ def test_a_question_is_planned_calculated_explained_and_saved(api, admin, make_t
     assert len(model.seen) == 2
 
 
+def test_an_open_model_at_a_host_answers_through_its_own_adapter(api, admin, make_tree, use):
+    """The whole way over a real connection, to a stand-in that plans one fixed kind of question."""
+    tree = make_tree()
+    dataset = upload(api, tree, DATA)
+    with running() as url:
+        use(create_provider("open_model", make_settings(
+            ai_provider="open_model", open_model_base_url=url, open_model_api_key="anything",
+            open_model_name="stand-in",
+        )))  # fmt: skip
+        checked = api.post(
+            "/api/v1/ai/check", json={"workspace_id": tree.workspace["id"]},
+            headers=tree.user.headers,
+        )  # fmt: skip
+        response = start(api, tree, dataset["id"])
+    assert checked.status_code == 200 and checked.json()["provider"] == "open_model"
+    assert response.status_code == 201, response.text
+    answer = response.json()["assistant"]["answer"]
+    (calculated,) = answer["steps"]
+    groups = {g["key"][0]: g["values"][0] for g in calculated["result"]["data"]["groups"]}
+    assert groups["Samarkand"] == 700 and groups["Tashkent"] == 300
+    assert calculated["verification"]["status"] == "verified"
+    assert answer["explanation_state"] == "written" and "700" in answer["explanation"]["answer"]
+    recorded = admin.run(
+        "select metadata->>'purpose', metadata->>'provider', metadata->>'model',"
+        " (metadata->>'output_tokens')::int, cost_basis from public.usage_events"
+        " where user_id = :u and event_type = 'ai_completion' order by created_at",
+        u=tree.user.id,
+    )  # fmt: skip
+    assert [tuple(r) for r in recorded] == [
+        (purpose, "open_model", "stand-in", 55, "unknown")  # thoughts counted; no price is known
+        for purpose in ("connection_check", "analyst_plan", "analyst_explain")
+    ]
+
+
 def test_the_model_sees_structure_and_summaries_but_no_cell_values(api, make_tree, use):
     tree = make_tree()
     dataset = upload(api, tree, DATA)
@@ -269,6 +309,7 @@ def test_duplicate_rows_come_from_the_profile(api, make_tree, use):
     use(Model(plan=ready(step("duplicates", title="Duplicates")), explain=explained("One.")))
     answer = start(api, tree, dataset["id"]).json()["assistant"]["answer"]
     assert answer["steps"][0]["result"]["data"]["duplicate_rows"] == 1
+    assert answer["steps"][0]["counted"]["measures"] == [{"fn": "duplicates", "columns": []}]
 
 
 # --- limits of what can be answered ---------------------------------------------------------
@@ -366,6 +407,86 @@ def test_an_explanation_with_an_invented_number_is_withheld(api, make_tree, use)
     assert answer["explanation"] is None and answer["explanation_state"] == "withheld"
     assert "9,999" not in body["assistant"]["content"]
     assert answer["steps"][0]["status"] == "succeeded"  # the verified results stay
+
+
+@pytest.mark.parametrize(
+    ("method", "state"),
+    [("Summed 48 of the 145 rows.", "written"), ("Summed 48 of the 146 rows.", "withheld")],
+)
+def test_an_explanation_may_say_how_many_rows_the_table_has(api, make_tree, use, method, state):
+    tree = make_tree()
+    rows = "".join(f"{'Tashkent' if n % 3 else 'Bukhara'},{n}\n" for n in range(1, 146))
+    dataset = upload(api, tree, f"city,sales\n{rows}".encode())
+    first_city = step(
+        "aggregate", title="Sales in Bukhara", measures=[{"fn": "sum", "column": 1}],
+        filters=[{"column": 0, "op": "eq", "values": ["Bukhara"]}],
+    )  # fmt: skip
+    use(Model(plan=ready(first_city), explain=explained("The total is 3528.", method)))
+    answer = start(api, tree, dataset["id"]).json()["assistant"]["answer"]
+    assert answer["explanation_state"] == state
+
+
+def test_an_average_day_is_kept_with_the_answer(api, make_tree, use):
+    """The page tells it in its own words (average-notes.tsx), whatever the model says."""
+    tree = make_tree()
+    dataset = upload(api, tree, DATA)
+    by_day = step(
+        "aggregate", title="Sales by day", group_by=[{"column": 2, "period": "day"}],
+        measures=[{"fn": "sum", "column": 1}],
+    )  # fmt: skip
+    model = use(Model(plan=ready(by_day), explain=AIBadResponse()))
+    made = start(api, tree, dataset["id"], "How much do we sell on an average day?").json()
+    path = f"/api/v1/conversations/{made['conversation']['id']}"
+    answer = api.get(path, headers=tree.user.headers).json()["messages"][-1]["answer"]
+    [done] = answer["steps"]
+    # 1,000 in four days. One sale has no date, and what was sold on the fifth day is not known.
+    assert done["result"]["data"]["averages"] == [
+        {"per": "day", "fn": "sum", "column": 1, "periods": 4, "average": 250}
+    ]
+    assert done["verification"]["status"] == "verified" and answer["explanation"] is None
+    assert '"average": 250' in model.calls("explanation")[0].messages[1].content
+
+
+def test_an_answer_says_what_was_counted_whatever_the_model_called_it(api, admin, make_tree, use):
+    """The line above each result (counted-line.tsx). It needs no words of the model's."""
+    tree = make_tree()
+    dataset = upload(api, tree, DATA)
+    title = "Sales in Tashkent in January"
+    january = [
+        {"column": 2, "op": "gte", "values": ["2026-01-01"]},
+        {"column": 2, "op": "lt", "values": ["2026-02-01"]},
+    ]
+    measures = [{"fn": "sum", "column": 1}]
+    model = use(Model(
+        plan=ready(step("aggregate", title=title, measures=measures),
+                   step("aggregate", title=title, measures=measures, filters=january)),
+        explain=AIBadResponse(),
+    ))  # fmt: skip
+    made = start(api, tree, dataset["id"], "Sales in Tashkent in January?").json()
+    path = f"/api/v1/conversations/{made['conversation']['id']}"
+    answer = api.get(path, headers=tree.user.headers).json()["messages"][-1]["answer"]
+    assert answer["explanation"] is None
+    everything, month = [done["counted"] for done in answer["steps"]]
+    assert everything == {
+        "measures": [{"fn": "sum", "columns": ["sales"]}],
+        "groups": [], "compared": [], "conditions": [], "whole": ["sold_on", "city"],
+    }  # fmt: skip
+    assert month["conditions"] == [
+        {"column": "sold_on", "kind": "date", "op": "between", "count": 2,
+         "values": ["2026-01-01", "2026-01-31"]},
+    ]  # fmt: skip
+    assert month["whole"] == ["city"]
+    assert [planned["counted"] for planned in answer["plan"]["steps"]] == [everything, month]
+    assert not any('"whole"' in m.content for request in model.seen for m in request.messages)
+
+    # An answer from before this was told is still served, and does not say what it cannot know.
+    admin.run(
+        "update public.messages set metadata = metadata #- '{plan,steps,0,counted}' where id = :id",
+        id=made["assistant"]["id"],
+    )
+    older = api.get(path, headers=tree.user.headers).json()["messages"][-1]["answer"]
+    assert older["steps"][0]["counted"] is None and older["plan"]["steps"][0]["counted"] is None
+    assert older["steps"][0]["columns"] == ["sales"] and older["steps"][1]["counted"] == month
 
 
 def test_results_stay_when_the_explaining_call_fails(api, make_tree, use):
@@ -533,14 +654,11 @@ def test_a_conversation_continues_with_its_history_and_can_be_reopened(api, make
     )  # fmt: skip
     assert second.status_code == 200, second.text
     assert second.json()["conversation"]["questions"] == 2
-    history = json.loads(
-        model.calls("analysis_plan")[1]
-        .messages[1]
-        .content.split("conversation = ")[1]
-        .split("\nQUESTION")[0]
-    )
+    asked = model.calls("analysis_plan")[1].messages[1].content
+    history = json.loads(asked.split("conversation = ")[1].split("\n")[0])
     assert [h["role"] for h in history] == ["user", "assistant"]
     assert history[0]["text"] == "Sales by city?"
+    assert re.search(r'\ntoday = "\d{4}-\d\d-\d\d, \w+day"\nQUESTION: ', asked)
 
     stored = api.get(f"/api/v1/conversations/{cid}", headers=tree.user.headers).json()
     assert [m["role"] for m in stored["messages"]] == ["user", "assistant"] * 2
@@ -653,15 +771,30 @@ def test_every_endpoint_needs_sign_in(api, make_tree):
         assert getattr(api, method)(f"/api/v1{path}").status_code == 401, path
 
 
-def test_a_file_that_is_still_being_read_asks_to_wait(api, make_tree, use):
+def test_a_question_waits_for_its_file_to_be_read(api, make_tree, use, monkeypatch):
     tree = make_tree()
     dataset = upload(api, tree, DATA)
     use(Model(plan=ready(sum_by_city()), explain=explained("ok")))
-    response = api.post(
-        "/api/v1/conversations", json={"dataset_id": dataset["id"], "question": "x?"},
-        headers=tree.user.headers,
-    )  # fmt: skip
-    assert response.status_code in (201, 409)
-    if response.status_code == 409:
-        assert response.json()["error"]["code"] == "analyst_not_ready"
-        assert conversations(api, tree.user)["total"] == 0
+    build, read = index.build, threading.Event()
+
+    def slowly(*args, **options):
+        assert read.wait(20)
+        return build(*args, **options)
+
+    def ask():
+        return api.post(
+            "/api/v1/conversations", json={"dataset_id": dataset["id"], "question": "x?"},
+            headers=tree.user.headers,
+        )  # fmt: skip
+
+    monkeypatch.setattr(index, "build", slowly)
+    monkeypatch.setattr(analyst, "READING_SECONDS", 0.2)
+    late = ask()
+    assert late.status_code == 409 and late.json()["error"]["code"] == "analyst_not_ready"
+    assert conversations(api, tree.user)["total"] == 0  # nothing is saved, nothing was calculated
+
+    monkeypatch.setattr(analyst, "READING_SECONDS", 20)
+    threading.Timer(0.5, read.set).start()
+    answered = ask()
+    assert answered.status_code == 201, answered.text
+    assert conversations(api, tree.user)["total"] == 1

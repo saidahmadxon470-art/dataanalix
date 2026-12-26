@@ -20,6 +20,7 @@ services:
       LOG_FORMAT: json
       AI_PROVIDER: none
       OPENAI_API_KEY: ""
+      OPEN_MODEL_API_KEY: ""
       DATABASE_URL: postgresql://dataanalix_api:local-dev-only@db.supabase.internal:5432/postgres
       SUPABASE_URL: http://api.supabase.internal:8000
       SUPABASE_JWT_ISSUER: http://127.0.0.1:55321/auth/v1

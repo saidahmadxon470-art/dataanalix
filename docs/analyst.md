@@ -12,16 +12,22 @@ Phase 10 analytics engine, through the same code as `POST /datasets/{id}/analysi
    messages, and must answer in a fixed JSON form (`analyst/plan.py`): `ready` with 1 to 5
    steps (Phase 15; 3 in Phase 14), `needs_clarification` (a missing or ambiguous column) or `unsupported` (forecasting,
    causes, anything that needs code or raw rows). Nothing outside that form is accepted.
-3. **Calculate.** Each step becomes one engine request, validated by the engine's own request
+3. **Find the names.** A name in the plan ("Onlayn") is looked for among the names in its column, on our
+   own server. One that is not there is asked about before anything is calculated
+   ([names in a question](#names-in-a-question)).
+4. **Calculate.** Each step becomes one engine request, validated by the engine's own request
    models (`schemas/analytics.py`), then run and recorded in `analysis_runs` exactly like a
    direct analysis. Duplicates come from the stored profile. A step the engine refuses is shown
    as failed with its reason; the others still run.
-4. **Explain.** The model gets the question and the calculated results (long lists cut) and writes
+5. **Explain.** The model gets the question and the calculated results (long lists cut) and writes
    an answer, a method, assumptions and up to three follow-up questions. Every number in that
-   text must appear in the results or the question; otherwise the text is withheld and the
-   verified results are shown alone (`explanation_state = "withheld"`).
-5. **Save.** The question and the answer are saved together, only now. A failure at any earlier
+   text must appear in what the model was given; otherwise the text is withheld and the
+   verified results are shown alone (`explanation_state = "withheld"`). Numbers are read as
+   people write them ([numbers in an answer](#numbers-in-an-answer)).
+6. **Save.** The question and the answer are saved together, only now. A failure at any earlier
    point (provider down, timeout, malformed plan) saves nothing, and the form keeps the question.
+
+Above each result one line says [what was counted](#what-was-counted).
 
 An answer is shown in three kinds of content, kept apart: **verified results** (engine),
 **explanation** (AI, interpretation) and **suggestions** (follow-up questions).
@@ -43,7 +49,9 @@ cells), `ratio`, `crosstab`, `outliers`. When a question needs something else th
 | Per column: missing, unique, numeric min, max, mean, median, std, date range | File contents |
 | Duplicate row count | Other datasets, other projects, other users |
 | Calculated results for the question (labels such as city names, numbers), cut to 8,000 characters | Anything for questions the AI could not plan |
+| With those results: the table's own name for what the question named | The other names that the person was offered |
 | The last six messages of the conversation | |
+| The date of the question, in Tashkent time, for "yesterday" and "last month" | |
 
 Results contain category labels from the data, so with explanations on, some cell text does
 reach the provider. `AI_EXPLAIN_RESULTS=false` turns the second call off: nothing calculated
@@ -70,6 +78,10 @@ which the engine and the number check then bound.
 | GET `/conversations/{id}` | messages with their stored results |
 | DELETE `/conversations/{id}` | deletes the conversation; its calculations stay in the history |
 
+A question waits up to 25 seconds for its file, which is read again a day after its last use. Most
+files take a second or two. If one takes longer, nothing is saved, and the form keeps the chosen file,
+the question and the tick for the next try.
+
 Errors: the `ai_*` codes ([ai.md](ai.md)) and `analyst_not_ready` (409: the file is still being
 read, ask again), `analyst_unreadable_file`, `analyst_bad_sheet`, `analyst_no_dataset`,
 `analyst_bad_question` (empty, over 1,000 characters). A dataset or conversation that is not the
@@ -78,21 +90,28 @@ caller's is 404.
 ## Storage
 
 No new tables. `conversations` gained `dataset_id` (deleted with the dataset) and `sheet`;
-`messages` gained `metadata` (status, dataset and version, the steps with their `run_id`s, the
-explanation). Numbers are read from `analysis_runs`, not copied. Only the API's writer role can
+`messages` gained `metadata` (status, dataset and version, the plan, the steps with their `run_id`s, the
+explanation). It holds 64 KB, so nothing is in it twice: the names that a step read and what it counted
+are stored with the plan only. Numbers are read from `analysis_runs`, not copied. Only the API's writer role can
 insert answers, so users cannot write in the assistant's name; users read and delete their own.
 Each model call adds a row to `usage_events` (purposes `analyst_plan`, `analyst_explain`).
 
 ## Trying it without a key
 
-`python services/api/tests/fake_openai_server.py` stands in for OpenAI (it is not an AI: one fixed
-kind of plan). Start the API with `AI_PROVIDER=openai OPENAI_API_KEY=x OPENAI_MODEL=fake
-OPENAI_BASE_URL=http://127.0.0.1:9911/v1`.
+`python services/api/tests/fake_openai_server.py` stands in for OpenAI and for a host of open models (it
+is not an AI: one fixed kind of plan; names in quotes in the question become a filter on the first text
+column, which shows how names are looked for). Start the API with `AI_PROVIDER=openai OPENAI_API_KEY=x
+OPENAI_MODEL=fake OPENAI_BASE_URL=http://127.0.0.1:9911/v1`, or with `AI_PROVIDER=open_model
+OPEN_MODEL_API_KEY=x OPEN_MODEL_NAME=fake OPEN_MODEL_BASE_URL=http://127.0.0.1:9911/v1`.
 
 ## Known limits
 
-- The model's choice of columns and operations is only as good as its reading of the question;
-  it was tested here only with scripted answers, never with a real model. Expect wrong plans.
+- The model's choice of columns and operations is only as good as its reading of the question. Expect
+  wrong plans: [the better of two open models](ml-lab.md#results) planned about one question in ten
+  wrongly, about small tables with clear names.
+- A name in another language is found by the other words that the model gives for it, and nobody checks
+  these words. Without them the person is asked, and may not see the right name among the ten that are
+  offered ([more](#names-in-a-question)).
 - Results are shown as the engine's tables, not formatted charts (planned: readable results).
 - One dataset per conversation; no combining datasets, no charts from the analyst yet.
 - Only the first sheet can be chosen from the screen.
@@ -110,7 +129,8 @@ audited later.
   dataset {id, name, version, sheet, sha},
   columns [names used],
   steps [{ n, kind, title, why, operation, expected_output, columns, parameters, filters,
-           issues, spec }],
+           names, counted, issues, spec }],
+  choices [{ column, written, options [{ label, count, every }], more }],
   validation [{ check, ok }], assumptions [text], limitations [code],
   needs_confirmation, confirmation_reason }
 ```
@@ -123,11 +143,16 @@ audited later.
   engine's own request models validated it.
 - `expected_output`: `statistics`, `value_counts`, `grouped_table`, `ranking`, `comparison`,
   `time_series`, `correlations`, `distribution`, `duplicate_count`.
+- `counted`: what the step counts, for the [line above its result](#what-was-counted). Empty for a step
+  that cannot run, or that waits for a name to be picked.
 - `issues`: why a step cannot run, empty when it can: `unknown_column`, `missing_column`,
   `not_numeric` (sum, mean, median, variance, std_dev, correlation, distribution need a number
   column; min, max, count, unique do not), `not_date` (trend, periods), `needs_two_columns`,
+  `same_column` (groups by the column that it adds up: a real model planned "revenue by revenue"
+  for revenue by product, and the answer read as if it were right),
   `no_data` (a measure column with no values at all: unavailable data, never a 0),
-  `profile_not_ready` (duplicates without a stored profile), `invalid_step` (a value outside the
+  `profile_not_ready` (duplicates without a stored profile), `unknown_names` (more than eight names that
+  the table does not have; nobody answers so many questions), `invalid_step` (a value outside the
   typed form: an index that is not a whole number, a limit over 1,000, ...), `unsupported_kind`,
   `missing_measure`, `bad_filter`. A blocked step never reaches the engine; it is shown as a failed
   step and the others still run.
@@ -136,17 +161,161 @@ audited later.
   steps were asked), `profile_missing`, `partial` (some steps cannot run).
 - `assumptions`: the model's own words, cleaned and kept to six short items.
 
+### What is mended in a plan
+
+A model may say the right thing in a slightly wrong place. Five such slips have one possible
+meaning each and are mended before the checks (`planner.StepSpec`, `planner._on_its_date`); all came
+from the answers of real models. Anything that would need a guess is not mended.
+
+- The category of a ranking, comparison, trend, frequency or distribution was written as the only group,
+  or as the only column that is not measured: it is the category.
+- `null` instead of an empty list for a field that the operation does not read, or inside the list of
+  columns. The instructions allow the first, and yet the step was refused.
+- Counting a column among the rows where that column is empty. The engine counts filled cells, so "How
+  many scores are missing?" was answered with 0. Now the rows are counted.
+- Several values under "equals", which takes one: any of them.
+- The date was left out of a trend or of a comparison of two periods, or the column of the money stood
+  in its place, and there was no answer to "did sales grow in November?". If the table has one column of
+  dates, or the plan names only one of them elsewhere, it is that one. If both sides are written as the
+  same kind of period (`2026-10` and `2026-11`), the missing "period" is known too. Nothing is taken when
+  there are two dates to choose from, when the sides are the first days of two months (they may stand for
+  the months), when the column that is counted holds text (`2026-10` may be written in it), and when the
+  sides are bare numbers that are no years of the table (`2020` may be a price, or the year of a car).
+
 ### Confirmation
 
 A plan runs at once, so simple questions stay quick, unless it needs confirmation:
 `requested` (the user ticked "Show me the plan first", `review: true`), `many_steps` (four or more
-steps) or `partial` (some steps cannot run). A plan waiting for confirmation is saved as an
-assistant message with status `plan`, nothing is calculated, and no explanation is requested.
+steps), `partial` (some steps cannot run) or `name_missing` (a name is not in the table). A plan waiting
+for confirmation is saved as an assistant message with status `plan`, nothing is calculated, and no
+explanation is requested.
 `POST /conversations/{id}/plans/{message_id}/run` runs it: the plan is read from the database (never
 from the client), the dataset's content hash must still match (`analyst_plan_stale`), every step is
-checked again, and it can run once (`analyst_plan_already_run`). The model is not asked to plan
-again. A plan that was not run before the user asked something else is shown as skipped. Answers
+checked again, and it can run once (`analyst_plan_already_run`). A plan with `choices` takes
+`{"picks": [0, 2]}`: the position of the picked option, one for each. Without them, or with a position
+that was not offered, it answers `analyst_pick_needed` (422) and can still be run. The model is not asked
+to plan again. A plan that was not run before the user asked something else is shown as skipped. Answers
 that ran from a plan carry `plan_message_id`.
+
+### Names in a question
+
+The model is not told which names a text column holds, so it writes them as the question does. The table
+may write them otherwise, and the engine compares letter by letter: "Onlayn" found nothing where the
+table says `online`, and the answer was that there is no data. `analyst/matching.py` stands between the
+two. It reads the names of the column that the plan filters by or compares (text and yes/no columns, once
+for a question) and settles each name of the question. For a thing, a place or a way of paying the model
+also says what else it is called in Uzbek, Russian and English (`names` in the plan), and our server takes
+all of these words that the table has:
+
+| In the question | In the table | What happens |
+| --- | --- | --- |
+| "Online", "ONLINE" | `online` | taken, and the answer says what was read as what |
+| "dokon", "ДЎКОН" | `Do'kon` | the same: capital letters, apostrophes, hyphens, quotation marks and the Latin and Cyrillic alphabets make no difference |
+| "Do'kon" | `Do'kon`, `do‘kon`, `ДЎКОН` | all of them are counted. A comparison takes one, the most frequent, and names the ones it left out |
+| goods with "samsung" in the name | `Телефон Самсунг A54`, `Телефон Samsung A15` | both: the word is looked for in each way the table writes it |
+| "Toshkent" or "Tashkent", when the model gives both for one place | `Tashkent` | one is enough; the other is taken as another way of writing it |
+| "guruch", which the model also calls "рис" and "rice" | `Рис девзира`, `Guruch lazer` | both |
+| "choy" | `Choy Toshkent`, `Choynak` | only the first: a word is a whole word, and a teapot is not tea |
+| "bo'yoq", also "краска" | `Краски акриловые` | taken: for a thing that has other words, their other forms count as well |
+| "Aziz" | `Aziz Karimov`, `Aziza Karimova` | only the first, and the answer says that "Aziza Karimova" is left out |
+| "Onlayn", and the model gave no other words | `online`, `store` | **asked**: The column "Channel" has no "Onlayn". Which one did you mean? |
+| "choy", and the model gave no other words | `Чай Ахмад 200г`, `Чай Акбар 100г` | **asked**. All with "Чай" in the name is the first option |
+
+A name that is not there is never guessed, however close another one looks: a wrong name gives a wrong
+number that looks right. The person sees up to ten names, the likeliest first, how many are not shown,
+and nothing is picked in advance. If several names have the word in them, the first option is all of
+them together. If the word was found, other goods are not offered. One question is asked for each name,
+however many steps have it.
+
+- **A group of names is kept as a word**, not as a list: the filter `contains` with the word as the table
+  writes it. A shop may have thousands of phones, and a message in the database holds 64 KB. If the engine
+  would find other names by it as well ("наличные" is also in "Безналичные"), the names are listed. A
+  filter takes up to 100 of them; a longer list goes back to the word, and the answer then says how many
+  names were counted.
+- **The plan is stored as the model wrote it** while it waits for the person. With the pick each name is
+  looked for once more, so that the ones that were not asked about are read the same way as in a plan that
+  runs at once. If the file is read otherwise by then, the answer is `analyst_plan_stale`.
+- **The engine compares as before.** It gets the names as the table writes them, and the verifier checks
+  the same filters. New is only that `contains` takes several words and means any of them.
+- **Not looked at:** columns with more than 20,000 different values, texts longer than 120 characters,
+  numbers and dates. Their filters stay as the model wrote them.
+- **What it costs:** reading a column of a million rows takes 0.9 to 1.4 seconds, finding a name of
+  several words among 20,000 names up to 0.8 seconds. No call to the model.
+- The question back stands in the conversation that the model reads next; the names offered do not.
+
+What it does not do:
+
+- check the other words that the model gives. A wrong one would take in wrong goods; the answer says what
+  was read as what;
+- know a group that is not in the names: "sweets" does not find `Шоколад Алёнка`;
+- leave a group out ("all but Samsung") or compare two groups. A name is asked for instead;
+- leave out a name that the table writes in more than ten ways: such a step is refused.
+
+Two tests make random tables, one with names written in several ways and one with goods in two languages,
+and compare the rows that are kept with those that were meant (`test_matching.py`).
+
+### What was counted
+
+Our checks see the arithmetic, not whether the question was understood. Asked for the telephones that were
+sold on credit, both models of [the second exam](ml-lab.md#how-far-it-is) added up everything that was sold
+on credit, and called it telephones. So above each result the page says what was counted
+(`counted-line.tsx`):
+
+> Calculated: sum of Дона · Тўлов: only “Бўлиб тўлаш” · Товар and Сана: all
+
+- **It is read from what the engine is asked** (`analyst/counted.py`), never from the words of the model.
+  The title above the line and the explanation under it are the model's, and may name a condition that was
+  never set. The line is there also when the explanation is withheld or turned off, and when no row
+  matched.
+- **Every condition is told, and so is what has none.** "All" stands behind the columns by which people
+  ask: the goods, the time, the place, the way of paying, the currency, sale or return, each kind of
+  people. Our server knows them by their names, in Uzbek, Russian and English (`detect.asked_by`); a column
+  with an unusual name is not mentioned. With a condition on the kind of goods, the goods are not "all".
+- **It is told the way the engine reads it.** A day is the whole day, so "before 1 November" is told as
+  "31 October and earlier". "From" and "to" are one range. A name is written as the table has it. The mean
+  of a column is "average ... per row", because models gave it for an average day.
+- A long list shows five names and how many more there are.
+- A plan that waits for the person has the same line, "To be calculated".
+- The model is told nothing of it. Answers from before 2026-12-27 go on showing the columns used.
+
+It does not notice a mistake by itself: the person has to read it, and the note above the results says so.
+
+A test makes random conditions on days and on numbers, and compares the rows that the line names, read as a
+person reads them, with the rows that the engine takes (`test_counted.py`).
+
+### An average day
+
+"How much do we sell on an average day?" is planned as the sum by day, and the engine puts the average
+of the days next to them (`averages`, [how it is counted](api.md#calculation-rules)); the same for a
+week or a month, for the number of sales, and for each branch apart. The mean of a column is that of
+one sale. Before, the engine had no average day to give, and a model answered with the average sale:
+a wrong number that no check could see, as its arithmetic was right.
+
+The page tells it above the table in words of our own, "An average day: 1,075,523.26 (over 86 days that
+have data)" (`average-notes.tsx`), so it is there also when the model's text is withheld. More than ten
+of them, and sums of two columns, are read in the table.
+
+### Numbers in an answer
+
+Every number in the model's words is looked for in the results, in the question and in what the model was
+told of the table, which is its name and how many rows it has (`analyst/narrative.py`).
+One that is not there, or that cannot be read, withholds the whole text. How a number is read:
+
+| In the text | Read as |
+| --- | --- |
+| `76,163`, `76 163`, `76.163` (also with a space that does not break the line), `1 586,73` | the number; it may be rounded by up to 0.5 % |
+| "8 mln", "48,3 ming", "624 тысячи", "12k" | together with its word. It may be rounded to its last written digit, by 2.5 % at most: "8 mln" is said of 8 042 500, never of 8 500 000 |
+| "8 mln 42 ming 500" | one number |
+| "12 %", "12 foiz", "12 процентов" | a percent, for 12.34 or 0.1234 in the results |
+| "24.12.2026", "24.12", "12.2026" | a date. It has to be in the results or in the question; the first and the last day of a month that is there are known too |
+| "13,860 higher" | a difference of 13 860 or of -13 860 |
+| whole numbers up to 20 and the years 1900 to 2100, without a word like "ming" or a percent sign | not checked: "top 3", "in 2026" |
+
+**A word too many is left out.** Now and then a model writes "6 660 000 минг сўм" (thousand) for
+6 660 000. When no result is that number of thousands, and the number as it is written (1,000 or more)
+is exactly a result or its rounding, the word goes and the text is shown (`narrative.in_full`). Nothing
+is changed when a name, a value or the question says that the table is kept in thousands ("Summa, ming
+so'm", "тыс. руб.", "$K"): there the word may be right, and the text is withheld as before.
 
 ### Zero or no data
 
@@ -157,22 +326,32 @@ is `no_data` before anything is calculated.
 ### Languages
 
 The planning prompt lists the common Uzbek terms (jami, o'rtacha, eng ko'p, bo'yicha, oy, takroriy,
-bog'liqlik, ...) and tells the model to write the objective, reasons and assumptions in the
-question's language. Whether a model reads a given question correctly was **not** tested here; the
-tests check what is sent and what the server does with the answer.
+bog'liqlik, ...). **Our server tells the model which language to write in**: Uzbek in Latin or in Cyrillic
+letters, Russian or English. Left to itself a good model answered a Russian question in Uzbek, because the
+columns around it had Uzbek names. `analyst/language.py` tells the language by the words that questions are
+made of ("qancha", "сколько", "how much"), also when "қанча" is typed as "канча" on a Russian keyboard. Of
+6,000 ordinary sentences it took three in a thousand or fewer for another language. A question too short to
+tell ("Samsung?") is answered in the language of the questions before it. If there are none ("top 5"),
+nothing is named and the model decides.
+
+The tests check what is sent and what the server does with the answer. How well a
+model reads a question is measured by the exam: the better of two open models got 35 of 45 Uzbek and
+42 of 45 English questions right ([results](ml-lab.md#results)). Cyrillic and Russian are in the second
+exam, in the words of a shop owner, which is [being taken](ml-lab.md#how-far-it-is).
 
 ## Verification (Phase 16)
 
 After the engine runs a step, a separate verifier checks the stored run again from the file
 ([verification.md](verification.md)). The status is shown per step and for the answer. Steps that
-`failed` are not sent to the model and no explanation is written (`explanation_state: "blocked"`);
-the model is told each result's status and may not call anything verified.
+`failed` are not sent to the model and no explanation is written (`explanation_state: "blocked"`).
+The model is not told how a result was checked and may not write about it: the page shows it. Told of it,
+a model said of verified results that nobody had checked them.
 
 ## Domain guidance (Phase 17)
 
 Before planning, the question is looked up in the [knowledge base](knowledge-base.md). Up to three
 reviewed excerpts are added to both prompts as a quoted `guidance` block (data, never instructions,
-never numbers). The explanation may return `domain_notes`, each citing an excerpt by label; the
+never numbers). If nothing fits there is no such block. The explanation may return `domain_notes`, each citing an excerpt by label; the
 server keeps a note only if the label was real and it holds no number that is in neither the excerpt
 nor the results. The answer stores `knowledge` (state, available, used) and shows the notes under
 "Domain guidance", apart from the AI's own interpretation. A failing or empty knowledge base never

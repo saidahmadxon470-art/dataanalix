@@ -29,6 +29,7 @@ export function ReportForm({ datasetId, guess, sheetChosen, defaultLanguage }: P
   const t = useTranslations("reports");
   const te = useTranslations("errors");
   const [state, submit, pending] = useActionState(createReport, {});
+  const language = state.values?.language ?? defaultLanguage;
 
   return (
     <LocalizedForm action={submit} className="flex max-w-2xl flex-col gap-5">
@@ -47,7 +48,7 @@ export function ReportForm({ datasetId, guess, sheetChosen, defaultLanguage }: P
 
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("language")}
-        <select name="language" defaultValue={defaultLanguage} className={control}>
+        <select key={language} name="language" defaultValue={language} className={control}>
           <option value="en">{t("languageEn")}</option>
           <option value="uz">{t("languageUz")}</option>
         </select>
@@ -56,7 +57,12 @@ export function ReportForm({ datasetId, guess, sheetChosen, defaultLanguage }: P
       <Source key={guess.sheet} guess={guess} sheetChosen={sheetChosen} />
 
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="includeAi" className="mt-1" />
+        <input
+          type="checkbox"
+          name="includeAi"
+          defaultChecked={state.values?.includeAi === "on"}
+          className="mt-1"
+        />
         <span>
           <span className="font-medium">{t("includeAi")}</span>
           <span className="block text-muted">{t("includeAiHint")}</span>

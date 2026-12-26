@@ -1,5 +1,7 @@
 """Grouping, frequencies, ratios, ranking, comparisons and filtered rows."""
 
+import math
+
 from dataanalix_engine.analytics.context import Context
 from dataanalix_engine.analytics.loading import ROW, Field, parse, period_key
 from dataanalix_engine.analytics.results import percent
@@ -20,6 +22,10 @@ from dataanalix_engine.analytics.validation import (
 
 MAX_KEYS, MAX_MEASURES, MAX_ROWS = 3, 8, 200
 ADDITIVE = ("count", "sum")  # only these have a meaningful share of a total
+# What is told of an average day, by the measure that was asked. The mean of a column is that of one
+# row, such as a sale: what a day comes to is the sum.
+OF_A_PERIOD = {"count": "count", "unique": "unique", "sum": "sum", "mean": "sum"}
+MAX_AVERAGED = 50_000  # groups read to find the averages
 
 Measure = tuple[str, Field | None]
 
@@ -64,6 +70,41 @@ def _known(value) -> bool:
     return value is not None and value == value  # not NaN
 
 
+def averages(context: Context, keys: list[Field], measures: list[Measure], most: int) -> dict:
+    """What a day, a week or a month comes to on average, over those that have rows; for each of the
+    other categories (`most` of them), if the rows are grouped by any. Nothing without a period."""
+    dated = [at for at, key in enumerate(keys) if key.period]
+    wanted = list(dict.fromkeys((OF_A_PERIOD[f], x) for f, x in measures if f in OF_A_PERIOD))
+    if len(dated) != 1 or not wanted:
+        return {}
+    at, period = dated[0], keys[dated[0]].period
+    rows, count = context.backend.group(
+        [key.name for key in keys], [as_measure(*m) for m in wanted], None, MAX_AVERAGED + 1
+    )
+    if count > MAX_AVERAGED:
+        return {}
+    found: dict[tuple, list[tuple]] = {}
+    for row in rows:
+        if row[at] is not None:  # a row without a date is in no period
+            others = row[:at] + row[at + 1 : len(keys)]
+            found.setdefault(others, []).append(row[len(keys) :])
+    told = []
+    for others in sorted(found, key=lambda key: [(k is None, k or "") for k in key]):
+        of_these = []
+        for (function, field), values in zip(wanted, zip(*found[others], strict=True), strict=True):
+            if known := [float(value) for value in values if _known(value)]:
+                of_these.append(
+                    ({"key": list(others)} if others else {})
+                    | {"per": period, **describe(function, field)}
+                    | {"periods": len(known), "average": math.fsum(known) / len(known)}
+                )
+        if of_these:
+            told.append(of_these)
+        if len(told) == most:
+            break
+    return {"averages": [item for of_these in told for item in of_these]} if told else {}
+
+
 def aggregate(context: Context, params: dict) -> dict:
     group_by = params.get("group_by", [])
     wanted = params.get("measures")
@@ -105,10 +146,15 @@ def aggregate(context: Context, params: dict) -> dict:
                 context.similar(key.column, [g["key"][at] for g in groups])
         if count > len(groups):
             context.warn("result_truncated", count=count - len(groups))
+    mean_of = averages(context, keys, measures, limit)
+    for key in keys:
+        if mean_of and key.period and key.period != "day":
+            context.warn("edge_periods_may_be_partial", key.column)
     return {
         "group_by": [{"column": k.column, "period": k.period} for k in keys],
         "measures": [describe(*m) for m in measures],
         "totals": list(totals),
+        **mean_of,
         "group_count": count,
         "groups": groups,
     }

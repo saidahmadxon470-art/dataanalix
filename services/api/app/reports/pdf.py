@@ -576,6 +576,14 @@ class _Writer:
             rows.append([f"{p['a']} / {p['b']}", self.n(p["r"], 3), self.n(p["n"], 0)])
         return [_table(rows, [self.width * f for f in (0.6, 0.2, 0.2)], s, numeric=(1, 2))]
 
+    def body_average_day(self, v: dict) -> list:
+        w, s = self.words, self.styles
+        rows = [
+            [w("average_day"), self.n(v["average"])],
+            [w("days_with_sales"), self.n(v["days"], 0)],
+        ]
+        return [_table(rows, [self.width * 0.6, self.width * 0.4], s, numeric=(1,), header=False)]
+
     def body_quality(self, v: dict) -> list:
         w, s = self.words, self.styles
         rows = [

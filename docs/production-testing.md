@@ -123,8 +123,36 @@ site at home with it: uploaded files now go straight to Supabase, and codes are 
 database. On new images everything in the table except the start in the wrong order and the memory
 was run again and passed.
 
-**Not tested:** a restart of Docker or of the computer (an unrelated project runs in the same
-Docker), and waking up after sleep.
+Seen since (2026-12-26): after a restart of the computer everything came back by itself once Docker was
+started, and it went on after sleep.
+
+**A change of the network can freeze Docker's own network** (seen once, 2026-12-26). The laptop left its
+Wi-Fi and joined again, and the Linux in which Docker runs never let go of a lock (`netvsc_change_mtu` in
+its `dmesg`). What runs goes on running and answering, but no container can be started or stopped:
+`npm run site:stop` hangs. It is a fault of WSL, and nothing in this project can prevent it. Only a restart
+of Docker helps, and it stops **every** project in it for a few minutes. An ordinary restart hung as well;
+this went through, one line after another:
+
+```powershell
+docker desktop stop --timeout 90
+```
+
+```powershell
+docker desktop stop --force
+```
+
+```powershell
+wsl --shutdown --force
+```
+
+```powershell
+docker desktop start
+```
+
+The first line fails after its 90 seconds, but by then it has ended the programs in all containers, the
+databases too; the next two close only what is stuck. Ten seconds after the start both projects answered
+with all of their data. The site's container that had been caught while stopping was made anew by
+`npm run site:start`.
 
 ## Backup and restore
 

@@ -112,6 +112,9 @@ These numbers were chosen for a beta, not measured from real users; expect to ch
 - `cost_basis`: `estimated` (tokens reported by the provider x our price), `unknown` (no usage
   reported, or no price, or a failed call), `confirmed` (reserved for a future import of the
   provider's own billing, matched by `provider_request_id`; not built).
+- Open models have no price here yet. Until a migration adds a row with the provider `open_model` and the
+  model's name as the host returns it, their cost is **unknown**, and the operator's ceilings on
+  requests are what holds the bill.
 - The seeded price is **not verified** (`verified = false`). It was compared on 2026-12-21 (Phase 24)
   with OpenAI's public pricing page: gpt-4.1 at 2.00 USD per million input tokens and 8.00 USD per
   million output tokens matches the seed (the page also lists gpt-4.1-mini at 0.40 / 1.60, which has

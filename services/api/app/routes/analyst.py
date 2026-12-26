@@ -22,6 +22,7 @@ from app.schemas.analyst import (
     AskResponse,
     Conversation,
     ConversationListItem,
+    RunPlan,
     StartConversation,
 )
 from app.schemas.common import Listing
@@ -52,6 +53,7 @@ def _message(row: dict, runs: dict, checked: dict) -> dict:
     answer = None
     if row["role"] == "assistant" and meta.get("status"):
         steps, statuses = [], []
+        planned = {s.get("n"): s for s in (meta.get("plan") or {}).get("steps", [])}
         for step in meta.get("steps", []):
             run = runs.get(str(step.get("run_id")))
             verification = _verification(step, row, run, checked)
@@ -67,8 +69,10 @@ def _message(row: dict, runs: dict, checked: dict) -> dict:
                 }
             elif step.get("operation") == "profile":
                 result = {"data": step.get("data")}
+            told = planned.get(step.get("n"), {})  # an older answer has its `names` itself
             steps.append(
-                {k: v for k, v in step.items() if k != "data"}
+                {"names": told.get("names", []), "counted": told.get("counted")}
+                | {k: v for k, v in step.items() if k != "data"}
                 | {"result": result, "verification": verification}
             )
         answer = meta | {"steps": steps, "verification_status": verifying.overall(statuses)}
@@ -193,8 +197,10 @@ def run_plan(
     request: Request,
     principal: Caller,
     token: AccessToken,
+    body: RunPlan | None = None,
 ):
-    """Calculates a plan the user reviewed. It is checked again, and runs once."""
+    """Calculates a plan the user reviewed. It is checked again, and runs once. A plan with
+    `choices` needs the user's pick for each of them."""
     database = get_database(request)
     with database.session(principal) as db:
         conversation = conversations.get(db, conversation_id)  # 404 for anyone else's
@@ -216,6 +222,7 @@ def run_plan(
             dataset=dataset,
             conversation=conversation,
             pending=pending,
+            picks=body.picks if body else [],
             already_run=already,
             limits=analytics.Limits(
                 seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb

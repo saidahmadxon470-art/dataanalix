@@ -3,7 +3,9 @@
 
 import hashlib
 import struct
+import time
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID
 
 import httpx2
@@ -15,6 +17,7 @@ from test_reports_api import DATA as SHOP_DATA
 from test_reports_api import made
 
 from app.errors import sqlstate
+from app.models import Principal
 from app.uploads.storage import Storage, StorageError
 
 pytestmark = pytest.mark.integration
@@ -428,8 +431,6 @@ def test_a_storage_failure_leaves_the_account_so_that_nothing_is_orphaned(
 def test_the_database_function_refuses_while_files_or_workspaces_remain(api, admin, make_user):
     user = make_user()
     database = api.app.state.database
-    from app.models import Principal
-
     principal = Principal(user_id=UUID(user.id))
     admin.run(
         "insert into public.file_deletions (storage_path, owner_id, bucket)"
@@ -446,6 +447,46 @@ def test_the_database_function_refuses_while_files_or_workspaces_remain(api, adm
         db.one("select public.delete_my_account()")
     assert sqlstate(caught.value) == "DL003"
     assert admin.run("select count(*) from auth.users where id = :u", u=user.id)[0][0] == 1
+
+
+def test_an_account_deleted_in_several_places_at_once_is_deleted_once(api, admin, make_user):
+    """Each deletion used to hold on to the user's row before it asked for the whole of it, and
+    the database ended some of them with an error, as nobody could go on."""
+    user = make_user()
+    database, principal = api.app.state.database, Principal(user_id=UUID(user.id))
+    waiting = (
+        "select count(*) from pg_stat_activity where wait_event_type = 'Lock'"
+        " and query like '%delete_my_account%'"
+    )
+
+    def delete():
+        with database.session(principal) as db, db.writer():
+            db.one("select public.delete_my_account()")
+
+    with ThreadPoolExecutor() as places:
+        admin.run("begin")
+        try:  # nobody can delete it until all of them are waiting for that
+            admin.run("select 1 from auth.users where id = :u for no key update", u=user.id)
+            deletions = [places.submit(delete) for _ in range(3)]
+            for _ in range(200):
+                admin.run("select pg_stat_clear_snapshot()")
+                if admin.run(waiting)[0][0] == len(deletions):
+                    break
+                time.sleep(0.05)
+            else:
+                raise AssertionError("the deletions do not wait")
+        finally:
+            admin.run("commit")
+        for deletion in deletions:
+            deletion.result(timeout=15)  # none of them failed
+        places.submit(delete).result(timeout=15)  # nor does one that comes too late
+    assert admin.run("select count(*) from auth.users where id = :u", u=user.id)[0][0] == 0
+    told = admin.run(
+        "select count(*) from public.account_events where event = 'account_deleted'"
+        " and user_ref = :ref",
+        ref=hashlib.sha256(user.id.encode()).hexdigest(),
+    )
+    assert told[0][0] == 1
 
 
 def test_one_user_cannot_delete_another_through_the_function(api, admin, make_user):

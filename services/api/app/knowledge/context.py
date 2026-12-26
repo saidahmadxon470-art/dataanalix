@@ -39,13 +39,15 @@ def lookup(database: Database, principal: Principal, question: str) -> dict:
 
 
 def for_prompt(guidance: dict) -> list[dict]:
-    """The excerpts the model sees. Wording and where it came from, nothing else."""
+    """The excerpts the model sees. Wording and where it came from, nothing else. The label (K1) is
+    called `source`, as in the notes of an answer: with two names for it, models copied the
+    publisher into their notes, and a note without a label that exists is dropped."""
     return [
         {
-            "key": item["key"],
+            "source": item["key"],
             "title": item["title"],
             "text": item["body"][:EXCERPT_CHARS],
-            "source": item["source"]["name"],
+            "publisher": item["source"]["name"],
             "version": item["version_no"],
         }
         for item in guidance["items"]

@@ -190,8 +190,8 @@ def test_a_column_with_no_values_is_unavailable_data_not_a_zero(api, make_tree, 
 def test_a_filter_that_matches_nothing_says_no_data_matched(api, make_tree, use):
     tree = make_tree()
     dataset = upload(api, tree, DATA)
-    nothing = step("summary", title="Sales in Paris", columns=[1],
-                   filters=[{"column": 0, "op": "eq", "values": ["Paris"]}])  # fmt: skip
+    nothing = step("summary", title="Sales above a million", columns=[1],
+                   filters=[{"column": 1, "op": "gt", "values": ["1000000"]}])  # fmt: skip
     model = use(Model(plan=withplan(ready(nothing)), explain=explained("No row matched.")))
     answer = start(api, tree, dataset["id"]).json()["assistant"]["answer"]
     assert answer["steps"][0]["empty"] is True

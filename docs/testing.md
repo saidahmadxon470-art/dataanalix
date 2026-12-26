@@ -55,7 +55,7 @@ in Phase 24).
 | Files sent straight to Storage (2026-12-24) | `test_uploads` (what an address takes, files given up or left behind), `upload.e2e`, `send-file.test.ts` |
 | Upload, preview, profiling, cleaning, access | `test_uploads`, `test_upload_validation`, `test_preview*`, `test_profiling_api`, `test_cleaning_api`; + 18 unusual files through the whole chain, an exact-to-the-byte upload limit, a 13 MB / 300,000-row file (`test_reliability_api`) |
 | Analytics, charts, history, verification | engine tests (379), `test_analysis_api`, `test_charts_api`, `test_verification_api` |
-| AI (understanding, planning, explanation, knowledge, errors) | `test_analyst*`, `test_planner*`, `test_ai_*`, `test_knowledge*`, `test_evaluation*`; scripted models only |
+| AI (understanding, planning, names, explanation, knowledge, errors) | `test_analyst*`, `test_planner*`, `test_matching*`, `answer-view.test.tsx`, `test_ai_*`, `test_knowledge*`, `test_evaluation*`; scripted models only |
 | Reports (PDF, Excel, download, permissions) | `test_reports_api`, `test_reports_units`; + the size limit of a stored report (see Bugs found) |
 | Usage and limits | `test_usage_api` (parallel reservations, settling, caps), `test_usage_units`; + simultaneous uploads, deletes, edits, reports and account deletion (`test_reliability_api`) |
 | Security | `test_security_api`, `test_security_units`, `test_isolation`, `test_tokens`, `security.test.ts`, `security.e2e` |
@@ -84,8 +84,8 @@ is a documented `analysis_wrong_type`, not a crash.
 
 | Task | Status | Why |
 | --- | --- |
-| Phase 19: real AI provider baseline | Still open | Needs a funded provider account and your approval of cost, model and number of requests. Nothing was called |
-| Phase 20: real-provider validation of the AI report summary | Still open | Same |
+| Phase 19: real AI provider baseline | **Partly done** | Two open models took the 90 cases on 2026-12-25 at a free host ([results](ml-lab.md#the-exam-at-a-free-host)). OpenAI's still needs a funded account and your approval of cost, model and number of requests |
+| Phase 20: real-provider validation of the AI report summary | Still open | Needs a provider. The exam of 2026-12-25 asked for plans and explanations, not for report summaries |
 | Phase 20: large-file and 1 MiB boundary tests | **Done** | A 13 MB / 300,000-row file runs through upload, preview, analysis, report and removal in about 26 s; the report limit and the upload limit are tested at the boundary. Not tested: a file at the 50 MB maximum (about 2 minutes of upload and index time per run; run by hand before a release) |
 | Phase 21: model pricing and cost accuracy | **Partly done** | The seeded gpt-4.1 price (2.00 / 8.00 USD per million input / output tokens) matches OpenAI's public pricing page as read on 2026-12-21 (undated page, one source). The row is left `verified = false` because the page shows no date and changing it needs a migration. The arithmetic is unit tested (`test_usage_units`). Accuracy against real invoices is not tested |
 | Phase 23: Python dependency audit | **Done** | `pip-audit` on the 49 pinned packages of the API environment: no known vulnerabilities. Run again before each release |
@@ -238,6 +238,48 @@ Found on the way and corrected: a report counted the calculated column among tho
 new chart offered the sum of prices, because it started with the first column of numbers.
 
 Not tested: a real file from a shop. Nobody's was at hand.
+
+## Questions as a shop owner asks them
+
+No test asks a real model. What a model may answer is played by made-up ones, the wrong answers too.
+
+| Where | What |
+| --- | --- |
+| `services/api/tests/test_matching.py`, `integration/test_matching_api.py` | A name looked for in the table: in other letters, in another language, as a whole word, in another form; a pick, and all with a word |
+| `services/api/tests/test_language.py` | The language of a question: typed in a hurry, on a Russian keyboard, too short to tell |
+| `services/api/tests/test_analyst_units.py` | The numbers and dates of a text against the results: `8 mln`, `48,3 минг`, `12 foiz`, `24.12`, and invented ones; the date that the model is told |
+| `services/api/tests/test_shop_exam.py` | The judge of [the second exam](ml-lab.md#the-exam-of-a-shop-owners-questions), on models that each do one thing wrong; nothing of its questions stands in the instructions |
+| `services/api/tests/test_planner_units.py` | A comparison or a trend that forgot its date or its period, and when nothing may be taken for it |
+| `analysis-engine/tests/test_analytics.py` | A date without a time is the whole day; several words inside a name; an average day, week and month |
+| `analysis-engine/tests/test_verification.py` | The average counted again in another way, and each figure of it when it is wrong |
+| `apps/web/tests/answer-view.test.tsx` | The average told in words, also when the model said nothing |
+| `services/api/tests/test_counted.py` | [What was counted](analyst.md#what-was-counted), read from what the engine is asked: each kind of step, each condition, the columns that people ask by in three alphabets |
+| `apps/web/tests/counted-line.test.tsx` | The same in words, in both languages; the line above the number, in the plan, and an older answer without it |
+
+| Run (2026-12-27) | Result |
+| --- | --- |
+| API, engine | 1,424 and 694 passed. One of them, eight uploads at once, failed twice when the laptop was short of memory (the connection to the storage was cut), and passed four times after that |
+| Web unit, typecheck, lint, ruff | 203 passed; clean |
+| End to end at home, the 52 MB file among them | 157 passed. 7 are only run on purpose: six stop the containers or the database, one needs the API to be down |
+| Random tables with goods in two languages: a plan's rows against rows picked by plain code | 19,179 tables, no difference |
+| Random numbers written in every way the check knows, right and wrong ones | 349,101 texts, no mistake |
+| Random days in five ways of writing a cell and ten of writing a text, right and wrong ones | 255,168 texts, no mistake |
+| Random files whose times carry a zone, against a count in plain Python | 807 files, [no month or day wrong](reading-files.md#how-well-it-does) |
+| Averages of a day, week, month, quarter or year in random tables, with empty cells, for all rows and for each branch, against a count in plain Python | 1,049 tables, 8,868 averages, no difference |
+| Random files with sales each day, at weekends, each week or month, some days typed wrong: what a report says of an average day, on both engines, against a count in plain Python | 1,715 files, no difference |
+| Random texts with a word for thousand that is one too many, or that is right | 234,523 texts; only a word too many was left out |
+| Random conditions on days and on numbers: the rows that the line names, read as a person reads them, against the rows that the engine takes | 167,491 tables, no difference |
+| Random plans as a careless model may write them, and the line for each of them in both languages | 2.4 million plans; two mistakes found and corrected: a range with one end broke the answer, and 1e400 was shown as "NaN" |
+| Two answers with what was counted, on the running site in Uzbek, with a made-up model that plans and says what a real one did | The title says "telephones", the line says that all goods were taken; there also when the text was withheld |
+| An answer with an average day on the running site, with a made-up model | Told in words, also when the text was withheld; the three branches apart |
+
+Found in an earlier run, older than these changes and fixed the same day: an account that was deleted
+from three places in the same moment could end in a server error for some of them, because they waited for
+each other in the database. `test_settings_api.py` now brings this about on purpose, by holding the
+account until all three wait.
+
+`apps/web/tests/forms-keep.test.tsx` sends the real forms with their real server actions to an API that
+refuses, and looks at what is left in them: the file, the question, the language, the picks.
 
 ## Recommended for Phase 25 (written in Phase 24)
 

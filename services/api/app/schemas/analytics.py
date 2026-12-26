@@ -34,7 +34,8 @@ class Filter(Input):
         "not_missing",
     ]
     value: Text | Annotated[list[Text], Field(max_length=100)] | None = Field(
-        default=None, description="A list for `in` and `between`"
+        default=None,
+        description="A list for `in` and `between`; for `contains` a word, or a list: any of them",
     )
 
 

@@ -6,17 +6,26 @@ import type { AnalystMessage } from "@dataanalix/shared-types";
 import { confirmPlan } from "@/actions/analyst";
 
 import { ActionForm } from "./action-form";
+import { AverageNotes } from "./average-notes";
 import { Badge } from "./badge";
 import { Card } from "./card";
+import { CountedLine } from "./counted-line";
 import { FollowUps } from "./follow-ups";
+import { NameNotes } from "./name-notes";
+import { NamePicker } from "./name-picker";
 import { ISSUES, PlanView } from "./plan-view";
 import { ResultTable } from "./result-table";
 import { resultsHeading, VerificationBadge, VerificationDetails } from "./verification-view";
 
+/** What the server saves when the model asked back or refused without saying anything. */
+const NO_WORDS = "-";
+
 /**
  * One analyst answer. Three kinds of content are kept visibly apart: results (from the analytics
  * engine, with the status a separate verifier gave them), the explanation (written by the AI)
- * and suggestions. A heading says "verified" only when the checks actually passed.
+ * and suggestions. A heading says "verified" only when the checks actually passed. The checks see
+ * the arithmetic, not whether the question was understood: for that each result says what was
+ * counted.
  */
 export function AnswerView({
   message,
@@ -38,7 +47,38 @@ export function AnswerView({
     return (
       <Card className="flex flex-col gap-2">
         <Badge tone="wait">{t(answer.status)}</Badge>
-        <p className="text-sm break-words whitespace-pre-wrap">{message.content}</p>
+        <p className="text-sm break-words whitespace-pre-wrap">
+          {message.content === NO_WORDS ? t(`${answer.status}Empty`) : message.content}
+        </p>
+      </Card>
+    );
+  }
+
+  if (answer.status === "plan" && answer.plan?.confirmation_reason === "name_missing") {
+    const { plan } = answer; // it only asks which name was meant; the plan itself is a detail
+    return (
+      <Card className="flex min-w-0 flex-col gap-4">
+        <div>
+          <Badge tone="wait">{t("clarification")}</Badge>
+        </div>
+        {plan.state === "awaiting" ? (
+          <NamePicker conversationId={conversationId} messageId={message.id} choices={plan.choices} />
+        ) : (
+          <div className="flex flex-col gap-1 text-sm break-words">
+            {plan.choices.map((choice, n) => (
+              <p key={n}>{t("nameMissing", { column: choice.column, written: choice.written })}</p>
+            ))}
+            <p className="text-xs text-muted">
+              {t(plan.state === "run" ? "namePickedNote" : "nameSkippedNote")}
+            </p>
+          </div>
+        )}
+        <details>
+          <summary className="cursor-pointer text-sm text-brand-700">{t("howPlanned")}</summary>
+          <div className="mt-3">
+            <PlanView plan={plan} />
+          </div>
+        </details>
       </Card>
     );
   }
@@ -54,7 +94,16 @@ export function AnswerView({
           )}
         </div>
         <PlanView plan={plan} />
-        {plan.state === "awaiting" ? (
+        {plan.state === "awaiting" && plan.choices.length > 0 ? (
+          <div className="flex flex-col gap-3 border-t border-line pt-3">
+            <p className="text-xs text-muted">{t("planNotCalculated")}</p>
+            <NamePicker
+              conversationId={conversationId}
+              messageId={message.id}
+              choices={plan.choices}
+            />
+          </div>
+        ) : plan.state === "awaiting" ? (
           <div className="flex flex-col gap-2 border-t border-line pt-3">
             <p className="text-xs text-muted">{t("planNotCalculated")}</p>
             <ActionForm
@@ -93,7 +142,12 @@ export function AnswerView({
             <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               {v(`heading_${overall}`)} <VerificationBadge status={overall} />
             </h3>
-            <p className="text-xs text-muted">{v(`note_${overall}`)}</p>
+            <p className="text-xs text-muted">
+              {v(`note_${overall}`)}
+              {overall !== "failed" && answer.steps.some((step) => step.counted) && (
+                <> {t("countedHint")}</>
+              )}
+            </p>
           </div>
           {answer.steps.map((step, index) => (
             <div key={index} className="flex min-w-0 flex-col gap-2 rounded-lg border border-line p-3">
@@ -114,11 +168,16 @@ export function AnswerView({
                 </p>
               ) : (
                 <>
-                  {step.columns.length > 0 && (
-                    <p className="text-xs text-muted break-words">
-                      {t("columnsUsed")}: {step.columns.join(", ")}
-                    </p>
+                  {step.counted ? (
+                    <CountedLine counted={step.counted} />
+                  ) : (
+                    step.columns.length > 0 && ( // an older answer
+                      <p className="text-xs text-muted break-words">
+                        {t("columnsUsed")}: {step.columns.join(", ")}
+                      </p>
+                    )
                   )}
+                  <NameNotes names={step.names} />
                   {step.empty && (
                     <p role="status" className="text-sm text-amber-800">
                       {t("emptyResult")}
@@ -138,12 +197,15 @@ export function AnswerView({
                       {v("stepFailedHidden")}
                     </p>
                   ) : (
-                    <details open={answer.steps.length === 1 && !explanation}>
-                      <summary className="cursor-pointer text-sm text-brand-700">{t("details")}</summary>
-                      <div className="mt-2">
-                        <ResultTable data={step.result?.data} />
-                      </div>
-                    </details>
+                    <>
+                      <AverageNotes data={step.result?.data} />
+                      <details open={answer.steps.length === 1 && !explanation}>
+                        <summary className="cursor-pointer text-sm text-brand-700">{t("details")}</summary>
+                        <div className="mt-2">
+                          <ResultTable data={step.result?.data} />
+                        </div>
+                      </details>
+                    </>
                   )}
                   <details open={step.verification?.status === "failed"}>
                     <summary className="cursor-pointer text-sm text-brand-700">{v("details")}</summary>

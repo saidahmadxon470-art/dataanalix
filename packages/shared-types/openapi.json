@@ -330,6 +330,15 @@
             "title": "Assumptions",
             "type": "array"
           },
+          "choices": {
+            "default": [],
+            "description": "What the user has to pick before the plan can run",
+            "items": {
+              "$ref": "#/components/schemas/NameChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
           "columns": {
             "items": {
               "type": "string"
@@ -343,7 +352,8 @@
                 "enum": [
                   "requested",
                   "many_steps",
-                  "partial"
+                  "partial",
+                  "name_missing"
                 ],
                 "type": "string"
               },
@@ -1048,6 +1058,17 @@
             "title": "Columns",
             "type": "array"
           },
+          "counted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counted"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for a step that never ran, and for older answers"
+          },
           "empty": {
             "default": false,
             "description": "No row matched: no data, not a result of 0",
@@ -1068,6 +1089,14 @@
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "names": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NameRead"
+            },
+            "title": "Names",
+            "type": "array"
           },
           "operation": {
             "anyOf": [
@@ -3050,6 +3079,184 @@
         "title": "CorrelationRequest",
         "type": "object"
       },
+      "Counted": {
+        "description": "What a step counts, read from its request to the engine and never from the model's words.",
+        "properties": {
+          "compared": {
+            "description": "The two sides of a comparison, else empty",
+            "items": {
+              "type": "string"
+            },
+            "title": "Compared",
+            "type": "array"
+          },
+          "conditions": {
+            "description": "All must hold",
+            "items": {
+              "$ref": "#/components/schemas/CountedCondition"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/CountedGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/CountedMeasure"
+            },
+            "title": "Measures",
+            "type": "array"
+          },
+          "whole": {
+            "description": "Columns that people ask by (goods, time, place, payment, people...) and that no measure, group or condition has: all of each was counted",
+            "items": {
+              "type": "string"
+            },
+            "title": "Whole",
+            "type": "array"
+          }
+        },
+        "required": [
+          "measures",
+          "groups",
+          "compared",
+          "conditions",
+          "whole"
+        ],
+        "title": "Counted",
+        "type": "object"
+      },
+      "CountedCondition": {
+        "description": "A condition on the rows. A day is told as `YYYY-MM-DD` and is in: \"before 1 November\" is\n`lte` 31 October. A value with a time in it is a moment, `YYYY-MM-DDTHH:MM:SS`.",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "count": {
+            "description": "How many values the condition has",
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "What `values` are",
+            "enum": [
+              "text",
+              "number",
+              "date"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "op": {
+            "description": "`ne`: none of the values; `contains`: any of them",
+            "enum": [
+              "in",
+              "ne",
+              "contains",
+              "gt",
+              "gte",
+              "lt",
+              "lte",
+              "between",
+              "is_missing",
+              "not_missing"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "values": {
+            "description": "The first ones; both ends of a range",
+            "items": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "column",
+          "kind",
+          "op",
+          "values",
+          "count"
+        ],
+        "title": "CountedCondition",
+        "type": "object"
+      },
+      "CountedGroup": {
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "quarter",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "CountedGroup",
+        "type": "object"
+      },
+      "CountedMeasure": {
+        "properties": {
+          "columns": {
+            "description": "None for a number of rows",
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "fn": {
+            "enum": [
+              "count",
+              "unique",
+              "sum",
+              "mean",
+              "median",
+              "min",
+              "max",
+              "variance",
+              "std_dev",
+              "summary",
+              "distribution",
+              "correlation",
+              "duplicates"
+            ],
+            "title": "Fn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fn",
+          "columns"
+        ],
+        "title": "CountedMeasure",
+        "type": "object"
+      },
       "CrosstabRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4602,7 +4809,7 @@
                 "type": "null"
               }
             ],
-            "description": "A list for `in` and `between`",
+            "description": "A list for `in` and `between`; for `contains` a word, or a list: any of them",
             "title": "Value"
           }
         },
@@ -6500,6 +6707,119 @@
         "title": "Measure",
         "type": "object"
       },
+      "NameChoice": {
+        "description": "A name that the column does not have, and the names that the user can pick instead, the\nlikeliest first.",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "more": {
+            "description": "How many names of the column are not among the options",
+            "title": "More",
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/NameOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "written": {
+            "title": "Written",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "written",
+          "options",
+          "more"
+        ],
+        "title": "NameChoice",
+        "type": "object"
+      },
+      "NameOption": {
+        "properties": {
+          "count": {
+            "description": "How many names of the column it stands for",
+            "title": "Count",
+            "type": "integer"
+          },
+          "every": {
+            "default": false,
+            "description": "All the names with `label` in them",
+            "title": "Every",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "count"
+        ],
+        "title": "NameOption",
+        "type": "object"
+      },
+      "NameRead": {
+        "description": "A name in the question that the table writes otherwise, or that stands for several there.",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "count": {
+            "description": "How many names it was read as",
+            "title": "Count",
+            "type": "integer"
+          },
+          "every": {
+            "default": false,
+            "description": "All the names with one of `found` in them, not only these",
+            "title": "Every",
+            "type": "boolean"
+          },
+          "found": {
+            "description": "The first of the table's names it was read as",
+            "items": {
+              "type": "string"
+            },
+            "title": "Found",
+            "type": "array"
+          },
+          "left_out": {
+            "default": [],
+            "description": "Not counted: other ways of writing it, which a comparison could not take in, and names that have another form of the word",
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "picked": {
+            "default": false,
+            "description": "The user picked it when asked",
+            "title": "Picked",
+            "type": "boolean"
+          },
+          "written": {
+            "title": "Written",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "written",
+          "found",
+          "count"
+        ],
+        "title": "NameRead",
+        "type": "object"
+      },
       "NumericStats": {
         "properties": {
           "count": {
@@ -6833,6 +7153,17 @@
             "title": "Columns",
             "type": "array"
           },
+          "counted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counted"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for a step that cannot run, or waits for a name"
+          },
           "expected_output": {
             "anyOf": [
               {
@@ -6869,6 +7200,14 @@
           "n": {
             "title": "N",
             "type": "integer"
+          },
+          "names": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NameRead"
+            },
+            "title": "Names",
+            "type": "array"
           },
           "operation": {
             "anyOf": [
@@ -7586,6 +7925,7 @@
             "enum": [
               "number",
               "date",
+              "moment",
               "unclear",
               "not_number",
               "title",
@@ -8214,6 +8554,25 @@
           "columns"
         ],
         "title": "RowsRequest",
+        "type": "object"
+      },
+      "RunPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "picks": {
+            "default": [],
+            "description": "For a plan with `choices`: the position of the picked option, one for each",
+            "items": {
+              "maximum": 99.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Picks",
+            "type": "array"
+          }
+        },
+        "title": "RunPlan",
         "type": "object"
       },
       "RunStatus": {
@@ -12145,7 +12504,7 @@
     },
     "/api/v1/conversations/{conversation_id}/plans/{message_id}/run": {
       "post": {
-        "description": "Calculates a plan the user reviewed. It is checked again, and runs once.",
+        "description": "Calculates a plan the user reviewed. It is checked again, and runs once. A plan with\n`choices` needs the user's pick for each of them.",
         "operationId": "runPlan",
         "parameters": [
           {
@@ -12169,6 +12528,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RunPlan"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

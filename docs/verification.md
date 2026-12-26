@@ -32,11 +32,13 @@ record).
 3. **Second calculation** (engine): the file is read again through the same `Source` and the
    numbers are recomputed in plain Python (`statistics`, `math.fsum`; no NumPy, pandas or DuckDB):
    summary, frequency, aggregate (groups, totals, shares, order), ranking, compare, trend
-   (including empty periods), correlation (Pearson and Spearman), distribution (quantiles,
-   skewness, histogram) and the duplicate-row count of a profile.
+   (including empty periods), what an average day, week or month comes to, correlation
+   (Pearson and Spearman), distribution (quantiles, skewness, histogram) and the
+   duplicate-row count of a profile.
 
 Numbers are compared with `math.isclose` (relative 1e-9, absolute 1e-9; stored results keep 12
-significant digits); counts and labels are compared exactly. Values at or above 2^53 cannot be
+significant digits); counts and labels are compared exactly (a label as the result keeps it: its
+first 200 characters). Values at or above 2^53 cannot be
 compared exactly on either side: a match is `partially_verified`, a clear difference still fails.
 
 Shared on purpose: how a cell is read (missing, number, date, period) and how filters choose
@@ -49,8 +51,9 @@ about the file as partly verified (reason `reading`); the stored record of the c
 
 The model never sets or sees a status as an input to decide anything: the verifier runs before the
 explanation is requested; steps that `failed` are **not sent** to the model (no explanation is
-written: `explanation_state: "blocked"`); the model is told each result's status and that it must
-never call anything verified. The status shown comes from the stored record, not from text.
+written: `explanation_state: "blocked"`); the model is not told the status of a result and must not
+write that anything was or was not checked. The status shown comes from the stored record, not from
+text.
 
 ## Records and traceability
 
@@ -94,8 +97,14 @@ Answer steps carry `verification` (status, checks, lineage fields) and the answe
   (they are `unverified: unsupported_operation`).
 - The check reads the table again, so it roughly doubles the time of a large question. The cell
   cap is the guard; sampling was rejected because a sample cannot verify a total.
-- The shared cell parsing and filter code is not independently checked.
+- The shared cell parsing and filter code is not independently checked. A mistake there passes as
+  verified: until 2026-12-26 "between 1 and 31 October" left out the sales of the 31st when the column had
+  times, in the engine and in the verifier alike.
+- Until version 2 of the verifier (2026-12-26) a group, a ranking or a comparison with a name longer
+  than 200 characters was marked `failed` although it was right: the whole name was compared with the
+  shortened one. The records of such checks stay as they were; checking the run again mends it.
 - Dataset content is immutable once uploaded, so a changed hash means tampering or a bug, and is
   `failed`. Cleaned versions are new datasets with their own runs.
-- The analyst, planner and verifier have never been run against a real OpenAI model, only
-  against scripted fakes.
+- The analyst, planner and verifier have never been run against a real OpenAI model. Two open models
+  have planned the 90 cases of the evaluation
+  ([results](ml-lab.md#the-exam-at-a-free-host)); everything else was tested with scripted fakes.

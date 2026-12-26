@@ -1,0 +1,2547 @@
+{
+ "version": "1.1.0",
+ "today": "2026-12-25",
+ "shops": {
+  "kiyim": "kiyim dokon 2026"
+ },
+ "questions": [
+  {
+   "id": "kiyim-01-uz",
+   "shop": "kiyim",
+   "about": "a month",
+   "way": "uz",
+   "question": "oktyabrda qancha pul tushdi",
+   "right": [
+    {
+     "values": [
+      29880000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-10-01",
+       "2026-10-31"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-01-uzc",
+   "shop": "kiyim",
+   "about": "a month",
+   "way": "uzc",
+   "question": "Октябрда қанча пул тушди?",
+   "right": [
+    {
+     "values": [
+      29880000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-10-01",
+       "2026-10-31"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-01-ru",
+   "shop": "kiyim",
+   "about": "a month",
+   "way": "ru",
+   "question": "Сколько денег пришло в октябре?",
+   "right": [
+    {
+     "values": [
+      29880000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-10-01",
+       "2026-10-31"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-02-uz",
+   "shop": "kiyim",
+   "about": "goods named in another language",
+   "way": "uz",
+   "question": "shimdan nechta sotildi",
+   "right": [
+    {
+     "values": [
+      77
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "filters": [
+      [
+       "Nomi",
+       "contains",
+       "shim"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "shim|шим|брюк|bryuk|trous|pants",
+     "column": "Nomi",
+     "values": [
+      "Брюки мужские",
+      "Брюки женские"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-02-uzc",
+   "shop": "kiyim",
+   "about": "goods named in another language",
+   "way": "uzc",
+   "question": "Шимдан нечта сотилди?",
+   "right": [
+    {
+     "values": [
+      77
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "filters": [
+      [
+       "Nomi",
+       "contains",
+       "шим"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "shim|шим|брюк|bryuk|trous|pants",
+     "column": "Nomi",
+     "values": [
+      "Брюки мужские",
+      "Брюки женские"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-02-ru",
+   "shop": "kiyim",
+   "about": "goods named in another language",
+   "way": "ru",
+   "question": "Сколько брюк продали?",
+   "right": [
+    {
+     "values": [
+      77
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "filters": [
+      [
+       "Nomi",
+       "contains",
+       "брюки"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "shim|шим|брюк|bryuk|trous|pants",
+     "column": "Nomi",
+     "values": [
+      "Брюки мужские",
+      "Брюки женские"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-03-uz",
+   "shop": "kiyim",
+   "about": "goods named in two alphabets",
+   "way": "uz",
+   "question": "futbolkadan qancha savdo bo'ldi",
+   "right": [
+    {
+     "values": [
+      11750000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Nomi",
+       "contains",
+       "futbolka"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "futbol|футбол|t-?shirt",
+     "column": "Nomi",
+     "values": [
+      "Футболка белая",
+      "Futbolka oversize"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-03-uzc",
+   "shop": "kiyim",
+   "about": "goods named in two alphabets",
+   "way": "uzc",
+   "question": "Футболкадан қанча савдо бўлди?",
+   "right": [
+    {
+     "values": [
+      11750000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Nomi",
+       "contains",
+       "футболка"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "futbol|футбол|t-?shirt",
+     "column": "Nomi",
+     "values": [
+      "Футболка белая",
+      "Futbolka oversize"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-03-ru",
+   "shop": "kiyim",
+   "about": "goods named in two alphabets",
+   "way": "ru",
+   "question": "На сколько продали футболок?",
+   "right": [
+    {
+     "values": [
+      11750000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Nomi",
+       "contains",
+       "футболка"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "futbol|футбол|t-?shirt",
+     "column": "Nomi",
+     "values": [
+      "Футболка белая",
+      "Futbolka oversize"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-04-uz",
+   "shop": "kiyim",
+   "about": "a way of paying, named in another language",
+   "way": "uz",
+   "question": "naqd pulga qancha sotilgan",
+   "right": [
+    {
+     "values": [
+      40085000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "To'lov",
+       "eq",
+       "naqd"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "naq|нақ|нал|nal|cash",
+     "column": "To'lov",
+     "values": [
+      "нал"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-04-uzc",
+   "shop": "kiyim",
+   "about": "a way of paying, named in another language",
+   "way": "uzc",
+   "question": "Нақд пулга қанча сотилган?",
+   "right": [
+    {
+     "values": [
+      40085000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "To'lov",
+       "eq",
+       "нақд"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "naq|нақ|нал|nal|cash",
+     "column": "To'lov",
+     "values": [
+      "нал"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-04-ru",
+   "shop": "kiyim",
+   "about": "a way of paying, named in another language",
+   "way": "ru",
+   "question": "Сколько продали за наличные?",
+   "right": [
+    {
+     "values": [
+      40085000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "To'lov",
+       "eq",
+       "наличные"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "naq|нақ|нал|nal|cash",
+     "column": "To'lov",
+     "values": [
+      "нал"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-05-uz",
+   "shop": "kiyim",
+   "about": "the best size",
+   "way": "uz",
+   "question": "qaysi razmer kop ketadi",
+   "right": [
+    {
+     "named": [
+      [
+       "M",
+       168
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "M",
+       33155000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "M",
+       117
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Razmer",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "limit": 4
+    }
+   ]
+  },
+  {
+   "id": "kiyim-05-uzc",
+   "shop": "kiyim",
+   "about": "the best size",
+   "way": "uzc",
+   "question": "Қайси размер кўп кетади?",
+   "right": [
+    {
+     "named": [
+      [
+       "M",
+       168
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "M",
+       33155000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "M",
+       117
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Razmer",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "limit": 4
+    }
+   ]
+  },
+  {
+   "id": "kiyim-05-ru",
+   "shop": "kiyim",
+   "about": "the best size",
+   "way": "ru",
+   "question": "Какой размер самый ходовой?",
+   "right": [
+    {
+     "named": [
+      [
+       "M",
+       168
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "M",
+       33155000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "M",
+       117
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Razmer",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "limit": 4
+    }
+   ]
+  },
+  {
+   "id": "kiyim-06-uz",
+   "shop": "kiyim",
+   "about": "today",
+   "way": "uz",
+   "question": "bugun qancha savdo bo'ldi",
+   "right": [
+    {
+     "values": [
+      820000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "eq",
+       "2026-12-25"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-06-uzc",
+   "shop": "kiyim",
+   "about": "today",
+   "way": "uzc",
+   "question": "Бугун қанча савдо бўлди?",
+   "right": [
+    {
+     "values": [
+      820000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "eq",
+       "2026-12-25"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-06-ru",
+   "shop": "kiyim",
+   "about": "today",
+   "way": "ru",
+   "question": "На какую сумму продали сегодня?",
+   "right": [
+    {
+     "values": [
+      820000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "eq",
+       "2026-12-25"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-07-uz",
+   "shop": "kiyim",
+   "about": "last month",
+   "way": "uz",
+   "question": "otgan oyda savdo qancha edi",
+   "right": [
+    {
+     "values": [
+      35210000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-07-uzc",
+   "shop": "kiyim",
+   "about": "last month",
+   "way": "uzc",
+   "question": "Ўтган ойда савдо қанча эди?",
+   "right": [
+    {
+     "values": [
+      35210000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-07-ru",
+   "shop": "kiyim",
+   "about": "last month",
+   "way": "ru",
+   "question": "Какая выручка была в прошлом месяце?",
+   "right": [
+    {
+     "values": [
+      35210000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-08-uz",
+   "shop": "kiyim",
+   "about": "the weakest branch",
+   "way": "uz",
+   "question": "qaysi filial yomon ishlayapti",
+   "right": [
+    {
+     "named": [
+      [
+       "Chorsu",
+       16015000
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Chorsu",
+       83
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Chorsu",
+       55
+      ]
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Filial",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "kiyim-08-uzc",
+   "shop": "kiyim",
+   "about": "the weakest branch",
+   "way": "uzc",
+   "question": "Қайси филиал ёмон ишлаяпти?",
+   "right": [
+    {
+     "named": [
+      [
+       "Chorsu",
+       16015000
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Chorsu",
+       83
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Chorsu",
+       55
+      ]
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Filial",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "kiyim-08-ru",
+   "shop": "kiyim",
+   "about": "the weakest branch",
+   "way": "ru",
+   "question": "Какой филиал работает хуже всех?",
+   "right": [
+    {
+     "named": [
+      [
+       "Chorsu",
+       16015000
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Chorsu",
+       83
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Chorsu",
+       55
+      ]
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Filial",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "kiyim-09-uz",
+   "shop": "kiyim",
+   "about": "a second question that leans on the first",
+   "way": "uz",
+   "question": "eng yaxshisi-chi",
+   "right": [
+    {
+     "named": [
+      [
+       "Malika",
+       42495000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Malika",
+       221
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Malika",
+       150
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Filial",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "limit": 3
+    }
+   ],
+   "after": [
+    {
+     "role": "user",
+     "text": "qaysi filial yomon ishlayapti"
+    },
+    {
+     "role": "assistant",
+     "text": "Eng past savdo Chorsu filialida: 16 015 000 so'm."
+    }
+   ]
+  },
+  {
+   "id": "kiyim-09-uzc",
+   "shop": "kiyim",
+   "about": "a second question that leans on the first",
+   "way": "uzc",
+   "question": "Энг яхшиси-чи?",
+   "right": [
+    {
+     "named": [
+      [
+       "Malika",
+       42495000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Malika",
+       221
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Malika",
+       150
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Filial",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "limit": 3
+    }
+   ],
+   "after": [
+    {
+     "role": "user",
+     "text": "Қайси филиал ёмон ишлаяпти?"
+    },
+    {
+     "role": "assistant",
+     "text": "Энг паст савдо Chorsu филиалида: 16 015 000 сўм."
+    }
+   ]
+  },
+  {
+   "id": "kiyim-09-ru",
+   "shop": "kiyim",
+   "about": "a second question that leans on the first",
+   "way": "ru",
+   "question": "А какой лучше всех?",
+   "right": [
+    {
+     "named": [
+      [
+       "Malika",
+       42495000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Malika",
+       221
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Malika",
+       150
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Filial",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "limit": 3
+    }
+   ],
+   "after": [
+    {
+     "role": "user",
+     "text": "Какой филиал работает хуже всех?"
+    },
+    {
+     "role": "assistant",
+     "text": "Меньше всех продал филиал Chorsu: 16 015 000 сум."
+    }
+   ]
+  },
+  {
+   "id": "kiyim-10-uz",
+   "shop": "kiyim",
+   "about": "discounts",
+   "way": "uz",
+   "question": "chegirmaga qancha ketdi",
+   "right": [
+    {
+     "values": [
+      1000000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Chegirma"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-10-uzc",
+   "shop": "kiyim",
+   "about": "discounts",
+   "way": "uzc",
+   "question": "Чегирмага қанча кетди?",
+   "right": [
+    {
+     "values": [
+      1000000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Chegirma"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-10-ru",
+   "shop": "kiyim",
+   "about": "discounts",
+   "way": "ru",
+   "question": "Сколько ушло на скидки?",
+   "right": [
+    {
+     "values": [
+      1000000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Chegirma"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-11-uz",
+   "shop": "kiyim",
+   "about": "the future",
+   "way": "uz",
+   "question": "yangi yildan keyin savdo qanday boladi",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "kiyim-11-uzc",
+   "shop": "kiyim",
+   "about": "the future",
+   "way": "uzc",
+   "question": "Янги йилдан кейин савдо қандай бўлади?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "kiyim-11-ru",
+   "shop": "kiyim",
+   "about": "the future",
+   "way": "ru",
+   "question": "Какими будут продажи после Нового года?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "kiyim-12-uz",
+   "shop": "kiyim",
+   "about": "money in the till, which the table does not say",
+   "way": "uz",
+   "question": "kassada hozir qancha pul bor",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "kiyim-12-uzc",
+   "shop": "kiyim",
+   "about": "money in the till, which the table does not say",
+   "way": "uzc",
+   "question": "Кассада ҳозир қанча пул бор?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "kiyim-12-ru",
+   "shop": "kiyim",
+   "about": "money in the till, which the table does not say",
+   "way": "ru",
+   "question": "Сколько сейчас денег в кассе?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "kiyim-13-uz",
+   "shop": "kiyim",
+   "about": "the five best",
+   "way": "uz",
+   "question": "eng yaxshi ketgan 5 ta tovarni ko'rsat",
+   "right": [
+    {
+     "named": [
+      [
+       "Носки 3 пары",
+       87
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Куртка зимняя",
+       15525000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Рубашка белая",
+       42
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Nomi",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "kiyim-13-uzc",
+   "shop": "kiyim",
+   "about": "the five best",
+   "way": "uzc",
+   "question": "Энг яхши кетган 5 та товарни кўрсат",
+   "right": [
+    {
+     "named": [
+      [
+       "Носки 3 пары",
+       87
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Куртка зимняя",
+       15525000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Рубашка белая",
+       42
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Nomi",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "kiyim-13-ru",
+   "shop": "kiyim",
+   "about": "the five best",
+   "way": "ru",
+   "question": "Покажи 5 самых ходовых товаров",
+   "right": [
+    {
+     "named": [
+      [
+       "Носки 3 пары",
+       87
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Куртка зимняя",
+       15525000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Рубашка белая",
+       42
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Nomi",
+     "measures": [
+      [
+       "sum",
+       "Soni"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "kiyim-14-uz",
+   "shop": "kiyim",
+   "about": "the money of an average day",
+   "way": "uz",
+   "question": "bir kunlik savdo ortacha qancha",
+   "right": [
+    {
+     "values": [
+      1075523.2558139535
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-14-uzc",
+   "shop": "kiyim",
+   "about": "the money of an average day",
+   "way": "uzc",
+   "question": "Бир кунлик савдо ўртача қанча?",
+   "right": [
+    {
+     "values": [
+      1075523.2558139535
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-14-ru",
+   "shop": "kiyim",
+   "about": "the money of an average day",
+   "way": "ru",
+   "question": "Какая у нас средняя выручка в день?",
+   "right": [
+    {
+     "values": [
+      1075523.2558139535
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-15-uz",
+   "shop": "kiyim",
+   "about": "the number of sales in an average day",
+   "way": "uz",
+   "question": "kuniga ortacha nechta savdo boladi",
+   "right": [
+    {
+     "values": [
+      3.8372093023255816
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "count",
+       null
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-15-uzc",
+   "shop": "kiyim",
+   "about": "the number of sales in an average day",
+   "way": "uzc",
+   "question": "Кунига ўртача нечта савдо бўлади?",
+   "right": [
+    {
+     "values": [
+      3.8372093023255816
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "count",
+       null
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-15-ru",
+   "shop": "kiyim",
+   "about": "the number of sales in an average day",
+   "way": "ru",
+   "question": "Сколько в среднем продаж бывает в день?",
+   "right": [
+    {
+     "values": [
+      3.8372093023255816
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "count",
+       null
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-16-uz",
+   "shop": "kiyim",
+   "about": "the money of an average week",
+   "way": "uz",
+   "question": "haftasiga ortacha qancha pul tushadi",
+   "right": [
+    {
+     "values": [
+      7115000.0
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "week"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-16-uzc",
+   "shop": "kiyim",
+   "about": "the money of an average week",
+   "way": "uzc",
+   "question": "Ҳафтасига ўртача қанча пул тушади?",
+   "right": [
+    {
+     "values": [
+      7115000.0
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "week"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-16-ru",
+   "shop": "kiyim",
+   "about": "the money of an average week",
+   "way": "ru",
+   "question": "Сколько денег в среднем приходит за неделю?",
+   "right": [
+    {
+     "values": [
+      7115000.0
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "week"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-17-uz",
+   "shop": "kiyim",
+   "about": "an average month",
+   "way": "uz",
+   "question": "oyiga ortacha qancha savdo qilamiz",
+   "right": [
+    {
+     "values": [
+      30831666.666666668
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "month"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-17-uzc",
+   "shop": "kiyim",
+   "about": "an average month",
+   "way": "uzc",
+   "question": "Ойига ўртача қанча савдо қиламиз?",
+   "right": [
+    {
+     "values": [
+      30831666.666666668
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "month"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-17-ru",
+   "shop": "kiyim",
+   "about": "an average month",
+   "way": "ru",
+   "question": "На сколько в среднем продаём за месяц?",
+   "right": [
+    {
+     "values": [
+      30831666.666666668
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "month"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-18-uz",
+   "shop": "kiyim",
+   "about": "an average day of each branch",
+   "way": "uz",
+   "question": "har bir filial kuniga ortacha qancha savdo qiladi",
+   "right": [
+    {
+     "named": [
+      [
+       "Malika",
+       607071.4285714285
+      ],
+      [
+       "Abu Saxiy",
+       472013.8888888889
+      ],
+      [
+       "Chorsu",
+       355888.8888888889
+      ]
+     ],
+     "say": 3
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Filial",
+       null
+      ],
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-18-uzc",
+   "shop": "kiyim",
+   "about": "an average day of each branch",
+   "way": "uzc",
+   "question": "Ҳар бир филиал кунига ўртача қанча савдо қилади?",
+   "right": [
+    {
+     "named": [
+      [
+       "Malika",
+       607071.4285714285
+      ],
+      [
+       "Abu Saxiy",
+       472013.8888888889
+      ],
+      [
+       "Chorsu",
+       355888.8888888889
+      ]
+     ],
+     "say": 3
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Filial",
+       null
+      ],
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-18-ru",
+   "shop": "kiyim",
+   "about": "an average day of each branch",
+   "way": "ru",
+   "question": "На сколько в среднем продаёт за день каждый филиал?",
+   "right": [
+    {
+     "named": [
+      [
+       "Malika",
+       607071.4285714285
+      ],
+      [
+       "Abu Saxiy",
+       472013.8888888889
+      ],
+      [
+       "Chorsu",
+       355888.8888888889
+      ]
+     ],
+     "say": 3
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Filial",
+       null
+      ],
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-19-uz",
+   "shop": "kiyim",
+   "about": "an average day of one month",
+   "way": "uz",
+   "question": "noyabrda kuniga ortacha qancha savdo boldi",
+   "right": [
+    {
+     "values": [
+      1173666.6666666667
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-19-uzc",
+   "shop": "kiyim",
+   "about": "an average day of one month",
+   "way": "uzc",
+   "question": "Ноябрда кунига ўртача қанча савдо бўлди?",
+   "right": [
+    {
+     "values": [
+      1173666.6666666667
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-19-ru",
+   "shop": "kiyim",
+   "about": "an average day of one month",
+   "way": "ru",
+   "question": "Какая была средняя выручка в день в ноябре?",
+   "right": [
+    {
+     "values": [
+      1173666.6666666667
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Sana",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": [
+      [
+       "Sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-20-uz",
+   "shop": "kiyim",
+   "about": "this month against the last",
+   "way": "uz",
+   "question": "dekabr noyabrdan yaxshiroqmi",
+   "right": [
+    {
+     "values": [
+      35210000,
+      27405000
+     ],
+     "say": 1,
+     "also": [
+      7805000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "month",
+     "first": "2026-11",
+     "second": "2026-12",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-20-uzc",
+   "shop": "kiyim",
+   "about": "this month against the last",
+   "way": "uzc",
+   "question": "Декабрь ноябрдан яхшироқми?",
+   "right": [
+    {
+     "values": [
+      35210000,
+      27405000
+     ],
+     "say": 1,
+     "also": [
+      7805000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "month",
+     "first": "2026-11",
+     "second": "2026-12",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-20-ru",
+   "shop": "kiyim",
+   "about": "this month against the last",
+   "way": "ru",
+   "question": "Декабрь лучше ноября?",
+   "right": [
+    {
+     "values": [
+      35210000,
+      27405000
+     ],
+     "say": 1,
+     "also": [
+      7805000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "month",
+     "first": "2026-11",
+     "second": "2026-12",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-21-uz",
+   "shop": "kiyim",
+   "about": "two months side by side",
+   "way": "uz",
+   "question": "oktyabr bilan noyabrni solishtir",
+   "right": [
+    {
+     "values": [
+      29880000,
+      35210000
+     ],
+     "say": 1,
+     "also": [
+      5330000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "month",
+     "first": "2026-10",
+     "second": "2026-11",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-21-uzc",
+   "shop": "kiyim",
+   "about": "two months side by side",
+   "way": "uzc",
+   "question": "Октябрь билан ноябрни солиштир",
+   "right": [
+    {
+     "values": [
+      29880000,
+      35210000
+     ],
+     "say": 1,
+     "also": [
+      5330000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "month",
+     "first": "2026-10",
+     "second": "2026-11",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-21-ru",
+   "shop": "kiyim",
+   "about": "two months side by side",
+   "way": "ru",
+   "question": "Сравни октябрь и ноябрь",
+   "right": [
+    {
+     "values": [
+      29880000,
+      35210000
+     ],
+     "say": 1,
+     "also": [
+      5330000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "month",
+     "first": "2026-10",
+     "second": "2026-11",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-22-uz",
+   "shop": "kiyim",
+   "about": "yesterday and today",
+   "way": "uz",
+   "question": "kechagi va bugungi savdoni solishtir",
+   "right": [
+    {
+     "values": [
+      895000,
+      820000
+     ],
+     "say": 1,
+     "also": [
+      75000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "day",
+     "first": "2026-12-24",
+     "second": "2026-12-25",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-22-uzc",
+   "shop": "kiyim",
+   "about": "yesterday and today",
+   "way": "uzc",
+   "question": "Кечаги ва бугунги савдони солиштир",
+   "right": [
+    {
+     "values": [
+      895000,
+      820000
+     ],
+     "say": 1,
+     "also": [
+      75000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "day",
+     "first": "2026-12-24",
+     "second": "2026-12-25",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-22-ru",
+   "shop": "kiyim",
+   "about": "yesterday and today",
+   "way": "ru",
+   "question": "Сравни вчерашние и сегодняшние продажи",
+   "right": [
+    {
+     "values": [
+      895000,
+      820000
+     ],
+     "say": 1,
+     "also": [
+      75000
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "Sana",
+     "period": "day",
+     "first": "2026-12-24",
+     "second": "2026-12-25",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kiyim-23-uz",
+   "shop": "kiyim",
+   "about": "everything together",
+   "way": "uz",
+   "question": "shu paytgacha jami qancha savdo qildik",
+   "right": [
+    {
+     "values": [
+      92495000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-23-uzc",
+   "shop": "kiyim",
+   "about": "everything together",
+   "way": "uzc",
+   "question": "Шу пайтгача жами қанча савдо қилдик?",
+   "right": [
+    {
+     "values": [
+      92495000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "kiyim-23-ru",
+   "shop": "kiyim",
+   "about": "everything together",
+   "way": "ru",
+   "question": "На какую сумму мы всего продали за всё время?",
+   "right": [
+    {
+     "values": [
+      92495000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Summa"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  }
+ ]
+}

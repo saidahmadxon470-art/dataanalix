@@ -15,6 +15,7 @@ from app.reports import collect, detect, findings, fmt, pdf, view, xlsx
 from app.reports.text import STRINGS, Words, missing_keys
 
 TOTAL = {"fn": "sum", "column": 5}
+BY_DAY = {"group_by": [{"column": 0, "period": "day"}], "measures": [TOTAL], "limit": 50}
 
 
 def shop() -> MemorySource:
@@ -40,7 +41,7 @@ def result(op: str, params: dict) -> dict:
     return {k: found[k] for k in ("columns", "rows_total", "rows_used", "data", "warnings")}
 
 
-def section(sid, title, op, params, status="verified", reason=None, state="ok") -> dict:
+def section(sid, title, op, params, status="verified", reason=None, state="ok", shape=None) -> dict:
     found = result(op, params)
     base = {
         "id": sid, "title": title, "operation": op, "run_id": None, "reused": False,
@@ -49,7 +50,9 @@ def section(sid, title, op, params, status="verified", reason=None, state="ok") 
         "rows_total": found["rows_total"], "warnings": [],
     }  # fmt: skip
     if state == "ok":
-        base |= {"state": "ok", "view": view.normalize(op, found["data"], found["columns"])}
+        data, names = found["data"], found["columns"]
+        shown = shape(data, names) if shape else view.normalize(op, data, names)
+        base |= {"state": "ok", "view": shown}
     else:
         base |= {"state": state}
     return base
@@ -74,6 +77,8 @@ def sections(**status) -> list[dict]:
          "view": view.normalize("profile", {"rows": 240, "duplicate_rows": 4,
                                             "duplicate_percent": 1.6667}, [])
          | {"has_key": True}},
+        section("daily", "s_daily", "aggregate", BY_DAY, status.get("daily", "verified"),
+                shape=view.average_day),
     ]  # fmt: skip
 
 
@@ -281,6 +286,45 @@ def test_findings_read_in_both_languages_with_the_numbers_of_the_results():
     assert fmt.number(total["params"]["total"], "en") in findings.text(total, Words("en"))
 
 
+def test_an_average_day_is_told_with_the_days_it_is_over():
+    # 240 days with one sale each, every third day: a day without a sale is not one of them.
+    [day] = [f for f in findings.build(sections()) if f["code"] == "average_day"]
+    assert day["params"] == {"value": 1431000 / 240, "count": 240}
+    assert (day["section"], day["status"]) == ("daily", "verified")
+    assert findings.text(day, Words("en")) == (
+        "An average day brings 5,962.5, over the 240 days that have sales."
+    )
+    assert findings.text(day, Words("uz")) == (
+        "Kuniga o'rtacha savdo 5\u00a0962,5: savdo yozilgan 240 kun bo'yicha."
+    )
+    for status in ("unverified", "failed"):
+        told = findings.build(sections(daily=status))
+        assert "average_day" not in {f["code"] for f in told}
+
+
+def days_apart(*gaps: int) -> dict | None:
+    """What is shown of an average day of a file with sales on days that lie so far apart."""
+    day, rows = date(2026, 1, 3), []
+    for gap in (0, *gaps):
+        day += timedelta(days=gap)
+        rows.append([day.isoformat(), "100"])
+    asked = BY_DAY | {"measures": [{"fn": "sum", "column": 1}]}
+    found = analytics.run(MemorySource(["Sana", "Summa"], rows), "aggregate", asked, [], Limits())
+    return view.average_day(found["data"], found["columns"])
+
+
+def test_a_file_that_does_not_tell_days_has_no_average_day():
+    # One row for each month or week holds the sales of a month or a week, not of a day.
+    assert days_apart(31, 28, 31, 30) is None
+    assert days_apart(7, 7, 7, 7, 7) is None
+    assert days_apart() is None  # and one day has no average
+    assert days_apart(7, 7, 1, 7, 7, 7) is None  # one more sale does not change that
+    # Every day but Sunday, a market at weekends, and a year that was typed wrong.
+    for gaps in ((1, 1, 1, 1, 1, 2, 1, 1), (1, 6, 1, 6), (6, 1, 6), (360, 1, 1, 1, 1), (1,)):
+        shown = days_apart(*gaps)
+        assert (shown["average"], shown["days"]) == (100, len(gaps) + 1), gaps
+
+
 # --- the AI text ------------------------------------------------------------------------------
 
 
@@ -404,6 +448,15 @@ def test_the_excel_file_holds_the_numbers_and_the_statuses():
     assert any(c.value == "Not independently verified" for row in methods.iter_rows() for c in row)
     products = next(book[n] for n in book.sheetnames if n.startswith("Products"))
     assert len(products._charts) == 1  # a native chart, no picture
+
+
+def test_both_files_hold_the_average_day_as_a_number_of_its_own():
+    text = plain(pdf.build_story(content("uz"), "id")[0])
+    assert "Kuniga o'rtacha savdo\n5\u00a0962,5\nSavdo yozilgan kunlar\n240" in text
+    book = load_workbook(io.BytesIO(xlsx.render(content("uz"), "id")))
+    cells = {row[0].value: row[1].value for row in book["Kunlik o'rtacha"].iter_rows()}
+    assert cells["Kuniga o'rtacha savdo"] == 5962.5
+    assert cells["Savdo yozilgan kunlar"] == 240
 
 
 def test_the_excel_file_has_no_formulas_even_for_labels_that_look_like_one():

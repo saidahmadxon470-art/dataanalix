@@ -48,26 +48,11 @@ export default async function AnalystPage({ searchParams }: PageProps<"/analyst"
                 {t("analyst.notConfigured")}
               </p>
             )}
-            <AnalystAsk disabled={!available}>
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                {t("analyst.dataset")}
-                <select
-                  name="datasetId"
-                  required
-                  defaultValue={selected}
-                  className="w-full rounded-lg border border-field bg-surface px-3 py-2 text-base font-normal"
-                >
-                  <option value="" disabled>
-                    {t("analyst.choose")}
-                  </option>
-                  {ready.map((dataset) => (
-                    <option key={dataset.id} value={dataset.id}>
-                      {optionLabel(dataset)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </AnalystAsk>
+            <AnalystAsk
+              disabled={!available}
+              datasets={ready.map((d) => ({ id: d.id, label: optionLabel(d) }))}
+              selected={selected}
+            />
           </Card>
         </Section>
       )}

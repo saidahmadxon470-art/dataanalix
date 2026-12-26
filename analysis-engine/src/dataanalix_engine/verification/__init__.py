@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from dataanalix_engine.analytics.errors import AnalyticsError
 from dataanalix_engine.verification import recompute
 
-VERSION = "1"
+VERSION = "2"
 STATUSES = ("verified", "partially_verified", "unverified", "failed")
 
 

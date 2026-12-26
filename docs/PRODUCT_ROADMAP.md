@@ -1,6 +1,6 @@
 # Product roadmap
 
-Phases 1 to 19 are done (19 only as a lab: the real-provider baseline is blocked, and there is no GPU run or training yet). **The *Proposed* table below (its own numbering) is a proposal**, ordered by what depends on what.
+Phases 1 to 19 are done (19 only as a lab: two open models took the baseline on 2026-12-25, OpenAI's is blocked, and there is no GPU run or training yet). **The *Proposed* table below (its own numbering) is a proposal**, ordered by what depends on what.
 The owner sets the scope of each phase when it starts, and may reorder them. No dates are
 promised. The goal behind them is in [PRODUCT_VISION.md](PRODUCT_VISION.md).
 
@@ -80,6 +80,11 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 | Idea | When |
 | --- | --- |
 | Wrong totals and wrong conclusions in the sales report, and local shop files read as they are | Approved and built on 2026-12-25 ([reading-files.md](reading-files.md)) |
+| Names in a question looked for in the table, and asked about when they are not there; since 2026-12-26 also when the table has them in another language | Approved and built on 2026-12-25 ([analyst](analyst.md#names-in-a-question)) |
+| An exam of a shop owner's questions, in both Uzbek alphabets and Russian | Approved and built on 2026-12-26 ([the exam](ml-lab.md#the-exam-of-a-shop-owners-questions)); it is being taken ([how far](ml-lab.md#how-far-it-is)) |
+| What was counted, in one line above each result of an AI answer | Approved and built on 2026-12-27 ([analyst](analyst.md#what-was-counted)) |
+| The numbers of an AI answer in plain words, instead of our engine's "totals" and "column 5" | Next, before AI is switched on |
+| A word of the question that the table has and the plan forgot: the person is asked | After that |
 | Two or three real files of shop owners, with permission and without customers' names | Now, by the owner |
 | The sales report right after an upload, and profit | Now |
 | One product in three alphabets (column names in the new letters are done) | Now; the law takes effect on 2027-04-22 |
@@ -93,9 +98,9 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 | A screen for analysis tables (planned for 11, not in its scope) | With dashboards |
 | Saved cleaning recipes and saved analyses | After dashboards |
 | Background jobs for heavy work | With scheduled reports, or before allowing larger files |
-| Real-provider baseline, then the Colab run of 7B-class models | Next, before real users |
+| Real-provider baseline: open models took it on 2026-12-25 ([results](ml-lab.md#the-exam-at-a-free-host)); then a host that may see real files | Next, before real users |
 | Embeddings for the knowledge base (the retrieval test set exists since Phase 18) | When more synonym misses than the one known appear |
-| One small real-model evaluation run, kept as the baseline | Next, before real users |
+| One small real-model evaluation run, kept as the baseline | **Done 2026-12-25** with two open models |
 | Run the scripted evaluation in CI | With CI (production foundations) |
 | Knowledge import screen and private (per workspace) knowledge screen | When the first team asks for its own guidance |
 | Reviewer groups instead of one administrators list | Before more than a few people review |

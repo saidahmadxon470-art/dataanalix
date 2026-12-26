@@ -8,6 +8,311 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-27, what was counted, above each number
+
+The owner said yes to the first idea of [2026-12-26](#2026-12-26-three-errors-that-the-second-exam-showed).
+Above each result of an AI answer one line now says what was counted, and what was not narrowed
+([how](analyst.md#what-was-counted)):
+
+> Calculated: sum of Дона · Тўлов: only “Бўлиб тўлаш” · Товар and Сана: all
+
+AI stays off on the site, so nobody sees the line yet.
+
+Decisions:
+
+- **Our server writes it from what the engine is asked, not the model.** A model that misreads a question
+  gives its result a wrong title and a wrong explanation as well.
+- **What has no condition is named.** The mistake of the exam was a condition that was missing, and nobody
+  notices what is not there.
+- **The note "every number was calculated a second time" now sends the person to the line.** That check
+  confirms the arithmetic only, and "verified" may be taken for more than it is.
+- Columns and names are written as the table has them: people know their own table.
+- On the exam's own plans the line shows the mistake in six of the seven answers of Gemma 4 26B that were
+  wrong and looked right, and in both of 31B's so far ([which](ml-lab.md#what-the-exam-changed)).
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The line has to be read. Nothing notices a missing condition by itself, and nobody has tried whether shop owners read it | A person in a hurry takes the wrong number | The second idea below, and a look at how two or three owners read an answer | Before AI is switched on for others, proposed |
+| Older than this change, seen while looking at the page: "Show the numbers" speaks our engine's language, "totals", "fn", "column 5", in English on the Uzbek page too. The analysis history shows bare JSON | When the explanation is withheld or cannot be read, that table is the whole answer, and a shop owner cannot read it either | The first idea below | Before AI is switched on for anybody, proposed |
+| The columns that people ask by are known by their names. One with an unusual name is not mentioned when it has no condition | The line says nothing where it should warn | More words, when real tables show them | With the files of shop owners, later |
+| A table with many such columns makes the line long | It is read less | Eight are named at most, the goods and the time first | - |
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| The numbers of a result in plain words: the names of the columns, "total", "share", amounts as people write them; the same on the page of the history | High: everybody who opens an answer sees them. Ten of the 105 answers of Gemma 4 26B were right numbers without words | Low to middle: nine kinds of result, no AI | An answer that can be read without AI's words | Next, before AI is switched on for anybody | proposed |
+| A word of the question that the table has and the plan forgot: "You said “telefon”. Only telephones?" | High: four of the seven wrong answers had such a word, and the person need not notice anything | Middle: names are looked for already; ordinary words of a question have to stay out | Fewer wrong numbers, without a better model | After that, before AI is switched on for others | proposed |
+| A condition that is changed by pressing it: "Товар: all" becomes "Телефон", and it is counted again without AI | High: a wrong plan is mended in a second, at no cost | Middle to high | What a chat alone cannot do | When people use the answers | proposed |
+
+To reject: **a second model that checks the plan of the first**. Each question would cost twice as much,
+and with the telephones both models of the exam made the same mistake. Proposed.
+
+## 2026-12-26, an average day in the report
+
+The owner said yes to the second idea of the section below. The sales report now says what an average day
+brings ([how](reports.md#an-average-day)), on the page, in the PDF and in the Excel file. It needs no AI,
+so everybody has it now.
+
+Decisions:
+
+- **The number has a section of its own**, so it is counted a second time and carries a status, like every
+  other number of the report. The key finding rests on that section.
+- **The report says over how many days it is.** A day without a sale is not counted, because the table
+  cannot tell a closed shop from a bad day.
+- **Nothing is said when the file does not tell days.** With one row for each month, "an average day brings
+  30 million" would be a month's sales: right arithmetic, and a wrong answer that looks right.
+- Reports made before stay as they are: a finished report is never changed.
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| A file that has monthly totals for one year and single sales for the next | A month is counted as one day, and the average is too high | Leave out the part with one row for each month | When a real file shows it, later |
+| One more calculation in each report | Not felt with a shop's file. About 7 seconds more for the biggest file we take (50 MiB, 985,000 rows), whose report took 47 | Accept | - |
+
+## 2026-12-26, three errors that the second exam showed
+
+The owner said yes to mending them before AI is switched on. All three are changed, each with tests that
+fail without the change. The exam goes on with the product as it was, and
+[30 new questions](ml-lab.md#what-the-exam-changed) try it as it is now: Gemma 4 26B found the right
+number for 27 of them, and 31B for the five that it has got to. AI stays off on the site.
+
+Decisions:
+
+- **The engine gives [an average day](analyst.md#an-average-day)**, week and month next to the sums, and
+  the check counts it again in its own way. The model has nothing left to divide. A day without a sale is
+  not among the days that are counted, because the table cannot tell a closed shop from a bad day; the
+  page says over how many days it is.
+- **The page tells the average in words of its own.** The number that was asked for must not depend on
+  whether a model's text can be shown.
+- **A comparison of two months finds its dates by itself** when the table has one column of dates
+  ([the rule](analyst.md#what-is-mended-in-a-plan)). With two of them (sold on, paid on) nothing is
+  taken: the wrong one gives a number that looks right.
+- **A word too many behind a number is left out** ([when](analyst.md#numbers-in-an-answer)), and only when
+  the number without it is exactly a result. The number itself is never touched.
+- The independent check marked a right result as failed when a name in it was longer than 200 letters.
+  Found on the way and corrected.
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Our checks see the arithmetic, not whether the question was understood. Asked for telephones sold on credit, the smaller model counted all goods sold on credit | A wrong number that looks right: 7 of 105 answers of Gemma 4 26B, 1 of the first 49 of 31B | The first idea below | The person can see it since 2026-12-27, [above](#2026-12-27-what-was-counted-above-each-number); nothing notices it by itself |
+| A model that its host does not hold to a shape wraps its words in the description of that shape: Gemma 4 26B in 8 of 85 explanations of the exam, and in 14 of 28 of the new questions | The numbers without words | Read the words out of the wrapping | Small; only if a smaller model or a host without forced shapes is chosen, proposed |
+| A table kept in thousands: "6 660 thousand" is right there, and is still withheld | The number without words | Tell the check in what a column is kept | When a real table shows it, later |
+| A comparison that forgets what to add up stays without an answer (2 of 25 such plans, both of the smaller model) | "No result", and the person asks again | Nothing is taken: money or the number of sales would be a guess | Later |
+| A model may name a currency that the table does not have (seen once, "tenge") | A wrong word next to a right number | The check looks for names of currencies too | Small, before AI is switched on for others, proposed |
+| With the default setting a table wider than about 88 columns cannot be asked about; it was 99 before the instructions grew | The question is refused before any cost | Send only the columns that the question may need | When a real table shows it, later |
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| What was counted, in one line above each number: "only: nasiya; all goods; 1 to 31 December" | High: the owner of the shop sees at once that telephones were asked for and all goods were counted | Low: the plan has it, and no model is asked | Trust, which is what we sell | Next, before AI is switched on for others | **Done** 2026-12-27, [above](#2026-12-27-what-was-counted-above-each-number) |
+| The average day in the key findings of a report | High: it is what a shop owner asks first, and it needs no AI | Low: the engine has it now | Every user sees it, at no cost | Next, small | **Done** 2026-12-26, [above](#2026-12-26-an-average-day-in-the-report) |
+
+To reject: **Gemma 4 26B in place of 31B**, though it answers faster and its free host is less busy. It got
+78 of 105 right, 31B 45 of its first 49, and a wrong number costs more than a slow one. Proposed.
+
+## 2026-12-26, three small errors
+
+The owner said yes to the three errors that were found on the way and are told in the sections below.
+All three are fixed, each with a test that fails without the fix.
+
+Decisions:
+
+- **A time with its zone is told in Tashkent time**, not in the time it is written in. A web shop saves a
+  sale at one in the morning of 1 November as `2026-10-31T20:00:00Z`; its owner counts that sale in
+  November. The page and the report say that the times were changed. A day that a program saved as its
+  midnight stays that day, whatever the zone.
+- **A question waits for its file**, up to 25 seconds, instead of asking the person to come back in a
+  moment. A file is read again a day after its last use, so this was no rare case: it met whoever came
+  back the next day.
+- **A form that failed keeps all that was filled in.** The report form forgot the chosen language the same
+  way (on an English page a report asked for in Uzbek came in English at the second try), and the question
+  about names forgot the picks. Both were corrected with the first.
+- A second deletion of the same account waits for the first and has nothing left to do. It counts as done,
+  because what was asked for has happened.
+- The reading of files, the profile, the analyses and cleaning got a new version, so each file is read
+  again when it is next opened.
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| A question about a file whose own page was never opened is planned without the file's profile: how many different values a column has, its first and last date. The exams always had it | The model knows less than it did in the exam | The question makes the profile too, now that it waits for the file | Small, before AI is switched on, proposed |
+| A file that keeps another zone's time without saying so cannot be told from one in the shop's own time | Sales near midnight may fall on the day before | The page could ask where the file comes from | When a real file shows it, later |
+
+## 2026-12-26, an exam of a shop owner's questions, and goods named in another language
+
+The owner said yes to the second exam and to trying "guruch" for `Рис`. Both are built
+([the exam](ml-lab.md#the-exam-of-a-shop-owners-questions), [names](analyst.md#names-in-a-question)):
+asked for "guruch" or "choy", the product adds up what the table calls `Рис` and `Чай` as well, and the
+answer says so. **The exam is not finished**: the free host is so busy that Gemma 4 31B has answered 49 of
+the 105 questions, 45 of them right; the smaller model has answered all, 78 of them right
+([how far](ml-lab.md#how-far-it-is)). AI stays off on the site.
+
+Decisions:
+
+- **What a person sees is judged**, not how the model planned it: the right number, said in words, in the
+  language and the letters of the question.
+- The instructions are tried and changed with a fourth shop, which is not in the exam, and the exam is
+  taken once after that. The first measurement stays in the page as it is.
+- **The model says what else a thing is called; our server looks for all of these words in the table.** The
+  model still sees no names while it plans. A dictionary of our own was not made: goods are endless, and
+  the model knows the languages already.
+- For a brand or a person there are no other words: "Aziz" and "Aziza" are two people. The answer names the
+  one that was left out.
+- **A word is a whole word.** "All with наличные" took in "Безналичные", and "choy" would take in
+  "choynak". A shop's total must not have strangers in it.
+- A plan that waits for the person is kept as the model wrote it, and every name in it is looked for once
+  more with the pick. Keeping it half settled gave wrong totals in random tables.
+- **A date without a time is the whole day.** "In October" left out the sales of the 31st when the table had
+  times. This was wrong in every filter, in charts too, and the independent check could not see it, because
+  it shares the reading of filters with the engine.
+- The check of numbers in a text reads "8 mln", "48,3 минг", "624 тысячи" together with the word, and dates
+  as dates. "8 mln" passed as a harmless 8 before. It knows how many rows the table has: "145 of 330 rows"
+  was withheld.
+- **"How much was sold" is money**, and where a question may mean goods or money, both are added up. One
+  number would be the wrong one half of the time, and a shop owner does not want to be asked back.
+- **What our server can tell for certain is not left to the model**: the language of the question, the date
+  (Tashkent time), whether a result was checked, whether the table has a name. A model that was left to tell
+  these things got them wrong.
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The other words come from the model, and nobody checks them | A wrong word would take in wrong goods. The answer says what was read as what, and how many names | Count such cases with real questions | When the owner uses it, proposed |
+| About one answer in eighty of Gemma 4 31B cannot be read: it repeats a word without end, or the host's own filter stops it | The numbers come without words, or no answer at all | Ask once more | When the owner uses it, proposed |
+| The exam was written by the one who builds the product, and no shop owner has read it | Real questions will be put otherwise | The first opportunity below | Next, proposed |
+| The engine and the check share the code that reads filters | A mistake there passes as verified, as the last day of the month did | The second opportunity below | Soon, proposed |
+| The AI summary of a report has been asked of no real model, and its instructions still have a rule that misled models here (they are told how each result was checked) | It may say of a verified number that nobody checked it | Give it the same change, and an exam of its own | Before reports with AI are switched on, proposed |
+| Found on the way, and older than this: an account deleted from two places at the same moment can end in a server error for one of them (the two wait for each other in the database; seen once in many runs) | The account is deleted all the same, and the message is wrong | One at a time, and "already deleted" counts as done | **Done** 2026-12-26, [above](#2026-12-26-three-small-errors) |
+| "How much a day on average?" was answered once with the average sale, and nothing could tell, as the arithmetic was right. Our engine has no average day to offer: a model that understands the question has to work it out itself, and such a number is withheld as a rule | A wrong number that looks right, or no words, to a question that every shop asks | The engine gives the average of the days (or weeks, or months) next to their sums | **Done** 2026-12-26, [above](#2026-12-26-three-errors-that-the-second-exam-showed) |
+| A plan to compare two months sometimes does not say which column has the dates | No answer to "did sales grow in November?" | When a table has one column of dates, our server takes it | **Done** 2026-12-26, [above](#2026-12-26-three-errors-that-the-second-exam-showed) |
+| Gemma 4 31B puts "минг" (thousand) behind a whole number in some Cyrillic answers | The text is withheld, and only the number is shown | When the number without the word is exactly a result, and with it is none, leave the word out | **Done** 2026-12-26, [above](#2026-12-26-three-errors-that-the-second-exam-showed) |
+| The day is Tashkent's for everybody | In another country "yesterday" may be a day off | The browser says where it is | When there are users elsewhere, later |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Two or three real tables of shops, with permission and without customers' names, and what their owners would ask of them | High: it shows what no invented shop can | Low for us; the owner has to ask people | Shows whether shops would pay for it | Next, before AI is switched on for anybody but the owner | proposed |
+| The check reads the conditions of a question by its own code | High: "verified" would mean the choice of rows too, and not only the arithmetic | Medium | The promise the product is sold with | Soon | proposed |
+| Dates with a time zone (`2026-10-31T18:40:05Z`), as online shops and bots export them, are read as dates | High for who has such a file: without it there are no months and no trends | Low | Online shops | Now, small | **Done** 2026-12-26, [above](#2026-12-26-three-small-errors) |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Showing the names in the table to the model, so that it picks the right one | A customer's goods, customers and debts would go to a host with every question, and the names of a big shop do not fit | proposed |
+| Changing the instructions until the exam is passed | It would measure how well they fit the exam, and nothing else | proposed |
+
+## 2026-12-25, names in a question are looked for in the table
+
+The owner said yes to the first opportunity of [the section below](#2026-12-25-an-open-model-can-be-connected).
+A name in a question is now looked for among the names in its column, on our own server. "Online" finds
+`online`, "Тошкент" finds `Toshkent`, and the answer says what was read as what. A name that is not there
+is asked about: the person sees what the table has and picks
+([how it works](analyst.md#names-in-a-question)). The eight questions of the exam that name a value give
+the right numbers with both models now, six at once and two after a pick; before, three or four of them
+were answered with "no data". AI stays off on the site.
+
+Decisions:
+
+- **A name that is not in the table is never guessed**, however close another one looks, and nothing is
+  picked in advance. A wrong name gives a wrong number that looks right.
+- The same name in other letters is taken without asking. Questions that everybody answers the same way
+  teach people to press without reading.
+- Asking goes the way that was there: a plan that waits for the person. The model is not asked again, so a
+  pick costs nothing, and the browser sends a position in the stored list, never text.
+- "All with this word in the name" comes first where several names have it: who asks about tea seldom means
+  one packet. It is kept as the word and not as a list, because a message can hold 64 KB.
+- The model still sees none of the names while it plans, and those that were offered are not put into the
+  conversation it reads.
+- The engine and the verifier compare as before. They get the name as the table writes it. New in the
+  engine is only that `contains` takes several words.
+- The results of the exam were not changed. What the matching adds is told apart
+  ([lab](ml-lab.md#results)).
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| A name in another language is not found: "guruch" for "Рис" | The person is asked, and among ten names of a big shop the right one may not be there | The first opportunity below | **Done** 2026-12-26, [above](#2026-12-26-an-exam-of-a-shop-owners-questions-and-goods-named-in-another-language) |
+| "All with this word" takes parts of words too: all with "Чай" has "Чайник" in it | A few other goods in the total | The number of names is shown. Whole words only, when a real file shows the need | **Done** 2026-12-26: "наличные" had "Безналичные" in it |
+| A group cannot be left out ("all but Samsung") or compared with another | The person is asked for one name instead | "Does not contain" in the engine, and groups as sides of a comparison | Later, proposed |
+| Found on the way, and older than this: when the first question of a conversation comes while the file is still being read, the form asks to try again and has forgotten which file was chosen | The file has to be chosen again | Keep the choice, as the question is kept | **Done** 2026-12-26, [above](#2026-12-26-three-small-errors) |
+
+### Opportunities
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| The model writes a name in the languages of our shops ("guruch", "рис", "rice"), and our server takes the one that the table has. The model still sees no names | High if goods are written in one language and asked about in another; real files will show how often | Low to medium. It changes the instructions, so the exam has to be taken again | A local advantage | Together with the second exam | **done** 2026-12-26 |
+| A pick is remembered for the rest of the conversation | Medium: nobody wants to answer the same question twice | Low | Longer conversations | Before anyone but the owner uses it | proposed |
+| A box to search all the names, when the right one is not among the ten | Medium | Low to medium | None by itself | When real use shows how often it happens | proposed |
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Taking the nearest name without asking | When it is the wrong one, the number still looks right and nobody notices | proposed |
+
+## 2026-12-25, an open model can be connected
+
+The owner said yes to connecting an open model, and made a free key for the exam. The product can now
+ask one at any host that speaks `/chat/completions` ([settings](ai.md#an-open-model)). Two Gemma models
+have answered the 90 cases at Google, free of charge: **Gemma 4 31B got 42 of 45 English and 35 of 45
+Uzbek questions right**, Gemma 4 26B 42 and 25 ([results](ml-lab.md#the-exam-at-a-free-host)). AI stays
+off on the site.
+
+Decisions:
+
+- **Gemma 4 31B is the model to go on with**, held to the shape of the answer by the host. 26B answers six
+  times quicker at the same host, but in Uzbek more than four of its answers in ten were wrong, wordless
+  or in English.
+- One adapter for all hosts of open models, not one for each. What it does like OpenAI's (waiting, trying
+  again, errors, keeping the key out of the log) is written once.
+- The exam asks through the product's own adapter, instructions and checks. A model that does well there
+  does well in the product, and nothing has to be written twice.
+- Google's free service is for the exam only. The product refuses its address, and reads the free key
+  under no name.
+- The model is shown the shape of its answer in words too. A host may hold it to the shape without telling
+  it what the fields are called.
+- No temperature is sent to an open model. Its makers name the settings that suit it; at 0, which we ask
+  OpenAI for, Gemma 4 26B repeated a word until it was cut off.
+- The lists of allowed values in a plan now say their type. Google documents it so, and OpenAI
+  [refuses a field without one](https://community.openai.com/t/invalid-schema-for-response-format-schema-must-have-a-type-key/1147207):
+  the first real question to OpenAI would probably have failed.
+- The exam itself was examined first: a made-up model that plans what each case expects passes 90 of 90.
+- The rules of judging changed after the first answers had been seen, and the lab page says how. A result
+  is told twice, by the strict rules and as read by a person.
+- What the answers showed to be wrong in the product was mended at once
+  ([list](ml-lab.md#results)): the check that keeps invented numbers out had a hole.
+
+### Weaknesses
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| The model is not told which values a text column holds, and a value is compared letter by letter | "Onlayn" or "Online" finds nothing in a table that says `online`, and the answer is that there is no data. 3 of the 8 questions that name a value failed so with the better model | Look for the value on our own server and ask back when it is not there, below | **Done** 2026-12-25, [above](#2026-12-25-names-in-a-question-are-looked-for-in-the-table) |
+| The exam asks for one calculation at a time, about four small tables, in today's Latin letters | A good result says little about a shop's own questions, Cyrillic or Russian | A second exam, below | **Done** 2026-12-26, [above](#2026-12-26-an-exam-of-a-shop-owners-questions-and-goods-named-in-another-language) |
+| How quick the model is at a host that is paid is not known. At the free one 63 of 159 answers took longer than the 30 seconds the product waits | A person waits a minute, or sees an error | Ask the chosen host a few questions before switching it on | With the paid host, proposed |
+| The numbers in an explanation are checked, the words around them are not | "More than 16 times" was said for exactly 16 | The table stays above the words, as now. Count such sentences in the second exam | Later, proposed |
+| The page for questions does not say that the question, the column names and the results, with names of customers if the question asks for them, go to a host | A person cannot decide what to ask | One sentence on the page, and a host that keeps nothing | Before anyone but the owner uses it, proposed |
+
+### Opportunities
+
+Those of [the section below](#2026-12-25-shop-files-read-as-people-write-them) stay first; these are new.
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| A value in a question is looked for among the values of the column, on our own server: capital letters, apostrophes and alphabets do not matter, and the answer says what was taken for what. If none fits, the person is shown the values that exist and picks one. The model still sees none of them while it plans | High: people write names as they say them | Medium: the letters are already read alike in files | The difference between "no data" and an answer | Before switching AI on | **done** 2026-12-25 |
+| Questions ready to press, made from the columns of the file ("Which products bring the most money?") | High: an owner does not know what may be asked | Low: the report already recognises the columns | More questions are asked, and they are ones that work | Together with switching AI on | proposed |
+| A second exam: 60 to 100 questions as shop owners ask them, in both Uzbek alphabets and Russian, about tables like theirs. The engine gives the truth | Indirect: shows which model to trust before a customer finds out | Medium, no cost | Also the measure for training | Before anyone but the owner uses it | **done** 2026-12-26 |
+
+Training a model of our own waits for that second exam: what the better model gets wrong in this one is
+little, and nearly each mistake is of another kind.
+
+### Ideas to reject
+
+| Idea | Why | Status |
+| --- | --- | --- |
+| Google's free service for customers' questions, because it costs nothing | People may read them, products learn from them, and its [terms](https://aistudio.google.com/docs/terms) forbid personal data there. It was also too busy to answer in time | proposed |
+| Such a model on the owner's own computer | It has 8 GB of memory. The two that fit passed 2 of 90 cases and 0 of 30 | proposed |
+| Telling the model the values of the columns, so that it writes them right | They are names of customers, products and cities, and all of them would go to the host with every question. Today only those in a result do | proposed |
+
 ## 2026-12-25, shop files read as people write them
 
 The owner said yes to fixing the wrong totals first. The nine weaknesses found
@@ -48,7 +353,7 @@ Decisions:
 | --- | --- | --- | --- | --- | --- |
 | The sales report by itself right after an upload, and profit when the file has a cost column. The columns, the sheet and the cost are recognised now | High: the answer comes before any question | Low to medium | Decides whether people stay after the first minute | Now | proposed |
 | One product in three alphabets, joined by a fixed table of letters | High, and higher from April 2027 | Low to medium | A local advantage | Now, small | proposed |
-| An open model connected as it is and measured with the 90 cases ([lab](ml-lab.md#an-open-model-of-our-own-proposed-2026-12-24)) | High once it answers well in Uzbek | Medium; needs an account, a key and a yes to spending | High | Next | proposed |
+| An open model connected as it is and measured with the 90 cases ([lab](ml-lab.md#an-open-model-of-our-own-proposed-2026-12-24)) | High once it answers well in Uzbek | Medium; needs an account, a key and a yes to spending | High | Next | connected 2026-12-25; the measuring waits for a key |
 
 ### Ideas to reject
 

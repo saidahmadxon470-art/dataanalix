@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataanalix_engine import values
 from dataanalix_engine.names import CODE, number_kind
 
-VERSION = "2"
+VERSION = "3"
 
 HIGH_MISSING_PERCENT = 20
 # A text column is read as numbers or dates when at least this share of its filled cells are.

@@ -26,6 +26,7 @@ Three rules stand above the others:
 | `52.000` or `52,000`, which may be fifty-two | Decided for the whole column: by its other cells, by its name (money, weight, quantity) and by whether the numbers end in zeros. Thousands of pieces of money are likely, thousandths are not. If something still speaks against it, the note asks |
 | Two currencies in one column | Left as text: they must not be added up |
 | `24.12.2026`, `24/12/2026`, `4.12.26`, `24.12.2026 14:35`, `12/24/2026`, `24 dekabr 2026`, `24 дек. 2026 г.` | Read as a date. Whether the day or the month comes first is decided for the whole column; when no day is above 12, the day is taken first and the note asks |
+| `2026-10-31T20:00:00Z`, `2026-10-31 20:00:00 +0300`, `… UTC`: a time with its zone, as web shops and bots save it | Told in Tashkent time, and the note says so. The first of these is one in the morning of 1 November, and counts for November. A day saved as its midnight (`2026-10-31T00:00:00Z`) stays that day |
 | "Jami", "Итого", "Total", "Un jami", "Jami oktabr" and their numbers | Left out, and compared with the sum of the rows they stand under. If they disagree, the note says so |
 | A total without a label, or goods called "Colgate Total" | Told apart by the numbers, the empty cells and the other rows. When that is not enough the row stays and the note asks |
 | Payments, profit and signatures under the last total | Left out |
@@ -73,8 +74,9 @@ Single analyses and answers to questions still say only that the arithmetic matc
 | Notes in the middle of a table | They stay as rows without numbers |
 | A CSV cell that starts with a quoted word and goes on after it, `"Baraka" do'koni`. Excel saves it as `"""Baraka"" do'koni"`, which is read | The file is refused, with a sentence about its quotes: guessing could join rows |
 | `5 kg`, `12 %`, `52 ming`, dates kept as Excel's day numbers | Stay text, or a plain number for the dates |
+| A time from another zone that does not say so, or only names it (`18:40 MSK`) | The first is taken for the shop's own time: nothing in the file shows it. The second stays text |
 | UTF-16 text; the letters қ, ғ and ҳ, which Windows-1251 does not have | Refused; or already lost as `?` when the file was saved |
-| One product written as Shakar, Шакар and Şakar | Three products |
+| One product written as Shakar, Шакар and Şakar | Three products. A question about sugar counts them together ([names](analyst.md#names-in-a-question)) |
 | More than 5,000 rows with a total's label | Those after them are kept, and the note asks |
 
 ## How well it does
@@ -87,6 +89,7 @@ Invented data only; no real shop file was at hand. The scripts are kept beside t
 | One shop's 600 sales saved in 38 ways | 14 right totals, 13 wrong, 11 without an answer | 37 right, 0 wrong, 1 without an answer (months side by side) |
 | 5,000 random files: language, separator, notation, dates, order and names of columns, totals, notes above and below | not measured | 0 wrong; 13 without an answer; 618 right, with a request to check something |
 | 35 files made to mislead: goods called "Total", receipt numbers, stock lists, prices in dollars | not measured | 0 misread |
+| 807 random files whose times carry a zone, in eleven ways: the sum of each month and day | no months at all | 806 right, 0 wrong; 1 asks which comes first, the day or the month (2026-12-26) |
 | 432 sums, means, shares and rankings, both ways of calculating | 0 wrong | 0 wrong |
 | Shops in which nothing changed: how often the report says "rose" or "fell" | 120 of 120 | 80 of 5,400 (1.5 %) |
 | The same shops: an incomplete week called the weakest | 119 of 120 | 0 |

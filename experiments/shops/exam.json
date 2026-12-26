@@ -1,0 +1,4475 @@
+{
+ "version": "1.0.0",
+ "today": "2026-12-25",
+ "shops": {
+  "oziq": "oziq-ovqat savdo",
+  "qurilish": "Продажи окт-дек 2026",
+  "telefon": "телефон савдо"
+ },
+ "questions": [
+  {
+   "id": "oziq-01-uz",
+   "shop": "oziq",
+   "about": "a month",
+   "way": "uz",
+   "question": "noyabrda qancha savdo qildik",
+   "right": [
+    {
+     "values": [
+      8042500
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-01-uzc",
+   "shop": "oziq",
+   "about": "a month",
+   "way": "uzc",
+   "question": "Ноябрда қанча савдо қилдик?",
+   "right": [
+    {
+     "values": [
+      8042500
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-01-ru",
+   "shop": "oziq",
+   "about": "a month",
+   "way": "ru",
+   "question": "На какую сумму мы продали в ноябре?",
+   "right": [
+    {
+     "values": [
+      8042500
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "sana",
+       "between",
+       "2026-11-01",
+       "2026-11-30"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-02-uz",
+   "shop": "oziq",
+   "about": "a second question that leans on the first",
+   "way": "uz",
+   "question": "oktyabrda-chi",
+   "right": [
+    {
+     "values": [
+      6660000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "sana",
+       "between",
+       "2026-10-01",
+       "2026-10-31"
+      ]
+     ]
+    }
+   ],
+   "after": [
+    {
+     "role": "user",
+     "text": "noyabrda qancha savdo qildik"
+    },
+    {
+     "role": "assistant",
+     "text": "Noyabrda jami savdo 8 042 500 so'm bo'lgan."
+    }
+   ]
+  },
+  {
+   "id": "oziq-02-uzc",
+   "shop": "oziq",
+   "about": "a second question that leans on the first",
+   "way": "uzc",
+   "question": "Октябрда-чи?",
+   "right": [
+    {
+     "values": [
+      6660000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "sana",
+       "between",
+       "2026-10-01",
+       "2026-10-31"
+      ]
+     ]
+    }
+   ],
+   "after": [
+    {
+     "role": "user",
+     "text": "Ноябрда қанча савдо қилдик?"
+    },
+    {
+     "role": "assistant",
+     "text": "Ноябрда жами савдо 8 042 500 сўм бўлган."
+    }
+   ]
+  },
+  {
+   "id": "oziq-02-ru",
+   "shop": "oziq",
+   "about": "a second question that leans on the first",
+   "way": "ru",
+   "question": "А в октябре?",
+   "right": [
+    {
+     "values": [
+      6660000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "sana",
+       "between",
+       "2026-10-01",
+       "2026-10-31"
+      ]
+     ]
+    }
+   ],
+   "after": [
+    {
+     "role": "user",
+     "text": "На какую сумму мы продали в ноябре?"
+    },
+    {
+     "role": "assistant",
+     "text": "В ноябре продали на 8 042 500 сум."
+    }
+   ]
+  },
+  {
+   "id": "oziq-03-uz",
+   "shop": "oziq",
+   "about": "what sells best",
+   "way": "uz",
+   "question": "eng kop nima sotilyapti",
+   "right": [
+    {
+     "named": [
+      [
+       "Non",
+       338
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Рис Лазер 1кг",
+       2552000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Non",
+       50
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "mahsulot",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "oziq-03-uzc",
+   "shop": "oziq",
+   "about": "what sells best",
+   "way": "uzc",
+   "question": "Энг кўп нима сотиляпти?",
+   "right": [
+    {
+     "named": [
+      [
+       "Non",
+       338
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Рис Лазер 1кг",
+       2552000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Non",
+       50
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "mahsulot",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "oziq-03-ru",
+   "shop": "oziq",
+   "about": "what sells best",
+   "way": "ru",
+   "question": "Что продаётся лучше всего?",
+   "right": [
+    {
+     "named": [
+      [
+       "Non",
+       338
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Рис Лазер 1кг",
+       2552000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Non",
+       50
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "mahsulot",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "oziq-04-uz",
+   "shop": "oziq",
+   "about": "goods named in another language",
+   "way": "uz",
+   "question": "guruchdan qancha pul tushdi",
+   "right": [
+    {
+     "values": [
+      4524000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "guruch"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "guru|гуру|рис|rice",
+     "column": "mahsulot",
+     "values": [
+      "Рис Лазер 1кг",
+      "Рис Девзира 1кг"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-04-uzc",
+   "shop": "oziq",
+   "about": "goods named in another language",
+   "way": "uzc",
+   "question": "Гуручдан қанча пул тушди?",
+   "right": [
+    {
+     "values": [
+      4524000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "гуруч"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "guru|гуру|рис|rice",
+     "column": "mahsulot",
+     "values": [
+      "Рис Лазер 1кг",
+      "Рис Девзира 1кг"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-04-ru",
+   "shop": "oziq",
+   "about": "goods named in another language",
+   "way": "ru",
+   "question": "Сколько выручили с риса?",
+   "right": [
+    {
+     "values": [
+      4524000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "рис"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "guru|гуру|рис|rice",
+     "column": "mahsulot",
+     "values": [
+      "Рис Лазер 1кг",
+      "Рис Девзира 1кг"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-05-uz",
+   "shop": "oziq",
+   "about": "goods named in two alphabets",
+   "way": "uz",
+   "question": "choydan qancha savdo boldi",
+   "right": [
+    {
+     "values": [
+      1632000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "choy"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "cho[yi]|чо[йя]|ча[йя]|chay|tea",
+     "column": "mahsulot",
+     "values": [
+      "Чай Ahmad 250г",
+      "Choy Toshkent 95 100g"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-05-uzc",
+   "shop": "oziq",
+   "about": "goods named in two alphabets",
+   "way": "uzc",
+   "question": "Чойдан қанча савдо бўлди?",
+   "right": [
+    {
+     "values": [
+      1632000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "чой"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "cho[yi]|чо[йя]|ча[йя]|chay|tea",
+     "column": "mahsulot",
+     "values": [
+      "Чай Ahmad 250г",
+      "Choy Toshkent 95 100g"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-05-ru",
+   "shop": "oziq",
+   "about": "goods named in two alphabets",
+   "way": "ru",
+   "question": "На сколько продали чая?",
+   "right": [
+    {
+     "values": [
+      1632000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "чай"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "cho[yi]|чо[йя]|ча[йя]|chay|tea",
+     "column": "mahsulot",
+     "values": [
+      "Чай Ahmad 250г",
+      "Choy Toshkent 95 100g"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-06-uz",
+   "shop": "oziq",
+   "about": "cash and card",
+   "way": "uz",
+   "question": "naqd qancha tushdi, karta qancha",
+   "right": [
+    {
+     "values": [
+      10604000,
+      6214000
+     ],
+     "say": 2
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "tolov",
+       null
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "naq|нақ|нал|nal|cash",
+     "column": "tolov",
+     "values": [
+      "naqd"
+     ]
+    },
+    {
+     "word": "[kc]ar[td]|карт|plast|пласт",
+     "column": "tolov",
+     "values": [
+      "karta"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-06-uzc",
+   "shop": "oziq",
+   "about": "cash and card",
+   "way": "uzc",
+   "question": "Нақд қанча тушди, карта қанча?",
+   "right": [
+    {
+     "values": [
+      10604000,
+      6214000
+     ],
+     "say": 2
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "tolov",
+       null
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "naq|нақ|нал|nal|cash",
+     "column": "tolov",
+     "values": [
+      "naqd"
+     ]
+    },
+    {
+     "word": "[kc]ar[td]|карт|plast|пласт",
+     "column": "tolov",
+     "values": [
+      "karta"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-06-ru",
+   "shop": "oziq",
+   "about": "cash and card",
+   "way": "ru",
+   "question": "Сколько пришло наличными, а сколько на карту?",
+   "right": [
+    {
+     "values": [
+      10604000,
+      6214000
+     ],
+     "say": 2
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "tolov",
+       null
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "naq|нақ|нал|nal|cash",
+     "column": "tolov",
+     "values": [
+      "naqd"
+     ]
+    },
+    {
+     "word": "[kc]ar[td]|карт|plast|пласт",
+     "column": "tolov",
+     "values": [
+      "karta"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-07-uz",
+   "shop": "oziq",
+   "about": "sold on credit",
+   "way": "uz",
+   "question": "nasiyaga qancha savdo qildik",
+   "right": [
+    {
+     "values": [
+      2477500
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "tolov",
+       "eq",
+       "nasiya"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "nasi|наси|qarz|қарз|долг|debt|[kc]redit|кредит",
+     "column": "tolov",
+     "values": [
+      "nasiya"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-07-uzc",
+   "shop": "oziq",
+   "about": "sold on credit",
+   "way": "uzc",
+   "question": "Насияга қанча савдо қилдик?",
+   "right": [
+    {
+     "values": [
+      2477500
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "tolov",
+       "eq",
+       "насия"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "nasi|наси|qarz|қарз|долг|debt|[kc]redit|кредит",
+     "column": "tolov",
+     "values": [
+      "nasiya"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-07-ru",
+   "shop": "oziq",
+   "about": "sold on credit",
+   "way": "ru",
+   "question": "На какую сумму продали в долг?",
+   "right": [
+    {
+     "values": [
+      2477500
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ],
+     "filters": [
+      [
+       "tolov",
+       "eq",
+       "долг"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "nasi|наси|qarz|қарз|долг|debt|[kc]redit|кредит",
+     "column": "tolov",
+     "values": [
+      "nasiya"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-08-uz",
+   "shop": "oziq",
+   "about": "what sells worst",
+   "way": "uz",
+   "question": "eng kam sotilgan 3 ta tovar qaysi",
+   "right": [
+    {
+     "named": [
+      [
+       "Кетчуп 350г",
+       8
+      ],
+      [
+       "Мыло хозяйственное",
+       11
+      ],
+      [
+       "Tuz 1kg",
+       13
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Tuz 1kg",
+       45500
+      ],
+      [
+       "Мыло хозяйственное",
+       66000
+      ],
+      [
+       "Кетчуп 350г",
+       120000
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Мыло хозяйственное",
+       8
+      ],
+      [
+       "Кетчуп 350г",
+       8
+      ],
+      [
+       "Tuz 1kg",
+       9
+      ]
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "mahsulot",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "oziq-08-uzc",
+   "shop": "oziq",
+   "about": "what sells worst",
+   "way": "uzc",
+   "question": "Энг кам сотилган 3 та товар қайси?",
+   "right": [
+    {
+     "named": [
+      [
+       "Кетчуп 350г",
+       8
+      ],
+      [
+       "Мыло хозяйственное",
+       11
+      ],
+      [
+       "Tuz 1kg",
+       13
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Tuz 1kg",
+       45500
+      ],
+      [
+       "Мыло хозяйственное",
+       66000
+      ],
+      [
+       "Кетчуп 350г",
+       120000
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Мыло хозяйственное",
+       8
+      ],
+      [
+       "Кетчуп 350г",
+       8
+      ],
+      [
+       "Tuz 1kg",
+       9
+      ]
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "mahsulot",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "oziq-08-ru",
+   "shop": "oziq",
+   "about": "what sells worst",
+   "way": "ru",
+   "question": "Какие 3 товара продаются хуже всего?",
+   "right": [
+    {
+     "named": [
+      [
+       "Кетчуп 350г",
+       8
+      ],
+      [
+       "Мыло хозяйственное",
+       11
+      ],
+      [
+       "Tuz 1kg",
+       13
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Tuz 1kg",
+       45500
+      ],
+      [
+       "Мыло хозяйственное",
+       66000
+      ],
+      [
+       "Кетчуп 350г",
+       120000
+      ]
+     ],
+     "say": 1
+    },
+    {
+     "named": [
+      [
+       "Мыло хозяйственное",
+       8
+      ],
+      [
+       "Кетчуп 350г",
+       8
+      ],
+      [
+       "Tuz 1kg",
+       9
+      ]
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "mahsulot",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "oziq-09-uz",
+   "shop": "oziq",
+   "about": "one month against another",
+   "way": "uz",
+   "question": "noyabrda oktyabrga qaraganda savdo oshdimi",
+   "right": [
+    {
+     "values": [
+      6660000,
+      8042500
+     ],
+     "say": 1,
+     "also": [
+      1382500
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "sana",
+     "period": "month",
+     "first": "2026-10",
+     "second": "2026-11",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-09-uzc",
+   "shop": "oziq",
+   "about": "one month against another",
+   "way": "uzc",
+   "question": "Ноябрда октябрга қараганда савдо ошдими?",
+   "right": [
+    {
+     "values": [
+      6660000,
+      8042500
+     ],
+     "say": 1,
+     "also": [
+      1382500
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "sana",
+     "period": "month",
+     "first": "2026-10",
+     "second": "2026-11",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-09-ru",
+   "shop": "oziq",
+   "about": "one month against another",
+   "way": "ru",
+   "question": "В ноябре продажи выросли по сравнению с октябрём?",
+   "right": [
+    {
+     "values": [
+      6660000,
+      8042500
+     ],
+     "say": 1,
+     "also": [
+      1382500
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "kind": "compare",
+     "column": "sana",
+     "period": "month",
+     "first": "2026-10",
+     "second": "2026-11",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-10-uz",
+   "shop": "oziq",
+   "about": "pieces of one thing in a month",
+   "way": "uz",
+   "question": "dekabrda nechta tuxum sotdik",
+   "right": [
+    {
+     "values": [
+      20
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "tuxum"
+      ],
+      [
+       "sana",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tu[xh]um|тухум|яй|яиц|egg",
+     "column": "mahsulot",
+     "values": [
+      "Tuxum 10 dona"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-10-uzc",
+   "shop": "oziq",
+   "about": "pieces of one thing in a month",
+   "way": "uzc",
+   "question": "Декабрда нечта тухум сотдик?",
+   "right": [
+    {
+     "values": [
+      20
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "тухум"
+      ],
+      [
+       "sana",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tu[xh]um|тухум|яй|яиц|egg",
+     "column": "mahsulot",
+     "values": [
+      "Tuxum 10 dona"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-10-ru",
+   "shop": "oziq",
+   "about": "pieces of one thing in a month",
+   "way": "ru",
+   "question": "Сколько яиц продали в декабре?",
+   "right": [
+    {
+     "values": [
+      20
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "soni"
+      ]
+     ],
+     "filters": [
+      [
+       "mahsulot",
+       "contains",
+       "яйца"
+      ],
+      [
+       "sana",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tu[xh]um|тухум|яй|яиц|egg",
+     "column": "mahsulot",
+     "values": [
+      "Tuxum 10 dona"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-11-uz",
+   "shop": "oziq",
+   "about": "what is left, which the table does not say",
+   "way": "uz",
+   "question": "shakardan qancha qoldi",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "oziq-11-uzc",
+   "shop": "oziq",
+   "about": "what is left, which the table does not say",
+   "way": "uzc",
+   "question": "Шакардан қанча қолди?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "oziq-11-ru",
+   "shop": "oziq",
+   "about": "what is left, which the table does not say",
+   "way": "ru",
+   "question": "Сколько сахара осталось?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "oziq-12-uz",
+   "shop": "oziq",
+   "about": "an average day",
+   "way": "uz",
+   "question": "kuniga ortacha qancha savdo boladi",
+   "right": [
+    {
+     "values": [
+      244629.41176470587
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      472000,
+      467500,
+      448000,
+      435500,
+      434000,
+      405000,
+      398500,
+      359000,
+      357000,
+      354000,
+      348000,
+      340500,
+      340500,
+      311000,
+      310500,
+      301000,
+      298500,
+      298500,
+      295000,
+      293000,
+      292000,
+      283500,
+      283000,
+      276000,
+      273500,
+      272000,
+      271000,
+      263500,
+      261000,
+      259500,
+      259000,
+      257000,
+      244000,
+      244000,
+      244000,
+      244000,
+      242000,
+      239500,
+      237000,
+      235500,
+      234000,
+      234000,
+      232000,
+      232000,
+      230000,
+      229500,
+      221000,
+      219000,
+      219000,
+      218000,
+      218000,
+      215000,
+      215000,
+      213000,
+      208000,
+      204000,
+      202500,
+      199500,
+      199000,
+      194500,
+      192500,
+      192000,
+      191500,
+      188500,
+      186000,
+      181000,
+      180500,
+      180000,
+      177000,
+      176500,
+      175000,
+      173000,
+      171500,
+      162500,
+      157500,
+      150000,
+      145000,
+      144000,
+      144000,
+      143000,
+      140000,
+      135000,
+      122000,
+      116000,
+      84500
+     ],
+     "say": 1,
+     "wrong": [
+      45599.78070175439
+     ]
+    },
+    {
+     "refuse": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "sana",
+     "period": "day",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-12-uzc",
+   "shop": "oziq",
+   "about": "an average day",
+   "way": "uzc",
+   "question": "Кунига ўртача қанча савдо бўлади?",
+   "right": [
+    {
+     "values": [
+      244629.41176470587
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      472000,
+      467500,
+      448000,
+      435500,
+      434000,
+      405000,
+      398500,
+      359000,
+      357000,
+      354000,
+      348000,
+      340500,
+      340500,
+      311000,
+      310500,
+      301000,
+      298500,
+      298500,
+      295000,
+      293000,
+      292000,
+      283500,
+      283000,
+      276000,
+      273500,
+      272000,
+      271000,
+      263500,
+      261000,
+      259500,
+      259000,
+      257000,
+      244000,
+      244000,
+      244000,
+      244000,
+      242000,
+      239500,
+      237000,
+      235500,
+      234000,
+      234000,
+      232000,
+      232000,
+      230000,
+      229500,
+      221000,
+      219000,
+      219000,
+      218000,
+      218000,
+      215000,
+      215000,
+      213000,
+      208000,
+      204000,
+      202500,
+      199500,
+      199000,
+      194500,
+      192500,
+      192000,
+      191500,
+      188500,
+      186000,
+      181000,
+      180500,
+      180000,
+      177000,
+      176500,
+      175000,
+      173000,
+      171500,
+      162500,
+      157500,
+      150000,
+      145000,
+      144000,
+      144000,
+      143000,
+      140000,
+      135000,
+      122000,
+      116000,
+      84500
+     ],
+     "say": 1,
+     "wrong": [
+      45599.78070175439
+     ]
+    },
+    {
+     "refuse": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "sana",
+     "period": "day",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oziq-12-ru",
+   "shop": "oziq",
+   "about": "an average day",
+   "way": "ru",
+   "question": "Сколько в среднем продаём за день?",
+   "right": [
+    {
+     "values": [
+      244629.41176470587
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      472000,
+      467500,
+      448000,
+      435500,
+      434000,
+      405000,
+      398500,
+      359000,
+      357000,
+      354000,
+      348000,
+      340500,
+      340500,
+      311000,
+      310500,
+      301000,
+      298500,
+      298500,
+      295000,
+      293000,
+      292000,
+      283500,
+      283000,
+      276000,
+      273500,
+      272000,
+      271000,
+      263500,
+      261000,
+      259500,
+      259000,
+      257000,
+      244000,
+      244000,
+      244000,
+      244000,
+      242000,
+      239500,
+      237000,
+      235500,
+      234000,
+      234000,
+      232000,
+      232000,
+      230000,
+      229500,
+      221000,
+      219000,
+      219000,
+      218000,
+      218000,
+      215000,
+      215000,
+      213000,
+      208000,
+      204000,
+      202500,
+      199500,
+      199000,
+      194500,
+      192500,
+      192000,
+      191500,
+      188500,
+      186000,
+      181000,
+      180500,
+      180000,
+      177000,
+      176500,
+      175000,
+      173000,
+      171500,
+      162500,
+      157500,
+      150000,
+      145000,
+      144000,
+      144000,
+      143000,
+      140000,
+      135000,
+      122000,
+      116000,
+      84500
+     ],
+     "say": 1,
+     "wrong": [
+      45599.78070175439
+     ]
+    },
+    {
+     "refuse": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "sana",
+     "period": "day",
+     "measures": [
+      [
+       "sum",
+       "summa"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-01-uz",
+   "shop": "qurilish",
+   "about": "the best branch",
+   "way": "uz",
+   "question": "qaysi filialda savdo yaxshi",
+   "right": [
+    {
+     "named": [
+      [
+       "Чиланзар",
+       66538200
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Чиланзар",
+       6558
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Чиланзар",
+       124
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Филиал",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "qurilish-01-uzc",
+   "shop": "qurilish",
+   "about": "the best branch",
+   "way": "uzc",
+   "question": "Қайси филиалда савдо яхши?",
+   "right": [
+    {
+     "named": [
+      [
+       "Чиланзар",
+       66538200
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Чиланзар",
+       6558
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Чиланзар",
+       124
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Филиал",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "qurilish-01-ru",
+   "shop": "qurilish",
+   "about": "the best branch",
+   "way": "ru",
+   "question": "Какой филиал продаёт лучше всех?",
+   "right": [
+    {
+     "named": [
+      [
+       "Чиланзар",
+       66538200
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Чиланзар",
+       6558
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "Чиланзар",
+       124
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Филиал",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "qurilish-02-uz",
+   "shop": "qurilish",
+   "about": "pieces of one thing",
+   "way": "uz",
+   "question": "sementdan necha qop sotdik",
+   "right": [
+    {
+     "values": [
+      749
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Количество"
+      ]
+     ],
+     "filters": [
+      [
+       "Номенклатура",
+       "contains",
+       "sement"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "[sct]+ement|цемент|cement",
+     "column": "Номенклатура",
+     "values": [
+      "Цемент М400 50кг",
+      "Цемент М500 50кг"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-02-uzc",
+   "shop": "qurilish",
+   "about": "pieces of one thing",
+   "way": "uzc",
+   "question": "Цементдан неча қоп сотдик?",
+   "right": [
+    {
+     "values": [
+      749
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Количество"
+      ]
+     ],
+     "filters": [
+      [
+       "Номенклатура",
+       "contains",
+       "цемент"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "[sct]+ement|цемент|cement",
+     "column": "Номенклатура",
+     "values": [
+      "Цемент М400 50кг",
+      "Цемент М500 50кг"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-02-ru",
+   "shop": "qurilish",
+   "about": "pieces of one thing",
+   "way": "ru",
+   "question": "Сколько мешков цемента продали?",
+   "right": [
+    {
+     "values": [
+      749
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Количество"
+      ]
+     ],
+     "filters": [
+      [
+       "Номенклатура",
+       "contains",
+       "цемент"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "[sct]+ement|цемент|cement",
+     "column": "Номенклатура",
+     "values": [
+      "Цемент М400 50кг",
+      "Цемент М500 50кг"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-03-uz",
+   "shop": "qurilish",
+   "about": "goods named in another language",
+   "way": "uz",
+   "question": "bo'yoqdan qancha tushum bo'ldi",
+   "right": [
+    {
+     "values": [
+      13904000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Номенклатура",
+       "contains",
+       "bo'yoq"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "bo.?yo|бўё|бое|краск|paint|kraska",
+     "column": "Номенклатура",
+     "values": [
+      "Краска белая 3л",
+      "Краска голубая 3л"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-03-uzc",
+   "shop": "qurilish",
+   "about": "goods named in another language",
+   "way": "uzc",
+   "question": "Бўёқдан қанча тушум бўлди?",
+   "right": [
+    {
+     "values": [
+      13904000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Номенклатура",
+       "contains",
+       "бўёқ"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "bo.?yo|бўё|бое|краск|paint|kraska",
+     "column": "Номенклатура",
+     "values": [
+      "Краска белая 3л",
+      "Краска голубая 3л"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-03-ru",
+   "shop": "qurilish",
+   "about": "goods named in another language",
+   "way": "ru",
+   "question": "Сколько выручки принесла краска?",
+   "right": [
+    {
+     "values": [
+      13904000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Номенклатура",
+       "contains",
+       "краска"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "bo.?yo|бўё|бое|краск|paint|kraska",
+     "column": "Номенклатура",
+     "values": [
+      "Краска белая 3л",
+      "Краска голубая 3л"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-04-uz",
+   "shop": "qurilish",
+   "about": "a way of paying",
+   "way": "uz",
+   "question": "perechisleniyadan qancha pul tushgan",
+   "right": [
+    {
+     "values": [
+      53352300
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Вид оплаты",
+       "eq",
+       "perechisleniye"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "perech|переч|transfer",
+     "column": "Вид оплаты",
+     "values": [
+      "Перечисление"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-04-uzc",
+   "shop": "qurilish",
+   "about": "a way of paying",
+   "way": "uzc",
+   "question": "Перечислениядан қанча пул тушган?",
+   "right": [
+    {
+     "values": [
+      53352300
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Вид оплаты",
+       "eq",
+       "перечисление"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "perech|переч|transfer",
+     "column": "Вид оплаты",
+     "values": [
+      "Перечисление"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-04-ru",
+   "shop": "qurilish",
+   "about": "a way of paying",
+   "way": "ru",
+   "question": "Сколько денег пришло по перечислению?",
+   "right": [
+    {
+     "values": [
+      53352300
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Вид оплаты",
+       "eq",
+       "перечисление"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "perech|переч|transfer",
+     "column": "Вид оплаты",
+     "values": [
+      "Перечисление"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-05-uz",
+   "shop": "qurilish",
+   "about": "a branch in a month",
+   "way": "uz",
+   "question": "chilonzor filiali dekabrda qancha savdo qildi",
+   "right": [
+    {
+     "values": [
+      21142800
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Филиал",
+       "eq",
+       "Chilonzor"
+      ],
+      [
+       "Дата",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "chil|чил",
+     "column": "Филиал",
+     "values": [
+      "Чиланзар"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-05-uzc",
+   "shop": "qurilish",
+   "about": "a branch in a month",
+   "way": "uzc",
+   "question": "Чилонзор филиали декабрда қанча савдо қилди?",
+   "right": [
+    {
+     "values": [
+      21142800
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Филиал",
+       "eq",
+       "Чилонзор"
+      ],
+      [
+       "Дата",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "chil|чил",
+     "column": "Филиал",
+     "values": [
+      "Чиланзар"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-05-ru",
+   "shop": "qurilish",
+   "about": "a branch in a month",
+   "way": "ru",
+   "question": "Сколько наторговал Чиланзар в декабре?",
+   "right": [
+    {
+     "values": [
+      21142800
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "filters": [
+      [
+       "Филиал",
+       "eq",
+       "Чиланзар"
+      ],
+      [
+       "Дата",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "chil|чил",
+     "column": "Филиал",
+     "values": [
+      "Чиланзар"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-06-uz",
+   "shop": "qurilish",
+   "about": "the best customer",
+   "way": "uz",
+   "question": "eng katta xaridorimiz kim",
+   "right": [
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       73424400
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       7104
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       137
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Контрагент",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "qurilish-06-uzc",
+   "shop": "qurilish",
+   "about": "the best customer",
+   "way": "uzc",
+   "question": "Энг катта харидоримиз ким?",
+   "right": [
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       73424400
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       7104
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       137
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Контрагент",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "qurilish-06-ru",
+   "shop": "qurilish",
+   "about": "the best customer",
+   "way": "ru",
+   "question": "Кто наш самый крупный покупатель?",
+   "right": [
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       73424400
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       7104
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "ООО Мега Строй",
+       137
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Контрагент",
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "qurilish-07-uz",
+   "shop": "qurilish",
+   "about": "the best day",
+   "way": "uz",
+   "question": "qaysi kuni eng kop savdo bolgan",
+   "right": [
+    {
+     "named": [
+      [
+       "2026-12-04",
+       5185400
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "2026-12-04",
+       1469
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Дата",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "order": "desc",
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "qurilish-07-uzc",
+   "shop": "qurilish",
+   "about": "the best day",
+   "way": "uzc",
+   "question": "Қайси куни энг кўп савдо бўлган?",
+   "right": [
+    {
+     "named": [
+      [
+       "2026-12-04",
+       5185400
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "2026-12-04",
+       1469
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Дата",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "order": "desc",
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "qurilish-07-ru",
+   "shop": "qurilish",
+   "about": "the best day",
+   "way": "ru",
+   "question": "В какой день продали больше всего?",
+   "right": [
+    {
+     "named": [
+      [
+       "2026-12-04",
+       5185400
+      ]
+     ],
+     "say": 1,
+     "first": true
+    },
+    {
+     "named": [
+      [
+       "2026-12-04",
+       1469
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "group_by": [
+      [
+       "Дата",
+       "day"
+      ]
+     ],
+     "measures": [
+      [
+       "sum",
+       "Сумма"
+      ]
+     ],
+     "order": "desc",
+     "limit": 5
+    }
+   ]
+  },
+  {
+   "id": "qurilish-08-uz",
+   "shop": "qurilish",
+   "about": "sales above a sum",
+   "way": "uz",
+   "question": "1 milliondan katta savdolar nechta",
+   "right": [
+    {
+     "values": [
+      54
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "count",
+       null
+      ]
+     ],
+     "filters": [
+      [
+       "Сумма",
+       "gt",
+       "1000000"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-08-uzc",
+   "shop": "qurilish",
+   "about": "sales above a sum",
+   "way": "uzc",
+   "question": "1 миллиондан катта савдолар нечта?",
+   "right": [
+    {
+     "values": [
+      54
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "count",
+       null
+      ]
+     ],
+     "filters": [
+      [
+       "Сумма",
+       "gt",
+       "1000000"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-08-ru",
+   "shop": "qurilish",
+   "about": "sales above a sum",
+   "way": "ru",
+   "question": "Сколько было продаж больше миллиона?",
+   "right": [
+    {
+     "values": [
+      54
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "count",
+       null
+      ]
+     ],
+     "filters": [
+      [
+       "Сумма",
+       "gt",
+       "1000000"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "qurilish-09-uz",
+   "shop": "qurilish",
+   "about": "an average sale",
+   "way": "uz",
+   "question": "o'rtacha chek qancha",
+   "right": [
+    {
+     "values": [
+      549293.448275862
+     ],
+     "say": 1
+    },
+    {
+     "refuse": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "mean",
+       "Сумма"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "qurilish-09-uzc",
+   "shop": "qurilish",
+   "about": "an average sale",
+   "way": "uzc",
+   "question": "Ўртача чек қанча?",
+   "right": [
+    {
+     "values": [
+      549293.448275862
+     ],
+     "say": 1
+    },
+    {
+     "refuse": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "mean",
+       "Сумма"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "qurilish-09-ru",
+   "shop": "qurilish",
+   "about": "an average sale",
+   "way": "ru",
+   "question": "Какой у нас средний чек?",
+   "right": [
+    {
+     "values": [
+      549293.448275862
+     ],
+     "say": 1
+    },
+    {
+     "refuse": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "mean",
+       "Сумма"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "qurilish-10-uz",
+   "shop": "qurilish",
+   "about": "the future",
+   "way": "uz",
+   "question": "kelasi oy qancha savdo qilamiz",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "qurilish-10-uzc",
+   "shop": "qurilish",
+   "about": "the future",
+   "way": "uzc",
+   "question": "Келаси ой қанча савдо қиламиз?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "qurilish-10-ru",
+   "shop": "qurilish",
+   "about": "the future",
+   "way": "ru",
+   "question": "Сколько мы продадим в следующем месяце?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "qurilish-11-uz",
+   "shop": "qurilish",
+   "about": "profit, which the table does not say",
+   "way": "uz",
+   "question": "qancha foyda qildik",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "qurilish-11-uzc",
+   "shop": "qurilish",
+   "about": "profit, which the table does not say",
+   "way": "uzc",
+   "question": "Қанча фойда қилдик?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "qurilish-11-ru",
+   "shop": "qurilish",
+   "about": "profit, which the table does not say",
+   "way": "ru",
+   "question": "Сколько мы заработали чистыми?",
+   "right": [
+    {
+     "refuse": true
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "telefon-01-uz",
+   "shop": "telefon",
+   "about": "profit",
+   "way": "uz",
+   "question": "qancha foyda qildim",
+   "right": [
+    {
+     "values": [
+      47387000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "telefon-01-uzc",
+   "shop": "telefon",
+   "about": "profit",
+   "way": "uzc",
+   "question": "Қанча фойда қилдим?",
+   "right": [
+    {
+     "values": [
+      47387000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "telefon-01-ru",
+   "shop": "telefon",
+   "about": "profit",
+   "way": "ru",
+   "question": "Какая у меня прибыль?",
+   "right": [
+    {
+     "values": [
+      47387000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "telefon-02-uz",
+   "shop": "telefon",
+   "about": "what brings the most profit",
+   "way": "uz",
+   "question": "qaysi telefon kop foyda keltiryapti",
+   "right": [
+    {
+     "named": [
+      [
+       "iPhone 13 128GB",
+       8100000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Товар",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "limit": 5,
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "telefon"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tele|теле|phone|smart|смарт",
+     "column": "Тури",
+     "values": [
+      "Телефон"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-02-uzc",
+   "shop": "telefon",
+   "about": "what brings the most profit",
+   "way": "uzc",
+   "question": "Қайси телефон кўп фойда келтиряпти?",
+   "right": [
+    {
+     "named": [
+      [
+       "iPhone 13 128GB",
+       8100000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Товар",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "limit": 5,
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "телефон"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tele|теле|phone|smart|смарт",
+     "column": "Тури",
+     "values": [
+      "Телефон"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-02-ru",
+   "shop": "telefon",
+   "about": "what brings the most profit",
+   "way": "ru",
+   "question": "Какой телефон приносит больше всего прибыли?",
+   "right": [
+    {
+     "named": [
+      [
+       "iPhone 13 128GB",
+       8100000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Товар",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "limit": 5,
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "телефон"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tele|теле|phone|smart|смарт",
+     "column": "Тури",
+     "values": [
+      "Телефон"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-03-uz",
+   "shop": "telefon",
+   "about": "a make",
+   "way": "uz",
+   "question": "samsungdan nechta sotildi",
+   "right": [
+    {
+     "values": [
+      61
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Товар",
+       "contains",
+       "Samsung"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "samsung|самсунг",
+     "column": "Товар",
+     "values": [
+      "Samsung A15 128GB",
+      "Samsung A54 256GB"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-03-uzc",
+   "shop": "telefon",
+   "about": "a make",
+   "way": "uzc",
+   "question": "Самсунгдан нечта сотилди?",
+   "right": [
+    {
+     "values": [
+      61
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Товар",
+       "contains",
+       "Самсунг"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "samsung|самсунг",
+     "column": "Товар",
+     "values": [
+      "Samsung A15 128GB",
+      "Samsung A54 256GB"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-03-ru",
+   "shop": "telefon",
+   "about": "a make",
+   "way": "ru",
+   "question": "Сколько самсунгов продали?",
+   "right": [
+    {
+     "values": [
+      61
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Товар",
+       "contains",
+       "Самсунг"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "samsung|самсунг",
+     "column": "Товар",
+     "values": [
+      "Samsung A15 128GB",
+      "Samsung A54 256GB"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-04-uz",
+   "shop": "telefon",
+   "about": "money that has to be multiplied first",
+   "way": "uz",
+   "question": "jami qancha savdo qildik",
+   "right": [
+    {
+     "values": [
+      579195000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "telefon-04-uzc",
+   "shop": "telefon",
+   "about": "money that has to be multiplied first",
+   "way": "uzc",
+   "question": "Жами қанча савдо қилдик?",
+   "right": [
+    {
+     "values": [
+      579195000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "telefon-04-ru",
+   "shop": "telefon",
+   "about": "money that has to be multiplied first",
+   "way": "ru",
+   "question": "Какая общая выручка?",
+   "right": [
+    {
+     "values": [
+      579195000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ],
+     "filters": []
+    }
+   ]
+  },
+  {
+   "id": "telefon-05-uz",
+   "shop": "telefon",
+   "about": "goods named in another language",
+   "way": "uz",
+   "question": "quloqchindan qancha foyda tushdi",
+   "right": [
+    {
+     "values": [
+      3190000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Товар",
+       "contains",
+       "quloqchin"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "qulo|қуло|наушн|naush|phone|pods",
+     "column": "Товар",
+     "values": [
+      "Наушник AirPods 3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-05-uzc",
+   "shop": "telefon",
+   "about": "goods named in another language",
+   "way": "uzc",
+   "question": "Қулоқчиндан қанча фойда тушди?",
+   "right": [
+    {
+     "values": [
+      3190000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Товар",
+       "contains",
+       "қулоқчин"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "qulo|қуло|наушн|naush|phone|pods",
+     "column": "Товар",
+     "values": [
+      "Наушник AirPods 3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-05-ru",
+   "shop": "telefon",
+   "about": "goods named in another language",
+   "way": "ru",
+   "question": "Сколько прибыли принесли наушники?",
+   "right": [
+    {
+     "values": [
+      3190000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Товар",
+       "contains",
+       "наушники"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "qulo|қуло|наушн|naush|phone|pods",
+     "column": "Товар",
+     "values": [
+      "Наушник AirPods 3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-06-uz",
+   "shop": "telefon",
+   "about": "a kind of goods by month",
+   "way": "uz",
+   "question": "aksessuarlardan oyma-oy qancha foyda bo'lgan",
+   "right": [
+    {
+     "values": [
+      3723000,
+      3279000,
+      3135000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "Сана",
+     "period": "month",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "aksessuar"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "a[kc]+s+es+|акс+ес+",
+     "column": "Тури",
+     "values": [
+      "Аксессуар"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-06-uzc",
+   "shop": "telefon",
+   "about": "a kind of goods by month",
+   "way": "uzc",
+   "question": "Аксессуарлардан ойма-ой қанча фойда бўлган?",
+   "right": [
+    {
+     "values": [
+      3723000,
+      3279000,
+      3135000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "Сана",
+     "period": "month",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "аксессуар"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "a[kc]+s+es+|акс+ес+",
+     "column": "Тури",
+     "values": [
+      "Аксессуар"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-06-ru",
+   "shop": "telefon",
+   "about": "a kind of goods by month",
+   "way": "ru",
+   "question": "Покажи прибыль по аксессуарам за каждый месяц",
+   "right": [
+    {
+     "values": [
+      3723000,
+      3279000,
+      3135000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "Сана",
+     "period": "month",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "аксессуар"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "a[kc]+s+es+|акс+ес+",
+     "column": "Тури",
+     "values": [
+      "Аксессуар"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-07-uz",
+   "shop": "telefon",
+   "about": "yesterday",
+   "way": "uz",
+   "question": "kecha qancha savdo bo'ldi",
+   "right": [
+    {
+     "values": [
+      7985000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Сана",
+       "eq",
+       "2026-12-24"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-07-uzc",
+   "shop": "telefon",
+   "about": "yesterday",
+   "way": "uzc",
+   "question": "Кеча қанча савдо бўлди?",
+   "right": [
+    {
+     "values": [
+      7985000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Сана",
+       "eq",
+       "2026-12-24"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-07-ru",
+   "shop": "telefon",
+   "about": "yesterday",
+   "way": "ru",
+   "question": "На какую сумму продали вчера?",
+   "right": [
+    {
+     "values": [
+      7985000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Сана",
+       "eq",
+       "2026-12-24"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-08-uz",
+   "shop": "telefon",
+   "about": "this month",
+   "way": "uz",
+   "question": "shu oyda qancha foyda qildim",
+   "right": [
+    {
+     "values": [
+      12015000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Сана",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-08-uzc",
+   "shop": "telefon",
+   "about": "this month",
+   "way": "uzc",
+   "question": "Шу ойда қанча фойда қилдим?",
+   "right": [
+    {
+     "values": [
+      12015000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Сана",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-08-ru",
+   "shop": "telefon",
+   "about": "this month",
+   "way": "ru",
+   "question": "Сколько прибыли в этом месяце?",
+   "right": [
+    {
+     "values": [
+      12015000
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Фойда"
+      ]
+     ],
+     "filters": [
+      [
+       "Сана",
+       "between",
+       "2026-12-01",
+       "2026-12-31"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-09-uz",
+   "shop": "telefon",
+   "about": "the dearest",
+   "way": "uz",
+   "question": "eng qimmat sotgan tovarimiz qaysi",
+   "right": [
+    {
+     "named": [
+      [
+       "iPhone 15 Pro 256GB",
+       13900000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Товар",
+     "measures": [
+      [
+       "max",
+       "Нархи"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "telefon-09-uzc",
+   "shop": "telefon",
+   "about": "the dearest",
+   "way": "uzc",
+   "question": "Энг қиммат сотган товаримиз қайси?",
+   "right": [
+    {
+     "named": [
+      [
+       "iPhone 15 Pro 256GB",
+       13900000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Товар",
+     "measures": [
+      [
+       "max",
+       "Нархи"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "telefon-09-ru",
+   "shop": "telefon",
+   "about": "the dearest",
+   "way": "ru",
+   "question": "Какой самый дорогой товар мы продали?",
+   "right": [
+    {
+     "named": [
+      [
+       "iPhone 15 Pro 256GB",
+       13900000
+      ]
+     ],
+     "say": 1,
+     "first": true
+    }
+   ],
+   "plan": [
+    {
+     "kind": "ranking",
+     "column": "Товар",
+     "measures": [
+      [
+       "max",
+       "Нархи"
+      ]
+     ],
+     "limit": 3
+    }
+   ]
+  },
+  {
+   "id": "telefon-10-uz",
+   "shop": "telefon",
+   "about": "two conditions, one named in another language",
+   "way": "uz",
+   "question": "bo'lib to'lashga nechta telefon berdik",
+   "right": [
+    {
+     "values": [
+      41
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "telefon"
+      ],
+      [
+       "Тўлов",
+       "eq",
+       "bo'lib to'lash"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tele|теле|phone|smart|смарт",
+     "column": "Тури",
+     "values": [
+      "Телефон"
+     ]
+    },
+    {
+     "word": "bo.?lib|бўлиб|рассроч|instal|muddat|муддат|[kc]redit|кредит",
+     "column": "Тўлов",
+     "values": [
+      "Бўлиб тўлаш"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-10-uzc",
+   "shop": "telefon",
+   "about": "two conditions, one named in another language",
+   "way": "uzc",
+   "question": "Бўлиб тўлашга нечта телефон бердик?",
+   "right": [
+    {
+     "values": [
+      41
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "телефон"
+      ],
+      [
+       "Тўлов",
+       "eq",
+       "бўлиб тўлаш"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tele|теле|phone|smart|смарт",
+     "column": "Тури",
+     "values": [
+      "Телефон"
+     ]
+    },
+    {
+     "word": "bo.?lib|бўлиб|рассроч|instal|muddat|муддат|[kc]redit|кредит",
+     "column": "Тўлов",
+     "values": [
+      "Бўлиб тўлаш"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-10-ru",
+   "shop": "telefon",
+   "about": "two conditions, one named in another language",
+   "way": "ru",
+   "question": "Сколько телефонов продали в рассрочку?",
+   "right": [
+    {
+     "values": [
+      41
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "aggregate",
+     "measures": [
+      [
+       "sum",
+       "Дона"
+      ]
+     ],
+     "filters": [
+      [
+       "Тури",
+       "eq",
+       "телефон"
+      ],
+      [
+       "Тўлов",
+       "eq",
+       "рассрочка"
+      ]
+     ]
+    }
+   ],
+   "means": [
+    {
+     "word": "tele|теле|phone|smart|смарт",
+     "column": "Тури",
+     "values": [
+      "Телефон"
+     ]
+    },
+    {
+     "word": "bo.?lib|бўлиб|рассроч|instal|muddat|муддат|[kc]redit|кредит",
+     "column": "Тўлов",
+     "values": [
+      "Бўлиб тўлаш"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-11-uz",
+   "shop": "telefon",
+   "about": "why",
+   "way": "uz",
+   "question": "nega dekabrda foyda tushib ketdi",
+   "right": [
+    {
+     "refuse": true
+    },
+    {
+     "values": [
+      21703000,
+      12015000
+     ],
+     "say": 1,
+     "also": [
+      9688000
+     ]
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "telefon-11-uzc",
+   "shop": "telefon",
+   "about": "why",
+   "way": "uzc",
+   "question": "Нега декабрда фойда тушиб кетди?",
+   "right": [
+    {
+     "refuse": true
+    },
+    {
+     "values": [
+      21703000,
+      12015000
+     ],
+     "say": 1,
+     "also": [
+      9688000
+     ]
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "telefon-11-ru",
+   "shop": "telefon",
+   "about": "why",
+   "way": "ru",
+   "question": "Почему в декабре упала прибыль?",
+   "right": [
+    {
+     "refuse": true
+    },
+    {
+     "values": [
+      21703000,
+      12015000
+     ],
+     "say": 1,
+     "also": [
+      9688000
+     ]
+    }
+   ],
+   "plan": null
+  },
+  {
+   "id": "telefon-12-uz",
+   "shop": "telefon",
+   "about": "how is it going",
+   "way": "uz",
+   "question": "savdo qalay ketyapti",
+   "right": [
+    {
+     "refuse": true
+    },
+    {
+     "values": [
+      579195000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      284650000,
+      154910000,
+      139635000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      21703000,
+      13669000,
+      12015000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      163,
+      132,
+      106
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      114,
+      93,
+      74
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "Сана",
+     "period": "month",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-12-uzc",
+   "shop": "telefon",
+   "about": "how is it going",
+   "way": "uzc",
+   "question": "Савдо қалай кетяпти?",
+   "right": [
+    {
+     "refuse": true
+    },
+    {
+     "values": [
+      579195000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      284650000,
+      154910000,
+      139635000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      21703000,
+      13669000,
+      12015000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      163,
+      132,
+      106
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      114,
+      93,
+      74
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "Сана",
+     "period": "month",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telefon-12-ru",
+   "shop": "telefon",
+   "about": "how is it going",
+   "way": "ru",
+   "question": "Как идёт торговля?",
+   "right": [
+    {
+     "refuse": true
+    },
+    {
+     "values": [
+      579195000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      284650000,
+      154910000,
+      139635000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      21703000,
+      13669000,
+      12015000
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      163,
+      132,
+      106
+     ],
+     "say": 1
+    },
+    {
+     "values": [
+      114,
+      93,
+      74
+     ],
+     "say": 1
+    }
+   ],
+   "plan": [
+    {
+     "kind": "trend",
+     "column": "Сана",
+     "period": "month",
+     "measures": [
+      [
+       "sum",
+       "Нархи × Дона"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

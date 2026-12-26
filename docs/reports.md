@@ -8,10 +8,10 @@ that a shop owner can read without a POS or ERP system: upload a CSV or XLSX of 
 ## What a report contains
 
 Sales report (`kind = sales`): sales overview, quantity sold, sales over time (chart and table),
-products, categories and stores/cities by sales (top and bottom, with shares), data quality
-(duplicate rows), key findings, how the file was read, methods and checks per section, and
-limitations. Excel has a
-Summary sheet, one sheet per section (native charts, full tables) and a Methods sheet.
+[an average day](#an-average-day), products, categories and stores/cities by sales (top and bottom,
+with shares), data quality (duplicate rows), key findings, how the file was read, methods and checks
+per section, and limitations. Excel has a Summary sheet, one sheet per section (native charts, full
+tables) and a Methods sheet.
 Chosen calculations (`kind = runs`) puts selected runs of the dataset's history in a report
 (no findings: nothing is guessed about what they mean).
 
@@ -45,6 +45,21 @@ is left out of this, and is never called the weakest. The rules are in `app/repo
 
 Of 5,400 invented shops in which nothing changed, 80 (1.5 %) were told that sales rose or fell; before,
 every one was.
+
+## An average day
+
+How much a shop sells in a day is what its owner asks first, and it needs no AI. The report says it
+among the key findings ("An average day brings 278,750, over the 4 days that have sales.") and has a
+section for it, so that this number has a calculation and a status of its own like every other one.
+It is what the days that have sales come to on average. A day without a sale is not among them, because
+the table cannot tell a closed shop from a bad day; so the report says over how many days it is. The
+engine gives the average and the check counts it again ([how](analyst.md#an-average-day)).
+
+A file with one row for each week or month does not tell days, and the average of twelve monthly
+totals is not what a day brings. So the report says nothing of an average day unless at least a third
+of the days come within three days of the one before them (`average_day` in `app/reports/view.py`,
+which looks at the first 50). A market that opens at weekends has such days, and so has a file in
+which a year was typed wrong.
 
 ## No recalculation
 

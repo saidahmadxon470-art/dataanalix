@@ -476,12 +476,13 @@ def test_a_guidance_note_with_an_invented_number_is_dropped(api, team, make_tree
     assert answer["knowledge"]["used"] == []
 
 
-def test_without_reliable_guidance_the_model_is_told_so(api, team, make_tree, use):
+def test_without_reliable_guidance_the_model_gets_none_and_is_to_say_so(api, team, make_tree, use):
     model, answer = run_asked(
         api, make_tree(), use, explained("Tashkent leads."), question="Sales by city?"
     )
-    prompt = model.calls("analysis_plan")[0].messages[1].content
-    assert "guidance = []" in prompt
+    for request in (model.calls("analysis_plan")[0], model.calls("explanation")[0]):
+        assert "guidance =" not in request.messages[1].content
+    assert "no reviewed guidance was found" in model.calls("explanation")[0].messages[0].content
     assert answer["knowledge"]["state"] == "none" and answer["knowledge"]["available"] == []
     assert answer["explanation"]["domain_notes"] == []
 
@@ -525,7 +526,7 @@ def test_knowledge_can_be_switched_off(api, make_tree, use, monkeypatch):
     try:
         model, answer = run_asked(api, make_tree(), use, explained("Tashkent leads."))
         assert answer["knowledge"]["state"] == "off"
-        assert "guidance = []" in model.calls("analysis_plan")[0].messages[1].content
+        assert "guidance =" not in model.calls("analysis_plan")[0].messages[1].content
     finally:
         get_settings.cache_clear()
 

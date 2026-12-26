@@ -30,12 +30,15 @@ export async function createReport(_: FormState, form: FormData): Promise<FormSt
   }
   const sheet = field(form, "sheet"); // empty: the API takes the likeliest one
   const title = field(form, "title").trim();
-  if (title.length > MAX_TITLE) return { error: "invalidTitle" };
+  const language = field(form, "language") === "uz" ? "uz" : "en";
+  const includeAi = field(form, "includeAi");
+  const values = { title, language, includeAi };
+  if (title.length > MAX_TITLE) return { error: "invalidTitle", values };
   const body: ReportCreate = {
     kind: "sales",
-    language: field(form, "language") === "uz" ? "uz" : "en",
+    language,
     title: title || null,
-    include_ai: field(form, "includeAi") === "on",
+    include_ai: includeAi === "on",
     allow_sensitive: field(form, "allowSensitive") === "on",
     confirmed: field(form, "confirmed") === "on",
     ...(/^\d{1,2}$/.test(sheet) ? { sheet: Number(sheet) } : {}),
@@ -47,7 +50,7 @@ export async function createReport(_: FormState, form: FormData): Promise<FormSt
     body,
     timeout: REPORT_TIMEOUT_MS,
   });
-  if (!result.ok) return { error: apiErrorKey(result.code), values: { title } };
+  if (!result.ok) return { error: apiErrorKey(result.code), values };
 
   revalidatePath("/reports");
   redirect(`/reports/${result.data.id}`);

@@ -27,7 +27,7 @@ from app.preview.readers import MAX_SHEETS, Row, Sheet, open_sheets
 from app.uploads import validation
 
 # Part of the name of an index: one made by other rules is never used again.
-VERSION = "2"
+VERSION = "3"
 BATCH = 2000
 # The last rows of a sheet, where a total and the signatures under it are found.
 TAIL = 10

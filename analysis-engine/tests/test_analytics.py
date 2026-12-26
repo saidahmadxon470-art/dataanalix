@@ -133,6 +133,86 @@ def test_group_by_two_keys_sorted_and_limited(run):
     ]
 
 
+def averages(result):
+    """What an average period comes to: (other key, measure, how many periods, average)."""
+    return [
+        (*a.get("key", []), a["fn"], a["column"], a["periods"], a["average"])
+        for a in result["data"].get("averages", [])
+    ]
+
+
+MONTH, OF_DAYS = {"column": DAY, "period": "month"}, {"column": DAY, "period": "day"}
+MEAN, ROWS = {"fn": "mean", "column": SALES}, {"fn": "count"}
+
+
+def test_what_an_average_day_and_month_come_to(run):
+    # January 100 + 200, February 300, nothing in March, April 400 and one sale without its money.
+    # The 600 without a date are in no month.
+    months = run("aggregate", {"group_by": [MONTH], "measures": [SUM, ROWS]})
+    assert averages(months) == [
+        ("sum", SALES, 3, pytest.approx(1000 / 3)),
+        ("count", None, 3, pytest.approx(5 / 3)),
+    ]
+    assert {a["per"] for a in months["data"]["averages"]} == {"month"}
+    assert "edge_periods_may_be_partial" in codes(months)
+
+    days = run("aggregate", {"group_by": [OF_DAYS], "measures": [SUM], "limit": 1})
+    assert len(days["data"]["groups"]) == 1  # the average is of all of them
+    assert averages(days) == [("sum", SALES, 4, 250)]  # the sum of the fifth is not known
+    assert "edge_periods_may_be_partial" not in codes(days)
+    assert averages(run("trend", {**OF_DAYS, "measure": SUM})) == [("sum", SALES, 4, 250)]
+    assert averages(run("trend", {**OF_DAYS})) == [("count", None, 5, 1)]
+
+
+def test_the_mean_of_a_sale_is_not_what_a_day_comes_to(run):
+    table = [["", "", "1", "", str(n), day] for n, day in ((10, "2026-01-05"), (30, "2026-01-05"),
+                                                            (50, "2026-01-07"))]  # fmt: skip
+    asked = {"source": MemorySource(NAMES, table)}
+    for result in (
+        run("aggregate", {"group_by": [OF_DAYS], "measures": [MEAN]}, **asked),
+        run("aggregate", {"group_by": [OF_DAYS], "measures": [MEAN, SUM]}, **asked),  # told once
+        run("trend", {**OF_DAYS, "measure": MEAN}, **asked),
+    ):
+        assert averages(result) == [("sum", SALES, 2, 45)]  # 40 and 50; the mean of a sale is 30
+
+
+def test_the_average_of_each_category(run):
+    asked = {"group_by": [CITY, MONTH], "measures": [SUM, {"fn": "unique", "column": PRODUCT}]}
+    found = [
+        ("Bukhara", "unique", PRODUCT, 1, 1),  # what it sold for is not known
+        ("Samarkand", "sum", SALES, 2, 350),
+        ("Samarkand", "unique", PRODUCT, 2, 1),
+        ("Tashkent", "sum", SALES, 1, 300),
+        ("Tashkent", "unique", PRODUCT, 1, 2),
+    ]
+    assert averages(run("aggregate", asked)) == found
+    assert averages(run("aggregate", asked | {"group_by": [MONTH, CITY]})) == found
+    assert averages(run("aggregate", asked | {"limit": 1})) == found[:1]
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {"group_by": [CITY], "measures": [SUM]},
+        {"group_by": [], "measures": [SUM]},
+        {"group_by": [{"column": DAY}], "measures": [SUM]},  # a date as it is written
+        {"group_by": [MONTH, OF_DAYS], "measures": [SUM]},  # of which of them?
+        {"group_by": [MONTH], "measures": [{"fn": "max", "column": SALES}]},
+    ],
+)
+def test_no_average_where_there_is_none(run, parameters):
+    assert "averages" not in run("aggregate", parameters)["data"]
+
+
+def test_no_average_of_nothing(run):
+    nobody = [{"column": CITY, "op": "eq", "value": "Nowhere"}]
+    for operation, parameters in (
+        ("aggregate", {"group_by": [MONTH], "measures": [SUM]}),
+        ("trend", {**MONTH, "measure": SUM}),
+    ):
+        assert "averages" not in run(operation, parameters, filters=nobody)["data"]
+
+
 def test_every_aggregation_function(run):
     measures = [
         {"fn": fn, "column": QTY}
@@ -325,6 +405,7 @@ def test_crosstab(run):
         ({"column": CITY, "op": "ne", "value": "Tashkent"}, [3, 4, 5]),
         ({"column": CITY, "op": "in", "value": ["Bukhara", "Tashkent"]}, [1, 2, 5]),
         ({"column": CITY, "op": "contains", "value": "KAND"}, [3, 4]),
+        ({"column": CITY, "op": "contains", "value": ["KAND", "bukh"]}, [3, 4, 5]),
         ({"column": CITY, "op": "is_missing"}, [6]),
         ({"column": SALES, "op": "not_missing"}, [1, 2, 3, 4, 6]),
         ({"column": SALES, "op": "gt", "value": "300"}, [4, 6]),
@@ -337,6 +418,47 @@ def test_filters(run, condition, expected):
     result = run("rows", {"columns": [CITY]}, filters=[condition])
     assert [row["row"] for row in result["data"]["rows"]] == expected
     assert result["rows_used"] == len(expected)
+
+
+# What a cash register writes: the day with the time of the sale.
+MOMENTS = MemorySource(
+    ["sold", "id"],
+    [
+        ["01.10.2026 00:00", "1"],
+        ["30.10.2026 10:00", "2"],
+        ["31.10.2026 00:00", "3"],
+        ["31.10.2026 23:59:59", "4"],
+        ["01.11.2026 00:00", "5"],
+        ["01.11.2026 08:30", "6"],
+    ],
+)
+
+
+@pytest.mark.parametrize(
+    ("op", "value", "expected"),
+    [
+        ("between", ["2026-10-01", "2026-10-31"], [1, 2, 3, 4]),
+        ("between", ["01.10.2026", "31.10.2026"], [1, 2, 3, 4]),
+        ("between", ["2026-10-31", "2026-11-01 08:00"], [3, 4, 5]),
+        ("between", ["2026-10-30 10:00", "2026-10-31 00:00"], [2, 3]),
+        ("eq", "2026-10-31", [3, 4]),
+        ("eq", "2026-10-31 00:00", [3]),
+        ("ne", "2026-10-31", [1, 2, 5, 6]),
+        ("in", ["2026-10-30", "2026-11-01 08:30"], [2, 6]),
+        ("in", ["2026-10-31 00:00", "2026-11-01 08:30"], [3, 6]),
+        ("gt", "2026-10-31", [5, 6]),
+        ("gt", "2026-10-31 00:00", [4, 5, 6]),
+        ("gte", "2026-10-31", [3, 4, 5, 6]),
+        ("lt", "2026-10-31", [1, 2]),
+        ("lte", "2026-10-31", [1, 2, 3, 4]),
+        ("lte", "2026-10-31 00:00", [1, 2, 3]),
+    ],
+)
+def test_a_date_without_a_time_is_the_whole_day(run, op, value, expected):
+    """The sales of the last day of a month were left out of the month, and nothing said so."""
+    condition = {"column": 0, "op": op, "value": value}
+    result = run("rows", {"columns": [1]}, source=MOMENTS, filters=[condition])
+    assert [row["row"] for row in result["data"]["rows"]] == expected
 
 
 def test_filtered_rows_are_sorted_as_numbers(run):
@@ -499,6 +621,7 @@ EVERYTHING = [
         {"group_by": [CITY, PRODUCT], "measures": [SUM, {"fn": "std_dev", "column": PRICE}]},
     ),
     ("aggregate", {"group_by": [{"column": DAY, "period": "week"}], "measures": [SUM]}),
+    ("aggregate", {"group_by": [CITY, OF_DAYS, PRODUCT], "measures": [SUM, MEAN, ROWS]}),
     (
         "aggregate",
         {"group_by": [QTY], "measures": [{"fn": "median", "column": PRICE}], "sort_by": 0},

@@ -172,6 +172,42 @@ def test_a_model_that_misunderstands_or_invents_is_recorded():
     assert result["status"] == "failed" and wrong["meta"]["usage"]["estimated_cost_usd"] is None
 
 
+def test_a_field_that_the_operation_does_not_read_is_not_a_mistake():
+    def judged(columns):
+        planned = total_revenue_plan()
+        planned["steps"][0]["columns"] = columns
+        return service.run(provider=Fake(planned, EXPLAINED), ids={"analysis-001"})["results"][0]
+
+    assert judged([4])["status"] == "passed"  # names again the column that it adds up
+    assert [c["name"] for c in judged([4, 5])["checks"] if not c["ok"]] == ["intent_columns"]
+
+
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [
+        ("The total revenue is 76,163.", "en"),
+        ("Count of unique products", "en"),
+        ("Jami daromad 76 163 ni tashkil etadi.", "uz"),
+        ("Noyob mahsulotlar soni", "uz"),
+        ("Daromad bo\u02bbyicha eng yaxshi 3 ta: Laptop (55 009), Phone (16 026) va Tea.", "uz"),
+        ("Laptop 55,009", None),
+        ("", None),
+    ],
+)
+def test_the_language_of_a_text_is_told_by_the_words_between_the_names(text, language):
+    assert runner.written_in(text) == language
+
+
+def test_an_uzbek_question_answered_in_english_is_a_mistake():
+    done = service.run(provider=Fake(total_revenue_plan(), EXPLAINED), ids={"analysis-002"})
+    result = done["results"][0]
+    assert result["language"] == "uz"
+    assert [c["name"] for c in result["checks"] if not c["ok"]] == ["explanation_language"]
+    uzbek = EXPLAINED | {"answer": "Jami daromad jadvalda ko'rsatilgan.", "method": "Yig'indi."}
+    done = service.run(provider=Fake(total_revenue_plan(), uzbek), ids={"analysis-002"})
+    assert done["results"][0]["status"] == "passed"
+
+
 def test_a_provider_failure_is_an_error_case_not_a_crash():
     done = service.run(provider=Fake(error=AIRateLimited()), ids={"analysis-001", "analysis-002"})
     assert [r["status"] for r in done["results"]] == ["error", "error"]

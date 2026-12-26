@@ -111,8 +111,8 @@ describe("report form", () => {
 
 describe("reading notes", () => {
   const codes = [
-    "number", "date", "unclear", "not_number", "title", "totals", "maybe_total", "joined",
-    "multiplied", "sheet",
+    "number", "date", "moment", "unclear", "not_number", "title", "totals", "maybe_total",
+    "joined", "multiplied", "sheet",
   ] satisfies ReadingNote["code"][];
 
   it.each([

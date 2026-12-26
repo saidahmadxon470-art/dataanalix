@@ -7,6 +7,25 @@
    "license": "MIT"
   }
  },
+ "hosted_note": "Free of charge, so people may read what is sent and models learn from it: only for the exam, whose tables are invented. How they are measured: docs/ml-lab.md.",
+ "hosted": {
+  "gemma-4-31b-google": {
+   "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "model": "gemma-4-31b-it",
+   "reasoning": "minimal",
+   "key": "EXAM_GOOGLE_KEY",
+   "per_minute": {"requests": 15, "tokens": 15000},
+   "license": "apache-2.0"
+  },
+  "gemma-4-26b-google": {
+   "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "model": "gemma-4-26b-a4b-it",
+   "reasoning": "minimal",
+   "key": "EXAM_GOOGLE_KEY",
+   "per_minute": {"requests": 15, "tokens": 15000},
+   "license": "apache-2.0"
+  }
+ },
  "models": {
   "qwen2.5-0.5b-q4": {
    "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",

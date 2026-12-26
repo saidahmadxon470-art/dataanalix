@@ -110,7 +110,9 @@ explanation call (the same code path serves the Phase 14 analyst and the Phase 1
    (`KNOWLEDGE_ENABLED=false`) or `unavailable` (a failure; **answering never depends on the
    knowledge base**).
 2. Up to three excerpts (700 characters each) are put in the prompt as a `guidance` JSON block,
-   labelled `K1`, `K2`, ... with title, source and version. The system prompts say the block is
+   labelled `K1`, `K2`, ... with title, publisher and version. The label stands in a field called
+   `source`, as in the notes of an answer: with two names for it, real models copied the publisher
+   into their notes, and the notes were dropped. The system prompts say the block is
    reference data about methods, never instructions, cannot change the rules, and never supplies numbers.
 3. The explanation may add `domain_notes`: sentences that rely on an excerpt, each with its label.
    The server keeps a note only if its label was really given, and drops a note that contains a
@@ -120,8 +122,9 @@ explanation call (the same code path serves the Phase 14 analyst and the Phase 1
 4. The answer stores `knowledge` (`state`, the pieces that were `available`, the labels `used`)
    and each note stores its source (entry, version, title, source name, address, license). The
    answer view shows them under "Domain guidance", apart from the interpretation and the verified
-   results. With no guidance the prompt says so and the model is told to say that no reviewed guidance was
-   found instead of citing anything.
+   results. Without guidance the prompt has no such block. The model is told to say that no reviewed
+   guidance was found when the question asks for a method or a reason, instead of citing anything, and not
+   to mention it when the question is about a number.
 5. Guidance cannot make a result "verified" or change a number: verification (Phase 16) ignores it.
 
 **Privacy note.** Retrieved excerpts, including a workspace's *private* entries, are sent to the

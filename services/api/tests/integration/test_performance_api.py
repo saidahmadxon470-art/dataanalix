@@ -170,6 +170,6 @@ def test_the_analyst_asks_the_model_twice_for_an_answer_and_tells_it_little(
     assert [r.schema_name for r in model.seen] == ["analysis_plan", "explanation"]
     plan_prompt = sum(len(m.content) for m in model.seen[0].messages)
     explain_prompt = sum(len(m.content) for m in model.seen[1].messages)
-    # About 4,400 and 3,000 characters when measured: a budget with room, to catch a prompt
-    # that grows without anyone deciding it should.
-    assert plan_prompt < 6000 and explain_prompt < 4500, (plan_prompt, explain_prompt)
+    # About 6,200 and 3,600 characters on 2026-12-26, since the instructions tell how the owner of a
+    # shop asks: a budget with room, to catch a prompt that grows without anyone deciding it should.
+    assert plan_prompt < 7000 and explain_prompt < 4500, (plan_prompt, explain_prompt)

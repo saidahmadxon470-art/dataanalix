@@ -66,6 +66,7 @@ const message = (status: string, verification: Verification | null, overall: str
           title: "Sales by city",
           status: "succeeded",
           columns: ["city"],
+          names: [],
           empty: false,
           result: { data: { columns: [], groups: [] }, rows_used: 6 },
           run_id: "22222222-2222-4222-8222-222222222222",

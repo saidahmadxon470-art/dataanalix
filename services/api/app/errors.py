@@ -151,6 +151,7 @@ _ANALYST: dict[str, tuple[int, str]] = {
     "analyst_plan_not_found": (404, "That plan was not found."),
     "analyst_plan_already_run": (409, "This plan was already run."),
     "analyst_plan_stale": (409, "The dataset changed since this plan was made. Ask again."),
+    "analyst_pick_needed": (422, "Pick one of the offered names for each that was not found."),
 }
 
 

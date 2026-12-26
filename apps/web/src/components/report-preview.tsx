@@ -7,6 +7,7 @@ type View =
   | { kind: "ranking"; top: Item[]; bottom: Item[] }
   | { kind: "groups"; rows: { key: (string | null)[]; values: (number | null)[] }[]; group_count: number }
   | { kind: "stats"; columns: { name: string; count?: number; sum?: number; mean?: number; median?: number }[] }
+  | { kind: "average_day"; average: number; days: number }
   | { kind: "quality"; rows: number; duplicate_rows: number; duplicate_percent: number };
 
 export type PreviewSection = { id: string; title: string; state: string; view?: View };
@@ -102,6 +103,14 @@ export function ReportPreview({ view }: { view: View }) {
       <Table
         head={[t("column"), t("count"), t("total"), t("mean"), t("median")]}
         rows={view.columns.map((c) => [c.name, n(c.count, 0), n(c.sum, 0), n(c.mean), n(c.median)])}
+      />
+    );
+  }
+  if (view.kind === "average_day") {
+    return (
+      <Table
+        head={[t("averageDay"), t("daysWithSales")]}
+        rows={[[n(view.average), n(view.days, 0)]]}
       />
     );
   }

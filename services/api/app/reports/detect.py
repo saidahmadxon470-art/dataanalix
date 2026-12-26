@@ -55,6 +55,17 @@ _DATE = _stems("date sana data day kun den time vaqt vremya")
 _SALE_DATE = _stems("savdo sotuv sotilgan prodaj sale sold order buyurtma zakaz chek")
 # Dates of something else: a sale by its goods' expiry date makes no sense.
 _OTHER_DATE = _stems("yaroq muddat srok goden godnost expir expiry birth tugil rojden")
+# What else people ask by. "Mijoz telefoni" tells about someone, and nobody asks for sales by it.
+_WAY_OF_PAYING = _PAYMENT | _stems("raschet raschyot")
+_CURRENCY = _stems("valyuta valuta currency")
+_STATE = _stems("holat status sostoyan operatsi operation")
+_NOT_GOODS = (
+    _WAY_OF_PAYING | _CURRENCY | _STATE | _PEOPLE | _LOCATION | _CODE | _stems("hujjat dokument")
+)
+_ABOUT_SOMEONE = _stems(
+    "telefon tel phone manzil adres address inn stir pasport passport email pochta"
+)
+_PERIOD = _stems("oy oyi month mesyats chorak quarter kvartal yil yili year god hafta week nedel")
 
 
 def _text(columns: list[dict], used: set[int], role: str) -> int | None:
@@ -89,6 +100,40 @@ def _date(columns: list[dict]) -> tuple[int | None, bool]:
     best = min(ranks.values())
     likeliest = [at for at in ranks if ranks[at] == best]
     return likeliest[0], len(likeliest) == 1
+
+
+def asked_by(columns: list[dict]) -> list[list[int]]:
+    """The columns by which a question about sales picks its rows, as far as their names tell, those
+    that are asked about most first: the goods, the time, the sheet, the place, the way of paying,
+    the currency, whether it was a sale or a return, and each kind of people. Columns of one matter
+    are together, the one that says most first: to ask for a kind of goods is to ask for goods."""
+    names = {at: words(c["name"]) for at, c in enumerate(columns) if c["type"] == "text"}
+    sheet = [at for at in names if columns[at]["name"] == index.SHEET_COLUMN]
+
+    def take(wanted: frozenset[str], unwanted: frozenset[str]) -> list[int]:
+        found = [at for at, name in names.items() if has(name, wanted) and not has(name, unwanted)]
+        for at in found:
+            del names[at]
+        return found
+
+    product = _text(columns, set(), "product")
+    names.pop(product, None)
+    goods = [] if product is None else [product]
+    goods += take(_CATEGORY, _NOT_GOODS)
+    place = take(_LOCATION, _PEOPLE | _CODE | _stems("ichki"))
+    paying = take(_WAY_OF_PAYING, _PEOPLE | _CODE)
+    currency = take(_CURRENCY, _CODE)
+    state = take(_STATE, _PEOPLE | _CODE)
+    people = take(_PEOPLE, _ABOUT_SOMEONE | _CODE)
+    date, _ = _date(columns)
+    time = [] if date is None else [date]
+    for at, column in enumerate(columns):
+        name = words(column["name"]) if column["type"] in ("text", "integer") else []
+        # "Oy" and "Savdo oyi", but not the year that a car was made in.
+        if has(name, _PERIOD) and all(has([w], _PERIOD | _DATE | _SALE_DATE) for w in name):
+            time.append(at)
+    each = [[at] for at in people]
+    return list(filter(None, (goods, time, sheet, place, paying, currency, state, *each)))
 
 
 def is_price(info: dict, at: int | None) -> bool:

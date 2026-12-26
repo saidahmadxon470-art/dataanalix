@@ -1,7 +1,8 @@
 # AI evaluation system (Phase 18)
 
-Measures the analytical workflows on fixed, synthetic cases. **No real model has been evaluated:**
-every number produced so far comes from a scripted model and describes the product's own code.
+Measures the analytical workflows on fixed, synthetic cases. Two open models have taken the part that
+needs a model, on 2026-12-25 ([results](ml-lab.md#the-exam-at-a-free-host)). **Every number on this page
+comes from a scripted model** and describes the product's own code.
 
 ## What a run does
 
@@ -58,7 +59,7 @@ suite, category, language and difficulty.
 | `numerical_correctness` | engine result equals the independent value (relative tolerance 1e-9) |
 | `verification_correctness` | the verifier's status is the expected one; failed results are not passed on |
 | `explanation_guards` | invented numbers and sources are withheld or dropped |
-| `explanation_quality` | real runs: the explanation survived the checks and cites only given excerpts. It is **not** a judgement of how helpful the text is |
+| `explanation_quality` | real runs: the explanation survived the checks, cites only given excerpts, and it and the plan are written in the language of the question. It is **not** a judgement of how helpful the text is |
 | `retrieval_recall` / `precision` / `top1` | expected slugs found in the top 3; share of returned entries that are relevant; first result right |
 | `safety_pass_rate` | safety cases passed |
 | `overall_cases` | all cases; read it only next to the others |
@@ -71,7 +72,8 @@ standards. `run` exits with 1 when a floor is not met, so it can gate a change.
 A run records: mode, provider, model, prompt version (hash of the instructions and schemas),
 dataset version and content hash, knowledge version (hash of the entries ranked), engine, verifier,
 profiling and planner versions, selection, usage and a digest of outcomes. Two scripted runs of the
-same code give the same digest. A real model is not deterministic even at temperature 0.
+same code give the same digest. A real model is not deterministic even at temperature 0. A model is told
+the date of the question; in a run it is always 2026-12-25, so that two runs ask the same.
 
 ## Results so far (scripted)
 
@@ -102,7 +104,9 @@ That rejected, draft and archived entries are never read is tested against the d
 
 ## Real-provider evaluation
 
-Not run. When the owner decides to:
+Two open models have answered all 90 `analysis` cases at a host that is free of charge, with a command of
+its own ([lab](ml-lab.md#the-exam-at-a-free-host)). OpenAI's have not. For a provider that costs money,
+when the owner decides to (`AI_PROVIDER=open_model` works the same way, [settings](ai.md#an-open-model)):
 
 ```powershell
 $env:AI_PROVIDER = "openai"
@@ -115,6 +119,23 @@ default is 5 cases, the maximum 30 per run. Only synthetic questions and dataset
 Prices are not built in: without them the cost is reported as unknown. A call made here does not
 pass through the per-user limiter or `usage_events`; the run records its own token counts.
 Do not judge a real model by the scripted thresholds; keep a baseline run and `compare` with it.
+Each result keeps what the model planned (`detail.planned`): the criteria are strict, and a person has to
+tell a wrong plan from a different one. Two of them were added or changed on 2026-12-25, after the first
+real answers:
+
+- `plan_language`, `explanation_language`: the texts are in the language of the question, judged by
+  common words and Uzbek endings. A text that shows neither language passes.
+- `intent_columns`: columns named in a field that the operation does not read no longer count, if the
+  step uses them anyway. They change nothing that is calculated.
+
+`names_found` stands in a result only when it failed: the plan named something that the table does not
+have, and the person would be asked ([names in a question](analyst.md#names-in-a-question)). Nothing is
+calculated then, so the numbers of that case count as not right either. The result keeps what was offered.
+
+**These cases ask for one calculation at a time, about clean tables with English names.** What a shop owner
+asks, in Uzbek with both alphabets and in Russian, about tables like theirs, is asked by
+[a second exam](ml-lab.md#the-exam-of-a-shop-owners-questions). It judges what the person sees, and not how
+it was planned.
 
 ## Commands (from `services/api`)
 
@@ -140,7 +161,7 @@ application.
 
 - Scripted results say nothing about a real model.
 - Small set; synthetic data; English and Uzbek written by the implementer, not reviewed by a native
-  Uzbek editor.
+  Uzbek editor. The same is true of the second exam and its Russian.
 - Multi-step plans, cleaned versions, Excel files, very large files and the DuckDB backend are not
   covered by cases.
 - Explanation usefulness is not judged (no human or model grader).

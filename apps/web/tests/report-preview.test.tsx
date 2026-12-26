@@ -39,6 +39,13 @@ describe("report preview", () => {
     expect(screen.getByText("Tea")).toBeTruthy();
   });
 
+  it("shows what a day comes to, and over how many days", () => {
+    show({ kind: "average_day", average: 1075523.255, days: 86 });
+    expect(screen.getByText("Sales on an average day")).toBeTruthy();
+    expect(screen.getByText("1,075,523.26")).toBeTruthy();
+    expect(screen.getByText("86")).toBeTruthy();
+  });
+
   it("never renders markup from a label", () => {
     const { container } = show({
       kind: "groups",

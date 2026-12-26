@@ -99,12 +99,12 @@ def test_every_result_is_checked_again_and_the_record_traces_it_to_run_dataset_a
     assert again["steps"][0]["verification"]["id"] == first["id"]
 
 
-def test_the_model_is_told_the_status_but_never_sets_it(api, make_tree, use):
+def test_the_model_neither_sets_the_status_nor_speaks_of_it(api, make_tree, use):
     tree = make_tree()
     _, model, _, answer = answered(api, tree, use, sum_by_city())
     request = model.calls("explanation")[0]
-    assert "never call anything verified" in request.messages[0].content.lower()
-    assert '"verification": "verified"' in request.messages[1].content
+    assert "Never write that something was or was not checked" in request.messages[0].content
+    assert "verif" not in request.messages[1].content
     # Whatever the text says, the status shown comes from the verifier.
     assert answer["steps"][0]["verification"]["status"] == "verified"
 
@@ -129,9 +129,9 @@ def test_no_match_and_empty_results_are_verified_as_no_data_not_as_zero(api, mak
     tree = make_tree()
     nothing = step(
         "summary",
-        title="Paris",
+        title="Above a million",
         columns=[1],
-        filters=[{"column": 0, "op": "eq", "values": ["Paris"]}],
+        filters=[{"column": 1, "op": "gt", "values": ["1000000"]}],
     )
     _, _, _, answer = answered(api, tree, use, nothing)
     assert answer["steps"][0]["empty"] is True
@@ -337,8 +337,9 @@ def test_when_the_check_cannot_be_carried_out_the_result_stays_unverified(
     verification = answer["steps"][0]["verification"]
     assert verification["status"] == "unverified" and verification["reason"] == reason
     assert answer["verification_status"] == "unverified"
-    assert answer["explanation_state"] == "written"  # explained, but told it was not fully checked
-    assert '"verification": "unverified"' in model.calls("explanation")[0].messages[1].content
+    # Explained all the same. The page says that it was not checked, and the model does not.
+    assert answer["explanation_state"] == "written"
+    assert "verif" not in model.calls("explanation")[0].messages[1].content
     assert [r[0] for r in records(admin, dataset["id"])] == ["unverified"]
 
 

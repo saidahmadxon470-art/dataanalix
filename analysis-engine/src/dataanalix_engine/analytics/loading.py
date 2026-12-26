@@ -106,7 +106,8 @@ def _compile(source: Source, spec) -> Filter:
         return index, lambda cell: not is_missing(cell)
 
     raw = spec.get("value")
-    given = raw if op in ("in", "between") else [raw]
+    several = op in ("in", "between") or (op == "contains" and isinstance(raw, list))
+    given = raw if several else [raw]
     if (
         not isinstance(given, list)
         or not 1 <= len(given) <= MAX_CHOICES
@@ -115,28 +116,40 @@ def _compile(source: Source, spec) -> Filter:
     ):
         raise bad("analysis_bad_filter", index)
 
-    if op == "contains":
-        needle = given[0].casefold()
-        return index, lambda cell: not is_missing(cell) and needle in cell.casefold()
+    if op == "contains":  # any of the words
+        needles = [item.casefold() for item in given]
+
+        def holds(cell: str | None) -> bool:
+            if is_missing(cell):
+                return False
+            text = cell.casefold()
+            return any(needle in text for needle in needles)
+
+        return index, holds
 
     what = kind(source, index)
     if what == CATEGORY and op in ORDERED:
         # "amount > 100" must still work when a stray "n/a" made the column text.
         what = NUMBER if parse(given[0], NUMBER, source.comma) is not None else TIME
-    wanted = [parse(item, what, source.comma) for item in given]
-    if any(item is None for item in wanted):
+    first = [parse(item, what, source.comma) for item in given]
+    if any(item is None for item in first):
         raise bad("analysis_bad_filter", index)
+    # A date without a time is the whole day: "up to 31 October" takes in that evening's sales.
+    days = [
+        item[:10] if what == TIME and ":" not in given[at] else "" for at, item in enumerate(first)
+    ]
+    last = [f"{day}T23:59:59" if day else item for day, item in zip(days, first, strict=True)]
 
-    allowed = frozenset(wanted)
+    allowed, whole = frozenset(first), frozenset(filter(None, days))
     test = {
-        "eq": lambda v: v == wanted[0],
-        "ne": lambda v: v != wanted[0],
-        "in": lambda v: v in allowed,
-        "gt": lambda v: v > wanted[0],
-        "gte": lambda v: v >= wanted[0],
-        "lt": lambda v: v < wanted[0],
-        "lte": lambda v: v <= wanted[0],
-        "between": lambda v: wanted[0] <= v <= wanted[1],
+        "eq": lambda v: first[0] <= v <= last[0],
+        "ne": lambda v: not first[0] <= v <= last[0],
+        "in": (lambda v: v in allowed or v[:10] in whole) if whole else (lambda v: v in allowed),
+        "gt": lambda v: v > last[0],
+        "gte": lambda v: v >= first[0],
+        "lt": lambda v: v < first[0],
+        "lte": lambda v: v <= last[0],
+        "between": lambda v: first[0] <= v <= last[1],
     }[op]
 
     def matches(cell: str | None) -> bool:

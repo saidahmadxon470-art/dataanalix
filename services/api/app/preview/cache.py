@@ -46,13 +46,14 @@ class PreviewCache:
             pass
         return path if path.is_file() else None
 
-    def request(self, path: Path, build: Callable[[Path], None]) -> str | None:
+    def request(self, path: Path, build: Callable[[Path], None], seconds: float = 0) -> str | None:
         """Starts building unless it already is. Returns why the last attempt failed."""
-        return self.submit(path.name, lambda: self._build(path, build))
+        return self.submit(path.name, lambda: self._build(path, build), seconds)
 
-    def submit(self, key: str, work: Callable[[], None]) -> str | None:
-        """Runs `work` in the background, once at a time per key, like `request`. Waits for it as
-        long as this server is set to: some stop between requests, and their background with them.
+    def submit(self, key: str, work: Callable[[], None], seconds: float = 0) -> str | None:
+        """Runs `work` in the background, once at a time per key, like `request`. Waits for it up
+        to `seconds`, or as long as this server is set to if that is more: some stop between
+        requests, and their background with them.
         """
         with self._lock:
             failure = self._failure(key)
@@ -61,7 +62,7 @@ class PreviewCache:
             if key not in self._running:
                 self._running[key] = self._pool.submit(self._run, key, work)
             running = self._running[key]
-        wait([running], self._wait_seconds)
+        wait([running], max(seconds, self._wait_seconds))
         with self._lock:
             return self._failure(key)
 

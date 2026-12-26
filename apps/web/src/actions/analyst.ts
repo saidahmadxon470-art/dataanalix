@@ -16,15 +16,15 @@ const MAX_QUESTION = 1000;
 /**
  * Asks one question, in a new conversation (a dataset is given) or an existing one. The API
  * does the work and saves the exchange only when it succeeded, so on any failure nothing has
- * been stored and the form keeps the question for another try.
+ * been stored and the form keeps what was filled in for another try.
  */
 export async function askAnalyst(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const question = field(form, "question").trim();
-  const values = { question };
   const conversation = field(form, "conversationId");
   const dataset = field(form, "datasetId");
-  const review = form.get("review") === "on";
+  const review = field(form, "review") === "on";
+  const values = { question, datasetId: dataset, review: review ? "on" : "" };
   if (question.length === 0 || question.length > MAX_QUESTION) {
     return { error: "analystBadQuestion", values };
   }
@@ -51,17 +51,22 @@ export async function askAnalyst(_: FormState, form: FormData): Promise<FormStat
   redirect(`/analyst/${result.data.conversation.id}`);
 }
 
-/** Runs a plan the user has reviewed. The API checks it again and runs it once. */
+/**
+ * Runs a plan the user has reviewed. The API checks it again and runs it once. A plan that asked
+ * about names comes with what was picked for each: the position among the names that were offered.
+ */
 export async function confirmPlan(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const conversation = field(form, "conversationId");
   const message = field(form, "messageId");
   if (!isUuid(conversation) || !isUuid(message)) return { error: "notFound" };
+  const values: Record<string, string> = {};
+  for (let n = 0; form.has(`pick${n}`); n++) values[`pick${n}`] = field(form, `pick${n}`);
   const result = await api<AnalystExchange>(
     `/conversations/${conversation}/plans/${message}/run`,
-    { method: "POST", timeout: 120_000 },
+    { method: "POST", body: { picks: Object.values(values).map(Number) }, timeout: 120_000 },
   );
-  if (!result.ok) return { error: apiErrorKey(result.code) };
+  if (!result.ok) return { error: apiErrorKey(result.code), values };
   revalidatePath("/analyst", "layout");
   redirect(`/analyst/${conversation}`);
 }

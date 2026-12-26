@@ -139,8 +139,8 @@ def test_only_a_guess_is_told_from_numbers_that_were_not_confirmed():
 def test_every_note_is_worded_in_both_languages():
     facts = {"written": "52.000", "read": "52000", "count": 14, "row": 7, "name": "Summa",
              "names": ["Oktabr", "Noyabr"], "role": "amount"}  # fmt: skip
-    codes = ("number", "date", "unclear", "not_number", "title", "totals", "maybe_total", "joined",
-             "multiplied", "chosen", "sheet")  # fmt: skip
+    codes = ("number", "date", "moment", "unclear", "not_number", "title", "totals", "maybe_total",
+             "joined", "multiplied", "chosen", "sheet")  # fmt: skip
     for language in ("en", "uz"):
         words = Words(language)
         for sure in (True, False):

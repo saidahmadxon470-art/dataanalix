@@ -189,8 +189,9 @@ bucket `avatars` (1 MB, png/jpeg/webp) whose policies allow only `<user id>/avat
 owner. `account_events` (append-only, `user_ref` = SHA-256 of the user id, `user_id` cleared on
 deletion) written only by `record_account_event`. `delete_my_account()` refuses while the user's
 files are queued (`DL002`) or a workspace remains (`DL003`), records the event and deletes the
-auth user. Both functions are executable by the API's writer role only. See
-[settings.md](settings.md).
+auth user. Since `20261229000003` it takes the user's row before anything else, so deletions at the
+same moment go one after another, and one that finds the account gone does nothing. Both functions
+are executable by the API's writer role only. See [settings.md](settings.md).
 
 ## Analyst conversations
 

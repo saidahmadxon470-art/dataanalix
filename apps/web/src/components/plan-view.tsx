@@ -3,6 +3,8 @@ import { useTranslations } from "next-intl";
 import type { AnalystPlan } from "@dataanalix/shared-types";
 
 import { Badge } from "./badge";
+import { CountedLine } from "./counted-line";
+import { NameNotes } from "./name-notes";
 
 const CHECK = "✓";
 const CROSS = "✗";
@@ -15,12 +17,14 @@ export const ISSUES = [
   "not_numeric",
   "not_date",
   "needs_two_columns",
+  "same_column",
   "no_data",
   "profile_not_ready",
   "unsupported_kind",
   "invalid_step",
   "missing_measure",
   "bad_filter",
+  "unknown_names",
 ];
 const KINDS = [
   "summary",
@@ -96,11 +100,16 @@ export function PlanView({ plan }: { plan: AnalystPlan }) {
                   <Badge tone="neutral">{known(KINDS, "kind", step.kind)}</Badge>
                 </p>
                 {step.why && <p className="text-muted break-words">{step.why}</p>}
-                {step.columns.length > 0 && (
-                  <p className="text-xs text-muted break-words">
-                    {t("columnsUsed")}: {step.columns.join(SEPARATOR)}
-                  </p>
+                {step.counted ? (
+                  <CountedLine counted={step.counted} planned />
+                ) : (
+                  step.columns.length > 0 && (
+                    <p className="text-xs text-muted break-words">
+                      {t("columnsUsed")}: {step.columns.join(SEPARATOR)}
+                    </p>
+                  )
                 )}
+                <NameNotes names={step.names} />
                 {step.expected_output && (
                   <p className="text-xs text-muted">
                     {t("planOutput")}: {known(OUTPUTS, "output", step.expected_output)}

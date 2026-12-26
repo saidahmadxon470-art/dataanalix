@@ -152,9 +152,83 @@ def test_a_date_that_may_be_either_is_read_day_first_and_doubted():
     assert read(["03/04/2026", "05/06/2026"], None) == (["03.04.2026", "05.06.2026"], False)
 
 
+def test_the_first_year_is_not_taken_for_2001():
+    """Some programs write it where there is no date."""
+    assert read(["0001-01-01T00:00:00Z", "2026/10/31"], None)[0] == ["01.01.0001", "31.10.2026"]
+
+
 def test_dates_that_do_not_exist_stay_as_written():
     cells = ["01/02/2026"] * 19 + ["31/02/2026"]
     assert read(cells, None)[0][-1] == "31/02/2026"
+
+
+@pytest.mark.parametrize(
+    "written, standard",
+    [
+        ("2026-10-31T18:40:05Z", "31.10.2026 23:40:05"),
+        ("2026-10-31T18:40:05.123Z", "31.10.2026 23:40:05"),
+        ("2026-10-31T18:40:05.123456+00:00", "31.10.2026 23:40:05"),
+        ("2026-10-31 18:40:05+00", "31.10.2026 23:40:05"),
+        ("2026-10-31 18:40 UTC", "31.10.2026 23:40"),
+        ("2026-10-31T18:40:05+05:00", "31.10.2026 18:40:05"),
+        ("2026-10-31 18:40:05 +0500", "31.10.2026 18:40:05"),
+        ("2026-10-31T21:40:05+03:00", "31.10.2026 23:40:05"),
+        ("2026-10-31T13:40:05-05:00", "31.10.2026 23:40:05"),
+        ("31.10.2026 18:40:05 +0300", "31.10.2026 20:40:05"),
+        ("Oct 31, 2026, 6:40 PM UTC", "31.10.2026 23:40"),
+        ("2026-10-31T20:00:00Z", "01.11.2026 01:00:00"),  # already November, in Tashkent
+        ("2026-12-31T19:00:00Z", "01.01.2027"),
+        ("2028-02-28T22:30:00Z", "29.02.2028 03:30:00"),
+    ],
+)
+def test_a_time_with_its_zone_is_told_in_tashkent_time(written, standard):
+    found = judge([written], None).reading()
+    assert (found.kind, found.sure) == ("moment", True)
+    assert found.standard(written) == standard
+
+
+@pytest.mark.parametrize("zone", ["Z", ".000Z", "+00:00", "+03:00", "+09:00", "-05:00"])
+def test_a_day_that_was_written_as_a_midnight_stays_that_day(zone):
+    found = judge([f"2026-10-{day}T00:00:00{zone}" for day in (30, 31)], None).reading()
+    assert (found.kind, found.sure) == ("date", True)
+    assert found.standard(f"2026-10-31T00:00:00{zone}") == "31.10.2026"
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        "2026-10-31 09:00-12:00",  # from nine to twelve
+        "2026-10-31 00:00-12:00",
+        "2026-10-31 10:00-18:00",
+        "2026-10-31T18:40:05+15:00",  # no clock is so far ahead
+        "2026-10-31T18:40:05-13:00",
+        "2026-10-31T18:40:05+05:75",
+        "2026-10-31Z",
+        "2026-10-31+05:00",
+        "2026-02-30T18:40:05Z",
+        "9999-12-31T23:59:59Z",  # nobody can say when that is in Tashkent
+        "0001-01-01T01:00:00+14:00",
+        "2026-10-31T18:40:05 MSK",
+    ],
+)
+def test_what_only_looks_like_a_time_with_a_zone_is_left_alone(written):
+    assert not is_value(written)
+    assert judge([written], None).reading() is None
+
+
+def test_times_with_and_without_a_zone_in_one_column():
+    cells = ["2026-10-31 10:00", "2026-10-31T18:40:05Z", "2026-11-01 08:00:00"]
+    found = judge(cells, None).reading()
+    assert (found.kind, found.written) == ("moment", cells[1])
+    # Without a zone it is the shop's own clock.
+    assert [found.standard(cell) for cell in cells] == [cells[0], "31.10.2026 23:40:05", cells[2]]
+
+
+def test_a_doubt_about_the_order_is_told_before_the_zone():
+    assert read(["03/04/2026 18:40 UTC"], None) == (["03.04.2026 23:40"], False)
+    assert judge(["03/04/2026 18:40 UTC"], None).reading().kind == "date"
+    found = judge(["03/04/2026 18:40 UTC", "03/25/2026 20:00 UTC"], None).reading()
+    assert (found.kind, found.standard("03/25/2026 20:00 UTC")) == ("moment", "26.03.2026 01:00")
 
 
 def test_ordinary_dates_need_no_reading():

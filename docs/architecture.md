@@ -59,8 +59,8 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 ## AI and analytics strategy
 
 - **Providers:** add an adapter in `services/api/app/ai/` and register it in `registry.py`.
-  The OpenAI adapter exists (Phase 13, see [ai.md](ai.md)); callers use `AIService`, which
-  adds input limits, a per-user request guard and usage records. Structured (JSON schema)
+  There is one for OpenAI and one for hosts of open models ([ai.md](ai.md)); callers use `AIService`,
+  which adds input limits, a per-user request guard and usage records. Structured (JSON schema)
   output is supported; streaming is added when a feature needs it.
 - **Analyst (Phase 14):** `app/analyst/` turns a question into at most three engine operations
   chosen by the model in a fixed form, runs them through the existing analysis service, then
@@ -70,7 +70,8 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
   checks every step against the dataset's column types and profile before any calculation; the
   service then executes the plan through the same engine path. Planning, confirmation and execution
   are separate functions (`make_plan`, `execute`, `confirm`) so a verification step can sit between
-  them later.
+  them later. `app/analyst/matching.py` writes the names in a plan as the table has them, or makes the
+  plan wait for the person; the model is not shown the names.
 - **Division of work:** the AI may propose which operation to run and describe its result. The
   `analysis-engine` computes every number. Do not execute model-generated code without a sandbox.
 - **Knowledge base (Phase 17):** versioned, reviewed notes on methods in `app/knowledge/`

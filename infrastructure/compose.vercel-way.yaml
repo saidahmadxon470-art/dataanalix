@@ -10,6 +10,7 @@ x-like-vercel: &like-vercel
   LOG_FORMAT: json
   AI_PROVIDER: none
   OPENAI_API_KEY: ""
+  OPEN_MODEL_API_KEY: ""
   DATABASE_URL: postgresql://dataanalix_api:local-dev-only@db.supabase.internal:5432/postgres
   DATABASE_POOL_SIZE: "5"
   SUPABASE_URL: http://api.supabase.internal:8000
