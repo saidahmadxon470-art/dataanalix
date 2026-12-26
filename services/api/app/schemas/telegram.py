@@ -1,8 +1,8 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints
 
-from app.schemas.common import Input
+from app.schemas.common import Input, Language
 
 # Random, made by the web server for one browser (32 bytes as base64url).
 BrowserSecret = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")]
@@ -10,7 +10,7 @@ BrowserSecret = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")
 
 class TelegramStartIn(Input):
     secret: BrowserSecret
-    locale: Literal["uz", "en"]
+    locale: Language
 
 
 class QrCode(BaseModel):

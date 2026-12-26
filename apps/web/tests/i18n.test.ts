@@ -4,15 +4,22 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createFormatter, createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_LOCALE, LOCALE_NAMES, LOCALES, negotiateLocale } from "@/i18n/config";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_NAMES,
+  LOCALES,
+  negotiateLocale,
+  type Locale,
+} from "@/i18n/config";
 import { formats, TIME_ZONE } from "@/i18n/formats";
 import { API_ERRORS, apiErrorKey } from "@/lib/api-errors";
 import { fileSize } from "@/lib/format";
 
 import en from "../messages/en.json";
+import ru from "../messages/ru.json";
 import uz from "../messages/uz.json";
 
-const catalogues = { en, uz };
+const catalogues = { en, uz, ru };
 
 const flatten = (value: object, prefix = ""): [string, string][] =>
   Object.entries(value).flatMap(([key, v]) =>
@@ -21,9 +28,21 @@ const flatten = (value: object, prefix = ""): [string, string][] =>
 
 /** The names a message expects: {name} and {count, plural, ...}. */
 const placeholders = (message: string) =>
-  [...new Set([...message.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
+  [
+    ...new Set(
+      // A word right after a plural form ("=0 {Empty}") is text, not a name.
+      [...message.matchAll(/(?<!(?:=\d+|zero|one|two|few|many|other) )\{(\w+)[,}]/g)].map((m) => m[1]),
+    ),
+  ].sort();
 
-const VALUES = { passed: 1, name: "Aziza", date: "1", count: 2, min: 8, max: 120, version: "1", status: "503", reason: "x", size: "1", percent: "1%", rows: 2, columns: 2, total: "2", number: 1, page: "1", pages: "2", type: "x", value: "x", row: 1, nulls: 1, empties: 1, blanks: 1, duplicates: 1, cells: 1, message: "x", step: "x", column: "x", collapse: "yes", mode: "x", invalid: "x", method: "x", before: "1", after: "2", from: 1, to: 2, datasets: 2, charts: 2, analyses: 2, versions: 2, dataset: "x", project: "x", ms: 5, input: 1, output: 1, conversations: 2, code: "x", n: 1, id: "x", title: "x", source: "x", category: "x", language: "x", reports: 2, email: "a@b.c", used: "1", limit: "2", left: "1", period: "x", word: "x", bot: "@x", written: "x", read: "x", names: "x", label: "x", found: "x", more: 2 };
+const texts = flatten(en).map(([, text]) => text);
+const counted = new Set(
+  texts.flatMap((text) => [...text.matchAll(/\{(\w+), (?:plural|number)/g)].map((m) => m[1])),
+);
+/** Something for every name that a message expects: a number where it is counted. */
+const VALUES = Object.fromEntries(
+  texts.flatMap(placeholders).map((name) => [name, counted.has(name) ? 2 : "x"]),
+);
 
 describe("message files", () => {
   const english = flatten(en);
@@ -59,14 +78,18 @@ describe("message files", () => {
 });
 
 describe("plurals", () => {
-  const rows = (locale: "en" | "uz", count: number) =>
-    createTranslator({ locale, messages: catalogues[locale] })("datasets.rows", { count });
+  const files = (locale: Locale, count: number) =>
+    createTranslator({ locale, messages: catalogues[locale] })("projects.datasetCount", { count });
 
   it("follows each language's rules", () => {
-    expect(rows("en", 1)).toBe("1 row");
-    expect(rows("en", 1234)).toBe("1,234 rows");
-    expect(rows("uz", 1)).toBe("1 qator");
-    expect(rows("uz", 5)).toBe("5 qator");
+    expect([1, 2].map((n) => files("en", n))).toEqual(["1 file", "2 files"]);
+    expect([1, 5].map((n) => files("uz", n))).toEqual(["1 ta fayl", "5 ta fayl"]);
+    expect([1, 3, 5, 21].map((n) => files("ru", n))).toEqual([
+      "1 файл",
+      "3 файла",
+      "5 файлов",
+      "21 файл",
+    ]);
   });
 });
 
@@ -104,7 +127,7 @@ describe("negotiateLocale", () => {
   it.each([
     ["uz-UZ,uz;q=0.9,ru;q=0.8,en;q=0.7", "uz"],
     ["en-US,en;q=0.9", "en"],
-    ["ru-RU,ru;q=0.9,uz;q=0.5", "uz"],
+    ["ru-RU,ru;q=0.9,uz;q=0.5", "ru"],
     ["en;q=0.3,uz;q=0.9", "uz"],
     ["uz;q=0,en", "en"],
     ["fr-FR", DEFAULT_LOCALE],

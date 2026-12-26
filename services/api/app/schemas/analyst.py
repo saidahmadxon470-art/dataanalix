@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.schemas.common import Input
+from app.schemas.common import Input, Language
 from app.schemas.verification import Status, Verification
 
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
@@ -189,7 +189,7 @@ class GuidanceSource(BaseModel):
     version_id: UUID
     version_no: int
     title: str
-    language: Literal["en", "uz"]
+    language: Language
     source_name: str | None
     source_url: str | None
     source_license: str | None

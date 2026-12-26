@@ -1,16 +1,20 @@
 // Safe to import anywhere, including client code. To add a language: add it here, add
 // messages/<code>.json, and allow the code in the database and the API (docs/i18n.md).
 
-export const LOCALES = ["en", "uz"] as const;
+export const LOCALES = ["en", "uz", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALE_COOKIE = "dataanalix-locale";
 
 /** Each language is named in itself, so its speakers can find it. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: "English", uz: "O'zbekcha" };
+export const LOCALE_NAMES: Record<Locale, string> = {
+  en: "English",
+  uz: "O'zbekcha",
+  ru: "Русский",
+};
 /** For the switch: what fits on one key, in the letters of the language. */
-export const LOCALE_SHORT: Record<Locale, string> = { en: "En", uz: "O'z" };
+export const LOCALE_SHORT: Record<Locale, string> = { en: "En", uz: "O'z", ru: "Ру" };
 
 export const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
 

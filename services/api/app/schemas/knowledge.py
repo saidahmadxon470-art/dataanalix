@@ -4,11 +4,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
-from app.schemas.common import Input
+from app.schemas.common import Input, Language
 
 Category = Literal["statistics", "python", "sql", "visualization", "business"]
 Difficulty = Literal["beginner", "intermediate", "advanced"]
-Language = Literal["en", "uz"]
 Status = Literal["draft", "pending_review", "approved", "rejected", "archived"]
 SourceKind = Literal["official_docs", "educational", "internal", "manual"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True)]

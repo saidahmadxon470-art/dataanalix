@@ -1,11 +1,12 @@
 """Shared request and response shapes."""
 
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+Language = Literal["en", "uz", "ru"]  # those of the site: docs/i18n.md says how to add one
 
 
 class Input(BaseModel):

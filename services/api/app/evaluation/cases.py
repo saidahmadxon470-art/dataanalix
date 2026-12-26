@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import Language
+
 ROOT = Path(__file__).resolve().parents[2] / "evaluation"
 Suite = Literal["analysis", "planner", "knowledge", "verification", "explanation", "safety"]
 SUITES: tuple[str, ...] = Suite.__args__
@@ -20,7 +22,7 @@ class Case(BaseModel):
     suite: Suite
     category: str
     difficulty: Literal["easy", "medium", "hard"]
-    language: Literal["en", "uz"]
+    language: Language
     question: str = Field(min_length=1, max_length=1000)
     expected: dict[str, Any]
     criteria: list[str] = Field(min_length=1)

@@ -2,7 +2,7 @@
 
 The corpus is small and reviewed, so every approved entry that the caller may read is loaded
 (row level security decides what that is) and ranked here with a weighted keyword score. That
-keeps the ranking testable and the same for English and Uzbek; words are compared by their first
+keeps the ranking testable and the same for every language; words are compared by their first
 six letters, which matches most Uzbek endings (statistika, statistikada, statistikani) without a
 stemmer. An embedding index can replace `rank` later if the corpus outgrows this; the functions
 around it stay the same.
@@ -143,9 +143,12 @@ def stems(text: str) -> list[str]:
 
 
 def detect_language(text: str) -> str:
-    """'uz' when the text carries Uzbek markers, else 'en'. Only used to prefer a language."""
-    words = set(_TOKEN.findall(safety.normalize(text)))
+    """'uz' when the text carries Uzbek markers, 'ru' when it is in the letters of Russian, else
+    'en'. Only used to prefer a language."""
     letters = safety.normalize(text)
+    words = set(_TOKEN.findall(letters))
+    if len(re.findall(r"[а-яёўқғҳ]", letters)) > len(letters) / 3:
+        return "uz" if re.search(r"[ўқғҳ]", letters) else "ru"
     uzbek = len(words & _UZ_MARKERS) + (1 if re.search(r"o'|g'|sh\b|ch\b", letters) else 0)
     return "uz" if uzbek >= 2 or (uzbek == 1 and len(words) <= 3) else "en"
 

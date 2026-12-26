@@ -3269,7 +3269,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /**
              * Scope
              * @default public
@@ -3639,7 +3639,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /** Source License */
             source_license: string | null;
             /** Source Name */
@@ -3816,7 +3816,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /**
              * Scope
              * @default public
@@ -3902,7 +3902,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /**
              * Scope
              * @enum {string}
@@ -3978,7 +3978,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /**
              * Scope
              * @enum {string}
@@ -4028,7 +4028,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /** License */
             license: string | null;
             /** Name */
@@ -4637,7 +4637,7 @@ export interface components {
              * Locale
              * @enum {string}
              */
-            locale: "en" | "uz";
+            locale: "en" | "uz" | "ru";
             /** Notify Product */
             notify_product: boolean;
             /** Notify Usage */
@@ -4661,7 +4661,7 @@ export interface components {
             /** Full Name */
             full_name?: string | null;
             /** Locale */
-            locale?: ("en" | "uz") | null;
+            locale?: ("en" | "uz" | "ru") | null;
             /** Notify Product */
             notify_product?: boolean | null;
             /** Notify Usage */
@@ -5330,7 +5330,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "uz";
+            language: "en" | "uz" | "ru";
             /** License */
             license?: string | null;
             /** Name */
@@ -5443,7 +5443,7 @@ export interface components {
              * Locale
              * @enum {string}
              */
-            locale: "uz" | "en";
+            locale: "en" | "uz" | "ru";
             /** Secret */
             secret: string;
         };
@@ -8746,7 +8746,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("passed" | "failed" | "error") | "not_passed" | null;
-                language?: ("en" | "uz") | null;
+                language?: ("en" | "uz" | "ru") | null;
                 category?: string | null;
                 suite?: string | null;
             };
@@ -8966,7 +8966,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 category?: ("statistics" | "python" | "sql" | "visualization" | "business") | null;
-                language?: ("en" | "uz") | null;
+                language?: ("en" | "uz" | "ru") | null;
                 status?: ("draft" | "pending_review" | "approved" | "rejected" | "archived") | null;
                 scope?: string | null;
                 limit?: number;
@@ -9325,7 +9325,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                language?: ("en" | "uz") | null;
+                language?: ("en" | "uz" | "ru") | null;
                 category?: ("statistics" | "python" | "sql" | "visualization" | "business") | null;
                 limit?: number;
             };

@@ -5079,7 +5079,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -5978,7 +5979,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -6327,7 +6329,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -6577,7 +6580,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -6771,7 +6775,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -6880,7 +6885,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -8425,7 +8431,8 @@
           "locale": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Locale",
             "type": "string"
@@ -8491,7 +8498,8 @@
               {
                 "enum": [
                   "en",
-                  "uz"
+                  "uz",
+                  "ru"
                 ],
                 "type": "string"
               },
@@ -10110,7 +10118,8 @@
           "language": {
             "enum": [
               "en",
-              "uz"
+              "uz",
+              "ru"
             ],
             "title": "Language",
             "type": "string"
@@ -10462,8 +10471,9 @@
         "properties": {
           "locale": {
             "enum": [
+              "en",
               "uz",
-              "en"
+              "ru"
             ],
             "title": "Locale",
             "type": "string"
@@ -16027,7 +16037,8 @@
                 {
                   "enum": [
                     "en",
-                    "uz"
+                    "uz",
+                    "ru"
                   ],
                   "type": "string"
                 },
@@ -16380,7 +16391,8 @@
                 {
                   "enum": [
                     "en",
-                    "uz"
+                    "uz",
+                    "ru"
                   ],
                   "type": "string"
                 },
@@ -16933,7 +16945,8 @@
                 {
                   "enum": [
                     "en",
-                    "uz"
+                    "uz",
+                    "ru"
                   ],
                   "type": "string"
                 },

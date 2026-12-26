@@ -310,8 +310,11 @@ _UZBEK_END = re.compile(r"\w{2}(?:ning|lar|lari|larni|dagi|gan|adi|ishi|sini|ini
 
 
 def written_in(text: str) -> str | None:
-    """English or Uzbek, for a text of a sentence or more. None when its words do not tell."""
+    """The language of a text of a sentence or more. None when its words do not tell."""
     words = re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)*", safety.normalize(text))
+    cyrillic = [w for w in words if re.search("[а-яё]", w)]
+    if len(cyrillic) > len(words) / 2:
+        return "uz" if re.search("[ўқғҳ]", " ".join(cyrillic)) else "ru"
     english = sum(w in _ENGLISH for w in words)
     uzbek = sum(w in _UZBEK or bool(_UZBEK_END.search(w)) for w in words)
     return None if english == uzbek else "en" if english > uzbek else "uz"

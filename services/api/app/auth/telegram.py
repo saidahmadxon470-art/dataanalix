@@ -24,7 +24,7 @@ from app.ratelimit import RateLimiter
 logger = logging.getLogger("dataanalix.telegram")
 
 WAIT_SECONDS = 25  # how long Telegram keeps a question open while there is nothing new
-START = re.compile(r"/start (uz|en)-([\w-]{43})", re.ASCII)
+START = re.compile(r"/start (uz|ru|en)-([\w-]{43})", re.ASCII)
 
 # In the language of the page the person came from; `help` in the language of their Telegram.
 TEXTS = {
@@ -35,6 +35,14 @@ TEXTS = {
         "bo'lsangiz, bu xabarga e'tibor bermang.",
         "help": "Bu bot DATAANALIX saytiga kirish kodini yuboradi. Kod olish uchun saytning "
         "kirish sahifasida Telegram tugmasini bosing va o'sha yerdagi havola orqali qayting.",
+    },
+    "ru": {
+        "code": "Код для входа: <code>{code}</code>\n\n"
+        "Введите его на странице DATAANALIX. Он действует {minutes} минут.\n\n"
+        "Никому не давайте код: он открывает ваш аккаунт. Если вы сами не входите на сайт, "
+        "не обращайте внимания на это сообщение.",
+        "help": "Этот бот присылает код для входа на сайт DATAANALIX. Чтобы получить код, нажмите "
+        "кнопку Telegram на странице входа и вернитесь сюда по ссылке с той страницы.",
     },
     "en": {
         "code": "Your sign-in code: <code>{code}</code>\n\n"
@@ -156,8 +164,8 @@ class TelegramBot:
             return None
         start = START.fullmatch(message.get("text", ""))
         if not start:
-            uzbek = sender.get("language_code", "").startswith("uz")
-            return TEXTS["uz" if uzbek else "en"]["help"]
+            language = sender.get("language_code", "")[:2]
+            return TEXTS[language if language in TEXTS else "en"]["help"]
         locale, browser = start.groups()
         name = " ".join(filter(None, (sender["first_name"], sender.get("last_name"))))
         code = self.codes.make(browser, Person(sender["id"], name, sender.get("username")))

@@ -6,10 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from app.schemas.common import Input
+from app.schemas.common import Input, Language
 from app.schemas.preview import ReadingNote
 
-Language = Literal["en", "uz", "ru"]
 Kind = Literal["sales", "runs"]
 Role = Literal["date", "amount", "product", "category", "location", "quantity"]
 Status = Literal["verified", "partially_verified", "unverified", "failed"]

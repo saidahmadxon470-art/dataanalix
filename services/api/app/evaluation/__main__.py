@@ -22,6 +22,7 @@ from app.evaluation import cases as library
 from app.evaluation import scoring, service
 from app.evaluation.models import Recorder
 from app.models import Principal
+from app.schemas.common import Language
 
 REAL_DEFAULT, REAL_MAXIMUM = 5, 30
 
@@ -33,7 +34,7 @@ def parser() -> argparse.ArgumentParser:
         s = sub.add_parser(name)
         s.add_argument("--case", action="append", dest="ids")
         s.add_argument("--suite", action="append", dest="suites", choices=library.SUITES)
-        s.add_argument("--language", action="append", dest="languages", choices=("en", "uz"))
+        s.add_argument("--language", action="append", dest="languages", choices=Language.__args__)
         s.add_argument("--category", action="append", dest="categories")
         s.add_argument("--limit", type=int)
     run = sub.choices["run"]

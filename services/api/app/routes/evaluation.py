@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from app.dependencies import DbSession, PageParams
 from app.evaluation import scoring, service
 from app.schemas import evaluation as schema
-from app.schemas.common import Listing
+from app.schemas.common import Language, Listing
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])
 
@@ -42,7 +42,7 @@ def results(
     run_id: UUID,
     db: DbSession,
     status: schema.Status | Literal["not_passed"] | None = None,
-    language: Literal["en", "uz"] | None = None,
+    language: Language | None = None,
     category: Annotated[str | None, Query(max_length=40)] = None,
     suite: Annotated[str | None, Query(max_length=20)] = None,
 ):
