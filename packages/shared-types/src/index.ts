@@ -95,3 +95,12 @@ export type UsageLimit = Schemas["UsageLimit"];
 export type UsageAI = Schemas["UsageAI"];
 export type UsageModel = Schemas["UsageModel"];
 export type AccountEvent = Schemas["AccountEvent"];
+
+export type Dashboard = Schemas["Dashboard"];
+export type DashboardRequest = Schemas["DashboardRequest"];
+export type DashboardCard = Schemas["DashboardCard"];
+export type DashboardPanel = Schemas["DashboardPanel"];
+export type DashboardPoint = Schemas["DashboardPoint"];
+export type DashboardRow = Schemas["DashboardRow"];
+export type DashboardInsight = Schemas["DashboardInsight"];
+export type DashboardRoles = Schemas["DashboardColumns"];

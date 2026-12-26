@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
-import { buttonClass } from "@/components/button";
+import { buttonClass, fieldClass } from "@/components/button";
 import { Card, PageHeader, Section } from "@/components/card";
 import { ErrorState } from "@/components/states";
+import { BackLink, Notice } from "@/components/ui";
 import { api } from "@/lib/api";
 import { BREAKDOWNS, SUITES, isMetric, ordered, percent } from "@/lib/evaluation";
 import { isUuid } from "@/lib/format";
+import { LANGUAGES } from "@/lib/knowledge";
 import { one, query } from "@/lib/list-query";
 import type { EvaluationResult, EvaluationRun } from "@dataanalix/shared-types";
 
@@ -17,8 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("evaluation"))("runTitle") };
 }
 
-const control = "rounded-lg border border-field bg-surface px-3 py-2 text-sm text-ink";
-const cell = "px-4 py-2 text-left align-top";
+const cell = "px-4 py-2.5 text-left align-top sm:px-6";
 const STATUSES = ["not_passed", "passed", "failed", "error"] as const;
 const ratio = (rate: { passed: number; total: number }) => `${rate.passed}/${rate.total}`;
 
@@ -28,7 +28,7 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
   const pick = (name: string, allowed: readonly string[]) =>
     allowed.includes(one(raw, name)) ? one(raw, name) : "";
   const status = one(raw, "status") === "" ? "not_passed" : pick("status", [...STATUSES, "all"]);
-  const language = pick("language", ["en", "uz"]);
+  const language = pick("language", LANGUAGES);
   const suite = pick("suite", SUITES);
   const category = one(raw, "category").trim().slice(0, 40);
   const [t, format, run, results] = await Promise.all([
@@ -74,9 +74,7 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
 
   return (
     <>
-      <Link href="/evaluation" className="text-sm text-muted underline">
-        {t("back")}
-      </Link>
+      <BackLink href="/evaluation">{t("back")}</BackLink>
       <PageHeader
         title={run.data.label || t("runTitle")}
         description={t("passedOf", { passed: run.data.passed, total: run.data.total })}
@@ -86,14 +84,12 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
           </a>
         }
       />
-      <Card className="border-amber-200 !bg-amber-50 text-sm">
-        {run.data.mode === "scripted" ? t("limitScripted") : t("limitReal")}
-      </Card>
+      <Notice>{run.data.mode === "scripted" ? t("limitScripted") : t("limitReal")}</Notice>
       <Card>
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
           {facts.map(([name, value]) => (
             <div key={name}>
-              <dt className="text-xs text-muted">{name}</dt>
+              <dt className="text-sm text-muted">{name}</dt>
               <dd className="break-words">{value}</dd>
             </div>
           ))}
@@ -101,12 +97,12 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
       </Card>
 
       <Section title={t("metrics")}>
-        <Card className="overflow-x-auto !p-0">
+        <Card className="overflow-x-auto !px-0 !py-2">
           <table className="w-full text-sm">
-            <thead className="text-xs text-muted">
+            <thead className="text-muted">
               <tr>
                 {(["metric", "value", "checks", "interval", "minimum"] as const).map((name) => (
-                  <th key={name} scope="col" className={cell}>
+                  <th key={name} scope="col" className={`${cell} font-medium`}>
                     {t(name)}
                   </th>
                 ))}
@@ -148,13 +144,13 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
       <Section title={t("breakdown")}>
         <div className="grid gap-4 lg:grid-cols-3">
           {BREAKDOWNS.map((key) => (
-            <Card key={key} className="text-sm">
-              <h3 className="mb-2 font-semibold">{t(`by_${key}`)}</h3>
-              <ul className="flex flex-col gap-1">
+            <Card key={key}>
+              <h3 className="mb-3 font-semibold">{t(`by_${key}`)}</h3>
+              <ul className="flex flex-col gap-1.5 text-sm">
                 {Object.entries(summary.breakdown[key] ?? {}).map(([name, rate]) => (
                   <li key={name} className="flex justify-between gap-3">
                     <span className="truncate">{name}</span>
-                    <span className={rate.passed === rate.total ? "text-muted" : "font-semibold text-red-800"}>
+                    <span className={rate.passed === rate.total ? "figure text-muted" : "figure font-semibold text-bad"}>
                       {ratio(rate)}
                     </span>
                   </li>
@@ -166,10 +162,14 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
       </Section>
 
       <Section title={t("cases")}>
-        <form method="get" action={`/evaluation/${id}`} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <form
+          method="get"
+          action={`/evaluation/${id}`}
+          className="glass flex flex-wrap items-end gap-3 rounded-card p-4"
+        >
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("status")}
-            <select name="status" defaultValue={status} className={control}>
+            <select name="status" defaultValue={status} className={fieldClass}>
               <option value="all">{t("all")}</option>
               {STATUSES.map((value) => (
                 <option key={value} value={value}>
@@ -178,9 +178,9 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("suite")}
-            <select name="suite" defaultValue={suite} className={control}>
+            <select name="suite" defaultValue={suite} className={fieldClass}>
               <option value="">{t("all")}</option>
               {SUITES.map((value) => (
                 <option key={value} value={value}>
@@ -189,45 +189,48 @@ export default async function RunPage({ params, searchParams }: PageProps<"/eval
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("language")}
-            <select name="language" defaultValue={language} className={control}>
+            <select name="language" defaultValue={language} className={fieldClass}>
               <option value="">{t("all")}</option>
-              <option value="en">{t("lang_en")}</option>
-              <option value="uz">{t("lang_uz")}</option>
+              {LANGUAGES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`lang_${value}`)}
+                </option>
+              ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("category")}
-            <input name="category" defaultValue={category} maxLength={40} className={control} />
+            <input name="category" defaultValue={category} maxLength={40} className={fieldClass} />
           </label>
           <button type="submit" className={buttonClass("secondary")}>
             {t("apply")}
           </button>
         </form>
         {results.data.length === 0 ? (
-          <Card className="text-sm text-muted">{t("noCases")}</Card>
+          <Card className="text-muted">{t("noCases")}</Card>
         ) : (
           <Card className="!p-0">
             <ul className="divide-y divide-line">
               {results.data.map((item) => (
-                <li key={item.case_id} className="px-4 py-3 text-sm">
+                <li key={item.case_id} className="px-4 py-3 text-sm sm:px-6">
                   <details>
                     <summary className="flex cursor-pointer flex-wrap items-center gap-2">
                       <Badge tone={item.status === "passed" ? "good" : "bad"}>
                         {t(`status_${item.status}`)}
                       </Badge>
-                      <span className="font-mono text-xs">{item.case_id}</span>
+                      <span className="text-muted">{item.case_id}</span>
                       <span className="min-w-0 flex-1 truncate">{item.question}</span>
-                      <span className="text-xs text-muted">
+                      <span className="text-muted">
                         {[
                           item.category,
                           item.language,
                           ...item.checks.filter((check) => !check.ok).map((check) => check.name),
-                        ].join(" · ")}
+                        ].join(", ")}
                       </span>
                     </summary>
-                    <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-canvas p-3 text-xs">
+                    <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-solid p-3 text-xs">
                       {JSON.stringify({ checks: item.checks, detail: item.detail }, null, 2)}
                     </pre>
                   </details>

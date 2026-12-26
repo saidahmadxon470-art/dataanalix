@@ -8,11 +8,12 @@ import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
 import { visibleWindow } from "@/lib/table-window";
 import type { Preview } from "@dataanalix/shared-types";
 
-import { buttonClass } from "./button";
+import { buttonClass, fieldClass } from "./button";
 import { Card } from "./card";
 import { Icon } from "./icons";
 import { ReadingNotes } from "./reading-notes";
 import { Skeleton } from "./states";
+import { Fold } from "./ui";
 
 export const PAGE_SIZES = [25, 50, 100, 200];
 const ROW_HEIGHT = 36;
@@ -36,9 +37,6 @@ type State = {
   data?: Preview;
   error?: ErrorKey | "unreadable";
 };
-
-const control =
-  "min-h-10 rounded-lg border border-field bg-surface px-3 py-2 text-sm font-normal text-ink";
 
 function address(datasetId: string, query: Query) {
   const params = new URLSearchParams({
@@ -244,9 +242,9 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
   const spacer = (width: number) => width > 0 && <td aria-hidden="true" />;
 
   return (
-    <Card className="flex min-w-0 flex-col gap-3 !p-3 sm:!p-4">
+    <Card className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm font-medium">
+        <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-medium">
           {t("search")}
           <input
             type="search"
@@ -254,11 +252,11 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
             maxLength={200}
             placeholder={t("searchHint")}
             onChange={(event) => setTerm(event.target.value)}
-            className={control}
+            className={fieldClass}
           />
         </label>
         {sheets.length > 1 && (
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("sheet")}
             <select
               value={query.sheet}
@@ -267,7 +265,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
                 setTerm("");
                 change({ sheet: Number(event.target.value), sort: null, search: "" });
               }}
-              className={`${control} max-w-48`}
+              className={`${fieldClass} max-w-48`}
             >
               {sheets.map((sheet, i) => (
                 <option key={sheet} value={i}>
@@ -277,12 +275,12 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
             </select>
           </label>
         )}
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="hidden flex-col gap-1.5 text-sm font-medium sm:flex">
           {t("pageSize")}
           <select
             value={query.limit}
             onChange={(event) => change({ limit: Number(event.target.value) })}
-            className={control}
+            className={fieldClass}
           >
             {PAGE_SIZES.map((option) => (
               <option key={option} value={option}>
@@ -293,7 +291,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
         </label>
       </div>
 
-      <p role="status" className="text-xs text-muted">
+      <p role="status" className="text-sm text-muted">
         {busy
           ? t("loading")
           : query.search
@@ -301,16 +299,9 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
             : t("shape", { rows: data.total_rows ?? 0, columns: columns.length })}
       </p>
       {notes.length > 0 && (
-        <details
-          key={data.sheet}
-          open={notes.some((note) => !note.sure)}
-          className="rounded-lg border border-line p-3 text-sm"
-        >
-          <summary className="cursor-pointer font-semibold">{reading("heading")}</summary>
-          <div className="mt-2">
-            <ReadingNotes notes={notes} columnName={name} sheetName={sheets[data.sheet ?? 0] ?? ""} />
-          </div>
-        </details>
+        <Fold key={data.sheet} open={notes.some((note) => !note.sure)} label={reading("heading")}>
+          <ReadingNotes notes={notes} columnName={name} sheetName={sheets[data.sheet ?? 0] ?? ""} />
+        </Fold>
       )}
       {state.phase === "failed" && (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700">
@@ -329,7 +320,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
       )}
 
       {columns.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted">{t("emptyFile")}</p>
+        <p className="py-8 text-center text-muted">{t("emptyFile")}</p>
       ) : (
         <div
           ref={box}
@@ -469,7 +460,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
 
       {matched > 0 && (
         <nav aria-label={t("pagination")} className="flex flex-wrap items-center gap-2">
-          <span className="flex-1 text-xs text-muted">
+          <span className="flex-1 text-sm text-muted">
             {t("page", { page: number(page), pages: number(pages) })}
           </span>
           {(
@@ -485,7 +476,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
               type="button"
               disabled={disabled}
               onClick={() => change({ page: target })}
-              className={buttonClass("secondary", "!px-3")}
+              className={buttonClass("secondary", label === "first" || label === "last" ? "hidden sm:inline-flex" : "")}
             >
               {t(label)}
             </button>
@@ -494,11 +485,8 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
       )}
 
       {columns.length > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer font-semibold">
-            {t("columnList", { count: columns.length })}
-          </summary>
-          <ul className="mt-2 grid max-h-64 gap-x-6 gap-y-1 overflow-auto sm:grid-cols-2 lg:grid-cols-3">
+        <Fold label={t("columnList", { count: columns.length })}>
+          <ul className="grid max-h-72 gap-x-8 gap-y-2 overflow-auto text-sm sm:grid-cols-2 lg:grid-cols-3">
             {columns.map((column, i) => (
               <li key={i} className="flex min-w-0 justify-between gap-2">
                 <span className="truncate">{name(i)}</span>
@@ -506,7 +494,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
               </li>
             ))}
           </ul>
-        </details>
+        </Fold>
       )}
     </Card>
   );

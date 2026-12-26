@@ -4,9 +4,10 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
 import { buttonClass } from "@/components/button";
-import { Card, PageHeader } from "@/components/card";
+import { PageHeader } from "@/components/card";
 import { Icon } from "@/components/icons";
 import { ListFilters, Pager } from "@/components/list-tools";
+import { Row, Rows } from "@/components/rows";
 import { EmptyState, ErrorState } from "@/components/states";
 import { api } from "@/lib/api";
 import { CATEGORIES, LANGUAGES, STATUSES, STATUS_TONE } from "@/lib/knowledge";
@@ -105,40 +106,29 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
         )
       ) : (
         <>
-          <Card className="!p-0">
-            <ul className="divide-y divide-line">
-              {entries.data.items.map((item) => (
-                <li key={item.id} className="flex items-center gap-4 px-4 py-3">
-                  <Icon name="book" className="size-4 text-brand-600" />
-                  <span className="min-w-0 flex-1">
-                    <Link
-                      href={`/knowledge/${item.id}`}
-                      className="block truncate font-medium hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                    <span className="block truncate text-xs text-muted">
-                      {[
-                        t("knowledge.entryLine", {
-                          category: t(`knowledge.category_${item.category}`),
-                          language: t(`knowledge.lang_${item.language}`),
-                          n: item.version_no,
-                        }),
-                        item.source_name ?? "-",
-                        format.dateTime(new Date(item.updated_at), "date"),
-                      ].join(" · ")}
-                    </span>
-                  </span>
-                  {item.active_version_no !== null && item.status !== "archived" && (
-                    <Badge tone="brand">
-                      {t("knowledge.liveVersion", { n: item.active_version_no })}
-                    </Badge>
-                  )}
-                  <Badge tone={STATUS_TONE[item.status]}>{t(`knowledge.status_${item.status}`)}</Badge>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <Rows label={t("knowledge.title")}>
+            {entries.data.items.map((item) => (
+              <Row
+                key={item.id}
+                href={`/knowledge/${item.id}`}
+                icon="book"
+                title={item.title}
+                note={[
+                  t("knowledge.entryLine", {
+                    category: t(`knowledge.category_${item.category}`),
+                    language: t(`knowledge.lang_${item.language}`),
+                    n: item.version_no,
+                  }),
+                  format.dateTime(new Date(item.updated_at), "date"),
+                ].join(", ")}
+                aside={
+                  <Badge tone={STATUS_TONE[item.status]}>
+                    {t(`knowledge.status_${item.status}`)}
+                  </Badge>
+                }
+              />
+            ))}
+          </Rows>
           <Pager
             total={entries.data.total ?? entries.data.items.length}
             offset={offset}

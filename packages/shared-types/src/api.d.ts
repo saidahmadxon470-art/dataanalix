@@ -1658,6 +1658,8 @@ export interface components {
          * @description A stored run of a deterministic operation (see the analytics engine).
          */
         AnalysisRun: {
+            /** @description What was asked, told from the parameters; not in lists of runs */
+            counted?: components["schemas"]["Counted"] | null;
             /**
              * Created At
              * Format: date-time

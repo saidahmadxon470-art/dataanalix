@@ -298,7 +298,9 @@ def test_more_steps_than_allowed_are_cut_and_nothing_to_run_needs_no_confirmatio
     assert built(status="needs_clarification")["status"] == "needs_clarification"
 
 
-def test_missing_profile_is_a_limitation_and_assumptions_are_kept_short():
-    plan = built(sum_sales(), assumptions=["Took sales as revenue", ""], profile=False)
+def test_missing_profile_is_a_limitation_only_where_it_is_needed():
+    plan = built(raw("duplicates"), profile=False)
     assert "profile_missing" in plan["limitations"]
+    plan = built(sum_sales(), assumptions=["Took sales as revenue", ""], profile=False)
+    assert plan["limitations"] == []
     assert plan["assumptions"] == ["Took sales as revenue"]

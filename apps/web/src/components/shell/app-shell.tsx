@@ -3,12 +3,12 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { logOut } from "@/actions/auth";
-import { buttonClass } from "@/components/button";
 import { Icon } from "@/components/icons";
 import { LanguageSwitch } from "@/components/language-switch";
-import { Logo, LogoMark } from "@/components/logo";
+import { Logo } from "@/components/logo";
+
 import { MenuLink } from "./menu-link";
-import { Nav, type NavItem } from "./nav";
+import { Nav, Tabs, type NavItem } from "./nav";
 
 type Props = {
   /** Telegram accounts have none. */
@@ -18,137 +18,153 @@ type Props = {
   avatar?: string | null;
   /** Shows the knowledge base menu; the API still checks every request. */
   knowledge?: boolean;
+  /** Whether the analyst's part of the menu was left unfolded. */
+  toolsOpen?: boolean;
   children: ReactNode;
 };
 
-export function AppShell({ email, name, avatar = null, knowledge = false, children }: Props) {
+type Translate = ReturnType<typeof useTranslations<never>>;
+
+/** Tools that an owner of a shop can do without. Also listed on the settings page, for phones. */
+export const analystTools = (t: Translate, knowledge: boolean): NavItem[] => [
+  { href: "/charts", label: t("nav.charts"), icon: "chart" },
+  { href: "/projects", label: t("nav.projects"), icon: "projects" },
+  { href: "/history", label: t("nav.history"), icon: "history" },
+  { href: "/usage", label: t("nav.usage"), icon: "usage" },
+  ...(knowledge
+    ? ([
+        { href: "/knowledge", label: t("nav.knowledge"), icon: "book" },
+        { href: "/evaluation", label: t("nav.evaluation"), icon: "shield" },
+      ] satisfies NavItem[])
+    : []),
+];
+
+export function AppShell({
+  email,
+  name,
+  avatar = null,
+  knowledge = false,
+  toolsOpen = false,
+  children,
+}: Props) {
   const t = useTranslations();
   const items: NavItem[] = [
-    { href: "/dashboard", label: t("nav.dashboard"), icon: "dashboard" },
-    { href: "/projects", label: t("nav.projects"), icon: "projects", also: "/workspaces" },
-    { href: "/datasets", label: t("nav.datasets"), icon: "datasets" },
-    { href: "/charts", label: t("nav.charts"), icon: "chart" },
-    { href: "/analyst", label: t("nav.analyst"), icon: "analyst" },
+    { href: "/dashboard", label: t("nav.home"), icon: "home" },
+    { href: "/datasets", label: t("nav.files"), icon: "table" },
+    { href: "/analyst", label: t("nav.assistant"), short: t("nav.assistantShort"), icon: "analyst" },
     { href: "/reports", label: t("nav.reports"), icon: "report" },
-    { href: "/history", label: t("nav.history"), icon: "history" },
-    { href: "/usage", label: t("nav.usage"), icon: "usage" },
-    ...(knowledge
-      ? [
-          { href: "/knowledge", label: t("nav.knowledge"), icon: "book" } satisfies NavItem,
-          { href: "/evaluation", label: t("nav.evaluation"), icon: "chart" } satisfies NavItem,
-        ]
-      : []),
-    { href: "/help", label: t("nav.help"), icon: "book" },
-    { href: "/feedback", label: t("nav.feedback"), icon: "analyst" },
-    { href: "/settings", label: t("nav.settings"), icon: "settings" },
+    { href: "/settings", label: t("nav.settings"), short: t("nav.settingsShort"), icon: "settings" },
   ];
-  const sidebar = (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto bg-night p-4">
-      <Link href="/dashboard" className="px-2 pt-1 text-white focus-visible:outline-brand-300">
-        <Logo tagline={t("brand.tagline")} />
-      </Link>
-      <Nav items={items} label={t("nav.main")} />
-    </div>
-  );
   const label = name || email || t("nav.profile");
-  const initial = label.trim().charAt(0).toUpperCase();
+  const picture = (
+    <Picture avatar={avatar} initial={label.trim().charAt(0).toUpperCase()} />
+  );
+  const menuItem = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-canvas";
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:pl-72">
       <a
         href="#content"
-        className="sr-only rounded-lg bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-20"
+        className="sr-only rounded-full bg-solid px-5 py-3 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-30"
       >
         {t("common.skipToContent")}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 hidden w-64 lg:block">{sidebar}</aside>
-
-      {/* Phone and tablet: the same sidebar as a drawer. Escape or a tap outside closes it. */}
-      <div
-        id="drawer"
-        popover="auto"
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 p-0 backdrop:bg-night/50"
-      >
-        <button
-          popoverTarget="drawer"
-          popoverTargetAction="hide"
-          aria-label={t("common.close")}
-          className="absolute top-4 right-3 rounded-md p-1.5 text-night-text"
-        >
-          <Icon name="close" />
-        </button>
-        {sidebar}
-      </div>
-
-      <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6">
-        <div className="flex items-center gap-3 lg:invisible">
-          <button
-            popoverTarget="drawer"
-            aria-label={t("nav.openMenu")}
-            className={buttonClass("secondary", "!px-2.5")}
-          >
-            <Icon name="menu" />
-          </button>
-          <Link href="/dashboard" aria-label="DATAANALIX">
-            <LogoMark />
-          </Link>
-        </div>
-
-        <div className="ml-auto">
+      <aside className="glass fixed inset-y-4 left-4 hidden w-64 flex-col gap-5 overflow-y-auto rounded-card p-3 lg:flex print:hidden">
+        <Link href="/dashboard" className="px-3 pt-3">
+          <Logo />
+        </Link>
+        <Nav
+          items={items}
+          tools={analystTools(t, knowledge)}
+          label={t("nav.main")}
+          toolsLabel={t("nav.analysts")}
+          toolsOpen={toolsOpen}
+        />
+        <div className="mt-auto flex flex-col gap-2">
           <LanguageSwitch />
+          <button
+            popoverTarget="user-menu"
+            className="flex min-h-12 w-full items-center gap-3 rounded-full py-1.5 pr-3 pl-1.5 text-left font-medium hover:bg-surface"
+          >
+            {picture}
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <Icon name="chevron" className="size-4 rotate-180 text-muted" />
+            <span className="sr-only">{t("nav.userMenu")}</span>
+          </button>
         </div>
+      </aside>
+
+      <header className="flex items-center justify-between gap-3 px-4 pt-3 lg:hidden print:hidden">
+        <Link href="/dashboard">
+          <Logo />
+        </Link>
         <button
           popoverTarget="user-menu"
-          className="flex items-center gap-2 rounded-lg p-1.5 text-sm font-medium hover:bg-canvas"
+          aria-label={t("nav.userMenu")}
+          className="glass rounded-full p-1"
         >
-          {avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a private image from our own route
-            <img
-              src={`/api/avatar?v=${encodeURIComponent(avatar)}`}
-              alt=""
-              width={32}
-              height={32}
-              className="size-8 rounded-full object-cover"
-            />
-          ) : (
-            <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 font-semibold text-white">
-              {initial}
-            </span>
-          )}
-          <span className="hidden max-w-48 truncate sm:inline">{label}</span>
-          <Icon name="chevron" className="size-4 text-muted" />
-          <span className="sr-only">{t("nav.userMenu")}</span>
+          {picture}
         </button>
       </header>
 
       <div
         id="user-menu"
         popover="auto"
-        className="fixed inset-auto top-14 right-4 m-0 w-64 rounded-card border border-line bg-surface p-2 text-sm text-ink shadow-lg"
+        className="glass-bar fixed inset-auto top-16 right-4 m-0 w-72 rounded-card !bg-solid p-2 text-ink lg:top-auto lg:right-auto lg:bottom-24 lg:left-6"
       >
-        <div className="border-b border-line px-2 py-2">
+        <div className="px-3 pt-2 pb-3">
           <p className="truncate font-semibold">{label}</p>
-          {email && email !== label && <p className="truncate text-muted">{email}</p>}
+          {email && email !== label && <p className="truncate text-sm text-muted">{email}</p>}
         </div>
-        <MenuLink
-          href="/settings"
-          className="mt-1 flex items-center gap-2 rounded-md px-2 py-2 hover:bg-canvas"
-        >
-          <Icon name="user" className="size-4" />
+        <div className="pb-2 lg:hidden">
+          <LanguageSwitch />
+        </div>
+        <MenuLink href="/settings" className={menuItem}>
+          <Icon name="user" />
           {t("nav.profile")}
         </MenuLink>
-        <form action={logOut} className="border-t border-line pt-1">
-          <button className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-canvas">
-            <Icon name="logout" className="size-4" />
+        <MenuLink href="/help" className={menuItem}>
+          <Icon name="help" />
+          {t("nav.help")}
+        </MenuLink>
+        <MenuLink href="/feedback" className={menuItem}>
+          <Icon name="message" />
+          {t("nav.feedback")}
+        </MenuLink>
+        <form action={logOut} className="mt-1 border-t border-line pt-1">
+          <button className={menuItem}>
+            <Icon name="logout" />
             {t("nav.logout")}
           </button>
         </form>
       </div>
 
-      <main id="content" className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-4 sm:p-6 lg:p-8">
+      <main
+        id="content"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-5 pb-32 sm:px-6 lg:gap-7 lg:px-8 lg:pt-8 lg:pb-12"
+      >
         {children}
       </main>
+
+      <Tabs items={items} label={t("nav.main")} />
     </div>
+  );
+}
+
+function Picture({ avatar, initial }: { avatar: string | null; initial: string }) {
+  return avatar ? (
+    // eslint-disable-next-line @next/next/no-img-element -- a private image from our own route
+    <img
+      src={`/api/avatar?v=${encodeURIComponent(avatar)}`}
+      alt=""
+      width={36}
+      height={36}
+      className="size-9 rounded-full object-cover"
+    />
+  ) : (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 font-semibold text-white">
+      {initial}
+    </span>
   );
 }

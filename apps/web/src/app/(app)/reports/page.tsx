@@ -5,11 +5,15 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/badge";
 import { buttonClass } from "@/components/button";
 import { PageHeader } from "@/components/card";
+import { Dialog } from "@/components/dialog";
+import { Icon } from "@/components/icons";
 import { ListFilters, Pager } from "@/components/list-tools";
+import { Row, Rows } from "@/components/rows";
 import { EmptyState, ErrorState } from "@/components/states";
 import { VerificationBadge } from "@/components/verification-view";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
+import { getDatasets } from "@/lib/data";
 import { fileSize, isUuid } from "@/lib/format";
 import { PAGE_SIZE, offsetOf, one, query } from "@/lib/list-query";
 import type { Page, ReportListItem } from "@dataanalix/shared-types";
@@ -17,6 +21,9 @@ import type { Page, ReportListItem } from "@dataanalix/shared-types";
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("reports"))("title") };
 }
+
+/** Files to choose from in the window; the whole list is one tap further. */
+const OFFERED = 8;
 
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
   await requireUser();
@@ -27,33 +34,55 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   const offset = offsetOf(raw);
   const filters = { q, dataset_id: datasetId, project_id: projectId };
 
-  const [t, format, reports] = await Promise.all([
+  const [t, format, reports, datasets] = await Promise.all([
     getTranslations(),
     getFormatter(),
     api<Page<ReportListItem>>(`/reports${query({ limit: PAGE_SIZE, offset, ...filters })}`),
+    getDatasets(),
   ]);
   const filtered = Object.values(filters).some(Boolean);
-  // The default title already names the kind and the dataset; say each only once.
-  const meta = (report: ReportListItem) =>
-    [
-      !report.title.includes(t(`reports.kind.${report.kind}`)) && t(`reports.kind.${report.kind}`),
-      !report.title.includes(report.dataset_name) && report.dataset_name,
-      report.project_name,
-      format.dateTime(new Date(report.created_at), "date"),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  const files = datasets.ok ? datasets.data.items.filter((d) => d.status === "ready") : [];
+  const day = (iso: string) => format.dateTime(new Date(iso), "date");
+  const total = reports.ok ? (reports.data.total ?? reports.data.items.length) : 0;
+
+  const choose = files.length > 0 && (
+    <Dialog
+      label={t("reports.new")}
+      icon="plus"
+      title={t("reports.chooseFile")}
+      closeLabel={t("common.close")}
+    >
+      <Rows label={t("reports.chooseFile")}>
+        {files.slice(0, OFFERED).map((file) => (
+          <Row
+            key={file.id}
+            href={`/datasets/${file.id}/reports/new`}
+            icon="table"
+            title={file.name}
+            note={day(file.created_at)}
+          />
+        ))}
+      </Rows>
+      {files.length > OFFERED && (
+        <Link href="/datasets" className={buttonClass("secondary", "mt-4 w-full")}>
+          {t("reports.allFiles")}
+        </Link>
+      )}
+    </Dialog>
+  );
 
   return (
     <>
-      <PageHeader title={t("reports.title")} description={t("reports.intro")} />
-      <ListFilters
-        action="/reports"
-        q={q}
-        placeholder={t("reports.searchPlaceholder")}
-        active={filtered}
-        hidden={{ dataset_id: datasetId, project_id: projectId }}
-      />
+      <PageHeader title={t("reports.title")} description={t("reports.intro")} actions={choose} />
+      {(filtered || total > PAGE_SIZE) && (
+        <ListFilters
+          action="/reports"
+          q={q}
+          placeholder={t("reports.searchPlaceholder")}
+          active={filtered}
+          hidden={{ dataset_id: datasetId, project_id: projectId }}
+        />
+      )}
       {!reports.ok ? (
         <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
       ) : reports.data.items.length === 0 ? (
@@ -63,60 +92,74 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
           <EmptyState
             icon="report"
             title={t("reports.emptyTitle")}
-            body={t("reports.emptyBody")}
+            body={t(files.length > 0 ? "reports.emptyBody" : "reports.emptyNoFile")}
             action={
-              <Link href="/datasets" className={buttonClass("primary")}>
-                {t("nav.datasets")}
-              </Link>
+              files.length === 0 && (
+                <Link href="/datasets" className={buttonClass("primary")}>
+                  {t("nav.files")}
+                </Link>
+              )
             }
           />
         )
       ) : (
         <>
-          <ul className="flex flex-col gap-3">
+          <ul className="glass min-w-0 divide-y divide-line overflow-hidden rounded-card">
             {reports.data.items.map((report) => (
               <li
                 key={report.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4"
+                className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-5"
               >
-                <div className="min-w-0">
-                  <Link href={`/reports/${report.id}`} className="font-semibold break-words hover:underline">
-                    {report.title}
-                  </Link>
-                  <p className="mt-1 text-sm break-words text-muted">
-                    {meta(report)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {report.verification_status ? (
-                    <VerificationBadge status={report.verification_status} />
-                  ) : (
+                <Link
+                  href={`/reports/${report.id}`}
+                  className="flex min-w-0 flex-1 basis-60 items-center gap-3 rounded-md sm:gap-4"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand-50 text-brand-700">
+                    <Icon name="report" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-medium break-words">{report.title}</span>
+                    <span className="block text-sm break-words text-muted">
+                      {report.title.includes(report.dataset_name)
+                        ? day(report.created_at)
+                        : t("reports.lineNote", {
+                            name: report.dataset_name,
+                            date: day(report.created_at),
+                          })}
+                    </span>
+                  </span>
+                </Link>
+                <span className="flex flex-wrap items-center gap-2">
+                  {report.status !== "ready" ? (
                     <Badge>{t(`reports.status.${report.status}`)}</Badge>
+                  ) : (
+                    report.verification_status &&
+                    report.verification_status !== "verified" && (
+                      <VerificationBadge status={report.verification_status} />
+                    )
                   )}
-                  {report.status === "ready" && report.pdf_bytes !== null && (
-                    <a
-                      href={`/api/reports/${report.id}/file?format=pdf`}
-                      download
-                      className={buttonClass("secondary")}
-                    >
-                      {t("reports.pdfSize", { size: fileSize(format, report.pdf_bytes) })}
-                    </a>
-                  )}
-                  {report.status === "ready" && report.xlsx_bytes !== null && (
-                    <a
-                      href={`/api/reports/${report.id}/file?format=xlsx`}
-                      download
-                      className={buttonClass("secondary")}
-                    >
-                      {t("reports.xlsxSize", { size: fileSize(format, report.xlsx_bytes) })}
-                    </a>
-                  )}
-                </div>
+                  {report.status === "ready" &&
+                    ([["pdf", report.pdf_bytes], ["xlsx", report.xlsx_bytes]] as const).map(
+                      ([kind, bytes]) =>
+                        bytes !== null && (
+                          <a
+                            key={kind}
+                            href={`/api/reports/${report.id}/file?format=${kind}`}
+                            download
+                            title={fileSize(format, bytes)}
+                            className={buttonClass("secondary")}
+                          >
+                            <Icon name="download" className="size-4" />
+                            {t(`reports.${kind}`)}
+                          </a>
+                        ),
+                    )}
+                </span>
               </li>
             ))}
           </ul>
           <Pager
-            total={reports.data.total ?? reports.data.items.length}
+            total={total}
             offset={offset}
             shown={reports.data.items.length}
             limit={PAGE_SIZE}

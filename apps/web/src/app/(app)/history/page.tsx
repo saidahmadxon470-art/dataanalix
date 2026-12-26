@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { PageHeader } from "@/components/card";
 import { AnalysisList } from "@/components/cards";
 import { ListFilters, Pager } from "@/components/list-tools";
 import { EmptyState, ErrorState } from "@/components/states";
+import { PageTabs } from "@/components/tabs";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/format";
@@ -60,22 +60,14 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
   return (
     <>
       <PageHeader title={t("history.title")} description={t("history.intro")} />
-      <nav aria-label={t("history.title")} className="flex flex-wrap gap-2">
-        {OUTCOMES.map((value) => (
-          <Link
-            key={value}
-            href={outcomeHref(value)}
-            aria-current={value === outcome ? "page" : undefined}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              value === outcome
-                ? "border-brand-600 bg-brand-50 font-medium text-brand-700"
-                : "border-line bg-surface text-muted hover:border-brand-600"
-            }`}
-          >
-            {t(`history.outcome.${value}`)}
-          </Link>
-        ))}
-      </nav>
+      <PageTabs
+        label={t("history.title")}
+        tabs={OUTCOMES.map((value) => ({
+          href: outcomeHref(value),
+          label: t(`history.outcome.${value}`),
+          current: value === outcome,
+        }))}
+      />
       <ListFilters
         action="/history"
         q={q}

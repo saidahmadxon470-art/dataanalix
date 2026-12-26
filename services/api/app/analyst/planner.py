@@ -389,7 +389,7 @@ def build(
     limits = []
     if len(chosen.steps) > MAX_STEPS:
         limits.append("steps_cut")
-    if not profile:
+    if "profile_not_ready" in issues:  # it matters only to the question that needs it
         limits.append("profile_missing")
     if steps and len(runnable) < len(steps):
         limits.append("partial")

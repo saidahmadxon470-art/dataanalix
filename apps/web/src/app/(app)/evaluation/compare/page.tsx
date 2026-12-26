@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Card, PageHeader, Section } from "@/components/card";
 import { ErrorState } from "@/components/states";
+import { BackLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { isMetric, ordered, percent } from "@/lib/evaluation";
 import { isUuid } from "@/lib/format";
@@ -15,10 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("evaluation"))("compareTitle") };
 }
 
-const cell = "px-4 py-2 text-left align-top";
+const cell = "px-4 py-2.5 text-left align-top sm:px-6";
 const LISTS = ["regressed", "fixed", "changed_case", "only_base", "only_other"] as const;
 const difference = (name: string, before: unknown, after: unknown) =>
-  `${name}: ${String(before)} → ${String(after)}`;
+  `${name}: ${String(before)} / ${String(after)}`;
 
 export default async function ComparePage({ searchParams }: PageProps<"/evaluation/compare">) {
   const raw = await searchParams;
@@ -39,26 +39,24 @@ export default async function ComparePage({ searchParams }: PageProps<"/evaluati
 
   return (
     <>
-      <Link href="/evaluation" className="text-sm text-muted underline">
-        {t("back")}
-      </Link>
+      <BackLink href="/evaluation">{t("back")}</BackLink>
       <PageHeader title={t("compareTitle")} description={t("compared", { n: data.compared })} />
       {Object.keys(data.differences).length > 0 && (
-        <Card className="border-amber-200 !bg-amber-50 text-sm">
-          <p>{t("differences")}</p>
-          <ul className="mt-2 font-mono text-xs">
+        <Card className="text-sm">
+          <p className="font-medium">{t("differences")}</p>
+          <ul className="mt-2 text-muted">
             {Object.entries(data.differences).map(([name, [before, after]]) => (
               <li key={name}>{difference(name, before, after)}</li>
             ))}
           </ul>
         </Card>
       )}
-      <Card className="overflow-x-auto !p-0">
+      <Card className="overflow-x-auto !px-0 !py-2">
         <table className="w-full text-sm">
-          <thead className="text-xs text-muted">
+          <thead className="text-muted">
             <tr>
               {(["metric", "base", "other", "change"] as const).map((name) => (
-                <th key={name} scope="col" className={cell}>
+                <th key={name} scope="col" className={`${cell} font-medium`}>
                   {t(name)}
                 </th>
               ))}
@@ -83,7 +81,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/evaluati
       {LISTS.map((key) => (
         <Section key={key} title={t(`list_${key}`, { n: data[key].length })}>
           {data[key].length > 0 && (
-            <Card className="font-mono text-xs break-words">{data[key].join(", ")}</Card>
+            <Card className="text-sm break-words">{data[key].join(", ")}</Card>
           )}
         </Section>
       ))}

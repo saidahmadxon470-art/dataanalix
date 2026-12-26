@@ -27,7 +27,7 @@ export default async function FeedbackPage() {
   return (
     <>
       <PageHeader title={t("title")} description={t("intro")} />
-      <Card>
+      <Card className="w-full max-w-2xl">
         <ActionForm
           action={sendFeedback}
           submitLabel={t("send")}

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { AINotice } from "@/components/ai-notice";
 import { AnalystAsk } from "@/components/analyst-ask";
-import { Badge } from "@/components/badge";
-import { buttonClass } from "@/components/button";
 import { Card, PageHeader, Section } from "@/components/card";
+import { Row, Rows } from "@/components/rows";
 import { EmptyState, ErrorState } from "@/components/states";
+import { Notice } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { getAIStatus, getConversations, getDatasets } from "@/lib/data";
 import { isUuid } from "@/lib/format";
@@ -26,67 +26,56 @@ export default async function AnalystPage({ searchParams }: PageProps<"/analyst"
     getAIStatus(),
   ]);
   const ready = datasets.ok ? datasets.data.items.filter((d) => d.status === "ready") : [];
-  // Only a dataset from the caller's own list can be preselected, whatever the address says.
+  // Only a file from the caller's own list can be chosen, whatever the address says.
   const wanted = typeof params.dataset === "string" && isUuid(params.dataset) ? params.dataset : "";
-  const selected = ready.find((d) => d.id === wanted)?.id ?? "";
+  const selected = (ready.find((d) => d.id === wanted) ?? ready[0])?.id ?? "";
   const available = status.ok && status.data.available;
-  const optionLabel = (d: (typeof ready)[number]) =>
-    `${d.project_name} / ${d.name} (${d.parent_id ? t("analyst.cleaned") : t("analyst.original")})`;
+  const twice = new Set(ready.map((d) => d.name)).size < ready.length;
+  const optionLabel = (d: (typeof ready)[number]) => {
+    const name = twice ? `${d.name} (${d.project_name})` : d.name;
+    return d.parent_id ? `${name}, ${t("analyst.cleaned")}` : name;
+  };
 
   return (
     <>
       <PageHeader title={t("analyst.title")} description={t("analyst.intro")} />
+      {!available && <Notice>{t("analyst.notConfigured")}</Notice>}
       {!datasets.ok ? (
         <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
       ) : ready.length === 0 ? (
-        <EmptyState icon="datasets" title={t("datasets.emptyTitle")} body={t("analyst.noDatasets")} />
+        <EmptyState icon="analyst" title={t("datasets.emptyTitle")} body={t("analyst.noDatasets")} />
       ) : (
-        <Section title={t("analyst.newTitle")}>
-          <Card className="flex flex-col gap-4">
-            {!available && (
-              <p role="status" className="text-sm text-amber-800">
-                {t("analyst.notConfigured")}
-              </p>
-            )}
-            <AnalystAsk
-              disabled={!available}
-              datasets={ready.map((d) => ({ id: d.id, label: optionLabel(d) }))}
-              selected={selected}
-            />
-          </Card>
-        </Section>
+        <Card className="flex flex-col gap-4">
+          <AnalystAsk
+            disabled={!available}
+            datasets={ready.map((d) => ({ id: d.id, label: optionLabel(d) }))}
+            selected={selected}
+            examples={(["example1", "example2", "example3"] as const).map((key) => t(`desk.${key}`))}
+          />
+          {available && <AINotice free={status.data.free_service} />}
+        </Card>
       )}
 
       <Section title={t("analyst.history")}>
         {!conversations.ok ? (
           <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />
         ) : conversations.data.items.length === 0 ? (
-          <p className="text-sm text-muted">{t("analyst.noHistory")}</p>
+          <p className="px-1 text-muted">{t("analyst.noHistory")}</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <Rows label={t("analyst.history")}>
             {conversations.data.items.map((c) => (
-              <li key={c.id}>
-                <Card className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-medium break-words">{c.title}</span>
-                    <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <span className="break-words">{c.dataset_name}</span>
-                      {c.dataset_is_cleaned !== null && (
-                        <Badge tone={c.dataset_is_cleaned ? "brand" : "neutral"}>
-                          {c.dataset_is_cleaned ? t("analyst.cleaned") : t("analyst.original")}
-                        </Badge>
-                      )}
-                      <span>{t("analyst.questions", { count: c.questions })}</span>
-                      <span>{format.dateTime(new Date(c.updated_at), "date")}</span>
-                    </span>
-                  </div>
-                  <Link href={`/analyst/${c.id}`} className={buttonClass("secondary")}>
-                    {t("analyst.open")}
-                  </Link>
-                </Card>
-              </li>
+              <Row
+                key={c.id}
+                href={`/analyst/${c.id}`}
+                icon="message"
+                title={c.title}
+                note={t("analyst.lineNote", {
+                  name: c.dataset_name ?? t("history.fileGone"),
+                  date: format.dateTime(new Date(c.updated_at), "date"),
+                })}
+              />
             ))}
-          </ul>
+          </Rows>
         )}
       </Section>
     </>

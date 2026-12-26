@@ -8,7 +8,7 @@ import { fileSize } from "@/lib/format";
 import type { DataProfile as Profile } from "@dataanalix/shared-types";
 
 import { Badge } from "./badge";
-import { buttonClass } from "./button";
+import { buttonClass, fieldClass } from "./button";
 import { Card, Section } from "./card";
 import { Icon } from "./icons";
 import { Skeleton } from "./states";
@@ -99,7 +99,7 @@ export function DataProfile({
     return (
       <Section title={t("title")}>
         <Card className="flex flex-col gap-3">
-          <p role="status" className="text-sm text-muted">
+          <p role="status" className="text-muted">
             {state.phase === "preparing" ? t("preparing") : t("loading")}
           </p>
           <Skeleton className="h-20 w-full" />
@@ -121,7 +121,7 @@ export function DataProfile({
             <select
               value={chosen}
               onChange={(event) => setChosen(Number(event.target.value))}
-              className="min-h-10 max-w-48 rounded-lg border border-field bg-surface px-3 text-sm"
+              className={`${fieldClass} max-w-48`}
             >
               {state.sheets.map((option, i) => (
                 <option key={option.name} value={i}>
@@ -170,58 +170,62 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
     [t("complete"), sheet.complete_percent === null ? "—" : percent(sheet.complete_percent)],
     [
       t("duplicates"),
-      `${format.number(sheet.duplicate_rows)} (${percent(sheet.duplicate_percent)})`,
+      format.number(sheet.duplicate_rows),
     ],
     [t("fileSize"), sizeBytes === null ? "—" : fileSize(format, sizeBytes)],
-    [t("textSize"), fileSize(format, sheet.text_bytes)],
   ];
 
   if (sheet.columns.length === 0) {
     return (
       <Card>
-        <p className="text-center text-sm text-muted">{t("emptySheet")}</p>
+        <p className="text-muted">{t("emptySheet")}</p>
       </Card>
     );
   }
 
   return (
     <>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {overview.map(([label, value]) => (
-          <Card key={label} className="!p-3">
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-          </Card>
-        ))}
-      </dl>
+      <Card>
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+          {overview.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="figure mt-0.5 text-xl font-bold tracking-tight">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
 
       <Card className="flex flex-col gap-3">
-        <h3 className="font-semibold">{t("quality")}</h3>
-        <p className="text-sm text-muted">{t("qualityNote")}</p>
+        <div>
+          <h3 className="text-lg font-semibold">{t("quality")}</h3>
+          <p className="text-sm text-muted">{t("qualityNote")}</p>
+        </div>
         {findings.length === 0 && sheet.duplicate_rows === 0 ? (
-          <p className="text-sm">{t("nothingFound")}</p>
+          <p>{t("nothingFound")}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line text-sm">
             {sheet.duplicate_rows > 0 && (
-              <li className="py-2">
-                <span className="font-medium">{t("wholeRows")}</span>{" "}
+              <li className="py-3">
+                <span className="block font-semibold">{t("wholeRows")}</span>
                 {t("duplicateFinding", {
                   count: sheet.duplicate_rows,
                   percent: percent(sheet.duplicate_percent),
                 })}
-                <span className="block text-xs text-muted">
+                <span className="block text-muted">
                   {t("duplicateRows", { value: sheet.duplicate_examples.join(", ") })}
                 </span>
                 {sheet.key_column === null && (
-                  <span className="block text-xs text-muted">{t("duplicatesUsual")}</span>
+                  <span className="block text-muted">{t("duplicatesUsual")}</span>
                 )}
               </li>
             )}
             {findings.slice(0, allFindings ? undefined : FIRST).map(({ column, finding }, i) => (
-              <li key={i} className="py-2 break-words">
-                <span className="font-medium">{column}:</span> {describe(finding)}
+              <li key={i} className="py-3 break-words">
+                <span className="block font-semibold">{column}</span>
+                <span className="first-letter:uppercase">{describe(finding)}</span>
                 {finding.examples.length > 0 && (
-                  <span className="block text-xs whitespace-pre-wrap text-muted">
+                  <span className="block whitespace-pre-wrap text-muted">
                     {finding.examples
                       .map((example) =>
                         t("example", {
@@ -229,7 +233,7 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
                           value: JSON.stringify(example.value),
                         }),
                       )
-                      .join(" · ")}
+                      .join("; ")}
                   </span>
                 )}
               </li>
@@ -246,19 +250,20 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
           </button>
         )}
         {unchecked.length > 0 && (
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             {t("unchecked", { value: unchecked.join(", ") })}
           </p>
         )}
       </Card>
 
-      <Card className="flex flex-col gap-3 !p-0">
+      <section className="glass flex min-w-0 flex-col gap-2 overflow-hidden rounded-card pb-2">
+        <h3 className="px-4 pt-5 text-lg font-semibold sm:px-6">{t("columnTable")}</h3>
         <div tabIndex={0} role="region" aria-label={t("columnTable")} className="overflow-x-auto">
           <table className="w-full min-w-[44rem] text-left text-sm">
-            <thead className="bg-canvas text-xs text-muted">
+            <thead className="text-muted">
               <tr>
                 {(["column", "type", "missing", "unique", "statistics"] as const).map((label) => (
-                  <th key={label} scope="col" className="px-3 py-2 font-semibold">
+                  <th key={label} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap sm:px-6">
                     {t(label)}
                   </th>
                 ))}
@@ -267,15 +272,15 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
             <tbody>
               {sheet.columns.slice(0, allColumns ? undefined : FIRST).map((column, i) => (
                 <tr key={i} className="border-t border-line align-top">
-                  <th scope="row" className="max-w-48 px-3 py-2 font-medium break-words">
+                  <th scope="row" className="max-w-48 px-4 py-3 font-medium break-words sm:px-6">
                     {name(column, i)}
                   </th>
-                  <td className="px-3 py-2">{types(`types.${column.type}`)}</td>
-                  <td className="px-3 py-2 tabular-nums">
+                  <td className="px-4 py-3 sm:px-6">{types(`types.${column.type}`)}</td>
+                  <td className="figure px-4 py-3 sm:px-6">
                     {format.number(column.missing)} ({percent(column.missing_percent)})
-                    <span aria-hidden="true" className="mt-1 block h-1.5 w-28 rounded bg-canvas">
+                    <span aria-hidden="true" className="mt-1.5 block h-1.5 w-28 overflow-hidden rounded-full bg-mark-soft">
                       <span
-                        className="block h-full rounded bg-brand-600"
+                        className="block h-full rounded-full bg-mark"
                         style={{ width: `${column.missing_percent}%` }}
                       />
                     </span>
@@ -283,7 +288,7 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
                       (f) => f.code === "high_missing" || f.code === "all_missing",
                     ) && <Badge tone="wait">{t("highMissing")}</Badge>}
                     {column.missing > 0 && (
-                      <span className="block text-xs text-muted">
+                      <span className="block text-muted">
                         {t("missingKinds", {
                           nulls: column.nulls,
                           empties: column.empties,
@@ -292,8 +297,8 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{format.number(column.unique)}</td>
-                  <td className="px-3 py-2">
+                  <td className="figure px-4 py-3 sm:px-6">{format.number(column.unique)}</td>
+                  <td className="px-4 py-3 sm:px-6">
                     <Statistics column={column} number={number} />
                   </td>
                 </tr>
@@ -304,13 +309,13 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
         {sheet.columns.length > FIRST && !allColumns && (
           <button
             type="button"
-            className={buttonClass("secondary", "m-3 self-start")}
+            className={buttonClass("secondary", "mx-4 my-2 self-start sm:mx-6")}
             onClick={() => setAllColumns(true)}
           >
             {t("showAll", { count: sheet.columns.length })}
           </button>
         )}
-      </Card>
+      </section>
     </>
   );
 }
@@ -340,12 +345,12 @@ function Statistics({ column, number }: { column: Column; number: (value: number
   return (
     <div className="flex flex-col gap-1">
       {column.read_as && (numeric || date) && (
-        <span className="text-xs text-muted">
+        <span className="text-muted">
           {t("readAs", { type: types(`types.${column.read_as}`), count: column.excluded })}
         </span>
       )}
       {facts.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
           {facts.map(([label, text]) => (
             <div key={label} className="contents">
               <dt className="text-muted">{label}</dt>
@@ -356,8 +361,8 @@ function Statistics({ column, number }: { column: Column; number: (value: number
       )}
       {!numeric && !date && column.top.length > 0 && (
         <>
-          <span className="text-xs text-muted">{t("mostFrequent")}</span>
-          <ul className="text-xs">
+          <span className="text-muted">{t("mostFrequent")}</span>
+          <ul>
             {column.top.map((top) => (
               <li key={top.value} className="flex max-w-72 justify-between gap-3">
                 <span className="truncate">{top.value}</span>
@@ -368,7 +373,7 @@ function Statistics({ column, number }: { column: Column; number: (value: number
         </>
       )}
       {!numeric && !date && column.top.length === 0 && column.unique > 0 && (
-        <span className="text-xs text-muted">{t("noRepeats")}</span>
+        <span className="text-muted">{t("noRepeats")}</span>
       )}
     </div>
   );

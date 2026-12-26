@@ -9,6 +9,8 @@ export const LOCALE_COOKIE = "dataanalix-locale";
 
 /** Each language is named in itself, so its speakers can find it. */
 export const LOCALE_NAMES: Record<Locale, string> = { en: "English", uz: "O'zbekcha" };
+/** For the switch: what fits on one key, in the letters of the language. */
+export const LOCALE_SHORT: Record<Locale, string> = { en: "En", uz: "O'z" };
 
 export const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
 

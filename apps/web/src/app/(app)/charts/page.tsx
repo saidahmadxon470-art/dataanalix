@@ -4,9 +4,10 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
 import { buttonClass } from "@/components/button";
-import { Card, PageHeader } from "@/components/card";
+import { PageHeader } from "@/components/card";
 import { Icon } from "@/components/icons";
 import { ListFilters, Pager } from "@/components/list-tools";
+import { Row, Rows } from "@/components/rows";
 import { EmptyState, ErrorState } from "@/components/states";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
@@ -57,7 +58,7 @@ export default async function ChartsPage({ searchParams }: PageProps<"/charts">)
         description={t("charts.intro")}
         actions={charts.data.items.length || filtered ? create : undefined}
       />
-      {(charts.data.items.length > 0 || filtered) && (
+      {(filtered || (charts.data.total ?? 0) > 5) && (
         <ListFilters
           action="/charts"
           q={q}
@@ -95,36 +96,30 @@ export default async function ChartsPage({ searchParams }: PageProps<"/charts">)
         )
       ) : (
         <>
-          <Card className="!p-0">
-            <ul className="divide-y divide-line">
-              {charts.data.items.map((chart) => (
-                <li key={chart.id} className="flex items-center gap-4 px-4 py-3">
-                  <Icon name="chart" className="size-4 text-brand-600" />
-                  <span className="min-w-0 flex-1">
-                    <Link
-                      href={`/charts/${chart.id}`}
-                      className="block truncate font-medium hover:underline"
-                    >
-                      {chart.name}
-                    </Link>
-                    <span className="block truncate text-xs text-muted">
-                      {[
-                        t(`charts.types.${chart.config.type}`),
-                        t("charts.sourceLine", {
-                          dataset: chart.dataset_name,
-                          project: chart.project_name,
-                        }),
-                        format.dateTime(new Date(chart.updated_at), "date"),
-                      ].join(" · ")}
+          <Rows label={t("charts.title")}>
+            {charts.data.items.map((chart) => (
+              <Row
+                key={chart.id}
+                href={`/charts/${chart.id}`}
+                icon="chart"
+                title={chart.name}
+                note={t("charts.sourceLine", {
+                  type: t(`charts.types.${chart.config.type}`),
+                  dataset: chart.dataset_name,
+                })}
+                aside={
+                  <>
+                    <span className="hidden text-sm text-muted sm:inline">
+                      {format.dateTime(new Date(chart.updated_at), "date")}
                     </span>
-                  </span>
-                  {chart.dataset_status !== "ready" && (
-                    <Badge tone="wait">{t("charts.sourceNotReady")}</Badge>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Card>
+                    {chart.dataset_status !== "ready" && (
+                      <Badge tone="wait">{t("charts.sourceNotReady")}</Badge>
+                    )}
+                  </>
+                }
+              />
+            ))}
+          </Rows>
           <Pager
             total={charts.data.total ?? charts.data.items.length}
             offset={offset}

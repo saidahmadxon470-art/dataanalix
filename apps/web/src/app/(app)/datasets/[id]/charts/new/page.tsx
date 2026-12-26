@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/card";
 import { ChartBuilder } from "@/components/chart-builder";
 import { ErrorState } from "@/components/states";
-import { TextLink } from "@/components/ui";
+import { BackLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/format";
@@ -31,7 +31,7 @@ export default async function NewDatasetChartPage({
 
   return (
     <>
-      <TextLink href={`/datasets/${dataset.id}`}>← {dataset.name}</TextLink>
+      <BackLink href={`/datasets/${dataset.id}`}>{dataset.name}</BackLink>
       <PageHeader title={t("charts.new")} description={t("charts.builderIntro")} />
       <ChartBuilder datasetId={dataset.id} />
     </>

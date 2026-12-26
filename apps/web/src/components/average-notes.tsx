@@ -31,10 +31,10 @@ export function AverageNotes({ data }: { data: unknown }) {
     return fn === "unique" ? t("averageDifferent", { value }) : value;
   };
   return (
-    <ul className="flex flex-col gap-0.5 text-sm break-words">
+    <ul className="flex flex-col gap-0.5 break-words">
       {averages.map((item, n) => (
         <li key={meant[n]}>
-          {item.key && <strong className="font-medium">{item.key.map((k) => k ?? "–").join(", ")} · </strong>}
+          {item.key && <strong className="font-medium">{item.key.map((k) => k ?? "–").join(", ")}: </strong>}
           {t(`average_${item.per}` as "average_day", { value: written(item), count: item.periods })}
         </li>
       ))}

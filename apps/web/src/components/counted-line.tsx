@@ -4,7 +4,7 @@ import type { AnalystCounted } from "@dataanalix/shared-types";
 
 type Condition = AnalystCounted["conditions"][number];
 
-const DOT = " · ";
+const NEXT = "; ";
 /** Columns that are written out; a summary may have twenty of them. */
 const LISTED = 5;
 const DAY = { dateStyle: "long", timeZone: "UTC" } as const;
@@ -94,9 +94,9 @@ export function CountedLine({
   if (counted.conditions.length === 0 && second === undefined) parts.push(t("countedEveryRow"));
   if (counted.whole.length > 0) parts.push(t("countedWhole", { names: all(counted.whole) }));
   return (
-    <p className="text-sm break-words">
-      <span className="font-medium">{t(planned ? "countedPlanned" : "countedDone")}:</span>{" "}
-      {parts.join(DOT)}
+    <p className="text-sm break-words text-muted">
+      <span className="font-semibold text-ink">{t(planned ? "countedPlanned" : "countedDone")}:</span>{" "}
+      {parts.join(NEXT)}
     </p>
   );
 }

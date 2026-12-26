@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
 import {
@@ -24,25 +24,28 @@ import {
   type Period,
   type Settings,
 } from "@/lib/chart-config";
-import { draw, type Words } from "@/lib/chart-option";
+import { draw, type Look, type Words } from "@/lib/chart-option";
 import type { Chart, ChartConfig, ChartData } from "@dataanalix/shared-types";
 
-import { buttonClass } from "./button";
+import { buttonClass, fieldClass } from "./button";
 import { Card } from "./card";
+import { ChartKind } from "./chart-kind";
 import { ChartView } from "./chart-view";
+import { Icon } from "./icons";
 import { EmptyState, ErrorState, Skeleton } from "./states";
+import { Fold } from "./ui";
 
 const POLL_MS = 1500;
+/** Long enough for the next letter of a condition, short enough to feel immediate. */
+const PAUSE_MS = 350;
 const PERIODS: Period[] = ["day", "week", "month", "quarter", "year"];
-const control =
-  "min-h-10 w-full min-w-0 rounded-lg border border-field bg-surface px-3 py-2 text-sm font-normal text-ink";
 
 type Sheet = { names: string[]; columns: Column[] };
 type Drawn = { config: ChartConfig; answer: ChartData };
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
       {label}
       {children}
     </label>
@@ -80,16 +83,15 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
   const [name, setName] = useState(chart?.name ?? "");
   const [saved, setSaved] = useState(false);
   const running = useRef<AbortController | null>(null);
-  const results = useRef<HTMLDivElement>(null);
-  /** Set when the reader asked for the chart, which on a phone is off screen. */
-  const reveal = useRef(false);
+  /** What was asked for last, so that the same chart is not calculated twice. */
+  const asked = useRef("");
 
   async function show(config: ChartConfig) {
     running.current?.abort();
     const stop = (running.current = new AbortController());
+    asked.current = JSON.stringify(config);
     setBusy(true);
     setFailure(null);
-    setSaved(false);
     try {
       const answer = await patiently<ChartData>(
         () =>
@@ -134,7 +136,6 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
         // A saved chart opens as it was, drawn from the file as it is.
         if (chart && (chart.config.sheet ?? 0) === sheetNumber) {
           setSettings(fromConfig(chart.config, body.columns));
-          void show(chart.config);
         } else setSettings(initial(body.columns, sheetNumber, body.amount));
       } catch {
         if (!stop.signal.aborted) setFailure("unavailable");
@@ -148,46 +149,55 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
 
   useEffect(() => () => running.current?.abort(), []);
 
-  useEffect(() => {
-    if (!drawn || !reveal.current) return;
-    reveal.current = false;
-    results.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [drawn]);
-
   const columns = sheet?.columns;
   const config = settings && columns ? toConfig(settings, columns) : null;
-  const stale = !!drawn && JSON.stringify(config) !== JSON.stringify(drawn.config);
+  const wanted = config ? JSON.stringify(config) : "";
+  /** What is on screen is not yet what the settings say. */
+  const behind = !!drawn && wanted !== JSON.stringify(drawn.config);
+
+  // The chart follows the settings by itself: nobody has to look for a button.
+  useEffect(() => {
+    if (!wanted || wanted === asked.current) return;
+    const wait = setTimeout(() => void show(JSON.parse(wanted)), asked.current ? PAUSE_MS : 0);
+    return () => clearTimeout(wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
 
   const columnName = (index: number) =>
     columns?.[index]?.name || t("columnNumber", { number: index + 1 });
 
-  const drawing = useMemo(() => {
-    if (!drawn || drawn.answer.status !== "succeeded" || !columns) return null;
-    const c = drawn.config;
-    const measure = "y" in c && typeof c.y === "object" ? c.y : null;
-    const words: Words = {
-      column: columnName,
-      measure:
-        !measure || measure.fn === "count"
-          ? t("rowCount")
-          : t("measureOf", {
-              type: t(`fn.${measure.fn as Fn}`),
-              column: columnName(measure.column!),
-            }),
-      empty: t("emptyValue"),
-      other: t("other"),
-      rows: t("rowCount"),
-      min: t("min"),
-      q1: t("q1"),
-      median: t("median"),
-      q3: t("q3"),
-      max: t("max"),
-      outliers: t("outliers"),
-      format: (value) => format.number(value, { maximumFractionDigits: 2 }),
-    };
-    return draw(c, drawn.answer.data, words);
+  const make = useCallback(
+    (look: Look, narrow = false) => {
+      const c = drawn!.config;
+      const measure = "y" in c && typeof c.y === "object" ? c.y : null;
+      const words: Words = {
+        look,
+        narrow,
+        column: columnName,
+        measure:
+          !measure || measure.fn === "count"
+            ? t("rowCount")
+            : t("measureOf", {
+                type: t(`fn.${measure.fn as Fn}`),
+                column: columnName(measure.column!),
+              }),
+        empty: t("emptyValue"),
+        other: t("other"),
+        rows: t("rowCount"),
+        min: t("min"),
+        q1: t("q1"),
+        median: t("median"),
+        q3: t("q3"),
+        max: t("max"),
+        outliers: t("outliers"),
+        format: (value) => format.number(value, { maximumFractionDigits: 2 }),
+      };
+      return draw(c, (drawn!.answer as { data: unknown }).data, words);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawn, columns, locale]);
+    [drawn, columns, locale],
+  );
+  const ready = drawn?.answer.status === "succeeded" && !!columns;
 
   if (failure && !sheet) {
     return <ErrorState message={errors(failure)} />;
@@ -196,6 +206,16 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
   if (!columns.length) {
     return <EmptyState icon="chart" title={t("noColumnsTitle")} body={t("noColumns")} />;
   }
+
+  /** What a chart is called when nobody names it. */
+  const suggested = (() => {
+    const { x, y, fn } = settings;
+    if (settings.type === "heatmap") return t("types.heatmap");
+    const counted = isSeries(settings.type) && fn === "count";
+    const what = counted || y === null ? t("rowCount") : columnName(y);
+    if (settings.type === "histogram") return columnName(x ?? 0);
+    return x === null ? what : t("suggested", { what, by: columnName(x) });
+  })().slice(0, 120);
 
   const set = (changes: Partial<Settings>) => {
     setSettings(reconcile({ ...settings, ...changes }, columns));
@@ -214,7 +234,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
   ) => (
     <Field label={label}>
       <select
-        className={control}
+        className={fieldClass}
         value={value ?? ""}
         onChange={(e) => change(e.target.value === "" ? null : Number(e.target.value))}
       >
@@ -229,7 +249,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
   );
 
   async function store(method: "POST" | "PATCH") {
-    if (!drawn || stale) return;
+    if (!drawn || behind) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -238,7 +258,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
         {
           method,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name.trim(), config: drawn.config }),
+          body: JSON.stringify({ name: name.trim() || suggested, config: drawn.config }),
         },
       );
       const body = await response.json();
@@ -255,13 +275,14 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
   }
 
   const answer = drawn?.answer;
+  const kinds = TYPES.filter((value) => value === type || possible(value, columns));
   return (
-    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <Card className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col-reverse gap-5 lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start">
+      <Card className="flex flex-col gap-5">
         {sheet.names.length > 1 && (
           <Field label={t("sheet")}>
             <select
-              className={control}
+              className={fieldClass}
               value={sheetNumber}
               onChange={(e) => {
                 setSheet(null);
@@ -280,32 +301,32 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
         <fieldset>
           <legend className="mb-2 text-sm font-medium">{t("type")}</legend>
           <div className="grid grid-cols-3 gap-2">
-            {TYPES.map((value) => (
+            {kinds.map((value) => (
               <button
                 key={value}
                 type="button"
                 aria-pressed={type === value}
-                disabled={!possible(value, columns)}
-                title={possible(value, columns) ? undefined : t("typeUnavailable")}
                 onClick={() => set({ type: value })}
-                className="min-h-11 rounded-lg border border-line px-1 py-1 text-xs font-medium hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-700"
+                className="flex min-h-18 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface px-1 py-2 text-xs font-medium text-muted hover:bg-solid hover:text-ink aria-pressed:border-brand-600 aria-pressed:bg-brand-600 aria-pressed:text-white"
               >
+                <ChartKind type={value} />
                 {t(`types.${value}`)}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted">{t(`hints.${type}`)}</p>
+          <p className="mt-2 text-sm text-muted">{t(`hints.${type}`)}</p>
         </fieldset>
 
         {type === "heatmap" ? (
           <>
             <fieldset>
               <legend className="mb-1 text-sm font-medium">{t("numberColumns")}</legend>
-              <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+              <div className="flex max-h-56 flex-col overflow-y-auto">
                 {options.numbers.map((index) => (
-                  <label key={index} className="flex items-center gap-2 text-sm">
+                  <label key={index} className="flex min-h-10 items-center gap-3 text-sm">
                     <input
                       type="checkbox"
+                      className="size-5 shrink-0 accent-brand-600"
                       checked={settings.columns.includes(index)}
                       disabled={
                         !settings.columns.includes(index) && settings.columns.length >= 12
@@ -326,7 +347,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
             </fieldset>
             <Field label={t("method")}>
               <select
-                className={control}
+                className={fieldClass}
                 value={settings.method}
                 onChange={(e) => set({ method: e.target.value as Settings["method"] })}
               >
@@ -350,7 +371,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                 {dateAxis && (
                   <Field label={t("period")}>
                     <select
-                      className={control}
+                      className={fieldClass}
                       value={settings.period}
                       onChange={(e) => set({ period: e.target.value as Period })}
                     >
@@ -364,7 +385,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                 )}
                 <Field label={t("measure")}>
                   <select
-                    className={control}
+                    className={fieldClass}
                     value={settings.fn}
                     onChange={(e) => set({ fn: e.target.value as Fn })}
                   >
@@ -382,7 +403,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
             {type === "histogram" && (
               <Field label={t("bins")}>
                 <select
-                  className={control}
+                  className={fieldClass}
                   value={settings.bins ?? ""}
                   onChange={(e) => set({ bins: e.target.value ? Number(e.target.value) : null })}
                 >
@@ -406,7 +427,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
             {(type === "bar" || type === "hbar" || type === "stacked") && !dateAxis && (
               <Field label={t("order")}>
                 <select
-                  className={control}
+                  className={fieldClass}
                   value={settings.order}
                   onChange={(e) => set({ order: e.target.value as Settings["order"] })}
                 >
@@ -418,7 +439,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
             {(isShare(type) || (isSeries(type) && !isLine(type) && !dateAxis)) && (
               <Field label={t(isShare(type) ? "slices" : "categories")}>
                 <select
-                  className={control}
+                  className={fieldClass}
                   value={settings.limit}
                   onChange={(e) => set({ limit: Number(e.target.value) })}
                 >
@@ -441,9 +462,9 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                 filters: settings.filters.map((f, i) => (i === at ? { ...f, ...changes } : f)),
               });
             return (
-              <div key={at} className="flex flex-col gap-2 rounded-lg border border-line p-2">
+              <div key={at} className="flex flex-col gap-2 rounded-lg border border-line p-3">
                 <select
-                  className={control}
+                  className={fieldClass}
                   aria-label={t("filterColumn")}
                   value={row.column}
                   onChange={(e) => change({ column: Number(e.target.value) })}
@@ -455,7 +476,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                   ))}
                 </select>
                 <select
-                  className={control}
+                  className={fieldClass}
                   aria-label={t("filterCondition")}
                   value={row.op}
                   onChange={(e) => change({ op: e.target.value as FilterOp })}
@@ -468,7 +489,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                 </select>
                 {row.op !== "is_missing" && row.op !== "not_missing" && (
                   <input
-                    className={control}
+                    className={fieldClass}
                     aria-label={t("filterValue")}
                     placeholder={row.op === "in" ? t("listPlaceholder") : t("filterValue")}
                     maxLength={500}
@@ -478,7 +499,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                 )}
                 {row.op === "between" && (
                   <input
-                    className={control}
+                    className={fieldClass}
                     aria-label={t("filterTo")}
                     placeholder={t("filterTo")}
                     maxLength={500}
@@ -488,7 +509,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                 )}
                 <button
                   type="button"
-                  className={buttonClass("ghost", "!min-h-8 self-end !py-1")}
+                  className={buttonClass("ghost", "self-end")}
                   onClick={() => set({ filters: settings.filters.filter((_, i) => i !== at) })}
                 >
                   {t("removeFilter")}
@@ -499,22 +520,22 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
           {settings.filters.length < 10 && (
             <button
               type="button"
-              className={buttonClass("secondary", "!min-h-9 !py-1")}
+              className={buttonClass("secondary", "self-start")}
               onClick={() =>
                 set({ filters: [...settings.filters, { column: 0, op: "eq", value: "", to: "" }] })
               }
             >
+              <Icon name="plus" className="size-4" />
               {t("addFilter")}
             </button>
           )}
         </fieldset>
 
-        <details className="flex flex-col gap-3">
-          <summary className="text-sm font-medium">{t("appearance")}</summary>
-          <div className="mt-3 flex flex-col gap-3">
+        <Fold label={t("appearance")}>
+          <div className="flex flex-col gap-4">
             <Field label={t("chartTitle")}>
               <input
-                className={control}
+                className={fieldClass}
                 maxLength={120}
                 value={settings.title}
                 onChange={(e) => set({ title: e.target.value })}
@@ -522,7 +543,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
             </Field>
             <Field label={t("xLabel")}>
               <input
-                className={control}
+                className={fieldClass}
                 maxLength={80}
                 value={settings.xLabel}
                 onChange={(e) => set({ xLabel: e.target.value })}
@@ -530,16 +551,17 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
             </Field>
             <Field label={t("yLabel")}>
               <input
-                className={control}
+                className={fieldClass}
                 maxLength={80}
                 value={settings.yLabel}
                 onChange={(e) => set({ yLabel: e.target.value })}
               />
             </Field>
             {(["legend", "dataLabels"] as const).map((key) => (
-              <label key={key} className="flex items-center gap-2 text-sm">
+              <label key={key} className="flex min-h-10 items-center gap-3 text-sm">
                 <input
                   type="checkbox"
+                  className="size-5 shrink-0 accent-brand-600"
                   checked={settings[key]}
                   onChange={(e) => set({ [key]: e.target.checked })}
                 />
@@ -547,29 +569,29 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
               </label>
             ))}
           </div>
-        </details>
-
-        <button
-          type="button"
-          className={buttonClass("primary")}
-          disabled={!config || busy}
-          onClick={() => {
-            if (!config) return;
-            reveal.current = true;
-            void show(config);
-          }}
-        >
-          {busy ? t("working") : t("show")}
-        </button>
-        {!config && <p className="text-xs text-muted">{t("incomplete")}</p>}
+        </Fold>
+        {!config && (
+          <p role="status" className="text-sm text-muted">
+            {t("incomplete")}
+          </p>
+        )}
       </Card>
 
-      {/* A saved chart is what was asked for: on a phone it comes before its settings. */}
-      <div
-        ref={results}
-        className={`flex min-w-0 flex-col gap-4 ${chart ? "order-first lg:order-none" : ""}`}
-      >
-        {failure && <ErrorState message={errors(failure)} />}
+      <div className="flex min-w-0 flex-col gap-4">
+        {failure && (
+          <div className="flex flex-col items-start gap-3">
+            <ErrorState message={errors(failure)} />
+            {config && (
+              <button
+                type="button"
+                className={buttonClass("secondary")}
+                onClick={() => void show(config)}
+              >
+                {t("again")}
+              </button>
+            )}
+          </div>
+        )}
         {answer?.status === "failed" && (
           <ErrorState
             message={
@@ -582,24 +604,24 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
             }
           />
         )}
-        {stale && (
-          <p role="status" className="text-sm text-muted">
-            {t("stale")}
-          </p>
-        )}
-        {busy && !drawing && <Skeleton className="h-96" />}
-        {!busy && !drawn && !failure && (
-          <EmptyState icon="chart" title={t("emptyTitle")} body={t("emptyBody")} />
-        )}
-        {drawing && answer && (
-          <Card className="flex min-w-0 flex-col gap-3">
-            {drawing.empty ? (
+        {!drawn && !failure && <Skeleton className="h-96" />}
+        {ready && answer && (
+          <Card
+            className={`flex min-w-0 flex-col gap-4 transition-opacity motion-reduce:transition-none ${busy || behind ? "opacity-60" : ""}`}
+          >
+            <p role="status" className="sr-only">
+              {busy ? t("working") : ""}
+            </p>
+            {make("light").empty ? (
               <EmptyState icon="chart" title={t("noDataTitle")} body={t("noData")} />
             ) : (
-              <ChartView drawing={drawing} name={drawn.config.title || name || t("untitled")} />
+              <ChartView make={make} name={drawn.config.title || name || suggested} />
             )}
-            <p className="text-xs text-muted">
-              {t("rowsUsed", { rows: answer.rows_used ?? 0, total: answer.rows_total ?? 0 })}
+            <p className="text-sm text-muted">
+              {t("rowsUsed", {
+                rows: format.number(answer.rows_used ?? 0),
+                total: format.number(answer.rows_total ?? 0),
+              })}
               {drawn.config.type === "box" && ` ${t("whiskers")}`}
             </p>
             {!!answer.warnings?.length && (
@@ -619,7 +641,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
           </Card>
         )}
 
-        {drawn?.answer.status === "succeeded" && (
+        {ready && (
           <Card>
             <form
               className="flex flex-wrap items-end gap-3"
@@ -631,9 +653,9 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
               <div className="min-w-48 flex-1">
                 <Field label={t("name")}>
                   <input
-                    className={control}
-                    required
+                    className={fieldClass}
                     maxLength={120}
+                    placeholder={suggested}
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
@@ -645,7 +667,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
               <button
                 type="submit"
                 className={buttonClass("primary")}
-                disabled={busy || stale || !name.trim()}
+                disabled={busy || behind}
               >
                 {chart ? t("saveChanges") : t("save")}
               </button>
@@ -653,7 +675,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
                 <button
                   type="button"
                   className={buttonClass("secondary")}
-                  disabled={busy || stale || !name.trim()}
+                  disabled={busy || behind}
                   onClick={() => store("POST")}
                 >
                   {t("saveCopy")}
@@ -661,7 +683,8 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
               )}
             </form>
             {saved && (
-              <p role="status" className="mt-2 text-sm text-brand-700">
+              <p role="status" className="mt-3 flex items-center gap-2 text-sm font-medium text-good">
+                <Icon name="check" className="size-4" />
                 {t("saved")}
               </p>
             )}

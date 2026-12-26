@@ -4,6 +4,10 @@ A host that is free of charge turns questions away for minutes at a time, and gi
 allowance of its own. The person who asks should not notice either. The first model of the list is
 the one we trust most; a model that has just refused goes to the end of the line for a while.
 
+A model that does not refuse but is slow is not waited for alone: after `impatient` seconds the next
+one is asked as well, and whoever is ready first answers. Only for a host that is free of charge,
+because the slower answer is thrown away.
+
 An answer always comes from one model as it is: answers are never mixed or voted on, and every one
 goes through the same checks, whoever wrote it.
 """
@@ -41,15 +45,24 @@ REST = {
 AGAIN = (AIUnavailable, AITimeout)  # worth another try within the same question
 PAUSES = (1.0, 2.5)  # before the second and the third round
 LONGEST = 50.0  # seconds; after this no further model is asked
+AT_ONCE = 2  # models asked at the same time, when the first of them is slow
 
 
 class SeveralModels:
     name = "open_model"
 
-    def __init__(self, providers: list[AIProvider], *, clock=time.monotonic, sleep=asyncio.sleep):
+    def __init__(
+        self,
+        providers: list[AIProvider],
+        *,
+        impatient: float | None = None,
+        clock=time.monotonic,
+        sleep=asyncio.sleep,
+    ):
         if not providers:
             raise ValueError("at least one model is needed")
         self._providers = providers
+        self._impatient = impatient
         self._clock, self._sleep = clock, sleep
         self._until = [0.0] * len(providers)
         self._strikes = [0] * len(providers)
@@ -68,25 +81,51 @@ class SeveralModels:
         for pause in (0.0, *PAUSES):
             if pause:
                 await self._sleep(pause + random.uniform(0, 0.5))  # noqa: S311
-            again = []
-            for at in waiting:
-                if said is not None and self._clock() - started > LONGEST:
-                    raise said
-                try:
-                    answer = await self._providers[at].complete(request)
-                except AIProviderError as exc:
-                    self._rest(at, exc)
-                    said = _telling(said, exc)
-                    if isinstance(exc, AGAIN):
-                        again.append(at)
-                else:
-                    self._until[at], self._strikes[at] = 0.0, 0
-                    return answer
-            waiting = again
+            answer, waiting, said = await self._round(request, waiting, said, started)
+            if answer is not None:
+                return answer
             if not waiting:
                 break
         assert said is not None
         raise said
+
+    async def _round(self, request, line: list[int], said: AIProviderError | None, started: float):
+        """Asks everyone in the line once, until somebody answers: the answer, who is worth asking
+        again when nobody did, and what went wrong."""
+        line, again, asked = list(line), [], {}
+        try:
+            while line or asked:
+                late = said is not None and self._clock() - started > LONGEST
+                if late and not asked:
+                    raise said
+                if line and not late and len(asked) < AT_ONCE:
+                    at = line.pop(0)
+                    asked[asyncio.ensure_future(self._providers[at].complete(request))] = at
+                another = line and not late and len(asked) < AT_ONCE
+                ready, _ = await asyncio.wait(
+                    asked,
+                    timeout=self._impatient if another else None,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                for task in sorted(ready, key=asked.get):
+                    at = asked.pop(task)
+                    try:
+                        answer = task.result()
+                    except AIProviderError as exc:
+                        self._rest(at, exc)
+                        said = _telling(said, exc)
+                        if isinstance(exc, AGAIN):
+                            again.append(at)
+                        continue
+                    self._until[at], self._strikes[at] = 0.0, 0
+                    for slow in asked.values():
+                        self._rest(slow, AITimeout())
+                    return answer, [], said
+            return None, again, said
+        finally:
+            for task in asked:
+                task.cancel()
+            await asyncio.gather(*asked, return_exceptions=True)
 
     def _line(self) -> list[int]:
         """The models in the order they are asked: those at rest come last, the freshest first."""

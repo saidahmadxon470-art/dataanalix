@@ -5,7 +5,7 @@ import { useActionState } from "react";
 
 import { archiveEntry, reviewVersion } from "@/actions/knowledge";
 
-import { buttonClass } from "./button";
+import { buttonClass, fieldClass } from "./button";
 import { LocalizedForm } from "./localized-form";
 
 /**
@@ -31,10 +31,10 @@ export function ReviewControls({
   if (status !== "draft" && status !== "pending_review") return null;
 
   return (
-    <LocalizedForm action={submit} className="flex flex-col gap-2">
+    <LocalizedForm action={submit} className="flex flex-col gap-3">
       <input type="hidden" name="versionId" value={versionId} />
       {status === "pending_review" && (
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("note")}
           <textarea
             name="note"
@@ -42,13 +42,13 @@ export function ReviewControls({
             maxLength={1000}
             placeholder={t("notePlaceholder")}
             defaultValue={state.values?.note}
-            className="w-full rounded-lg border border-field bg-surface px-3 py-2 text-sm font-normal text-ink"
+            className={fieldClass}
           />
         </label>
       )}
-      {status === "draft" && blocked && <p className="text-xs text-red-700">{t("flagBlocks")}</p>}
+      {status === "draft" && blocked && <p className="text-sm text-red-700">{t("flagBlocks")}</p>}
       {status === "pending_review" && own && (
-        <p className="text-xs text-muted">{t("selfReviewHint")}</p>
+        <p className="text-sm text-muted">{t("selfReviewHint")}</p>
       )}
       <div className="flex flex-wrap gap-2">
         {status === "draft" && (
@@ -94,9 +94,9 @@ export function ArchiveControl({ entryId }: { entryId: string }) {
   const e = useTranslations("errors");
   const [state, submit, pending] = useActionState(archiveEntry, {});
   return (
-    <LocalizedForm action={submit} className="flex flex-col gap-2">
+    <LocalizedForm action={submit} className="flex flex-col gap-3">
       <input type="hidden" name="entryId" value={entryId} />
-      <p className="text-xs text-muted">{t("archiveHint")}</p>
+      <p className="text-sm text-muted">{t("archiveHint")}</p>
       <div>
         <button disabled={pending} className={buttonClass("danger")}>
           {t("archive")}

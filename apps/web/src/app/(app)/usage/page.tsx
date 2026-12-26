@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/badge";
 import { Card, PageHeader, Section } from "@/components/card";
 import { ErrorState } from "@/components/states";
+import { Fold } from "@/components/ui";
 import { MetricCard, ReachedList } from "@/components/usage-view";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
@@ -67,10 +68,10 @@ export default async function UsagePage() {
       {reached.length > 0 && (
         <div
           role="status"
-          className="rounded-card border border-red-200 bg-red-50 p-4 text-red-900"
+          className="rounded-card border border-red-200 bg-red-50 p-5 text-red-900"
           data-testid="limit-reached"
         >
-          <h2 className="text-sm font-semibold">{t("usage.reachedTitle")}</h2>
+          <h2 className="font-semibold">{t("usage.reachedTitle")}</h2>
           <p className="mt-1 text-sm">{t("usage.reachedBody")}</p>
           <ReachedList items={reached} />
         </div>
@@ -104,14 +105,14 @@ export default async function UsagePage() {
             />
             <Stat label={t("usage.ai.cost")} value={`≈ ${money(ai.cost_micros)}`} />
           </dl>
-          <p className="text-xs text-muted">{t("usage.ai.costNote")}</p>
+          <p className="text-sm text-muted">{t("usage.ai.costNote")}</p>
           {ai.cost_unknown > 0 && (
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               {t("usage.ai.unknown", { count: ai.cost_unknown })}
             </p>
           )}
           {ai.without_usage > 0 && (
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               {t("usage.ai.withoutUsage", { count: ai.without_usage })}
             </p>
           )}
@@ -121,7 +122,7 @@ export default async function UsagePage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-96 text-left text-sm">
                 <caption className="sr-only">{t("usage.ai.byModel")}</caption>
-                <thead className="text-xs text-muted">
+                <thead className="text-muted">
                   <tr>
                     <th scope="col" className="py-1 pr-3 font-medium">
                       {t("usage.ai.model")}
@@ -140,14 +141,14 @@ export default async function UsagePage() {
                 <tbody>
                   {ai.models.map((m) => (
                     <tr key={`${m.provider}/${m.model}`} className="border-t border-line">
-                      <td className="py-1.5 pr-3 break-all">
-                        {[m.provider, m.model].filter(Boolean).join(" / ") || "—"}
+                      <td className="py-2 pr-3 break-all">
+                        {m.model || m.provider || "—"}
                       </td>
-                      <td className="py-1.5 pr-3 text-right">{format.number(m.requests)}</td>
-                      <td className="py-1.5 pr-3 text-right">
+                      <td className="figure py-2 pr-3 text-right">{format.number(m.requests)}</td>
+                      <td className="figure py-2 pr-3 text-right">
                         {format.number(m.input_tokens + m.output_tokens)}
                       </td>
-                      <td className="py-1.5 text-right">
+                      <td className="figure py-2 text-right">
                         {m.cost_micros > 0 ? `≈ ${money(m.cost_micros)}` : "—"}
                       </td>
                     </tr>
@@ -159,15 +160,15 @@ export default async function UsagePage() {
         </Card>
       </Section>
 
-      <Section title={t("usage.how.title")}>
-        <Card>
+      <Card>
+        <Fold label={t("usage.how.title")}>
           <ul className="list-disc space-y-2 pl-5 text-sm text-muted">
-            {(["started", "ai", "cost", "reset", "beta"] as const).map((key) => (
+            {(["started", "ai", "reset", "beta"] as const).map((key) => (
               <li key={key}>{t(`usage.how.${key}`)}</li>
             ))}
           </ul>
-        </Card>
-      </Section>
+        </Fold>
+      </Card>
     </>
   );
 }
@@ -175,8 +176,8 @@ export default async function UsagePage() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 text-lg font-semibold">{value}</dd>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="figure mt-0.5 text-lg font-semibold">{value}</dd>
     </div>
   );
 }

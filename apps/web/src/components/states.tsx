@@ -15,11 +15,11 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-line bg-surface px-6 py-8 text-center">
+    <div className="flex flex-col items-center gap-2 glass rounded-card px-6 py-10 text-center">
       <span className="rounded-full bg-brand-50 p-3 text-brand-600">
         <Icon name={icon} />
       </span>
-      <p className="font-semibold">{title}</p>
+      <p className="text-lg font-semibold">{title}</p>
       <p className="max-w-sm text-sm text-muted">{body}</p>
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -49,5 +49,5 @@ export function ErrorState({
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-line motion-reduce:animate-none ${className}`} />;
+  return <div className={`animate-pulse rounded-lg bg-surface motion-reduce:animate-none ${className}`} />;
 }

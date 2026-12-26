@@ -348,3 +348,30 @@ def test_only_so_many_columns_are_named_and_the_goods_and_the_time_come_first():
     asked = step("aggregate", measures=[{"fn": "sum", "column": names.index("Summa")}])
     said = counted.of(forms.to_request(asked, 0), table)
     assert said["whole"][:2] == ["Tovar", "Sana"] and len(said["whole"]) == counted.MOST
+
+
+def test_a_stored_run_is_told_from_the_columns_it_kept():
+    used = [
+        {"index": 2, "name": "Product", "type": "text"},
+        {"index": 8, "name": "Amount", "type": "integer"},
+    ]
+    run = {
+        "status": "succeeded",
+        "operation": "aggregate",
+        "parameters": {
+            "group_by": [2],
+            "measures": [{"fn": "sum", "column": 8}],
+            "filters": [{"column": 2, "op": "ne", "value": "Bag"}],
+        },
+        "result": {"columns": used},
+    }
+    told = counted.of_run(run)
+    assert told["measures"] == [{"fn": "sum", "columns": ["Amount"]}]
+    assert told["groups"] == [{"column": "Product", "period": None}]
+    assert told["conditions"][0]["values"] == ["Bag"] and told["whole"] == []
+
+    # A column that the run does not name, a run without a result, and cleaning: nothing is told.
+    run["result"] = {"columns": used[1:]}
+    assert counted.of_run(run) is None
+    assert counted.of_run(run | {"result": None}) is None
+    assert counted.of_run(run | {"operation": "clean", "result": {"columns": used}}) is None

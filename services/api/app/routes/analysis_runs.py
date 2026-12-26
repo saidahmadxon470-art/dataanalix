@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
+from app.analyst import counted
 from app.dependencies import DbSession, PageParams
 from app.schemas.analysis import AnalysisRun, AnalysisRunListItem
 from app.schemas.common import Listing, PageOf
@@ -62,4 +63,5 @@ def list_all_analysis_runs(
 
 @router.get("/analysis-runs/{run_id}", response_model=AnalysisRun, operation_id="getAnalysisRun")
 def get_analysis_run(run_id: UUID, db: DbSession):
-    return service.get(db, run_id)
+    run = service.get(db, run_id)
+    return run | {"counted": counted.of_run(run)}

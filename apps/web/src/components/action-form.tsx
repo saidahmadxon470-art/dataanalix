@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { MAX_NAME } from "@/lib/auth/validation";
 import type { FormState } from "@/lib/form-state";
 
-import { buttonClass } from "./button";
+import { buttonClass, fieldClass } from "./button";
 import { LocalizedForm } from "./localized-form";
 
 export type Field = {
@@ -28,10 +28,6 @@ type Props = {
   submitLabel: string;
   variant?: "primary" | "secondary" | "danger";
 };
-
-const control =
-  "w-full rounded-lg border border-field bg-surface px-3 py-2 text-base font-normal text-ink " +
-  "focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30";
 
 export function ActionForm({
   action,
@@ -55,13 +51,13 @@ export function ActionForm({
           defaultValue: value,
           required: !f.optional,
           maxLength: f.maxLength,
-          className: control,
+          className: fieldClass,
         };
         return (
           <label key={f.name} className="flex flex-col gap-1.5 text-sm font-medium">
             {f.label}
             {f.type === "select" ? (
-              <select key={value} name={f.name} defaultValue={value} className={control}>
+              <select key={value} name={f.name} defaultValue={value} className={fieldClass}>
                 {f.options?.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -75,7 +71,7 @@ export function ActionForm({
                 {...shared}
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                className={`${control} text-center !text-xl tracking-[0.3em] tabular-nums`}
+                className={`${fieldClass} text-center !text-xl tracking-[0.3em] tabular-nums`}
               />
             ) : (
               <input {...shared} type="text" autoComplete={f.autoComplete} />
@@ -94,7 +90,11 @@ export function ActionForm({
           {t(`messages.${state.message}`)}
         </p>
       )}
-      <button type="submit" disabled={pending} className={buttonClass(variant)}>
+      <button
+        type="submit"
+        disabled={pending}
+        className={buttonClass(variant, variant === "secondary" ? "self-start" : "")}
+      >
         {submitLabel}
       </button>
     </LocalizedForm>

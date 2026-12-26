@@ -2,7 +2,7 @@
  * A minimal browser for end-to-end tests: keeps cookies and submits the server-rendered
  * forms the way a browser without JavaScript does.
  */
-export const APP = "http://localhost:3000";
+export const APP = process.env.E2E_APP ?? "http://localhost:3000";
 
 const decode = (text: string) =>
   text

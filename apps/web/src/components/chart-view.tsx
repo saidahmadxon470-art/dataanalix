@@ -13,11 +13,13 @@ import * as echarts from "echarts/core";
 import { LabelLayout } from "echarts/features";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { Drawing } from "@/lib/chart-option";
+import type { Drawing, Look } from "@/lib/chart-option";
+import { useDark } from "@/lib/use-dark";
 
 import { buttonClass } from "./button";
+import { Icon } from "./icons";
 
 echarts.use([
   BarChart,
@@ -38,6 +40,8 @@ echarts.use([
 ]);
 
 const TABLE_ROWS = 200;
+/** In pixels: narrower than this, names under the columns stand steeper. */
+const NARROW = 480;
 
 const fileName = (title: string) =>
   title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").trim().slice(0, 80) || "chart";
@@ -50,8 +54,11 @@ function save(url: string, name: string) {
 }
 
 /** The picture, its table and its downloads. */
-export function ChartView({ drawing, name }: { drawing: Drawing; name: string }) {
+export function ChartView({ make, name }: { make: (look: Look, narrow?: boolean) => Drawing; name: string }) {
   const t = useTranslations("charts");
+  const dark = useDark();
+  const [narrow, setNarrow] = useState(false);
+  const drawing = useMemo(() => make(dark ? "dark" : "light", narrow), [make, dark, narrow]);
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const [table, setTable] = useState(false);
@@ -60,7 +67,10 @@ export function ChartView({ drawing, name }: { drawing: Drawing; name: string })
     if (!box.current) return;
     const instance = echarts.init(box.current, null, { renderer: "canvas" });
     chart.current = instance;
-    const watch = new ResizeObserver(() => instance.resize());
+    const watch = new ResizeObserver(() => {
+      instance.resize();
+      setNarrow(instance.getWidth() < NARROW);
+    });
     watch.observe(box.current);
     return () => {
       watch.disconnect();
@@ -78,13 +88,15 @@ export function ChartView({ drawing, name }: { drawing: Drawing; name: string })
     const shown = chart.current!;
     const size = { width: shown.getWidth(), height: shown.getHeight() };
     const legend = (shown.getOption().legend as { selected?: object }[] | undefined)?.[0];
+    // On white, whatever the screen looks like: it goes into a letter or a slide.
+    const light = make("light", narrow).option;
     const option = {
-      ...drawing.option,
+      ...light,
       animation: false,
       dataZoom: undefined,
       // What the reader has hidden on screen stays hidden in the file.
-      legend: drawing.option.legend
-        ? { ...(drawing.option.legend as object), selected: legend?.selected }
+      legend: light.legend
+        ? { ...(light.legend as object), selected: legend?.selected }
         : undefined,
     };
     if (renderer === "svg") {
@@ -108,36 +120,11 @@ export function ChartView({ drawing, name }: { drawing: Drawing; name: string })
   }
 
   const { head, rows } = drawing.table;
-  const action = buttonClass("secondary", "!min-h-9 !px-3 !py-1");
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap justify-end gap-2">
-        {drawing.zoomable && (
-          <button
-            type="button"
-            className={action}
-            onClick={() => chart.current?.setOption(drawing.option, { notMerge: true })}
-          >
-            {t("resetZoom")}
-          </button>
-        )}
-        <button
-          type="button"
-          className={action}
-          aria-pressed={table}
-          onClick={() => setTable(!table)}
-        >
-          {t("table")}
-        </button>
-        {(["png", "svg"] as const).map((kind) => (
-          <button key={kind} type="button" className={action} onClick={() => download(kind)}>
-            {kind.toUpperCase()}
-          </button>
-        ))}
-      </div>
       {/* The drawing stays in place while the table is shown, so downloads keep working. */}
-      <div ref={box} className="h-80 w-full rounded-lg bg-white sm:h-[28rem]" role="img" aria-label={name} />
-      {drawing.zoomable && <p className="text-xs text-muted">{t("zoomHint")}</p>}
+      <div ref={box} className="h-80 w-full sm:h-[28rem]" role="img" aria-label={name} />
+      {drawing.zoomable && <p className="text-sm text-muted">{t("zoomHint")}</p>}
       {table && (
         <div className="max-h-96 overflow-auto rounded-lg border border-line">
           <table className="w-full text-left text-sm tabular-nums">
@@ -163,12 +150,43 @@ export function ChartView({ drawing, name }: { drawing: Drawing; name: string })
             </tbody>
           </table>
           {rows.length > TABLE_ROWS && (
-            <p className="border-t border-line px-3 py-2 text-xs text-muted">
+            <p className="border-t border-line px-3 py-2 text-sm text-muted">
               {t("tableCut", { count: TABLE_ROWS, total: rows.length })}
             </p>
           )}
         </div>
       )}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={buttonClass("secondary")}
+          aria-pressed={table}
+          onClick={() => setTable(!table)}
+        >
+          <Icon name="table" className="size-4" />
+          {t(table ? "hideTable" : "table")}
+        </button>
+        {(["png", "svg"] as const).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className={buttonClass("secondary")}
+            onClick={() => download(kind)}
+          >
+            <Icon name="download" className="size-4" />
+            {t(kind)}
+          </button>
+        ))}
+        {drawing.zoomable && (
+          <button
+            type="button"
+            className={buttonClass("ghost")}
+            onClick={() => chart.current?.setOption(drawing.option, { notMerge: true })}
+          >
+            {t("resetZoom")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

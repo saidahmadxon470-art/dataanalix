@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
 import type {
@@ -11,25 +11,23 @@ import type {
   DataProfile,
 } from "@dataanalix/shared-types";
 
-import { buttonClass } from "./button";
-import { Card, Section } from "./card";
-import { Dialog } from "./dialog";
+import { buttonClass, fieldClass } from "./button";
+import { Card } from "./card";
+import { Icon } from "./icons";
 import { Skeleton } from "./states";
+import { Fold } from "./ui";
 
 type Sheet = NonNullable<DataProfile["sheets"]>[number];
 type Column = Sheet["columns"][number];
 type Summary = NonNullable<CleaningPreview["summary"]>;
 type Op = CleaningStep["op"];
 
-/** "before → after": the arrow reads the same in every language. */
-const change = (before: string, after: string) => `${before} → ${after}`;
-
 /** A cell's text, with the spaces at its ends made visible: trimming them must show. */
 function Cell({ text }: { text: string }) {
   const [, lead, core, trail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? ["", "", text, ""];
   const mark = (spaces: string) =>
     spaces && (
-      <span className="rounded bg-amber-200 text-amber-900">{"·".repeat(spaces.length)}</span>
+      <span className="rounded bg-amber-200 text-amber-900">{SPACE.repeat(spaces.length)}</span>
     );
   return (
     <span className="whitespace-pre-wrap">
@@ -40,6 +38,8 @@ function Cell({ text }: { text: string }) {
   );
 }
 
+/** How a space that must be seen is drawn. */
+const SPACE = "·";
 const OPS: Op[] = [
   "trim",
   "blank_placeholders",
@@ -50,9 +50,7 @@ const OPS: Op[] = [
   "drop_duplicates",
 ];
 const POLL_MS = 1500;
-const control =
-  "min-h-10 rounded-lg border border-field bg-surface px-3 py-2 text-sm font-normal text-ink";
-const cell = "px-3 py-1.5 align-top";
+const cell = "px-4 py-2.5 align-top sm:px-6";
 
 /** A column's likely type once the listed steps have run. The API checks it for real. */
 function typeAfter(column: Column, index: number, steps: CleaningStep[]) {
@@ -151,8 +149,8 @@ export function CleaningWorkspace({
 
   if (failure) {
     return (
-      <Card className="flex flex-wrap items-center gap-3">
-        <p role="alert" className="flex-1 text-sm text-red-700">
+      <Card className="flex max-w-4xl flex-wrap items-center gap-3">
+        <p role="alert" className="flex-1 text-red-700">
           {errors(failure, { max: "" })}
         </p>
         <button
@@ -170,8 +168,8 @@ export function CleaningWorkspace({
   }
   if (!sheets) {
     return (
-      <Card className="flex flex-col gap-3">
-        <p role="status" className="text-sm text-muted">
+      <Card className="flex max-w-4xl flex-col gap-3">
+        <p role="status" className="text-muted">
           {t("reading")}
         </p>
         <Skeleton className="h-40 w-full" />
@@ -193,26 +191,30 @@ function Editor({
   const t = useTranslations("cleaning");
   const types = useTranslations("preview");
   const errors = useTranslations("errors");
-  const format = useFormatter();
   const router = useRouter();
   const [sheet, setSheet] = useState(0);
   const [steps, setSteps] = useState<CleaningStep[]>([]);
   const [preview, setPreview] = useState<CleaningPreview | null>(null);
-  const [busy, setBusy] = useState<"preview" | "apply" | null>(null);
+  const [busy, setBusy] = useState<"preview" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(t("defaultName", { name: datasetName }).slice(0, 120));
+  /** Which preview is the newest: an older one that comes back later is not shown. */
+  const turn = useRef(0);
+  useEffect(() => () => void (turn.current += 1), []);
 
   const current = sheets[sheet];
   const columns = current?.columns ?? [];
   const title = (index: number) =>
     columns[index]?.name || types("unnamed", { number: index + 1 });
-  const number = (value: number) => format.number(value);
 
-  /** Anything shown in a preview is only true for the steps it was made from. */
-  function edit(next: CleaningStep[]) {
+  /** What is shown is only true for the steps it was made from: it is worked out again at once. */
+  function edit(next: CleaningStep[], of = sheet) {
+    turn.current += 1;
     setSteps(next);
     setPreview(null);
     setError(null);
+    setBusy(null);
+    if (next.length) void look(next, of);
   }
 
   async function send(path: string, body: object) {
@@ -229,16 +231,17 @@ function Editor({
   const reason = (thrown: unknown) =>
     errors(typeof thrown === "string" ? (thrown as ErrorKey) : "unavailable", { max: "" });
 
-  async function runPreview() {
+  async function look(steps: CleaningStep[], sheet: number) {
+    const mine = turn.current;
+    const old = () => mine !== turn.current;
     setBusy("preview");
-    setError(null);
-    setPreview(null);
     try {
       let result: CleaningPreview = await send("/preview", { sheet, steps });
-      while (result.status === "preparing") {
+      while (result.status === "preparing" && !old()) {
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));
         result = await send("/preview", { sheet, steps });
       }
+      if (old()) return;
       if (result.status === "failed") {
         const message = reason(apiErrorKey(String(result.error_code)));
         setError(
@@ -248,15 +251,14 @@ function Editor({
         );
       } else setPreview(result);
     } catch (thrown) {
-      setError(reason(thrown));
-    } finally {
-      setBusy(null);
+      if (!old()) setError(reason(thrown));
     }
+    if (!old()) setBusy(null);
   }
 
-  async function apply() {
+  async function save() {
     if (!preview?.token) return;
-    setBusy("apply");
+    setBusy("save");
     setError(null);
     try {
       const result = await send("", { sheet, steps, token: preview.token, name: name.trim() });
@@ -273,9 +275,8 @@ function Editor({
       chosen?.length ? chosen.map(title).join(", ") : t("allColumns");
     switch (step.op) {
       case "trim":
-        return t("describe.trim", {
+        return t(step.collapse_spaces ? "describe.trimInside" : "describe.trim", {
           columns: list(step.columns),
-          collapse: step.collapse_spaces ? "yes" : "no",
         });
       case "case":
         return t("describe.case", { columns: list(step.columns), mode: t(`modes.${step.mode}`) });
@@ -303,206 +304,184 @@ function Editor({
     ? suggestionsFor(current).filter(({ step }) => !steps.some((added) => added.op === step.op))
     : [];
 
-  return (
-    <>
-      <Section
-        title={t("columnsTitle")}
-        action={
-          sheets.length > 1 && (
-            <label className="flex items-center gap-2 text-sm">
-              {t("sheet")}
-              <select
-                value={sheet}
-                disabled={busy !== null}
-                onChange={(event) => {
-                  setSheet(Number(event.target.value));
-                  edit([]);
-                }}
-                className={control}
-              >
-                {sheets.map((option, i) => (
-                  <option key={option.name} value={i}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )
-        }
-      >
-        <Card className="flex flex-col gap-2 !p-0">
-          <p className="px-3 pt-3 text-sm text-muted">
-            {t("overview", {
-              rows: current?.rows ?? 0,
-              duplicates: current?.duplicate_rows ?? 0,
-            })}
-          </p>
-          <div tabIndex={0} role="region" aria-label={t("columnsTitle")} className="max-h-72 overflow-auto">
-            <table className="w-full min-w-[32rem] text-left text-sm">
-              <thead className="bg-canvas text-xs text-muted">
-                <tr>
-                  {(["column", "type", "missing", "notes"] as const).map((label) => (
-                    <th key={label} scope="col" className="px-3 py-2 font-semibold">
-                      {t(label)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {columns.map((column, i) => (
-                  <tr key={i} className="border-t border-line">
-                    <th scope="row" className={`${cell} font-medium break-words`}>
-                      {title(i)}
-                    </th>
-                    <td className={cell}>{types(`types.${column.type}`)}</td>
-                    <td className={`${cell} tabular-nums`}>{number(column.missing)}</td>
-                    <td className={`${cell} text-muted`}>
-                      {column.findings
-                        .filter((finding) => !["high_missing", "all_missing"].includes(finding.code))
-                        .map((finding) =>
-                          t(`finding.${finding.code}`, { count: finding.count }),
-                        )
-                        .join(" · ")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </Section>
+  const full = steps.length >= 20;
+  const summary = preview?.summary;
+  const changes = summary ? summary.cells_changed + summary.rows_removed : 0;
+  const alert = error && (
+    <p role="alert" className="text-sm text-red-700">
+      {error}
+    </p>
+  );
 
+  return (
+    <div className="flex min-w-0 max-w-4xl flex-col gap-5">
+      {sheets.length > 1 && (
+        <Field label={t("sheet")}>
+          <select
+            value={sheet}
+            disabled={busy === "save"}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              setSheet(next);
+              edit([], next);
+            }}
+            className={`${fieldClass} max-w-sm`}
+          >
+            {sheets.map((option, i) => (
+              <option key={option.name} value={i}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       {columns.length === 0 ? (
         <Card>
-          <p className="text-center text-sm text-muted">{t("emptySheet")}</p>
+          <p className="text-muted">{t("emptySheet")}</p>
         </Card>
       ) : (
-        <Section title={t("stepsTitle")}>
-          <Card className="flex flex-col gap-4">
-            <p className="text-sm text-muted">{t("stepsNote")}</p>
-            {suggested.length > 0 && (
-              <div className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
-                <h3 className="font-semibold">{t("suggested")}</h3>
-                <ul className="flex flex-col gap-2">
-                  {suggested.map(({ step, count }) => (
-                    <li key={step.op} className="flex flex-wrap items-center gap-3">
-                      <span className="min-w-0 flex-1 break-words">
-                        {describe(step)}
-                        <span className="block text-xs text-muted">
-                          {t(`suggestionWhy.${step.op as "trim"}`, { count })}
-                        </span>
+        <Card className="flex flex-col gap-5">
+          {suggested.length > 0 ? (
+            <div className="flex flex-col gap-4">
+              <h2 className="text-lg font-semibold">{t("suggested")}</h2>
+              <ul className="flex flex-col gap-3">
+                {suggested.map(({ step, count }) => (
+                  <li key={step.op} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                      <Icon name="broom" className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1 basis-52 break-words">
+                      <span className="block font-medium">
+                        {t(`suggestionWhy.${step.op as "trim"}`, { count })}
                       </span>
+                      <span className="block text-sm text-muted">{describe(step)}</span>
+                    </span>
+                    {suggested.length > 1 && (
                       <button
                         type="button"
-                        disabled={busy !== null || steps.length >= 20}
+                        disabled={busy === "save" || full}
                         aria-label={t("addSuggested", { step: describe(step) })}
                         className={buttonClass("secondary")}
                         onClick={() => edit([...steps, step])}
                       >
-                        {t("addStep")}
+                        {t("doThis")}
                       </button>
-                    </li>
-                  ))}
-                </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                disabled={busy === "save" || steps.length + suggested.length > 20}
+                className={buttonClass("primary", "self-start")}
+                onClick={() => edit([...steps, ...suggested.map(({ step }) => step)])}
+              >
+                {t(suggested.length > 1 ? "doAll" : "doThis")}
+              </button>
+            </div>
+          ) : (
+            steps.length === 0 && (
+              <div>
+                <h2 className="text-lg font-semibold">{t("suggestedNone")}</h2>
+                <p className="mt-1 text-muted">{t("suggestedNoneBody")}</p>
               </div>
-            )}
+            )
+          )}
+          {steps.length > 0 && (
+            <div>
+              <h2 className="text-lg font-semibold">{t("stepsTitle")}</h2>
+              {steps.length > 1 && <p className="text-sm text-muted">{t("stepsNote")}</p>}
+              <ol className="mt-2 flex flex-col divide-y divide-line">
+                {steps.map((step, i) => (
+                  <li key={i} className="flex items-center gap-3 py-1.5">
+                    {steps.length > 1 && <span className="figure text-muted">{i + 1}</span>}
+                    <span className="min-w-0 flex-1 break-words">{describe(step)}</span>
+                    <button
+                      type="button"
+                      disabled={busy === "save"}
+                      aria-label={t("removeStepNumber", { number: i + 1 })}
+                      title={t("removeStep")}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-solid hover:text-ink"
+                      onClick={() => edit(steps.filter((_, at) => at !== i))}
+                    >
+                      <Icon name="close" className="size-5" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          <Fold label={t("yourself")}>
             <StepForm
               key={sheet}
               columns={columns}
               steps={steps}
               title={title}
-              disabled={busy !== null || steps.length >= 20}
+              disabled={busy === "save" || full}
               onAdd={(step) => edit([...steps, step])}
             />
-            {steps.length > 0 && (
-              <ol className="flex flex-col divide-y divide-line rounded-lg border border-line text-sm">
-                {steps.map((step, i) => (
-                  <li key={i} className="flex items-center gap-3 px-3 py-2">
-                    <span className="text-muted tabular-nums">{i + 1}</span>
-                    <span className="min-w-0 flex-1 break-words">{describe(step)}</span>
-                    <button
-                      type="button"
-                      disabled={busy !== null}
-                      aria-label={t("removeStepNumber", { number: i + 1 })}
-                      className={buttonClass("ghost")}
-                      onClick={() => edit(steps.filter((_, at) => at !== i))}
-                    >
-                      {t("removeStep")}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <button
-              type="button"
-              className={buttonClass("primary", "self-start")}
-              disabled={steps.length === 0 || busy !== null}
-              onClick={runPreview}
-            >
-              {busy === "preview" ? t("previewing") : t("previewButton")}
-            </button>
-            {error && (
-              <p role="alert" className="text-sm text-red-700">
-                {error}
-              </p>
-            )}
-          </Card>
-        </Section>
+          </Fold>
+          {!summary && alert}
+        </Card>
       )}
 
-      {preview?.summary && (
-        <Section title={t("impactTitle")}>
-          <Impact summary={preview.summary} title={title} describe={steps.map(describe)} />
-          <Card className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {t("name")}
-              <input
-                value={name}
-                maxLength={120}
-                onChange={(event) => setName(event.target.value)}
-                className={control}
-              />
-            </label>
-            <p className="text-sm text-muted">{t("safeNote")}</p>
-            {preview.summary.cells_changed + preview.summary.rows_removed === 0 ? (
-              <p className="text-sm">{t("nothingChanges")}</p>
-            ) : preview.summary.rows_after === 0 ? (
-              <p className="text-sm">{errors("cleanEmptyResult")}</p>
-            ) : (
-              <div className="self-start">
-                <Dialog label={t("apply")} title={t("confirmTitle")} closeLabel={t("close")}>
-                  <p className="mb-4 text-sm">
-                    {t("confirmBody", {
-                      cells: preview.summary.cells_changed,
-                      rows: preview.summary.rows_removed,
-                    })}
-                  </p>
-                  <button
-                    type="button"
-                    className={buttonClass("primary")}
-                    disabled={busy !== null || !name.trim()}
-                    onClick={apply}
-                  >
-                    {busy === "apply" ? t("applying") : t("confirm")}
-                  </button>
-                  {error && (
-                    <p role="alert" className="mt-3 text-sm text-red-700">
-                      {error}
-                    </p>
-                  )}
-                </Dialog>
-              </div>
-            )}
-          </Card>
-        </Section>
+      {busy === "preview" && (
+        <Card className="flex flex-col gap-3">
+          <p role="status" className="text-muted">
+            {t("previewing")}
+          </p>
+          <Skeleton className="h-24 w-full" />
+        </Card>
       )}
-    </>
+
+      {summary && (
+        <>
+          <Impact summary={summary} title={title} describe={steps.map(describe)} />
+          {changes > 0 && summary.rows_after > 0 && (
+            <Card>
+              <form
+                className="flex flex-col gap-4 sm:flex-row sm:items-end"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save();
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <Field label={t("name")}>
+                    <input
+                      value={name}
+                      required
+                      maxLength={120}
+                      onChange={(event) => setName(event.target.value)}
+                      className={fieldClass}
+                    />
+                  </Field>
+                </div>
+                <button
+                  type="submit"
+                  className={buttonClass("primary")}
+                  disabled={busy !== null || !name.trim()}
+                >
+                  {busy === "save" ? t("applying") : t("apply")}
+                </button>
+              </form>
+              {alert && <div className="mt-3">{alert}</div>}
+            </Card>
+          )}
+          {summary.rows_after === 0 && (
+            <Card>
+              <p>{errors("cleanEmptyResult")}</p>
+            </Card>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
       {label}
       {children}
     </label>
@@ -568,8 +547,8 @@ function StepForm({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg bg-canvas p-3">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("operation")}>
           <select
             value={op}
@@ -577,7 +556,7 @@ function StepForm({
               setOp(event.target.value as Op);
               setChosen([]);
             }}
-            className={control}
+            className={fieldClass}
           >
             {OPS.map((option) => (
               <option key={option} value={option}>
@@ -591,7 +570,7 @@ function StepForm({
             <select
               value={column}
               onChange={(event) => setColumn(Number(event.target.value))}
-              className={`${control} max-w-64`}
+              className={fieldClass}
             >
               {columns.map((_, i) => (
                 <option key={i} value={i}>
@@ -606,7 +585,7 @@ function StepForm({
             <select
               value={mode}
               onChange={(event) => setMode(event.target.value as typeof mode)}
-              className={control}
+              className={fieldClass}
             >
               {(["title", "lower", "upper"] as const).map((option) => (
                 <option key={option} value={option}>
@@ -622,7 +601,7 @@ function StepForm({
               <select
                 value={to}
                 onChange={(event) => setTo(event.target.value as typeof to)}
-                className={control}
+                className={fieldClass}
               >
                 {(["integer", "decimal", "date", "boolean"] as const).map((option) => (
                   <option key={option} value={option}>
@@ -635,7 +614,7 @@ function StepForm({
               <select
                 value={invalid}
                 onChange={(event) => setInvalid(event.target.value as typeof invalid)}
-                className={control}
+                className={fieldClass}
               >
                 {(["keep", "empty", "drop"] as const).map((option) => (
                   <option key={option} value={option}>
@@ -652,7 +631,7 @@ function StepForm({
               <select
                 value={how}
                 onChange={(event) => setMethod(event.target.value as typeof method)}
-                className={control}
+                className={fieldClass}
               >
                 {(numeric ? (["value", "mean", "median"] as const) : (["value"] as const)).map(
                   (option) => (
@@ -669,7 +648,7 @@ function StepForm({
                   value={value}
                   maxLength={200}
                   onChange={(event) => setValue(event.target.value)}
-                  className={control}
+                  className={fieldClass}
                 />
               </Field>
             )}
@@ -679,14 +658,15 @@ function StepForm({
 
       {several && (
         <fieldset className="text-sm">
-          <legend className="mb-1 font-medium">
+          <legend className="mb-1.5 font-medium">
             {op === "trim" || op === "blank_placeholders" ? t("columnsOptional") : t("columnsChoose")}
           </legend>
-          <div className="flex max-h-32 flex-wrap gap-x-4 gap-y-1 overflow-auto">
+          <div className="flex max-h-44 flex-wrap gap-x-5 overflow-auto">
             {offered.map((i) => (
-              <label key={i} className="flex items-center gap-1.5">
+              <label key={i} className="flex min-h-10 items-center gap-2.5">
                 <input
                   type="checkbox"
+                  className="size-5 shrink-0 accent-brand-600"
                   checked={picked.includes(i)}
                   onChange={(event) =>
                     setChosen(
@@ -701,16 +681,17 @@ function StepForm({
         </fieldset>
       )}
       {op === "trim" && (
-        <label className="flex items-center gap-1.5 text-sm">
+        <label className="flex min-h-10 items-center gap-2.5 text-sm">
           <input
             type="checkbox"
+            className="size-5 shrink-0 accent-brand-600"
             checked={collapse}
             onChange={(event) => setCollapse(event.target.checked)}
           />
           {t("collapse")}
         </label>
       )}
-      <p className="text-xs text-muted">{t(`help.${op}`)}</p>
+      <p className="text-sm text-muted">{t(`help.${op}`)}</p>
       <button
         type="button"
         className={buttonClass("secondary", "self-start")}
@@ -742,149 +723,154 @@ function Impact({
   const number = (value: number) => format.number(value);
   const value = (text: string | null) =>
     text === null ? (
-      <span className="text-xs text-muted">{types("null")}</span>
+      <span className="text-muted">{types("null")}</span>
     ) : text === "" ? (
-      <span className="text-xs text-muted italic">{types("blank")}</span>
+      <span className="text-muted italic">{types("blank")}</span>
     ) : (
       <Cell text={text} />
     );
   const changed = summary.columns.filter((column) => column.changed > 0);
+  const become = (before: string, after: string) =>
+    before === after ? before : t("becomes", { before, after });
+  const nothing = summary.cells_changed + summary.rows_removed === 0;
 
   return (
     <>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(
-          [
-            ["rowsResult", change(number(summary.rows_before), number(summary.rows_after))],
-            ["rowsRemoved", number(summary.rows_removed)],
-            ["rowsChanged", number(summary.rows_changed)],
-            ["cellsChanged", number(summary.cells_changed)],
-          ] as const
-        ).map(([label, text]) => (
-          <Card key={label} className="!p-3">
-            <dt className="text-xs text-muted">{t(label)}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{text}</dd>
-          </Card>
-        ))}
-      </dl>
-
-      <Card className="flex flex-col gap-3 text-sm">
-        <h3 className="font-semibold">{t("byStep")}</h3>
-        <ol className="flex flex-col gap-1">
-          {summary.steps.map((step, i) => (
-            <li key={i} className="break-words">
-              {describe[i]}:{" "}
-              <span className="text-muted">
-                {t("stepResult", { cells: step.cells_changed, rows: step.rows_removed })}
-              </span>
-            </li>
-          ))}
-        </ol>
+      <Card className="flex flex-col gap-5">
+        <h2 className="text-lg font-semibold">{t("impactTitle")}</h2>
+        {nothing ? (
+          <p>{t("nothingChanges")}</p>
+        ) : (
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {(
+              [
+                ["rowsBefore", summary.rows_before],
+                ["rowsAfter", summary.rows_after],
+                ["rowsRemoved", summary.rows_removed],
+                ["cellsChanged", summary.cells_changed],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted">{t(label)}</dt>
+                <dd className="figure mt-0.5 text-2xl font-bold tracking-tight">{number(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {summary.warnings.map((warning) => (
-          <p key={warning} className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+          <p key={warning} className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
             {t(`warnings.${warning as "becomes_decimal" | "formula_text"}`, {
               count: summary.formula_cells,
             })}
           </p>
         ))}
+        {!nothing && (
+          <Fold label={t("byStep")}>
+            <ol className="flex flex-col gap-3 text-sm">
+              {summary.steps.map((step, i) => (
+                <li key={i} className="break-words">
+                  <span className="block font-medium">{describe[i]}</span>
+                  <span className="text-muted">
+                    {t("stepResult", {
+                      cells: number(step.cells_changed),
+                      rows: number(step.rows_removed),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {changed.length > 0 && (
+              <div className="-mx-6 mt-5 overflow-x-auto">
+                <table className="w-full min-w-[32rem] text-left text-sm">
+                  <caption className="px-6 pb-2 text-left font-semibold">{t("byColumn")}</caption>
+                  <Head labels={[t("column"), t("changedCells"), t("type"), t("missing")]} />
+                  <tbody>
+                    {changed.map((column) => (
+                      <tr key={column.index} className="border-t border-line">
+                        <th scope="row" className={`${cell} font-medium`}>
+                          {title(column.index)}
+                        </th>
+                        <td className={`${cell} figure`}>{number(column.changed)}</td>
+                        <td className={cell}>
+                          {become(
+                            types(`types.${column.type_before}`),
+                            types(`types.${column.type_after}`),
+                          )}
+                        </td>
+                        <td className={`${cell} figure`}>
+                          {become(number(column.missing_before), number(column.missing_after))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Fold>
+        )}
       </Card>
 
-      {changed.length > 0 && (
-        <Card className="overflow-x-auto !p-0">
-          <table className="w-full min-w-[32rem] text-left text-sm">
-            <caption className="px-3 py-2 text-left font-semibold">{t("byColumn")}</caption>
-            <thead className="bg-canvas text-xs text-muted">
-              <tr>
-                {(["column", "changedCells", "type", "missing"] as const).map((label) => (
-                  <th key={label} scope="col" className="px-3 py-2 font-semibold">
-                    {t(label)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {changed.map((column) => (
-                <tr key={column.index} className="border-t border-line">
-                  <th scope="row" className={`${cell} font-medium`}>
-                    {title(column.index)}
-                  </th>
-                  <td className={`${cell} tabular-nums`}>{number(column.changed)}</td>
-                  <td className={cell}>
-                    {column.type_after === column.type_before
-                      ? types(`types.${column.type_before}`)
-                      : change(
-                          types(`types.${column.type_before}`),
-                          types(`types.${column.type_after}`),
-                        )}
-                  </td>
-                  <td className={`${cell} tabular-nums`}>
-                    {change(number(column.missing_before), number(column.missing_after))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      )}
-
       {summary.changed_examples.length > 0 && (
-        <Card className="overflow-x-auto !p-0">
-          <table className="w-full min-w-[32rem] text-left text-sm">
-            <caption className="px-3 py-2 text-left font-semibold">{t("examples")}</caption>
-            <thead className="bg-canvas text-xs text-muted">
-              <tr>
-                {(["row", "column", "before", "after"] as const).map((label) => (
-                  <th key={label} scope="col" className="px-3 py-2 font-semibold">
-                    {t(label)}
-                  </th>
-                ))}
+        <Table title={t("examples")} note={t("examplesNote")}>
+          <Head labels={[t("row"), t("column"), t("before"), t("after")]} />
+          <tbody>
+            {summary.changed_examples.map((example) => (
+              <tr key={`${example.row}-${example.column}`} className="border-t border-line">
+                <td className={`${cell} figure text-muted`}>{example.row}</td>
+                <td className={cell}>{title(example.column)}</td>
+                <td className={`${cell} text-muted`}>{value(example.before)}</td>
+                <td className={`${cell} font-medium`}>{value(example.after)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {summary.changed_examples.map((example) => (
-                <tr key={`${example.row}-${example.column}`} className="border-t border-line">
-                  <td className={`${cell} tabular-nums`}>{example.row}</td>
-                  <td className={cell}>{title(example.column)}</td>
-                  <td className={`${cell} bg-red-50`}>{value(example.before)}</td>
-                  <td className={`${cell} bg-green-50`}>{value(example.after)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+            ))}
+          </tbody>
+        </Table>
       )}
 
       {summary.removed_examples.length > 0 && (
-        <Card className="overflow-x-auto !p-0">
-          <table className="w-full text-left text-sm">
-            <caption className="px-3 py-2 text-left font-semibold">{t("removedExamples")}</caption>
-            <thead className="bg-canvas text-xs text-muted">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-semibold">
-                  {t("row")}
-                </th>
-                {summary.columns.map((column) => (
-                  <th key={column.index} scope="col" className="px-3 py-2 font-semibold">
-                    {title(column.index)}
-                  </th>
+        <Table title={t("removedExamples")} note={t("removedNote")}>
+          <Head labels={[t("row"), ...summary.columns.map((column) => title(column.index))]} />
+          <tbody>
+            {summary.removed_examples.map((removed) => (
+              <tr key={removed.row} className="border-t border-line">
+                <td className={`${cell} figure text-muted`}>{removed.row}</td>
+                {removed.values.map((text, i) => (
+                  <td key={i} className={cell}>
+                    {value(text)}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {summary.removed_examples.map((removed) => (
-                <tr key={removed.row} className="border-t border-line">
-                  <td className={`${cell} tabular-nums`}>{removed.row}</td>
-                  {removed.values.map((text, i) => (
-                    <td key={i} className={cell}>
-                      {value(text)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+            ))}
+          </tbody>
+        </Table>
       )}
     </>
+  );
+}
+
+function Head({ labels }: { labels: string[] }) {
+  return (
+    <thead className="text-muted">
+      <tr>
+        {labels.map((label, i) => (
+          <th key={i} scope="col" className={`${cell} font-medium whitespace-nowrap`}>
+            {label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+function Table({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <section className="glass min-w-0 overflow-hidden rounded-card">
+      <h3 className="px-4 pt-5 text-lg font-semibold sm:px-6">{title}</h3>
+      <p className="px-4 text-sm text-muted sm:px-6">{note}</p>
+      <div className="mt-2 overflow-x-auto pb-2">
+        <table aria-label={title} className="w-full min-w-[32rem] text-left text-sm">
+          {children}
+        </table>
+      </div>
+    </section>
   );
 }

@@ -5,7 +5,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/card";
 import { ReportForm } from "@/components/report-form";
 import { ErrorState } from "@/components/states";
-import { TextLink } from "@/components/ui";
+import { BackLink } from "@/components/ui";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/format";
@@ -39,11 +40,8 @@ export default async function NewReportPage({
 
   return (
     <>
-      <TextLink href={`/datasets/${dataset.data.id}`}>← {dataset.data.name}</TextLink>
-      <PageHeader
-        title={t("reports.newFor", { name: dataset.data.name })}
-        description={t("reports.newIntro")}
-      />
+      <BackLink href={`/datasets/${dataset.data.id}`}>{dataset.data.name}</BackLink>
+      <PageHeader title={t("reports.newFor")} description={t("reports.newIntro")} />
       {guess.data.status === "preparing" ? (
         <ErrorState message={t("reports.preparing")} retry={t("common.retry")} />
       ) : (
@@ -51,7 +49,7 @@ export default async function NewReportPage({
           datasetId={dataset.data.id}
           guess={guess.data}
           sheetChosen={asked !== ""}
-          defaultLanguage={locale === "uz" ? "uz" : "en"}
+          defaultLanguage={isLocale(locale) ? locale : DEFAULT_LOCALE}
         />
       )}
     </>

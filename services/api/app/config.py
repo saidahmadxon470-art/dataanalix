@@ -15,8 +15,13 @@ REPO_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 class Settings(BaseSettings):
     # Real environment variables take priority over the file.
+    # A space that was copied together with a key makes a request that no server accepts.
     model_config = SettingsConfigDict(
-        env_ignore_empty=True, env_file=REPO_ENV_FILE, env_file_encoding="utf-8", extra="ignore"
+        env_ignore_empty=True,
+        env_file=REPO_ENV_FILE,
+        env_file_encoding="utf-8",
+        extra="ignore",
+        str_strip_whitespace=True,
     )
 
     app_env: Literal["development", "test", "production"] = "development"

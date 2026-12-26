@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { apiErrorKey } from "@/lib/api-errors";
@@ -6,6 +5,8 @@ import type { AnalysisRun, Dataset } from "@dataanalix/shared-types";
 
 import { Badge } from "./badge";
 import { Card, Section } from "./card";
+import { Row, Rows } from "./rows";
+import { Fold } from "./ui";
 
 type Step = { op: string; cells_changed: number; rows_removed: number };
 type Result = {
@@ -36,60 +37,52 @@ export function DatasetVersions({
     <>
       {versions.length > 0 && (
         <Section title={t("versions")}>
-          <Card className="!p-0">
-            <ul className="divide-y divide-line">
-              {versions.map((version) => (
-                <li key={version.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <Link
-                    href={`/datasets/${version.id}`}
-                    className="min-w-0 flex-1 truncate font-medium text-brand-700 hover:underline"
-                  >
-                    {version.name}
-                  </Link>
-                  <span className="text-xs text-muted">{when(version.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <Rows label={t("versions")}>
+            {versions.map((version) => (
+              <Row
+                key={version.id}
+                href={`/datasets/${version.id}`}
+                icon="table"
+                title={version.name}
+                note={when(version.created_at)}
+              />
+            ))}
+          </Rows>
         </Section>
       )}
       {cleanings.length > 0 && (
-        <Section title={t("history")}>
-          <Card className="!p-0">
-            <ul className="divide-y divide-line text-sm">
+        <Card>
+          <Fold label={t("history")}>
+            <ul className="flex flex-col gap-4 text-sm">
               {cleanings.map((run) => {
                 const result = (run.result ?? {}) as Result;
                 const asked = (run.parameters.steps ?? []) as { op: string }[];
                 const made = result.result_dataset_id;
+                const done = run.status === "succeeded";
                 return (
-                  <li key={run.id} className="flex flex-col gap-1 px-4 py-3">
+                  <li key={run.id} className="flex flex-col gap-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{when(run.created_at)}</span>
-                      <Badge tone={run.status === "succeeded" ? "good" : "bad"}>
-                        {t(`outcome.${run.status === "succeeded" ? "succeeded" : "failed"}`)}
-                      </Badge>
-                      {made && names.has(made) && (
-                        <Link href={`/datasets/${made}`} className="text-brand-700 underline">
-                          {names.get(made)}
-                        </Link>
-                      )}
+                      {!done && <Badge tone="bad">{t("outcome.failed")}</Badge>}
                       {made && !names.has(made) && (
-                        <span className="text-xs text-muted">{t("versionDeleted")}</span>
+                        <span className="text-muted">{t("versionDeleted")}</span>
                       )}
                     </span>
-                    <span className="break-words text-muted">
-                      {asked.map((step) => t(`ops.${step.op as "trim"}`)).join(" → ")}
-                    </span>
-                    {run.status === "succeeded" ? (
-                      <span className="text-xs text-muted">
+                    <ul className="list-disc pl-5 text-muted">
+                      {asked.map((step, i) => (
+                        <li key={i}>{t(`ops.${step.op as "trim"}`)}</li>
+                      ))}
+                    </ul>
+                    {done ? (
+                      <span className="text-muted">
                         {t("runResult", {
                           before: format.number(result.rows_before ?? 0),
                           after: format.number(result.rows_after ?? 0),
-                          cells: result.cells_changed ?? 0,
+                          cells: format.number(result.cells_changed ?? 0),
                         })}
                       </span>
                     ) : (
-                      <span className="text-xs text-red-700">
+                      <span className="text-red-700">
                         {errors(apiErrorKey(run.error_message ?? ""), { max: "" })}
                       </span>
                     )}
@@ -97,8 +90,8 @@ export function DatasetVersions({
                 );
               })}
             </ul>
-          </Card>
-        </Section>
+          </Fold>
+        </Card>
       )}
     </>
   );

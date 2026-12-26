@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { createSource } from "@/actions/knowledge";
 import { ActionForm, type Field } from "@/components/action-form";
 import { Card, PageHeader, Section } from "@/components/card";
 import { ErrorState } from "@/components/states";
+import { BackLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { KINDS, LANGUAGES } from "@/lib/knowledge";
 import type { KnowledgeSource } from "@dataanalix/shared-types";
@@ -49,37 +49,33 @@ export default async function SourcesPage() {
   ];
   return (
     <>
-      <Link href="/knowledge" className="text-sm text-brand-700 underline">
-        {t("knowledge.back")}
-      </Link>
+      <BackLink href="/knowledge">{t("knowledge.back")}</BackLink>
       <PageHeader title={t("knowledge.sourcesTitle")} description={t("knowledge.sourcesIntro")} />
-      <Section title={t("knowledge.sourcesTitle")}>
+      <Card className="max-w-3xl">
         {sources.data.length === 0 ? (
-          <p className="text-sm text-muted">{t("knowledge.sourceNoneListed")}</p>
+          <p className="text-muted">{t("knowledge.sourceNoneListed")}</p>
         ) : (
-          <Card className="!p-0">
-            <ul className="divide-y divide-line">
-              {sources.data.map((s) => (
-                <li key={s.id} className="flex flex-col gap-0.5 px-4 py-3 text-sm">
-                  <span className="font-medium break-words">{s.name}</span>
-                  <span className="text-xs break-words text-muted">
-                    {[
-                      t(`knowledge.kind_${s.kind}`),
-                      s.author,
-                      s.license,
-                      s.url,
-                      s.retrieved_on ?? s.published_on,
-                      format.dateTime(new Date(s.created_at), "date"),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <ul className="flex flex-col gap-4">
+            {sources.data.map((s) => (
+              <li key={s.id}>
+                <span className="block font-medium break-words">{s.name}</span>
+                <span className="block text-sm break-words text-muted">
+                  {[
+                    t(`knowledge.kind_${s.kind}`),
+                    s.author,
+                    s.license,
+                    s.url,
+                    s.retrieved_on ?? s.published_on,
+                    format.dateTime(new Date(s.created_at), "date"),
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
-      </Section>
+      </Card>
       <Section title={t("knowledge.newSource")}>
         <Card className="max-w-2xl">
           <ActionForm action={createSource} fields={fields} submitLabel={t("knowledge.sourceSave")} />

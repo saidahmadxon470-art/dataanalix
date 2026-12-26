@@ -13,7 +13,7 @@ export default async function NotFound() {
       body={t("notFound.body")}
       action={
         <Link href="/dashboard" className={buttonClass("secondary")}>
-          {t("workspace.back")}
+          {t("notFound.home")}
         </Link>
       }
     />

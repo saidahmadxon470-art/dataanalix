@@ -9,7 +9,7 @@ export function NameNotes({ names }: { names: AnalystNameRead[] }) {
   const t = useTranslations("analyst");
   if (names.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-0.5 text-xs text-muted break-words">
+    <ul className="flex flex-col gap-0.5 text-sm text-muted break-words">
       {names.map((name) => (
         <li key={`${name.column} ${name.written}`}>
           {t(name.every ? "nameReadEvery" : "nameRead", {

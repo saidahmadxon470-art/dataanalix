@@ -1,15 +1,11 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { buttonClass } from "./button";
+import { buttonClass, fieldClass } from "./button";
 
 export type Choice = { value: string; label: string };
 
 type Select = { name: string; label: string; value: string; options: Choice[] };
-
-const control =
-  "w-full rounded-lg border border-field bg-surface px-3 py-2 text-sm text-ink " +
-  "focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30";
 
 /**
  * Search and filters as a plain GET form: the address says what is shown, so a filtered list
@@ -39,12 +35,12 @@ export function ListFilters({
       action={action}
       method="get"
       role="search"
-      className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-3"
+      className="glass flex flex-wrap items-end gap-3 rounded-card p-4"
     >
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-muted">
+      <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-medium">
         {t("search")}
         <input
           type="search"
@@ -52,16 +48,16 @@ export function ListFilters({
           defaultValue={q}
           maxLength={100}
           placeholder={placeholder}
-          className={control}
+          className={fieldClass}
         />
       </label>
       {selects.map((select) => (
         <label
           key={select.name}
-          className="flex min-w-32 flex-col gap-1 text-xs font-medium text-muted"
+          className="flex min-w-32 flex-1 flex-col gap-1.5 text-sm font-medium sm:flex-none"
         >
           {select.label}
-          <select name={select.name} defaultValue={select.value} className={control}>
+          <select name={select.name} defaultValue={select.value} className={fieldClass}>
             {select.options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -71,9 +67,9 @@ export function ListFilters({
         </label>
       ))}
       {dates.map((date) => (
-        <label key={date.name} className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label key={date.name} className="flex flex-1 flex-col gap-1.5 text-sm font-medium sm:flex-none">
           {date.label}
-          <input type="date" name={date.name} defaultValue={date.value} className={control} />
+          <input type="date" name={date.name} defaultValue={date.value} className={fieldClass} />
         </label>
       ))}
       <div className="flex gap-2">

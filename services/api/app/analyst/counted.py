@@ -21,6 +21,11 @@ from app.reports import detect
 LISTED = 5  # values of one condition that are written out; the rest are counted
 MOST = 8  # columns that are told to be taken whole
 _WHOLE_ROWS = {"operation": "duplicates"}
+# What a question can ask for. Charts have operations of their own, told by the chart itself.
+_ASKED = {
+    "summary", "frequency", "aggregate", "ranking", "compare", "trend", "distribution",
+    "correlation",
+}  # fmt: skip
 _NOT_A_NUMBER = {None, math.inf, -math.inf}  # 1e400 is more than a number can hold
 
 
@@ -155,3 +160,29 @@ def of(request: dict[str, Any] | None, columns: list[dict]) -> dict:
         "conditions": conditions,
         "whole": [names[matter[0]] for matter in matters if told.isdisjoint(matter)][:MOST],
     }
+
+
+def of_run(run: dict[str, Any]) -> dict | None:
+    """The same for a stored run. It keeps only the columns that it read, so what was taken whole
+    is not known; nothing is told when a condition is on a column that it does not name."""
+    request, result = run["parameters"], run["result"]
+    if run["operation"] not in _ASKED or not isinstance(result, dict) or not result.get("columns"):
+        return None
+    try:
+        known = {column["index"]: column for column in result["columns"]}
+        columns = _Known(known)
+        return of({"operation": run["operation"], **request}, columns) | {"whole": []}
+    except (KeyError, IndexError, TypeError, ValueError):  # an operation of another kind
+        return None
+
+
+class _Known(list):
+    """The columns of a table by position, of which only some are known."""
+
+    def __init__(self, known: dict[int, dict]):
+        blank = {"name": "", "type": "integer"}  # a kind that no question is about
+        super().__init__(known.get(at, blank) for at in range(max(known) + 1))
+        self._known = known
+
+    def __getitem__(self, at):
+        return self._known[at]

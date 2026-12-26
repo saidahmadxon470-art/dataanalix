@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { Badge } from "@/components/badge";
-import { Card, PageHeader, Section } from "@/components/card";
+import { verifyRun } from "@/actions/analyst";
 import { ActionForm } from "@/components/action-form";
+import { Badge } from "@/components/badge";
+import { Card, Section } from "@/components/card";
 import { RunResult } from "@/components/run-result";
 import { ErrorState } from "@/components/states";
-import { TextLink } from "@/components/ui";
+import { BackLink, Fold } from "@/components/ui";
 import { VerificationDetails } from "@/components/verification-view";
-import { verifyRun } from "@/actions/analyst";
 import { api } from "@/lib/api";
 import { apiErrorKey } from "@/lib/api-errors";
 import { requireUser } from "@/lib/auth/session";
@@ -21,6 +22,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const TONE = { queued: "neutral", running: "wait", succeeded: "good", failed: "bad" } as const;
+
+function Exact({ title, value }: { title: string; value: unknown }) {
+  return (
+    <div className="min-w-0">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <pre className="mt-1 max-h-96 overflow-auto rounded-lg bg-canvas p-3 text-xs break-words whitespace-pre-wrap">
+        {JSON.stringify(value, null, 2)}
+      </pre>
+    </div>
+  );
+}
 
 export default async function RunPage({ params }: PageProps<"/history/[id]">) {
   await requireUser();
@@ -45,48 +57,33 @@ export default async function RunPage({ params }: PageProps<"/history/[id]">) {
       : Promise.resolve(null),
   ]);
   const verifications = checks?.ok ? checks.data.items : [];
-  const when = (value: string | null) =>
-    value ? format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" }) : null;
+  const known = (key: string) => (t.has(key as "history.cleaning") ? t(key as "history.cleaning") : null);
   const operation =
     run.operation === "clean"
       ? t("history.cleaning")
-      : t.has(`history.operations.${run.operation}` as "history.operations.summary")
-        ? t(`history.operations.${run.operation}` as "history.operations.summary")
-        : run.operation;
-  const facts: [string, string | null][] = [
-    [t("history.recorded"), when(run.created_at)],
-    [t("history.started"), when(run.started_at)],
-    [t("history.finished"), when(run.finished_at)],
-  ];
+      : (known(`history.operations.${run.operation}`) ?? run.operation);
 
   return (
     <>
-      <TextLink href="/history">← {t("history.back")}</TextLink>
-      <PageHeader
-        title={operation}
-        description={dataset.ok ? dataset.data.name : undefined}
-        actions={<Badge tone={TONE[run.status]}>{t(`history.status.${run.status}`)}</Badge>}
-      />
-      <Card className="flex flex-col gap-4">
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {facts.map(([label, value]) =>
-            value ? (
-              <div key={label} className="min-w-0">
-                <dt className="text-xs text-muted">{label}</dt>
-                <dd className="font-medium">{value}</dd>
-              </div>
-            ) : null,
+      <BackLink href="/history">{t("history.back")}</BackLink>
+      <div className="px-1">
+        <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold tracking-tight break-words">
+          {operation}
+          <Badge tone={TONE[run.status]}>{t(`history.status.${run.status}`)}</Badge>
+        </h1>
+        <p className="mt-1 flex flex-wrap gap-x-4 text-muted">
+          {dataset.ok ? (
+            <Link href={`/datasets/${dataset.data.id}`} className="break-words underline">
+              {dataset.data.name}
+            </Link>
+          ) : (
+            <span>{t("history.fileGone")}</span>
           )}
-          {dataset.ok && (
-            <div className="min-w-0">
-              <dt className="text-xs text-muted">{t("history.source")}</dt>
-              <dd className="break-words">
-                <TextLink href={`/datasets/${dataset.data.id}`}>{dataset.data.name}</TextLink>
-              </dd>
-            </div>
-          )}
-        </dl>
-      </Card>
+          <span>
+            {format.dateTime(new Date(run.created_at), { dateStyle: "medium", timeStyle: "short" })}
+          </span>
+        </p>
+      </div>
 
       {run.status === "failed" && (
         <ErrorState
@@ -94,57 +91,57 @@ export default async function RunPage({ params }: PageProps<"/history/[id]">) {
         />
       )}
       {(run.status === "queued" || run.status === "running") && (
-        <p className="text-sm text-muted">{t("history.unfinishedNote")}</p>
-      )}
-      {run.warnings.length > 0 && (
-        <p className="text-sm text-muted">
-          {t("history.warnings")}: {run.warnings.join(", ")}
-        </p>
+        <p className="px-1 text-muted">{t("history.unfinishedNote")}</p>
       )}
 
-      <Section title={t("history.parameters")}>
-        <Card className="!p-0">
-          <pre className="max-h-72 overflow-auto p-4 text-xs break-words whitespace-pre-wrap">
-            {JSON.stringify(run.parameters, null, 2)}
-          </pre>
+      {run.status === "succeeded" && (
+        <Card className="flex min-w-0 flex-col gap-4">
+          {run.result ? <RunResult run={run} /> : <p className="text-muted">{t("history.noResult")}</p>}
+          {run.warnings.length > 0 && (
+            <ul className="flex flex-col gap-1 text-sm text-amber-800">
+              {run.warnings.map((code) => (
+                <li key={code}>{known(`history.warn.${code}`) ?? code}</li>
+              ))}
+            </ul>
+          )}
         </Card>
-      </Section>
+      )}
 
       {checkable && (
-        <Section title={t("verification.details")}>
+        <Section title={t("verification.methodTitle")}>
           <Card className="flex flex-col gap-4">
             <VerificationDetails verification={verifications[0]} />
-            <div className="flex flex-col gap-2 border-t border-line pt-3">
-              <p className="text-xs text-muted">{t("verification.verifyNote")}</p>
+            <div className="flex flex-col items-start gap-2 border-t border-line pt-4">
               <ActionForm
                 action={verifyRun}
                 hidden={{ runId: run.id }}
                 submitLabel={t("verification.verifyAgain")}
                 variant="secondary"
               />
+              <p className="text-sm text-muted">{t("verification.verifyNote")}</p>
             </div>
             {verifications.length > 1 && (
-              <details>
-                <summary className="cursor-pointer text-sm text-brand-700">
-                  {t("verification.earlier")}
-                </summary>
-                <div className="mt-3 flex flex-col gap-4">
+              <Fold label={t("verification.earlier")}>
+                <div className="flex flex-col gap-4">
                   {verifications.slice(1).map((v) => (
                     <VerificationDetails key={v.id} verification={v} />
                   ))}
                 </div>
-              </details>
+              </Fold>
             )}
           </Card>
         </Section>
       )}
 
-      {run.status === "succeeded" && (
-        <Section title={t("history.result")}>
-          <p className="text-xs text-muted">{t("history.resultNote")}</p>
-          {run.result ? <RunResult run={run} /> : <p className="text-sm text-muted">{t("history.noResult")}</p>}
-        </Section>
-      )}
+      <Card>
+        <Fold label={t("history.exact")}>
+          <div className="flex min-w-0 flex-col gap-4">
+            <p className="text-sm text-muted">{t("history.resultNote")}</p>
+            <Exact title={t("history.parameters")} value={run.parameters} />
+            {run.result != null && <Exact title={t("history.result")} value={run.result} />}
+          </div>
+        </Fold>
+      </Card>
     </>
   );
 }

@@ -17,6 +17,8 @@ from app.config import Settings
 FREE_OF_CHARGE = "generativelanguage.googleapis.com"
 # One model that is stuck must not use up the time of those after it.
 SECONDS_BEFORE_THE_NEXT = 20.0
+# Where answers cost nothing, nobody waits for a slow model alone: the next one is asked as well.
+IMPATIENT = 5.0
 
 
 def _openai(settings: Settings) -> AIProvider:
@@ -59,7 +61,9 @@ def _open_model(settings: Settings) -> AIProvider:
         )
         for model, effort in models
     ]
-    return SeveralModels(adapters) if len(adapters) > 1 else adapters[0]
+    if len(adapters) == 1:
+        return adapters[0]
+    return SeveralModels(adapters, impatient=IMPATIENT if is_free_service(settings) else None)
 
 
 def is_free_service(settings: Settings) -> bool:

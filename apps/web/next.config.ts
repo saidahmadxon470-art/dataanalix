@@ -19,7 +19,11 @@ const nextConfig: NextConfig = {
   // The dev server would otherwise print form values (names, emails) for every action.
   logging: { serverFunctions: false },
   // The profile page became part of settings.
-  redirects: async () => [{ source: "/profile", destination: "/settings", permanent: false }],
+  redirects: async () => [
+    { source: "/profile", destination: "/settings", permanent: false },
+    // Workspaces are no longer shown apart: folders are enough.
+    { source: "/workspaces/:path*", destination: "/projects", permanent: false },
+  ],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   turbopack: {
     rules: {

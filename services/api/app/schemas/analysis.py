@@ -2,9 +2,10 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models import RunStatus
+from app.schemas.analyst import Counted
 
 
 class AnalysisRun(BaseModel):
@@ -23,6 +24,9 @@ class AnalysisRun(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     created_at: datetime
+    counted: Counted | None = Field(
+        default=None, description="What was asked, told from the parameters; not in lists of runs"
+    )
 
 
 class AnalysisRunListItem(BaseModel):

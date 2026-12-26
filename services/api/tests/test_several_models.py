@@ -133,3 +133,47 @@ def test_an_error_that_is_not_the_hosts_is_not_hidden():
         ask(chain)
     with pytest.raises(ValueError):
         SeveralModels([])
+
+
+class Slow(Model):
+    """Answers after so many real seconds."""
+
+    def __init__(self, model, seconds, *errors):
+        super().__init__(model, *errors)
+        self.seconds, self.given_up = seconds, False
+
+    async def complete(self, request):
+        try:
+            await asyncio.sleep(self.seconds)
+        except asyncio.CancelledError:
+            self.given_up = True
+            raise
+        return await super().complete(request)
+
+
+def impatient(*models):
+    clock = Clock()
+    return SeveralModels(list(models), impatient=0.02, clock=clock, sleep=clock.sleep)
+
+
+def test_a_slow_model_is_not_waited_for_alone_and_rests_afterwards():
+    slow, quick = Slow("a", 30), Model("b")
+    chain = impatient(slow, quick)
+    assert ask(chain) == "b" and slow.given_up
+    assert ask(chain) == "b" and quick.asked == 2  # the slow one is last in the line for a while
+
+
+def test_a_slow_model_that_is_ready_first_is_still_the_one_that_answers():
+    chain = impatient(Slow("a", 0.1), Slow("b", 30), Model("c"))
+    assert ask(chain) == "a"  # two were asked at once, never a third
+
+
+def test_the_slow_one_answers_when_the_next_one_cannot():
+    chain = impatient(Slow("a", 0.1), Model("b", AIUnavailable()))
+    assert ask(chain) == "a"
+
+
+def test_a_model_that_costs_money_is_never_asked_beside_another():
+    slow, second = Slow("a", 0.1), Model("b")
+    chain, _ = several(slow, second)
+    assert ask(chain) == "a" and second.asked == 0

@@ -18,9 +18,9 @@ export function FollowUps({
   const [state, submit, pending] = useActionState(askAnalyst, {});
   if (questions.length === 0) return null;
   return (
-    <form action={submit} className="flex flex-col gap-2">
+    <form action={submit} className="flex flex-col gap-2 border-t border-line pt-4">
       <input type="hidden" name="conversationId" value={conversationId} />
-      <p className="text-sm font-medium">{t("followUps")}</p>
+      <p className="text-sm text-muted">{t("followUps")}</p>
       <div className="flex flex-wrap gap-2">
         {questions.map((question) => (
           <button
@@ -28,7 +28,7 @@ export function FollowUps({
             name="question"
             value={question}
             disabled={pending}
-            className="rounded-full border border-line bg-canvas px-3 py-1.5 text-left text-sm hover:border-brand-600 disabled:opacity-60"
+            className="min-h-10 rounded-full border border-line bg-surface px-4 py-1.5 text-left text-sm font-medium enabled:hover:bg-solid disabled:opacity-60"
           >
             {question}
           </button>

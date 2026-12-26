@@ -2,14 +2,17 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { AnalysisRun } from "@dataanalix/shared-types";
 
-import { Card } from "./card";
+import type { Column } from "@/lib/outcome";
+
+import { AverageNotes } from "./average-notes";
+import { CountedLine } from "./counted-line";
+import { Outcome } from "./outcome";
 
 type Stored = {
-  rows_total?: number;
-  rows_used?: number;
-  engine?: string;
-  duration_ms?: number;
   data?: unknown;
+  columns?: Column[];
+  rows_used?: number;
+  rows_total?: number;
   rows_before?: number;
   rows_after?: number;
   cells_changed?: number;
@@ -25,25 +28,28 @@ export function RunResult({ run }: { run: AnalysisRun }) {
   const result = (run.result ?? {}) as Stored;
   if (run.operation === "clean") {
     return (
-      <Card>
-        <p className="text-sm">
-          {t("cleaningResult", {
-            before: format.number(result.rows_before ?? 0),
-            after: format.number(result.rows_after ?? 0),
-            cells: format.number(result.cells_changed ?? 0),
-          })}
-        </p>
-      </Card>
+      <p>
+        {t("cleaningResult", {
+          before: format.number(result.rows_before ?? 0),
+          after: format.number(result.rows_after ?? 0),
+          cells: format.number(result.cells_changed ?? 0),
+        })}
+      </p>
     );
   }
   return (
-    <Card className="flex flex-col gap-3">
+    <>
+      <Outcome operation={run.operation} data={result.data} columns={result.columns ?? []} />
+      <AverageNotes data={result.data} />
+      {run.counted && <CountedLine counted={run.counted} />}
       {typeof result.rows_used === "number" && (
-        <p className="text-sm text-muted">{t("rowsUsed", { count: result.rows_used })}</p>
+        <p className="text-sm text-muted">
+          {t("rowsOf", {
+            count: result.rows_used,
+            total: format.number(result.rows_total ?? result.rows_used),
+          })}
+        </p>
       )}
-      <pre className="max-h-[32rem] overflow-auto rounded-lg bg-canvas p-3 text-xs break-words whitespace-pre-wrap">
-        {JSON.stringify(result.data ?? result, null, 2)}
-      </pre>
-    </Card>
+    </>
   );
 }

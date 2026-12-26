@@ -1,45 +1,133 @@
 @import "tailwindcss";
 
-/* DATAANALIX design tokens. Teal is the action colour; the dark ink is used for the sidebar.
-   Text colours keep at least 4.5:1 contrast on the surfaces they are used on. */
+/* DATAANALIX design tokens.
+   The idea: silk atlas seen through frosted glass. The atlas is one small picture, blurred when it
+   was made (docs/design/abr.py), so a card is only translucent white and costs nothing to scroll.
+   Only what floats over moving content (the bars, menus, dialogs) blurs what is behind it.
+   Text colours keep at least 4.5:1 on glass over the darkest thread (tests/contrast.test.ts). */
 @theme {
-  --color-brand-50: #effcf9;
-  --color-brand-100: #d5f5ee;
-  --color-brand-300: #5eead4;
-  --color-brand-600: #0f766e;
-  --color-brand-700: #115e59;
+  --color-brand-50: #ddf3f1;
+  --color-brand-100: #b9e4e1;
+  --color-brand-300: #63d6d0;
+  --color-brand-600: #0a6e72;
+  --color-brand-700: #075558;
 
-  --color-ink: #101828;
-  --color-muted: #4b5565;
-  --color-line: #e3e6ec;
-  --color-field: #848d9c;
-  --color-canvas: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-night: #0b1220;
-  --color-night-soft: #172033;
-  --color-night-text: #b6bfd0;
+  --color-ink: #0f1d27;
+  --color-muted: #42525f;
+  --color-line: rgb(15 45 65 / 0.12);
+  --color-field: #74838f;
+  /* Behind rows and codes: a step darker than glass, and opaque, because headings stick to it. */
+  --color-canvas: #eef3f6;
+  /* Glass, and what must hide the text behind it. */
+  --color-surface: rgb(255 255 255 / 0.68);
+  --color-solid: #ffffff;
+  --color-bar: rgb(255 255 255 / 0.72);
+  --color-edge: rgb(255 255 255 / 0.8);
+  --color-shade: rgb(16 58 84 / 0.1);
+  --color-night: #0a1a24;
 
-  --radius-card: 0.75rem;
+  /* What a chart is drawn with; validated for colour blindness against both surfaces. */
+  --color-mark: #0c8387;
+  --color-mark-soft: #bfe3e2;
+  --color-good: #0b6b3a;
+  --color-bad: #b3261e;
+
+  --radius-card: 1.5rem;
+  --radius-lg: 0.875rem;
+  --radius-md: 0.625rem;
+
+  /* The type of the device itself, as on a phone; figures in its rounded cut where it has one. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto,
+    "Helvetica Neue", "Noto Sans", sans-serif;
+  --font-figure: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", Roboto,
+    "Helvetica Neue", sans-serif;
+  --text-sm: 0.9375rem;
+  --text-xs: 0.8125rem;
 }
 
 :root {
   color-scheme: light;
+  --abr: url("./abr-light.webp");
 }
 
 @layer base {
-  body {
+  html {
     background: var(--color-canvas);
+  }
+  body {
     color: var(--color-ink);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--abr) center / cover no-repeat;
+    pointer-events: none;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand-600);
+    outline: 3px solid var(--color-brand-600);
     outline-offset: 2px;
   }
 
   button:not(:disabled),
   summary {
     cursor: pointer;
+  }
+
+  /* The arrow of the browser is replaced by one that fits: see .fold. */
+  .fold > summary {
+    list-style: none;
+  }
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold > summary .fold-arrow {
+    transition: rotate 0.2s;
+  }
+  .fold[open] > summary .fold-arrow {
+    rotate: 180deg;
+  }
+}
+
+/* A pane of glass that lies on the atlas: a light edge on top, a soft shade under it. */
+@utility glass {
+  background: var(--color-surface);
+  border: 1px solid var(--color-edge);
+  box-shadow: 0 10px 30px -12px var(--color-shade);
+}
+
+/* Glass with content moving behind it. */
+@utility glass-bar {
+  background: var(--color-bar);
+  border: 1px solid var(--color-edge);
+  box-shadow: 0 12px 36px -10px var(--color-shade);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+
+/* Figures of one width, so that digits do not jump. */
+@utility figure {
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Someone who asked their device for less transparency or more contrast gets plain surfaces. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root,
+  html[data-theme] {
+    --color-surface: var(--color-solid);
+    --color-bar: var(--color-solid);
+    --color-edge: var(--color-field);
+    --abr: none;
+  }
+}
+
+@media print {
+  body::before {
+    display: none;
   }
 }
 
@@ -49,29 +137,37 @@
    because CSS cannot share one between a selector and a media query). */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-brand-50: #0f2e2b;
-  --color-brand-100: #17453f;
-  --color-ink: #e8ecf3;
-  --color-muted: #a9b4c6;
-  --color-line: #2a3549;
-  --color-field: #7f8ba0;
-  --color-canvas: #0d1424;
-  --color-surface: #151e31;
-  --color-night: #070c17;
-  --color-night-soft: #101a2b;
+  --abr: url("./abr-dark.webp");
+  --color-brand-50: #123c40;
+  --color-brand-100: #1b5357;
+  --color-ink: #ecf3f7;
+  --color-muted: #b0c0cb;
+  --color-line: rgb(220 240 250 / 0.13);
+  --color-field: #7f93a1;
+  --color-canvas: #14222d;
+  --color-surface: rgb(22 38 50 / 0.72);
+  --color-solid: #182935;
+  --color-bar: rgb(20 35 46 / 0.76);
+  --color-edge: rgb(220 240 250 / 0.14);
+  --color-shade: rgb(0 0 0 / 0.5);
+  --color-mark: #35aaa8;
+  --color-mark-soft: #215257;
+  --color-good: #7fdca4;
+  --color-bad: #ff9d94;
 }
 html[data-theme="dark"] .text-brand-600,
 html[data-theme="dark"] .text-brand-700,
-html[data-theme="dark"] .aria-pressed\:text-brand-700[aria-pressed="true"] { color: #5eead4; }
+html[data-theme="dark"] .aria-pressed\:text-brand-700[aria-pressed="true"],
+html[data-theme="dark"] .aria-\[current\=page\]\:text-brand-700[aria-current="page"] { color: #63d6d0; }
 html[data-theme="dark"] .text-red-700,
 html[data-theme="dark"] .text-red-800,
-html[data-theme="dark"] .text-red-900 { color: #fca5a5; }
+html[data-theme="dark"] .text-red-900 { color: #ffb0a8; }
 html[data-theme="dark"] .text-amber-800,
 html[data-theme="dark"] .text-amber-900 { color: #fcd34d; }
 html[data-theme="dark"] .text-green-800 { color: #86efac; }
-html[data-theme="dark"] .bg-red-50 { background-color: #3a1519; }
-html[data-theme="dark"] .bg-amber-50 { background-color: #382a0d; }
-html[data-theme="dark"] .bg-green-50 { background-color: #0f2e1d; }
+html[data-theme="dark"] .bg-red-50 { background-color: #42191d; }
+html[data-theme="dark"] .bg-amber-50 { background-color: #3d2f10; }
+html[data-theme="dark"] .bg-green-50 { background-color: #123622; }
 html[data-theme="dark"] .border-red-200 { border-color: #7f2a30; }
 html[data-theme="dark"] .border-amber-200 { border-color: #7a5a12; }
 html[data-theme="dark"] .border-green-200 { border-color: #1f6b3f; }
@@ -79,29 +175,37 @@ html[data-theme="dark"] .border-green-200 { border-color: #1f6b3f; }
 @media (prefers-color-scheme: dark) {
   html[data-theme="system"] {
     color-scheme: dark;
-    --color-brand-50: #0f2e2b;
-    --color-brand-100: #17453f;
-    --color-ink: #e8ecf3;
-    --color-muted: #a9b4c6;
-    --color-line: #2a3549;
-    --color-field: #7f8ba0;
-    --color-canvas: #0d1424;
-    --color-surface: #151e31;
-    --color-night: #070c17;
-    --color-night-soft: #101a2b;
+    --abr: url("./abr-dark.webp");
+    --color-brand-50: #123c40;
+    --color-brand-100: #1b5357;
+    --color-ink: #ecf3f7;
+    --color-muted: #b0c0cb;
+    --color-line: rgb(220 240 250 / 0.13);
+    --color-field: #7f93a1;
+    --color-canvas: #14222d;
+    --color-surface: rgb(22 38 50 / 0.72);
+    --color-solid: #182935;
+    --color-bar: rgb(20 35 46 / 0.76);
+    --color-edge: rgb(220 240 250 / 0.14);
+    --color-shade: rgb(0 0 0 / 0.5);
+    --color-mark: #35aaa8;
+    --color-mark-soft: #215257;
+    --color-good: #7fdca4;
+    --color-bad: #ff9d94;
   }
   html[data-theme="system"] .text-brand-600,
   html[data-theme="system"] .text-brand-700,
-  html[data-theme="system"] .aria-pressed\:text-brand-700[aria-pressed="true"] { color: #5eead4; }
+  html[data-theme="system"] .aria-pressed\:text-brand-700[aria-pressed="true"],
+  html[data-theme="system"] .aria-\[current\=page\]\:text-brand-700[aria-current="page"] { color: #63d6d0; }
   html[data-theme="system"] .text-red-700,
   html[data-theme="system"] .text-red-800,
-  html[data-theme="system"] .text-red-900 { color: #fca5a5; }
+  html[data-theme="system"] .text-red-900 { color: #ffb0a8; }
   html[data-theme="system"] .text-amber-800,
   html[data-theme="system"] .text-amber-900 { color: #fcd34d; }
   html[data-theme="system"] .text-green-800 { color: #86efac; }
-  html[data-theme="system"] .bg-red-50 { background-color: #3a1519; }
-  html[data-theme="system"] .bg-amber-50 { background-color: #382a0d; }
-  html[data-theme="system"] .bg-green-50 { background-color: #0f2e1d; }
+  html[data-theme="system"] .bg-red-50 { background-color: #42191d; }
+  html[data-theme="system"] .bg-amber-50 { background-color: #3d2f10; }
+  html[data-theme="system"] .bg-green-50 { background-color: #123622; }
   html[data-theme="system"] .border-red-200 { border-color: #7f2a30; }
   html[data-theme="system"] .border-amber-200 { border-color: #7a5a12; }
   html[data-theme="system"] .border-green-200 { border-color: #1f6b3f; }

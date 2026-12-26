@@ -63,6 +63,7 @@ def _message(row: dict, runs: dict, checked: dict) -> dict:
             if run and run["status"] == "succeeded" and run["result"]:
                 result = {
                     "data": run["result"].get("data"),
+                    "columns": run["result"].get("columns", []),  # the data has only positions
                     "warnings": run["warnings"],
                     "rows_used": run["result"].get("rows_used"),
                     "rows_total": run["result"].get("rows_total"),

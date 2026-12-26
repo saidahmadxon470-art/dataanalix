@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/card";
 import { CleaningWorkspace } from "@/components/cleaning-workspace";
 import { ErrorState } from "@/components/states";
-import { TextLink } from "@/components/ui";
+import { BackLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/format";
@@ -29,7 +29,7 @@ export default async function CleanPage({ params }: PageProps<"/datasets/[id]/cl
 
   return (
     <>
-      <TextLink href={`/datasets/${dataset.id}`}>← {dataset.name}</TextLink>
+      <BackLink href={`/datasets/${dataset.id}`}>{dataset.name}</BackLink>
       <PageHeader title={t("cleaning.title")} description={t("cleaning.intro")} />
       <CleaningWorkspace datasetId={dataset.id} datasetName={dataset.name} />
     </>

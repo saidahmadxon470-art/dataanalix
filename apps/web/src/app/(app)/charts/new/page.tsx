@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { buttonClass } from "@/components/button";
-import { Card, PageHeader } from "@/components/card";
-import { Icon } from "@/components/icons";
+import { PageHeader } from "@/components/card";
+import { Row, Rows } from "@/components/rows";
 import { EmptyState, ErrorState } from "@/components/states";
-import { TextLink } from "@/components/ui";
+import { BackLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { getDatasets } from "@/lib/data";
 
@@ -16,7 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function NewChartPage() {
   await requireUser();
-  const [t, result] = await Promise.all([getTranslations(), getDatasets()]);
+  const [t, format, result] = await Promise.all([
+    getTranslations(),
+    getFormatter(),
+    getDatasets(),
+  ]);
   if (!result.ok) {
     return <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />;
   }
@@ -24,7 +28,7 @@ export default async function NewChartPage() {
 
   return (
     <>
-      <TextLink href="/charts">← {t("charts.title")}</TextLink>
+      <BackLink href="/charts">{t("charts.title")}</BackLink>
       <PageHeader title={t("charts.new")} description={t("charts.chooseDataset")} />
       {datasets.length === 0 ? (
         <EmptyState
@@ -33,26 +37,22 @@ export default async function NewChartPage() {
           body={t("charts.noFiles")}
           action={
             <Link href="/datasets" className={buttonClass("primary")}>
-              {t("nav.datasets")}
+              {t("nav.files")}
             </Link>
           }
         />
       ) : (
-        <Card className="!p-0">
-          <ul className="divide-y divide-line">
-            {datasets.map((dataset) => (
-              <li key={dataset.id}>
-                <Link
-                  href={`/datasets/${dataset.id}/charts/new`}
-                  className="flex items-center gap-3 px-4 py-3 font-medium hover:bg-canvas"
-                >
-                  <Icon name="table" className="size-4 text-brand-600" />
-                  <span className="min-w-0 flex-1 truncate">{dataset.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <Rows label={t("charts.chooseDataset")}>
+          {datasets.map((dataset) => (
+            <Row
+              key={dataset.id}
+              href={`/datasets/${dataset.id}/charts/new`}
+              icon="table"
+              title={dataset.name}
+              note={format.dateTime(new Date(dataset.created_at), "date")}
+            />
+          ))}
+        </Rows>
       )}
     </>
   );

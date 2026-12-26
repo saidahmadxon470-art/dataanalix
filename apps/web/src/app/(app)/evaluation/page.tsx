@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
-import { buttonClass } from "@/components/button";
+import { buttonClass, fieldClass } from "@/components/button";
 import { Card, PageHeader } from "@/components/card";
 import { Pager } from "@/components/list-tools";
+import { Row, Rows } from "@/components/rows";
 import { EmptyState, ErrorState } from "@/components/states";
 import { api } from "@/lib/api";
 import { PAGE_SIZE, offsetOf, one, query } from "@/lib/list-query";
@@ -14,8 +14,6 @@ import type { EvaluationRunItem, Page } from "@dataanalix/shared-types";
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("evaluation"))("title") };
 }
-
-const control = "rounded-lg border border-field bg-surface px-3 py-2 text-sm text-ink";
 
 export default async function EvaluationPage({ searchParams }: PageProps<"/evaluation">) {
   const raw = await searchParams;
@@ -34,25 +32,29 @@ export default async function EvaluationPage({ searchParams }: PageProps<"/evalu
   }
   const items = runs.data.items;
   const describe = (run: EvaluationRunItem) =>
-    `${format.dateTime(new Date(run.started_at), "time")} · ${run.model ?? run.provider}${
-      run.label ? ` · ${run.label}` : ""
-    }`;
+    [run.model ?? run.provider, format.dateTime(new Date(run.started_at), "time"), run.label]
+      .filter(Boolean)
+      .join(", ");
 
   return (
     <>
       <PageHeader title={t("evaluation.title")} description={t("evaluation.intro")} />
-      <form method="get" action="/evaluation" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+      <form
+        method="get"
+        action="/evaluation"
+        className="glass flex flex-wrap items-end gap-3 rounded-card p-4"
+      >
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("evaluation.mode")}
-          <select name="mode" defaultValue={mode} className={control}>
+          <select name="mode" defaultValue={mode} className={fieldClass}>
             <option value="">{t("evaluation.all")}</option>
             <option value="scripted">{t("evaluation.mode_scripted")}</option>
             <option value="real">{t("evaluation.mode_real")}</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("evaluation.model")}
-          <input name="model" defaultValue={model} maxLength={120} className={control} />
+          <input name="model" defaultValue={model} maxLength={120} className={fieldClass} />
         </label>
         <button type="submit" className={buttonClass("secondary")}>
           {t("evaluation.apply")}
@@ -65,11 +67,18 @@ export default async function EvaluationPage({ searchParams }: PageProps<"/evalu
         <>
           {items.length > 1 && (
             <Card>
-              <form method="get" action="/evaluation/compare" className="flex flex-wrap items-end gap-3">
+              <form
+                method="get"
+                action="/evaluation/compare"
+                className="flex flex-wrap items-end gap-3"
+              >
                 {(["base", "other"] as const).map((name, at) => (
-                  <label key={name} className="flex min-w-60 flex-1 flex-col gap-1 text-xs font-medium text-muted">
+                  <label
+                    key={name}
+                    className="flex min-w-60 flex-1 flex-col gap-1.5 text-sm font-medium"
+                  >
                     {t(`evaluation.${name}`)}
-                    <select name={name} defaultValue={items[at === 0 ? 1 : 0]?.id} className={control}>
+                    <select name={name} defaultValue={items[at === 0 ? 1 : 0]?.id} className={fieldClass}>
                       {items.map((run) => (
                         <option key={run.id} value={run.id}>
                           {describe(run)}
@@ -84,28 +93,25 @@ export default async function EvaluationPage({ searchParams }: PageProps<"/evalu
               </form>
             </Card>
           )}
-          <Card className="!p-0">
-            <ul className="divide-y divide-line">
-              {items.map((run) => (
-                <li key={run.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <span className="min-w-0 flex-1">
-                    <Link href={`/evaluation/${run.id}`} className="block truncate font-medium hover:underline">
-                      {describe(run)}
-                    </Link>
-                    <span className="block text-xs text-muted">
-                      {t("evaluation.datasetVersion", { version: run.dataset_version })}
-                    </span>
-                  </span>
-                  <Badge tone={run.mode === "real" ? "brand" : "neutral"}>
-                    {t(`evaluation.mode_${run.mode}`)}
-                  </Badge>
+          <Rows label={t("evaluation.title")}>
+            {items.map((run) => (
+              <Row
+                key={run.id}
+                href={`/evaluation/${run.id}`}
+                icon="chart"
+                title={describe(run)}
+                note={[
+                  t(`evaluation.mode_${run.mode}`),
+                  t("evaluation.datasetVersion", { version: run.dataset_version }),
+                ].join(", ")}
+                aside={
                   <Badge tone={run.passed === run.total ? "good" : "wait"}>
                     {t("evaluation.passedOf", { passed: run.passed, total: run.total })}
                   </Badge>
-                </li>
-              ))}
-            </ul>
-          </Card>
+                }
+              />
+            ))}
+          </Rows>
           <Pager
             total={runs.data.total ?? items.length}
             offset={offset}

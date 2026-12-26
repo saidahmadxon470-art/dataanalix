@@ -1,5 +1,9 @@
 import { useFormatter, useTranslations } from "next-intl";
 
+import { Line } from "./desk/line";
+import { Bars } from "./desk/marks";
+import { useDeskWords } from "./desk/words";
+
 /** The part of a stored report this screen draws (see services/api/app/reports/view.py). */
 type Item = { label: string | null; value: number | null; share?: number | null };
 type View =
@@ -12,112 +16,92 @@ type View =
 
 export type PreviewSection = { id: string; title: string; state: string; view?: View };
 
-const BARS = 24;
-const ROWS = 10;
-const th = "px-3 py-2 text-left text-xs font-semibold text-muted";
-const td = "px-3 py-2 tabular-nums";
-
-function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
-  return (
-    <div className="overflow-x-auto rounded-lg border border-line">
-      <table className="w-full text-sm">
-        <thead className="bg-canvas">
-          <tr>
-            {head.map((h, i) => (
-              <th key={h} scope="col" className={`${th} ${i > 0 ? "text-right" : ""}`}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {rows.map((row, r) => (
-            <tr key={r}>
-              {row.map((cell, i) => (
-                <td key={i} className={`${td} ${i > 0 ? "text-right" : "break-words"}`}>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+const ROWS = 8;
+const PERIODS: [RegExp, string][] = [
+  [/^\d{4}-\d{2}-\d{2}$/, "day"],
+  [/^\d{4}-W\d{2}$/, "week"],
+  [/^\d{4}-\d{2}$/, "month"],
+  [/^\d{4}-Q\d$/, "quarter"],
+  [/^\d{4}$/, "year"],
+];
 
 /** A compact look at one section's numbers. The files hold the full tables. */
 export function ReportPreview({ view }: { view: View }) {
   const t = useTranslations("reports.preview");
   const format = useFormatter();
-  const n = (value: number | null | undefined, digits = 2) =>
+  const words = useDeskWords();
+  const n = (value: number | null | undefined, digits = 0) =>
     value === null || value === undefined ? "–" : format.number(value, { maximumFractionDigits: digits });
-  const name = (label: string | null) => label ?? t("empty");
+  const bars = (rows: { label: string | null; value: number | null; share?: number | null }[]) => (
+    <Bars
+      words={words}
+      rows={rows.map((row) => ({ ...row, share: row.share ?? null, rows: 0 }))}
+    />
+  );
+  const figures = (items: [string, string][]) => (
+    <dl className="grid grid-cols-2 gap-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-sm text-muted">{label}</dt>
+          <dd className="figure text-xl font-bold tracking-tight break-words sm:text-2xl">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 
   if (view.kind === "series") {
-    const points = view.points.slice(-BARS);
-    const top = Math.max(0, ...points.map((p) => p.value ?? 0));
-    return (
-      <div className="flex flex-col gap-2">
-        <div
-          role="img"
-          aria-label={t("seriesLabel", { count: points.length })}
-          className="flex h-40 items-end gap-1 border-b border-line"
-        >
-          {points.map((p, i) => (
-            <div
-              key={i}
-              title={`${name(p.label)}: ${n(p.value, 0)}`}
-              className="min-h-px flex-1 rounded-t bg-brand-600"
-              style={{ height: `${top > 0 ? Math.max(0, ((p.value ?? 0) / top) * 100) : 0}%` }}
-            />
-          ))}
-        </div>
-        <p className="flex justify-between text-xs text-muted">
-          <span>{name(points[0]?.label ?? null)}</span>
-          <span>{t("peak", { value: n(top, 0) })}</span>
-          <span>{name(points.at(-1)?.label ?? null)}</span>
-        </p>
-      </div>
+    const points = view.points.flatMap(({ label, value }) =>
+      label !== null && value !== null ? [{ label, value, rows: 0, partial: false }] : [],
     );
+    const period = PERIODS.find(([shape]) => shape.test(points[0]?.label ?? ""))?.[1];
+    return period && points.length > 2 ? <Line points={points} period={period} /> : bars(points);
   }
   if (view.kind === "ranking") {
-    const rows = (items: Item[]) => items.slice(0, 5).map((i) => [name(i.label), n(i.value, 0), n(i.share, 1)]);
+    const several = view.top.length > 5;
     return (
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Table head={[t("highest"), t("value"), t("share")]} rows={rows(view.top)} />
-        <Table head={[t("lowest"), t("value"), t("share")]} rows={rows(view.bottom)} />
+      <div className="flex flex-col gap-5">
+        {bars(view.top.slice(0, ROWS))}
+        {several && view.bottom.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <h4 className="text-sm font-semibold">{t("lowest")}</h4>
+            {bars(view.bottom.slice(0, 3))}
+          </div>
+        )}
       </div>
     );
   }
   if (view.kind === "groups") {
-    return (
-      <Table
-        head={[t("group"), t("value")]}
-        rows={view.rows.slice(0, ROWS).map((r) => [r.key.map(name).join(" · "), n(r.values[0], 0)])}
-      />
+    return bars(
+      view.rows
+        .slice(0, ROWS)
+        .map((row) => ({ label: row.key.map((part) => part ?? t("empty")).join(", "), value: row.values[0] })),
     );
   }
   if (view.kind === "stats") {
     return (
-      <Table
-        head={[t("column"), t("count"), t("total"), t("mean"), t("median")]}
-        rows={view.columns.map((c) => [c.name, n(c.count, 0), n(c.sum, 0), n(c.mean), n(c.median)])}
-      />
+      <div className="flex flex-col gap-5">
+        {view.columns.map((c) => (
+          <div key={c.name} className="flex flex-col gap-3">
+            {view.columns.length > 1 && <h4 className="text-sm font-semibold">{c.name}</h4>}
+            {figures([
+              [t("total"), n(c.sum)],
+              [t("mean"), n(c.mean, 2)],
+              [t("median"), n(c.median, 2)],
+              [t("count"), n(c.count)],
+            ])}
+          </div>
+        ))}
+      </div>
     );
   }
   if (view.kind === "average_day") {
-    return (
-      <Table
-        head={[t("averageDay"), t("daysWithSales")]}
-        rows={[[n(view.average), n(view.days, 0)]]}
-      />
-    );
+    return figures([
+      [t("averageDay"), n(view.average)],
+      [t("daysWithSales"), n(view.days)],
+    ]);
   }
-  return (
-    <Table
-      head={[t("rows"), t("duplicates"), t("duplicatePercent")]}
-      rows={[[n(view.rows, 0), n(view.duplicate_rows, 0), n(view.duplicate_percent)]]}
-    />
-  );
+  return figures([
+    [t("rows"), n(view.rows)],
+    [t("duplicates"), n(view.duplicate_rows)],
+  ]);
 }

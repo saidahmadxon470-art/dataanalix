@@ -6,9 +6,9 @@ import { deleteChart } from "@/actions/charts";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/card";
 import { ChartBuilder } from "@/components/chart-builder";
-import { Dialog } from "@/components/dialog";
+import { Menu } from "@/components/menu";
 import { ErrorState } from "@/components/states";
-import { TextLink } from "@/components/ui";
+import { BackLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/format";
@@ -33,27 +33,47 @@ export default async function ChartPage({ params }: PageProps<"/charts/[id]">) {
 
   return (
     <>
-      <TextLink href="/charts">← {t("charts.title")}</TextLink>
+      <BackLink href="/charts">{t("charts.title")}</BackLink>
       <PageHeader
         title={chart.name}
         description={dataset.ok ? dataset.data.name : undefined}
         actions={
-          <Dialog
-            label={t("charts.delete")}
-            title={t("charts.deleteTitle")}
+          <Menu
+            label={t("datasets.more")}
             closeLabel={t("common.close")}
-            variant="secondary"
-          >
-            <p className="mb-4 text-sm break-words text-muted">
-              {t("charts.deleteBody", { name: chart.name })}
-            </p>
-            <ActionForm
-              action={deleteChart}
-              hidden={{ chartId: chart.id }}
-              submitLabel={t("charts.deleteConfirm")}
-              variant="danger"
-            />
-          </Dialog>
+            items={[
+              ...(dataset.ok
+                ? [
+                    {
+                      label: dataset.data.name,
+                      icon: "table" as const,
+                      href: `/datasets/${chart.dataset_id}`,
+                    },
+                  ]
+                : []),
+              {
+                label: t("charts.delete"),
+                icon: "trash",
+                danger: true,
+                dialog: {
+                  title: t("charts.deleteTitle"),
+                  body: (
+                    <>
+                      <p className="mb-4 break-words text-muted">
+                        {t("charts.deleteBody", { name: chart.name })}
+                      </p>
+                      <ActionForm
+                        action={deleteChart}
+                        hidden={{ chartId: chart.id }}
+                        submitLabel={t("charts.deleteConfirm")}
+                        variant="danger"
+                      />
+                    </>
+                  ),
+                },
+              },
+            ]}
+          />
         }
       />
       {/* A copy saved from here is another chart: the builder starts over for it. */}

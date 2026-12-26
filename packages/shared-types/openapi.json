@@ -620,6 +620,17 @@
       "AnalysisRun": {
         "description": "A stored run of a deterministic operation (see the analytics engine).",
         "properties": {
+          "counted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counted"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What was asked, told from the parameters; not in lists of runs"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",

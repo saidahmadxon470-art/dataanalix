@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { createEntry } from "@/actions/knowledge";
 import { Card, PageHeader } from "@/components/card";
 import { ErrorState } from "@/components/states";
 import { KnowledgeForm } from "@/components/knowledge-form";
+import { BackLink, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { KnowledgeSource } from "@dataanalix/shared-types";
 
@@ -21,9 +21,7 @@ export default async function NewKnowledgePage() {
   if (!sources.ok) return <ErrorState message={t("errors.unavailable")} retry={t("common.retry")} />;
   return (
     <>
-      <Link href="/knowledge" className="text-sm text-brand-700 underline">
-        {t("knowledge.back")}
-      </Link>
+      <BackLink href="/knowledge">{t("knowledge.back")}</BackLink>
       <PageHeader title={t("knowledge.createTitle")} description={t("knowledge.createIntro")} />
       <Card className="max-w-2xl">
         <KnowledgeForm
@@ -33,10 +31,8 @@ export default async function NewKnowledgePage() {
           submitLabel={t("knowledge.save")}
         />
       </Card>
-      <p className="text-sm text-muted">
-        <Link href="/knowledge/sources" className="text-brand-700 underline">
-          {t("knowledge.newSource")}
-        </Link>
+      <p>
+        <TextLink href="/knowledge/sources">{t("knowledge.newSource")}</TextLink>
       </p>
     </>
   );

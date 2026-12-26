@@ -11,8 +11,8 @@ import { buttonClass } from "./button";
 import { LocalizedForm } from "./localized-form";
 
 const OPTION =
-  "min-h-10 max-w-full rounded-lg border border-line bg-canvas px-3 py-2 text-left text-sm " +
-  "break-words hover:border-brand-600";
+  "min-h-11 max-w-full rounded-full border border-line bg-surface px-4 py-2 text-left font-medium " +
+  "break-words hover:bg-solid";
 
 /**
  * A name in the question is not in the table: the names that are, to pick from. One question is
@@ -37,7 +37,7 @@ export function NamePicker({
       <input type="hidden" name="messageId" value={messageId} />
       {choices.map((choice, n) => (
         <fieldset key={n} disabled={pending} className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium break-words">
+          <legend className="mb-3 text-lg font-semibold break-words">
             {t("nameMissing", { column: choice.column, written: choice.written })}
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -57,7 +57,7 @@ export function NamePicker({
               ) : (
                 <label
                   key={position}
-                  className={`${OPTION} flex cursor-pointer items-center gap-2 has-checked:border-brand-600`}
+                  className={`${OPTION} flex cursor-pointer items-center gap-2 has-checked:border-brand-600 has-checked:bg-brand-50`}
                 >
                   <input
                     type="radio"
@@ -73,12 +73,12 @@ export function NamePicker({
             })}
           </div>
           {choice.more > 0 && (
-            <p className="text-xs text-muted">{t("nameMore", { count: choice.more })}</p>
+            <p className="text-sm text-muted">{t("nameMore", { count: choice.more })}</p>
           )}
         </fieldset>
       ))}
       {alone ? (
-        <p className="text-xs text-muted">{t("namePickNote")}</p>
+        <p className="text-sm text-muted">{t("namePickNote")}</p>
       ) : (
         <button type="submit" disabled={pending} className={buttonClass("primary", "self-start")}>
           {t("calculate")}
