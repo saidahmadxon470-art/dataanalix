@@ -300,9 +300,12 @@ def sit(host, tmp_path, monkeypatch):
 def test_free_hosts_are_pinned_apart_and_cost_nothing():
     for pin in run.PINNED["hosted"].values():
         assert urlsplit(pin["base_url"]).hostname == registry.FREE_OF_CHARGE
-        assert pin["license"] == "apache-2.0" and pin["key"] == "EXAM_GOOGLE_KEY"
+        opened = pin["model"].startswith("gemma-")
+        assert pin["license"].startswith("apache-2.0" if opened else "closed")
+        assert pin["key"] == "EXAM_GOOGLE_KEY"
     assert not set(run.PINNED["hosted"]) & set(run.PINNED["models"])
-    assert "exam_google_key" not in run.Settings.model_fields  # the product cannot use the key
+    # The product does not know this name: only the owner's site at home is given the key.
+    assert "exam_google_key" not in run.Settings.model_fields
 
 
 def test_a_model_that_plans_as_expected_passes_the_whole_exam_within_the_limits(host, sit):

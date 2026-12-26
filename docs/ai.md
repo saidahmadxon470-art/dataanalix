@@ -69,10 +69,29 @@ OPEN_MODEL_REASONING=...   # optional: how much it may think first, in the host'
   fence are removed. An answer that was cut off is an error.
 - Tokens are the host's own count; thoughts count as written.
 - **The host sees questions, column names and calculated results.** Read what it does with them, and
-  tell the users, before switching it on. The API refuses to start with Google's address
-  (`generativelanguage.googleapis.com`): Google offers Gemma
-  [free of charge only](https://aistudio.google.com/docs/pricing.md.txt), and what is sent to its unpaid
-  services [people may read](https://aistudio.google.com/docs/terms) and its products learn from.
+  tell the users, before switching it on.
+
+### Several models, one after another
+
+`OPEN_MODEL_NAME` may name several models of one host, separated by commas. They are asked in that order:
+when one is busy, too slow or out of its allowance, the next one gets the question, and the one that
+failed rests for a while (`app/ai/several.py`). `name@low` gives one of them another setting for how much
+it thinks. Every model's answer goes through the same checks, so a weaker model can give fewer answers but
+not wrong numbers.
+
+### Google's free service
+
+What is sent to Google's unpaid services (`generativelanguage.googleapis.com` with a key without billing)
+[people may read](https://aistudio.google.com/docs/terms) and its products learn from. So the API refuses
+to start with that address, unless the owner of the site says that it is for themselves alone:
+`OPEN_MODEL_FREE_OF_CHARGE=true`. With `APP_ENV=production` it is refused in any case: a site that other
+people use needs a paid host with a no-training agreement.
+
+The always-on site on the owner's computer (`npm run site:start`) uses it since 2026-12-27, by the owner's
+decision. The settings are in `infrastructure/home.env`; `HOME_AI=none` there switches it off. The page of
+the assistant says what is sent and to whom. Rows of a file are never sent: only the question, the names of
+the file, its sheet and its columns, how many values each column has with its lowest and highest number or
+date, and the calculated answer with the names that stand in it (goods, branches, customers).
 
 ## Behaviour
 

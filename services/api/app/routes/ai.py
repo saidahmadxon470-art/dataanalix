@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 
 from app.ai.base import CompletionRequest, Message
+from app.ai.registry import is_free_service
 from app.ai.service import AIService
 from app.dependencies import get_database, get_principal
 from app.errors import AIRejected
@@ -46,7 +47,15 @@ def get_status(request: Request, _: Caller):
     ai = service(request)
     if not ai.available:
         return AIStatus(available=False)
-    return AIStatus(available=True, provider=ai.provider.name, model=ai.provider.model)
+    model = ai.provider.model
+    return AIStatus(
+        available=True,
+        provider=ai.provider.name,
+        model=model,
+        models=getattr(ai.provider, "models", None) or ([model] if model else []),
+        free_service=ai.provider.name == "open_model"
+        and is_free_service(request.app.state.settings),
+    )
 
 
 @router.post("/check", response_model=AICheck, operation_id="checkAIConnection")

@@ -23,7 +23,7 @@ def _stems(text: str) -> frozenset[str]:
 
 
 # Words in Uzbek (any alphabet), Russian and English, as `letters.words` spells them.
-_PEOPLE = _stems(
+PEOPLE = _stems(
     "mijoz xaridor klient pokupat kontragent customer client buyer sotuvchi kassir prodavets xodim"
     " seller cashier employee firma kompaniya company postavshik supplier taminotchi"
 )
@@ -31,7 +31,7 @@ _CATEGORY = _stems(
     "kategori categor tur turi type toifa tip vid guruh gruppa group bolim otdel department"
     " brand brend klass class"
 )
-_CODE = _stems("id kod kodi code nomer number raqam shtrix barcode")
+CODE_WORDS = _stems("id kod kodi code nomer number raqam shtrix barcode")
 _PAYMENT = _stems("tolov oplat payment")
 _LOCATION = _stems(
     "city shahar gorod store shop dokon magazin branch filial podrazdelen outlet nuqta tochka"
@@ -43,26 +43,26 @@ _TEXTS = {
     "product": (
         (
             _stems("mahsulot maxsulot tovar mol mollar product produkt item nomenklatur"),
-            _CATEGORY | _CODE | _PEOPLE,
+            _CATEGORY | CODE_WORDS | PEOPLE,
         ),
-        (_NAME, _CATEGORY | _PEOPLE | _LOCATION | _stems("fayl file hujjat dokument")),
+        (_NAME, _CATEGORY | PEOPLE | _LOCATION | _stems("fayl file hujjat dokument")),
         (_stems("sku artikul"), frozenset()),
     ),
-    "category": ((_CATEGORY, _PAYMENT | _PEOPLE),),
-    "location": ((_LOCATION, _PEOPLE | _CODE | _stems("ichki")),),
+    "category": ((_CATEGORY, _PAYMENT | PEOPLE),),
+    "location": ((_LOCATION, PEOPLE | CODE_WORDS | _stems("ichki")),),
 }
 _DATE = _stems("date sana data day kun den time vaqt vremya")
 _SALE_DATE = _stems("savdo sotuv sotilgan prodaj sale sold order buyurtma zakaz chek")
 # Dates of something else: a sale by its goods' expiry date makes no sense.
 _OTHER_DATE = _stems("yaroq muddat srok goden godnost expir expiry birth tugil rojden")
 # What else people ask by. "Mijoz telefoni" tells about someone, and nobody asks for sales by it.
-_WAY_OF_PAYING = _PAYMENT | _stems("raschet raschyot")
+WAY_OF_PAYING = _PAYMENT | _stems("raschet raschyot")
 _CURRENCY = _stems("valyuta valuta currency")
 _STATE = _stems("holat status sostoyan operatsi operation")
 _NOT_GOODS = (
-    _WAY_OF_PAYING | _CURRENCY | _STATE | _PEOPLE | _LOCATION | _CODE | _stems("hujjat dokument")
+    WAY_OF_PAYING | _CURRENCY | _STATE | PEOPLE | _LOCATION | CODE_WORDS | _stems("hujjat dokument")
 )
-_ABOUT_SOMEONE = _stems(
+ABOUT_SOMEONE = _stems(
     "telefon tel phone manzil adres address inn stir pasport passport email pochta"
 )
 _PERIOD = _stems("oy oyi month mesyats chorak quarter kvartal yil yili year god hafta week nedel")
@@ -120,11 +120,11 @@ def asked_by(columns: list[dict]) -> list[list[int]]:
     names.pop(product, None)
     goods = [] if product is None else [product]
     goods += take(_CATEGORY, _NOT_GOODS)
-    place = take(_LOCATION, _PEOPLE | _CODE | _stems("ichki"))
-    paying = take(_WAY_OF_PAYING, _PEOPLE | _CODE)
-    currency = take(_CURRENCY, _CODE)
-    state = take(_STATE, _PEOPLE | _CODE)
-    people = take(_PEOPLE, _ABOUT_SOMEONE | _CODE)
+    place = take(_LOCATION, PEOPLE | CODE_WORDS | _stems("ichki"))
+    paying = take(WAY_OF_PAYING, PEOPLE | CODE_WORDS)
+    currency = take(_CURRENCY, CODE_WORDS)
+    state = take(_STATE, PEOPLE | CODE_WORDS)
+    people = take(PEOPLE, ABOUT_SOMEONE | CODE_WORDS)
     date, _ = _date(columns)
     time = [] if date is None else [date]
     for at, column in enumerate(columns):

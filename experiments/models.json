@@ -7,7 +7,7 @@
    "license": "MIT"
   }
  },
- "hosted_note": "Free of charge, so people may read what is sent and models learn from it: only for the exam, whose tables are invented. How they are measured: docs/ml-lab.md.",
+ "hosted_note": "Free of charge, so people may read what is sent and models learn from it: for the exam, whose tables are invented, and for the owner's own site at home (docs/ai.md). How they are measured: docs/ml-lab.md.",
  "hosted": {
   "gemma-4-31b-google": {
    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -24,6 +24,30 @@
    "key": "EXAM_GOOGLE_KEY",
    "per_minute": {"requests": 15, "tokens": 15000},
    "license": "apache-2.0"
+  },
+  "gemini-3.5-flash-lite-google": {
+   "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "model": "gemini-3.5-flash-lite",
+   "reasoning": "minimal",
+   "key": "EXAM_GOOGLE_KEY",
+   "per_minute": {"requests": 12, "tokens": 200000},
+   "license": "closed; Google's terms for the free tier"
+  },
+  "gemini-3.1-flash-lite-google": {
+   "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "model": "gemini-3.1-flash-lite",
+   "reasoning": "minimal",
+   "key": "EXAM_GOOGLE_KEY",
+   "per_minute": {"requests": 12, "tokens": 200000},
+   "license": "closed; Google's terms for the free tier"
+  },
+  "gemini-4-hydrogen-google": {
+   "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "model": "gemini-4-hydrogen",
+   "reasoning": "low",
+   "key": "EXAM_GOOGLE_KEY",
+   "per_minute": {"requests": 5, "tokens": 200000},
+   "license": "closed; Google's terms for the free tier"
   }
  },
  "models": {

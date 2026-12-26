@@ -7,6 +7,9 @@ class AIStatus(BaseModel):
     available: bool
     provider: str | None = None
     model: str | None = None
+    models: list[str] = []  # in the order they are asked; the next one when one is busy
+    # What is asked goes to a free service, where people may read it and models learn from it.
+    free_service: bool = False
 
 
 class AICheck(BaseModel):

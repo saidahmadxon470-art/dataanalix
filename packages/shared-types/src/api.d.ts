@@ -553,6 +553,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dataset Dashboard
+         * @description The figures, charts and findings an analyst would begin with, made without AI. Ask again
+         *     while `preparing`, and while `complete` is false.
+         */
+        post: operations["datasetDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/file": {
         parameters: {
             query?: never;
@@ -1420,8 +1441,18 @@ export interface components {
         AIStatus: {
             /** Available */
             available: boolean;
+            /**
+             * Free Service
+             * @default false
+             */
+            free_service: boolean;
             /** Model */
             model?: string | null;
+            /**
+             * Models
+             * @default []
+             */
+            models: string[];
             /** Provider */
             provider?: string | null;
         };
@@ -2655,6 +2686,286 @@ export interface components {
              * @default 0
              */
             sheet: number;
+        };
+        /** Dashboard */
+        Dashboard: {
+            before?: components["schemas"]["DashboardDates"] | null;
+            /**
+             * Cards
+             * @default []
+             */
+            cards: components["schemas"]["DashboardCard"][];
+            checks?: components["schemas"]["DashboardChecks"] | null;
+            /**
+             * Columns
+             * @default []
+             */
+            columns: components["schemas"]["DashboardColumn"][];
+            /**
+             * Complete
+             * @description False: ask again for what is still missing
+             * @default false
+             */
+            complete: boolean;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Insights
+             * @default []
+             */
+            insights: components["schemas"]["DashboardInsight"][];
+            /** Measure */
+            measure?: ("money" | "count") | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Panels
+             * @default []
+             */
+            panels: components["schemas"]["DashboardPanel"][];
+            roles?: components["schemas"]["DashboardColumns"] | null;
+            /** Rows */
+            rows?: number | null;
+            /** Sheet */
+            sheet?: number | null;
+            /**
+             * Sheets
+             * @default []
+             */
+            sheets: components["schemas"]["DashboardSheet"][];
+            span?: components["schemas"]["DashboardDates"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "preparing" | "failed";
+            /** Stretch */
+            stretch?: number | null;
+            /**
+             * Unsure
+             * @default []
+             */
+            unsure: string[];
+            window?: components["schemas"]["DashboardDates"] | null;
+        };
+        /**
+         * DashboardCard
+         * @description One figure. `before`: the same for as many days before those shown.
+         */
+        DashboardCard: {
+            /** Before */
+            before?: number | null;
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "sales" | "profit" | "receipts" | "rows" | "average" | "quantity" | "day" | "mean";
+            /** Name */
+            name?: string | null;
+            /** Percent */
+            percent?: number | null;
+            /** Share */
+            share?: number | null;
+            /** Value */
+            value: number;
+        };
+        /**
+         * DashboardChecks
+         * @description How many of the questions behind the page the independent verifier agreed with.
+         */
+        DashboardChecks: {
+            /** Failed */
+            failed: number;
+            /** Unverified */
+            unverified: number;
+            /** Verified */
+            verified: number;
+        };
+        /** DashboardColumn */
+        DashboardColumn: {
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
+        /**
+         * DashboardColumns
+         * @description Columns the user chose instead of those that were found. `null`: there is no such column.
+         */
+        DashboardColumns: {
+            /** Amount */
+            amount?: number | null;
+            /** Category */
+            category?: number | null;
+            /** Cost */
+            cost?: number | null;
+            /** Customer */
+            customer?: number | null;
+            /** Date */
+            date?: number | null;
+            /** Location */
+            location?: number | null;
+            /** Payment */
+            payment?: number | null;
+            /** Product */
+            product?: number | null;
+            /** Profit */
+            profit?: number | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Receipt */
+            receipt?: number | null;
+            /** Seller */
+            seller?: number | null;
+        };
+        /** DashboardDates */
+        DashboardDates: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+        };
+        /**
+         * DashboardFilter
+         * @description One value that was clicked on. `null` stands for the rows where the cell is empty.
+         */
+        DashboardFilter: {
+            /** Column */
+            column: number;
+            /** Value */
+            value?: string | null;
+        };
+        /**
+         * DashboardInsight
+         * @description What stands out: a code with its numbers. The page puts it into words.
+         */
+        DashboardInsight: {
+            /** Code */
+            code: string;
+            /** Facts */
+            facts: {
+                [key: string]: unknown;
+            };
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "bad" | "info";
+        };
+        /** DashboardPanel */
+        DashboardPanel: {
+            /** Column */
+            column?: number | null;
+            /** Count */
+            count?: number | null;
+            /** Down */
+            down?: components["schemas"]["DashboardRow"][] | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "line" | "bars" | "weekdays" | "movers" | "asleep";
+            /** Name */
+            name?: string | null;
+            /** Period */
+            period?: string | null;
+            /** Rows */
+            rows?: components["schemas"]["DashboardRow"][] | null;
+            /** Series */
+            series?: {
+                [key: string]: components["schemas"]["DashboardPoint"][];
+            } | null;
+            /** Up */
+            up?: components["schemas"]["DashboardRow"][] | null;
+        };
+        /** DashboardPoint */
+        DashboardPoint: {
+            /** Label */
+            label: string;
+            /**
+             * Partial
+             * @description The file covers only a part of this week or month
+             */
+            partial: boolean;
+            /** Rows */
+            rows: number;
+            /** Value */
+            value: number;
+        };
+        /** DashboardRequest */
+        DashboardRequest: {
+            columns?: components["schemas"]["DashboardColumns"] | null;
+            /**
+             * Days
+             * @description The last days of the file
+             */
+            days?: number | null;
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["DashboardFilter"][];
+            /** First */
+            first?: string | null;
+            /** Last */
+            last?: string | null;
+            /** Sheet */
+            sheet?: number | null;
+        };
+        /**
+         * DashboardRow
+         * @description One line of a panel. Which fields are filled depends on the panel's kind.
+         */
+        DashboardRow: {
+            /** Before */
+            before?: number | null;
+            /** Days */
+            days?: number | null;
+            /** Label */
+            label?: string | null;
+            /** Percent */
+            percent?: number | null;
+            /** Profit */
+            profit?: number | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Receipts */
+            receipts?: number | null;
+            /** Rows */
+            rows?: number | null;
+            /** Share */
+            share?: number | null;
+            /** Value */
+            value?: number | null;
+            /** Weekday */
+            weekday?: number | null;
+        };
+        /** DashboardSheet */
+        DashboardSheet: {
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
         };
         /**
          * DataProfile
@@ -7596,6 +7907,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CleaningPreview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    datasetDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
                 };
             };
             /** @description Unauthorized */

@@ -8,7 +8,10 @@
 #  - The API runs with APP_ENV=development, because production correctly refuses the local
 #    http Supabase address and the sample database password (unit tests cover that refusal).
 #  - Ports 3000 (web) and 8000 (api) are published on this machine's loopback for the test suites.
-#  - AI is off; the request limit is raised only when RATE overrides it.
+#  - AI is off unless HOME_AI says otherwise (infrastructure/home.env): then it goes with the
+#    owner's free key, for the owner's own use. docs/ai.md says what is sent. The paid OpenAI key
+#    in .env is never given to these containers.
+#  - The request limit is raised only when RATE overrides it.
 #  - The site joins the network of the Supabase stack. The way around, through
 #    host.docker.internal, lost requests: 40 of 3,000 were never answered (2026-12-24).
 #  - Addresses end in .internal. While a service is stopped its name is unknown, and Windows
@@ -18,9 +21,13 @@ services:
     environment:
       APP_ENV: development
       LOG_FORMAT: json
-      AI_PROVIDER: none
+      AI_PROVIDER: ${HOME_AI:-none}
       OPENAI_API_KEY: ""
-      OPEN_MODEL_API_KEY: ""
+      OPEN_MODEL_API_KEY: ${EXAM_GOOGLE_KEY:-}
+      OPEN_MODEL_BASE_URL: ${HOME_AI_URL:-}
+      OPEN_MODEL_NAME: ${HOME_AI_MODELS:-}
+      OPEN_MODEL_REASONING: ${HOME_AI_REASONING:-}
+      OPEN_MODEL_FREE_OF_CHARGE: ${HOME_AI_FREE_OF_CHARGE:-false}
       DATABASE_URL: postgresql://dataanalix_api:local-dev-only@db.supabase.internal:5432/postgres
       SUPABASE_URL: http://api.supabase.internal:8000
       SUPABASE_JWT_ISSUER: http://127.0.0.1:55321/auth/v1

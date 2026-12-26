@@ -32,7 +32,12 @@ class Settings(BaseSettings):
     # the model and what they cost are the operator's choice.
     open_model_base_url: str | None = None
     open_model_api_key: SecretStr | None = None
+    # One name, or several with commas: the next one is asked when the one before it is busy.
+    # "name@low" sets how much that model may think.
     open_model_name: str | None = None
+    # The owner of the site accepts that the host is a free service: people may read what is sent
+    # and models learn from it. Only for a site that serves nobody else; refused in production.
+    open_model_free_of_charge: bool = False
     # How much the model may think before it answers, in the host's own words ("none", "minimal").
     # Not set: nothing is sent, and the host decides.
     open_model_reasoning: str | None = Field(default=None, pattern=r"^[a-z]{1,20}$")

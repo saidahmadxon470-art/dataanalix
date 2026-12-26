@@ -74,7 +74,8 @@ models" (does it cover Gemma?); Kaggle's allowance, about 30 hours a week accord
 Taken on 2026-12-25 by both Gemma models at Google, with a key that the owner made. Google offers
 Gemma 4 [free of charge only](https://aistudio.google.com/docs/pricing.md.txt), so nothing could be
 charged. In return people may read what is sent and Google's products learn from it: the exam sends
-invented tables and questions only, and the product refuses that address.
+invented tables and questions only, and the product refuses that address unless its owner allows it for
+their own use (`OPEN_MODEL_FREE_OF_CHARGE`, [ai.md](ai.md)).
 
 ### Results
 

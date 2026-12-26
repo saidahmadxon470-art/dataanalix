@@ -1,5 +1,6 @@
 """Maps the AI_PROVIDER setting to an adapter. Add new adapters here."""
 
+import re
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -7,11 +8,15 @@ from app.ai.base import AIProvider
 from app.ai.disabled import DisabledProvider
 from app.ai.open_model import OpenModelProvider
 from app.ai.openai import OpenAIProvider
+from app.ai.several import SeveralModels
 from app.config import Settings
 
-# Google offers Gemma free of charge only, and what is sent to a free service people may read and
-# models learn from. The exam goes there with invented tables, the product never.
+# What is sent to a free service people may read, and models learn from it. The exam goes there with
+# invented tables. A site goes there only when its owner says so for themselves
+# (OPEN_MODEL_FREE_OF_CHARGE): never one that serves other people.
 FREE_OF_CHARGE = "generativelanguage.googleapis.com"
+# One model that is stuck must not use up the time of those after it.
+SECONDS_BEFORE_THE_NEXT = 20.0
 
 
 def _openai(settings: Settings) -> AIProvider:
@@ -32,19 +37,49 @@ def _open_model(settings: Settings) -> AIProvider:
     missing = [name.upper() for name in needed if not getattr(settings, name)]
     if missing:
         raise ValueError(f"AI_PROVIDER=open_model also needs {', '.join(missing)}.")
-    if urlsplit(settings.open_model_base_url).hostname == FREE_OF_CHARGE:
+    if is_free_service(settings) and (
+        not settings.open_model_free_of_charge or settings.app_env == "production"
+    ):
         raise ValueError(
             "OPEN_MODEL_BASE_URL is a free service, where people may read what is sent and models"
-            " learn from it. It is for the exam only (docs/ml-lab.md)."
+            " learn from it. It is for the exam (docs/ml-lab.md), and for a site that its owner"
+            " alone uses, with OPEN_MODEL_FREE_OF_CHARGE=true (docs/ai.md)."
         )
-    return OpenModelProvider(
-        api_key=settings.open_model_api_key.get_secret_value(),
-        model=settings.open_model_name,
-        base_url=settings.open_model_base_url,
-        reasoning=settings.open_model_reasoning,
-        timeout=settings.ai_timeout_seconds,
-        max_retries=settings.ai_max_retries,
+    models = _models(settings.open_model_name)
+    adapters = [
+        OpenModelProvider(
+            api_key=settings.open_model_api_key.get_secret_value(),
+            model=model,
+            base_url=settings.open_model_base_url,
+            reasoning=effort or settings.open_model_reasoning,
+            timeout=min(settings.ai_timeout_seconds, SECONDS_BEFORE_THE_NEXT)
+            if len(models) > 1
+            else settings.ai_timeout_seconds,
+            max_retries=0 if len(models) > 1 else settings.ai_max_retries,
+        )
+        for model, effort in models
+    ]
+    return SeveralModels(adapters) if len(adapters) > 1 else adapters[0]
+
+
+def is_free_service(settings: Settings) -> bool:
+    return bool(settings.open_model_base_url) and (
+        urlsplit(settings.open_model_base_url).hostname == FREE_OF_CHARGE
     )
+
+
+def _models(names: str) -> list[tuple[str, str | None]]:
+    """ "first,second@low": the models in the order they are asked, each with how much it may think
+    if that is not what OPEN_MODEL_REASONING says."""
+    found = []
+    for name in filter(None, (part.strip() for part in names.split(","))):
+        model, _, effort = name.partition("@")
+        if effort and not re.fullmatch(r"[a-z]{1,20}", effort):
+            raise ValueError("OPEN_MODEL_NAME: what follows @ must be one word, as in name@low.")
+        found.append((model, effort or None))
+    if not found:
+        raise ValueError("OPEN_MODEL_NAME names no model.")
+    return found
 
 
 _PROVIDERS: dict[str, Callable[[Settings], AIProvider]] = {

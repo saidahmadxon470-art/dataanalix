@@ -188,6 +188,24 @@ def verify_profile_step(
     return _guarded(job, started, dataset, None)
 
 
+def check_result(
+    source, operation: str, parameters: dict, filters: list, result: dict, *, seconds: float,
+    wait: float,
+) -> str:  # fmt: skip
+    """The status of a result that is shown and not kept. Whatever goes wrong is `unverified`."""
+    if not _slots.acquire(timeout=wait):
+        return "unverified"
+    try:
+        return verification.verify(source, operation, parameters, filters, result, limits(seconds))[
+            "status"
+        ]
+    except Exception as exc:
+        logger.error("Verification failed: %s", type(exc).__name__)
+        return "unverified"
+    finally:
+        _slots.release()
+
+
 def not_recorded(dataset: Row) -> dict:
     """The run could not be saved to the history, so the number cannot be traced."""
     return _unavailable("run_not_recorded", time.perf_counter(), dataset)

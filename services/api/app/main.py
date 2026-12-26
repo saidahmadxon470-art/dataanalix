@@ -17,6 +17,7 @@ from app.auth.telegram import TelegramBot
 from app.auth.tokens import TokenVerifier
 from app.cleaning import service as cleaning_service
 from app.config import Settings, get_settings
+from app.dashboard import service as dashboards
 from app.db.database import Database
 from app.errors import register_error_handlers
 from app.preview.cache import PreviewCache
@@ -30,6 +31,7 @@ from app.routes import (
     analyst,
     charts,
     cleaning,
+    dashboard,
     datasets,
     evaluation,
     feedback,
@@ -126,6 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.token_verifier = token_verifier
     app.state.storage = storage
     app.state.previews = previews
+    app.state.dashboards = dashboards.Memory()
     app.state.telegram = bot
     app.state.upload_slots = threading.BoundedSemaphore(settings.upload_parallel)
     app.state.request_limiter = RateLimiter(settings.api_requests_per_minute)
@@ -166,6 +169,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         analysis,
         analysis_runs,
         charts,
+        dashboard,
         evaluation,
         knowledge,
         verification,

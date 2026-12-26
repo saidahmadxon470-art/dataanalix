@@ -1,0 +1,111 @@
+"""Which columns the desk of a file is made from: those of a sales report, and what else an owner or
+an analyst asks by. Names and types only; the user sees what was taken and can choose otherwise."""
+
+from dataanalix_engine.letters import has, words
+from dataanalix_engine.names import AMOUNT, CODE, FIGURE, SHARE, STOCK, number_kind
+
+from app.dashboard import source
+from app.reports import detect
+
+# Everything a desk can be made from. The first six are the roles of a sales report.
+ROLES = (*detect.ROLES, "profit", "cost", "receipt", "payment", "seller", "customer")
+NUMBERS = ("amount", "quantity", "profit", "cost")
+MOST_OTHERS = 4
+
+
+def _stems(text: str) -> frozenset[str]:
+    return frozenset(text.split())
+
+
+_SELLER = _stems(
+    "sotuvchi kassir prodavets xodim seller cashier employee menejer manager operator hodim"
+)
+_CUSTOMER = _stems("mijoz xaridor klient pokupat kontragent customer client buyer haridor")
+_RECEIPT = _stems("chek check receipt order buyurtma zakaz nakladn faktura invoice tranzaksiya"
+                  " transaction")  # fmt: skip
+
+
+def find(info: dict, given: dict | None = None) -> tuple[dict, list[str]]:
+    """The column of each role or None, and the roles whose column is only the likeliest one."""
+    columns, given = info["columns"], given or {}
+    found = detect.detect(info)
+    roles = {role: found[role] for role in detect.ROLES}
+    if found["amount_is_price"] and roles["quantity"] is not None:
+        roles["amount"] = None  # prices beside quantities do not add up to what was sold
+    used = {at for at in roles.values() if at is not None}
+    roles["profit"] = source.profit_column(columns)
+    roles["cost"] = None if roles["profit"] is not None else source.cost_column(columns)
+
+    def text(wanted: frozenset[str], unwanted: frozenset[str]) -> int | None:
+        for at, column in enumerate(columns):
+            name = words(column["name"])
+            if at in used or column["type"] != "text":
+                continue
+            if has(name, wanted) and not has(name, unwanted):
+                used.add(at)
+                return at
+        return None
+
+    aside = detect.ABOUT_SOMEONE | detect.CODE_WORDS
+    roles["payment"] = text(detect.WAY_OF_PAYING, detect.PEOPLE | detect.CODE_WORDS)
+    roles["seller"] = text(_SELLER, aside)
+    roles["customer"] = text(_CUSTOMER, aside)
+    roles["receipt"] = next(
+        (
+            at
+            for at, column in enumerate(columns)
+            if at not in used
+            and column["type"] in ("text", "integer")
+            and has(words(column["name"]), _RECEIPT)
+            and number_kind(column["name"]) in (CODE, None)
+        ),
+        None,
+    )
+    unsure = [role for role in found["unsure"] if role not in given]
+    for role, at in given.items():
+        if role in ROLES:
+            roles[role] = at
+    return roles, unsure
+
+
+def bad(columns: list[dict], roles: dict) -> str | None:
+    """The first role whose column cannot be used for it."""
+    for role, at in roles.items():
+        if at is None:
+            continue
+        if not 0 <= at < len(columns):
+            return role
+        kind = columns[at]["type"]
+        if role in NUMBERS and kind not in detect.NUMBER_TYPES:
+            return role
+        if role == "date" and kind not in detect.DATE_TYPES:
+            return role
+    return None
+
+
+def others(columns: list[dict], roles: dict) -> list[int]:
+    """Text columns that no role took and that may still sort the rows into kinds: for files that
+    are not about sales. Never what tells about a person."""
+    used = {at for at in roles.values() if at is not None}
+    return [
+        at
+        for at, column in enumerate(columns)
+        if at not in used
+        and column["type"] in ("text", "boolean")
+        and not has(words(column["name"]), detect.ABOUT_SOMEONE | detect.CODE_WORDS)
+    ]
+
+
+def figures(columns: list[dict], roles: dict) -> list[int]:
+    """Number columns to tell something about when there is no money of a sale: not codes."""
+    used = {at for at in roles.values() if at is not None}
+    skipped = (CODE, SHARE, FIGURE)
+    found = [
+        at
+        for at, column in enumerate(columns)
+        if at not in used
+        and column["type"] in detect.NUMBER_TYPES
+        and number_kind(column["name"]) not in skipped
+    ]
+    order = {AMOUNT: 0, STOCK: 2}
+    return sorted(found, key=lambda at: order.get(number_kind(columns[at]["name"]), 1))

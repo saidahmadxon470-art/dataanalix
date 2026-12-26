@@ -63,13 +63,19 @@ def run(
     return answer
 
 
-def execute(path, sheet, operation, parameters, filters, limits) -> dict:
-    """One guarded run: a free slot, a structured outcome and no data in the log."""
-    if not _slots.acquire(blocking=False):
+def execute(
+    path, sheet, operation, parameters, filters, limits, *, source=None, wait: float = 0
+) -> dict:
+    """One guarded run: a free slot, a structured outcome and no data in the log. `source` is the
+    sheet when it is open already; `wait` is how long a free slot is waited for."""
+    if not (_slots.acquire(timeout=wait) if wait > 0 else _slots.acquire(blocking=False)):
         raise AnalysisRejected("analysis_busy")
     started = time.perf_counter()
     try:
-        result = _execute(path, sheet, operation, parameters, filters, limits)
+        if source is None:
+            result = _execute(path, sheet, operation, parameters, filters, limits)
+        else:
+            result = analytics.run(source, operation, parameters, filters, limits)
     except analytics.AnalyticsError as exc:
         outcome = {"status": "failed", "error_code": exc.code, "error_column": exc.column}
     except Exception as exc:

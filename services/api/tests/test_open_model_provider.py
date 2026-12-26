@@ -19,6 +19,7 @@ from app.ai.base import (
 )
 from app.ai.open_model import OpenModelProvider
 from app.ai.registry import create_provider
+from app.ai.several import SeveralModels
 from app.analyst import plan, prompts
 from app.reports import ai as report_ai
 
@@ -223,10 +224,31 @@ def test_the_key_travels_only_over_https_and_not_inside_the_address(url):
     assert configured(open_model_base_url="http://127.0.0.1:9911/v1")
 
 
-def test_the_product_never_sends_a_question_to_a_free_service_that_learns_from_it():
-    google = "https://GenerativeLanguage.googleapis.com/v1beta/openai"
-    with pytest.raises(ValueError, match="exam only"):
-        create_provider("open_model", configured(open_model_base_url=google))
+def test_a_free_service_that_learns_from_questions_is_used_only_when_the_owner_says_so():
+    google = {"open_model_base_url": "https://GenerativeLanguage.googleapis.com/v1beta/openai"}
+    with pytest.raises(ValueError, match="OPEN_MODEL_FREE_OF_CHARGE"):
+        create_provider("open_model", configured(**google))
+    accepted = google | {"open_model_free_of_charge": True}
+    assert create_provider("open_model", configured(**accepted)).model == "m-1"
+    # A site for other people never sends what they ask to such a service.
+    public = configured(**accepted).model_copy(update={"app_env": "production"})
+    with pytest.raises(ValueError, match="alone uses"):
+        create_provider("open_model", public)
+
+
+def test_several_models_are_asked_in_the_order_of_their_names():
+    names = " first , second@low,third@high "
+    chain = create_provider(
+        "open_model", configured(open_model_name=names, open_model_reasoning="minimal")
+    )
+    assert isinstance(chain, SeveralModels) and chain.models == ["first", "second", "third"]
+    efforts = [each._body(PLAIN)["reasoning_effort"] for each in chain._providers]
+    assert efforts == ["minimal", "low", "high"]
+    # The next model is asked instead of the same one again, and soon enough.
+    assert all(each._retries == 0 and each._timeout <= 20 for each in chain._providers)
+    for wrong in (" , ", "a@LOW", "a@very low"):
+        with pytest.raises(ValueError, match="OPEN_MODEL_NAME"):
+            create_provider("open_model", configured(open_model_name=wrong))
 
 
 # --- through a real connection -------------------------------------------------------------
