@@ -22,6 +22,8 @@ type Sheet = NonNullable<DataProfile["sheets"]>[number];
 type Column = Sheet["columns"][number];
 type Summary = NonNullable<CleaningPreview["summary"]>;
 type Op = CleaningStep["op"];
+type Gap = NonNullable<Summary["gaps"]>[number];
+type Fill = Extract<CleaningStep, { op: "fill" }>;
 
 /** A cell's text, with the spaces at its ends made visible: trimming them must show. */
 function Cell({ text }: { text: string }) {
@@ -39,6 +41,8 @@ function Cell({ text }: { text: string }) {
   );
 }
 
+/** Columns with empty cells that are shown at first. */
+const FIRST_GAPS = 5;
 /** How a space that must be seen is drawn. */
 const SPACE = "·";
 const OPS: Op[] = [
@@ -51,6 +55,11 @@ const OPS: Op[] = [
   "drop_duplicates",
 ];
 const POLL_MS = 1500;
+const MOST_STEPS = 20;
+/** One value that is put back can make another one known: the price, and then the sum. */
+const ROUNDS = 3;
+const METHODS = ["value", "median", "mean", "typical", "frequent", "previous"] as const;
+type Method = (typeof METHODS)[number];
 const cell = "px-4 py-2.5 align-top sm:px-6";
 
 /** A column's likely type once the listed steps have run. The API checks it for real. */
@@ -199,9 +208,11 @@ function Editor({
   const [busy, setBusy] = useState<"preview" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(t("defaultName", { name: datasetName }).slice(0, 120));
+  /** The empty cells that are left after the steps, and what the file itself says of them. */
+  const [gaps, setGaps] = useState<Gap[]>([]);
   /** Which preview is the newest: an older one that comes back later is not shown. */
   const turn = useRef(0);
-  useEffect(() => () => void (turn.current += 1), []);
+  const touched = useRef(false);
 
   const current = sheets[sheet];
   const columns = current?.columns ?? [];
@@ -209,13 +220,15 @@ function Editor({
     columns[index]?.name || types("unnamed", { number: index + 1 });
 
   /** What is shown is only true for the steps it was made from: it is worked out again at once. */
-  function edit(next: CleaningStep[], of = sheet) {
+  function edit(next: CleaningStep[], of = sheet, rounds = 0) {
     turn.current += 1;
+    touched.current = true;
     setSteps(next);
     setPreview(null);
     setError(null);
     setBusy(null);
-    if (next.length) void look(next, of);
+    if (sheets[of]?.columns.length) void look(next, of, rounds);
+    else setGaps([]);
   }
 
   async function send(path: string, body: object) {
@@ -232,7 +245,8 @@ function Editor({
   const reason = (thrown: unknown) =>
     errors(typeof thrown === "string" ? (thrown as ErrorKey) : "unavailable", { max: "" });
 
-  async function look(steps: CleaningStep[], sheet: number) {
+  /** `rounds`: how many times more what the file itself can tell is put back without asking. */
+  async function look(steps: CleaningStep[], sheet: number, rounds = 0) {
     const mine = turn.current;
     const old = () => mine !== turn.current;
     setBusy("preview");
@@ -243,7 +257,15 @@ function Editor({
         result = await send("/preview", { sheet, steps });
       }
       if (old()) return;
-      if (result.status === "failed") {
+      const left = result.summary?.gaps ?? [];
+      setGaps(left);
+      const known = left.flatMap((gap) => (gap.step ? [gap.step] : []));
+      if (rounds && known.length && steps.length + known.length <= MOST_STEPS) {
+        edit([...steps, ...known], sheet, rounds - 1);
+        return;
+      }
+      // Before anything is chosen the file is only looked at: nothing was asked that could fail.
+      if (result.status === "failed" && steps.length) {
         const message = reason(apiErrorKey(String(result.error_code)));
         setError(
           result.failed_step === null || result.failed_step === undefined
@@ -252,10 +274,19 @@ function Editor({
         );
       } else setPreview(result);
     } catch (thrown) {
-      if (!old()) setError(reason(thrown));
+      if (!old() && steps.length) setError(reason(thrown));
     }
     if (!old()) setBusy(null);
   }
+
+  // The first look, for the cells that are empty. Later ones follow from what is chosen.
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      if (!touched.current && columns.length) void look([], 0);
+    });
+    return () => void (turn.current += 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, []);
 
   async function save() {
     if (!preview?.token) return;
@@ -270,6 +301,23 @@ function Editor({
       setBusy(null);
     }
   }
+
+  const describeFill = (step: Fill): string => {
+    const column = title(step.column);
+    const [first, second] = (step.of ?? []).map(title);
+    switch (step.method) {
+      case "value":
+        return t("describe.fillValue", { column, value: step.value ?? "" });
+      case "product":
+      case "quotient":
+        return t(`describe.${step.method}`, { column, first, second });
+      case "same":
+      case "typical":
+        return t(`describe.${step.method}`, { column, by: first });
+      default:
+        return t("describe.fill", { column, method: t(`methods.${step.method}`) });
+    }
+  };
 
   const describe = (step: CleaningStep): string => {
     const list = (chosen: number[] | undefined) =>
@@ -290,9 +338,7 @@ function Editor({
           invalid: t(`invalid.${step.invalid}`),
         });
       case "fill":
-        return step.method === "value"
-          ? t("describe.fillValue", { column: title(step.column), value: step.value ?? "" })
-          : t("describe.fill", { column: title(step.column), method: t(`methods.${step.method}`) });
+        return describeFill(step);
       case "drop_missing":
         return t("describe.drop_missing", { columns: list(step.columns) });
       case "drop_duplicates":
@@ -301,12 +347,25 @@ function Editor({
   };
 
   // Offered until a step of that kind is in the list.
-  const suggested = current
+  const found = current
     ? suggestionsFor(current).filter(({ step }) => !steps.some((added) => added.op === step.op))
     : [];
+  const suggested = [
+    ...found.map(({ step, count }) => ({
+      step,
+      why: t(`suggestionWhy.${step.op as "trim"}`, { count }),
+    })),
+    ...gaps.flatMap(({ step, restored, column }) =>
+      step ? [{ step, why: t("suggestionWhy.known", { count: restored, column: title(column) }) }] : [],
+    ),
+  ];
+  // What nothing in the file tells. That is only sure once N/A and the like are gone: they keep a
+  // column of numbers from being read as one, and the sum may tell the price.
+  const unsure = found.some(({ step }) => step.op === "blank_placeholders");
+  const unknown = unsure ? [] : gaps.filter((gap) => !gap.step);
 
-  const full = steps.length >= 20;
-  const summary = preview?.summary;
+  const full = steps.length >= MOST_STEPS;
+  const summary = steps.length ? preview?.summary : undefined;
   const changes = summary ? summary.cells_changed + summary.rows_removed : 0;
   const alert = error && (
     <p role="alert" className="text-sm text-red-700">
@@ -346,15 +405,13 @@ function Editor({
             <div className="flex flex-col gap-4">
               <h2 className="text-lg font-semibold">{t("suggested")}</h2>
               <ul className="flex flex-col gap-3">
-                {suggested.map(({ step, count }) => (
-                  <li key={step.op} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {suggested.map(({ step, why }) => (
+                  <li key={JSON.stringify(step)} className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
                       <Icon name="broom" className="size-5" />
                     </span>
                     <span className="min-w-0 flex-1 basis-52 break-words">
-                      <span className="block font-medium">
-                        {t(`suggestionWhy.${step.op as "trim"}`, { count })}
-                      </span>
+                      <span className="block font-medium">{why}</span>
                       <span className="block text-sm text-muted">{describe(step)}</span>
                     </span>
                     {suggested.length > 1 && (
@@ -373,20 +430,35 @@ function Editor({
               </ul>
               <button
                 type="button"
-                disabled={busy === "save" || steps.length + suggested.length > 20}
+                disabled={busy === "save" || steps.length + suggested.length > MOST_STEPS}
                 className={buttonClass("primary", "self-start")}
-                onClick={() => edit([...steps, ...suggested.map(({ step }) => step)])}
+                onClick={() =>
+                  // What the file tells is looked for again once N/A and the like are gone.
+                  edit([...steps, ...found.map(({ step }) => step)], sheet, ROUNDS)
+                }
               >
                 {t(suggested.length > 1 ? "doAll" : "doThis")}
               </button>
             </div>
           ) : (
-            steps.length === 0 && (
+            steps.length === 0 &&
+            !unknown.length &&
+            !busy && (
               <div>
                 <h2 className="text-lg font-semibold">{t("suggestedNone")}</h2>
                 <p className="mt-1 text-muted">{t("suggestedNoneBody")}</p>
               </div>
             )
+          )}
+          {unknown.length > 0 && (
+            <Unknown
+              gaps={unknown}
+              columns={columns}
+              steps={steps}
+              title={title}
+              disabled={busy !== null || full}
+              onAdd={(step) => edit([...steps, step])}
+            />
           )}
           {steps.length > 0 && (
             <div>
@@ -489,6 +561,91 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/**
+ * Empty cells that nothing in the file explains. Leaving them so is the honest answer: sums and
+ * averages go without them. Anything written there is a guess, and the choice is the person's.
+ */
+function Unknown({
+  gaps,
+  columns,
+  steps,
+  title,
+  disabled,
+  onAdd,
+}: {
+  gaps: Gap[];
+  columns: Column[];
+  steps: CleaningStep[];
+  title: (index: number) => string;
+  disabled: boolean;
+  onAdd: (step: CleaningStep) => void;
+}) {
+  const t = useTranslations("cleaning");
+  const [all, setAll] = useState(false);
+  const shown = all ? gaps : gaps.slice(0, FIRST_GAPS);
+
+  function choose(column: number, choice: string) {
+    if (choice === "drop") onAdd({ op: "drop_missing", columns: [column] });
+    else if (choice === "unknown") {
+      onAdd({ op: "fill", column, method: "value", value: t("gaps.unknownValue"), of: [] });
+    } else if (choice === "zero") {
+      onAdd({ op: "fill", column, method: "value", value: "0", of: [] });
+    } else if (choice) {
+      onAdd({ op: "fill", column, method: choice as "previous", value: null, of: [] });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-lg font-semibold">{t("gaps.title")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("gaps.note")}</p>
+      </div>
+      <ul className="flex flex-col divide-y divide-line">
+        {shown.map(({ column, missing }) => {
+          const kind = typeAfter(columns[column], column, steps);
+          const numeric = kind === "integer" || kind === "decimal";
+          const choices = numeric
+            ? (["zero", "median", "mean", "previous", "drop"] as const)
+            : kind === "text"
+              ? (["unknown", "frequent", "previous", "drop"] as const)
+              : (["previous", "drop"] as const);
+          return (
+            <li key={column} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+              <span className="min-w-0 flex-1 basis-52 break-words">
+                {t("gaps.count", { column: title(column), count: missing })}
+              </span>
+              <select
+                value=""
+                disabled={disabled}
+                aria-label={t("gaps.choose", { column: title(column) })}
+                onChange={(event) => choose(column, event.target.value)}
+                className={`${fieldClass} w-full sm:w-72`}
+              >
+                <option value="">{t("gaps.leave")}</option>
+                {choices.map((choice) => (
+                  <option key={choice} value={choice}>
+                    {t(`gaps.choices.${choice}`)}
+                  </option>
+                ))}
+              </select>
+            </li>
+          );
+        })}
+      </ul>
+      {shown.length < gaps.length && (
+        <button
+          type="button"
+          className={buttonClass("secondary", "self-start")}
+          onClick={() => setAll(true)}
+        >
+          {t("gaps.showAll", { count: gaps.length })}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function StepForm({
   columns,
   steps,
@@ -511,12 +668,18 @@ function StepForm({
   const [mode, setMode] = useState<"lower" | "upper" | "title">("title");
   const [to, setTo] = useState<"integer" | "decimal" | "date" | "boolean">("integer");
   const [invalid, setInvalid] = useState<"keep" | "empty" | "drop">("keep");
-  const [method, setMethod] = useState<"mean" | "median" | "value">("value");
+  const [method, setMethod] = useState<Method>("value");
+  const [by, setBy] = useState(0);
   const [value, setValue] = useState("");
 
   const kind = typeAfter(columns[column], column, steps);
   const numeric = kind === "integer" || kind === "decimal";
-  const how = numeric ? method : "value";
+  const methods = columns.length > 1 ? METHODS : METHODS.filter((option) => option !== "typical");
+  const fits = methods.filter((option) => numeric || (option !== "mean" && option !== "median"));
+  const how = fits.includes(method) ? method : "value";
+  // The column that tells the names apart: never the one that is filled.
+  const names = columns.map((_, i) => i).filter((i) => i !== column);
+  const named = names.includes(by) ? by : names[0];
   // Which columns a multi-column step can be given.
   const offered = columns
     .map((_, i) => i)
@@ -539,7 +702,13 @@ function StepForm({
       case "convert":
         return { op, column, to, invalid };
       case "fill":
-        return { op, column, method: how, value: how === "value" ? value : null };
+        return {
+          op,
+          column,
+          method: how,
+          value: how === "value" ? value : null,
+          of: how === "typical" ? [named] : [],
+        };
       case "drop_missing":
         return { op, columns: picked };
       case "drop_duplicates":
@@ -634,15 +803,28 @@ function StepForm({
                 onChange={(event) => setMethod(event.target.value as typeof method)}
                 className={fieldClass}
               >
-                {(numeric ? (["value", "mean", "median"] as const) : (["value"] as const)).map(
-                  (option) => (
-                    <option key={option} value={option}>
-                      {t(`methods.${option}`)}
-                    </option>
-                  ),
-                )}
+                {fits.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`methods.${option}`)}
+                  </option>
+                ))}
               </select>
             </Field>
+            {how === "typical" && (
+              <Field label={t("byWhich")}>
+                <select
+                  value={named}
+                  onChange={(event) => setBy(Number(event.target.value))}
+                  className={fieldClass}
+                >
+                  {names.map((i) => (
+                    <option key={i} value={i}>
+                      {title(i)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             {how === "value" && (
               <Field label={t("value")}>
                 <input

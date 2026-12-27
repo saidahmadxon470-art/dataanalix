@@ -41,8 +41,15 @@ class Convert(Input):
 class Fill(Input):
     op: Literal["fill"]
     column: Position
-    method: Literal["mean", "median", "value"]
+    method: Literal[
+        "value", "mean", "median", "frequent", "previous", "same", "typical", "product", "quotient"
+    ] = Field(
+        description="`frequent`: the most frequent value; `previous`: the one above. By the column"
+        " in `of`: `same`, the only value that its name ever has; `typical`, the usual one. From"
+        " the two in `of`: `product` and `quotient`"
+    )
     value: Annotated[str, StringConstraints(max_length=200)] | None = None
+    of: Annotated[list[Position], Field(max_length=2)] = []
 
 
 class DropMissing(Input):
@@ -62,10 +69,13 @@ Step = Annotated[
 
 class CleaningRequest(Input):
     sheet: int = Field(default=0, ge=0, le=49)
-    steps: list[Step] = Field(min_length=1, max_length=20, description="Applied in this order")
+    steps: list[Step] = Field(
+        max_length=20, description="Applied in this order. None: only what is empty is told"
+    )
 
 
 class CleaningApply(CleaningRequest):
+    steps: list[Step] = Field(min_length=1, max_length=20, description="Applied in this order")
     token: str = Field(min_length=64, max_length=64, description="From the preview being confirmed")
     name: Name
 
@@ -98,6 +108,18 @@ class RemovedRow(BaseModel):
     values: list[str | None]
 
 
+class Gap(BaseModel):
+    """The empty cells of one column, after the steps."""
+
+    column: int
+    missing: int
+    restored: int = Field(description="How many of them `step` fills")
+    step: Fill | None = Field(
+        description="What the filled rows of the file prove. Null: nothing does, and the cells"
+        " stay empty unless the user decides"
+    )
+
+
 class CleaningSummary(BaseModel):
     rows_before: int
     rows_after: int
@@ -110,6 +132,7 @@ class CleaningSummary(BaseModel):
     removed_examples: list[RemovedRow]
     formula_cells: int = Field(description="Saved text a spreadsheet might run as a formula")
     warnings: list[str]
+    gaps: list[Gap] = []
 
 
 class CleaningPreview(BaseModel):

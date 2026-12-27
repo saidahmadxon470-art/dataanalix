@@ -2263,7 +2263,7 @@
             "type": "integer"
           },
           "steps": {
-            "description": "Applied in this order",
+            "description": "Applied in this order. None: only what is empty is told",
             "items": {
               "discriminator": {
                 "mapping": {
@@ -2302,7 +2302,6 @@
               ]
             },
             "maxItems": 20,
-            "minItems": 1,
             "title": "Steps",
             "type": "array"
           }
@@ -2360,6 +2359,14 @@
             "description": "Saved text a spreadsheet might run as a formula",
             "title": "Formula Cells",
             "type": "integer"
+          },
+          "gaps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Gaps",
+            "type": "array"
           },
           "removed_examples": {
             "items": {
@@ -5792,13 +5799,32 @@
             "type": "integer"
           },
           "method": {
+            "description": "`frequent`: the most frequent value; `previous`: the one above. By the column in `of`: `same`, the only value that its name ever has; `typical`, the usual one. From the two in `of`: `product` and `quotient`",
             "enum": [
+              "value",
               "mean",
               "median",
-              "value"
+              "frequent",
+              "previous",
+              "same",
+              "typical",
+              "product",
+              "quotient"
             ],
             "title": "Method",
             "type": "string"
+          },
+          "of": {
+            "default": [],
+            "items": {
+              "description": "Column position, from 0",
+              "maximum": 999.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "title": "Of",
+            "type": "array"
           },
           "op": {
             "const": "fill",
@@ -6028,6 +6054,43 @@
           "column"
         ],
         "title": "FrequencyRequest",
+        "type": "object"
+      },
+      "Gap": {
+        "description": "The empty cells of one column, after the steps.",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "restored": {
+            "description": "How many of them `step` fills",
+            "title": "Restored",
+            "type": "integer"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fill"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the filled rows of the file prove. Null: nothing does, and the cells stay empty unless the user decides"
+          }
+        },
+        "required": [
+          "column",
+          "missing",
+          "restored",
+          "step"
+        ],
+        "title": "Gap",
         "type": "object"
       },
       "GroupKey": {

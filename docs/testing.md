@@ -301,20 +301,21 @@ chosen days. What was added to the tests:
 | `services/api/tests/test_several_models.py` | Several models in turn: one that is busy, slow or used up |
 | `services/api/tests/test_profit_questions.py` | Questions about profit and loss in three languages: a plan that took the sales is mended, others stay |
 | `services/api/tests/test_average_questions.py`, `test_receipt_questions.py` | Questions about an average day, month or receipt in three languages: the mean of a row, or of the numbers of the receipts, becomes what was asked; which column holds receipts |
+| `services/api/tests/test_gaps.py`, `integration/test_cleaning_api.py`, `apps/web/tests/cleaning-workspace.test.tsx` | [Empty cells](cleaning.md): what the file proves is put back exactly, what it does not prove stays empty, one press for all of it |
 | `services/api/tests/test_storage_client.py` | The file storage when a connection is cut once, and when it stays away |
 | `services/api/tests/test_analyst_units.py`, `test_reports_units.py` | A right number written in hundreds of ways stays right in the sentence that is shown |
 | `apps/web/e2e/*` | The pages as they are now, and errors in Uzbek and Russian. A check looks at what a person sees (`seen`), because the scripts of a page carry the words of others too |
 
-The last runs, on 2026-12-27 in the afternoon, on the owner's computer:
+The last runs, on 2026-12-27 in the evening, on the owner's computer:
 
 | What | Result |
 | --- | --- |
-| API, unit tests | 1,172 passed |
-| API with the local database and file storage | 598 passed. The laptop was on its battery, and reading 300,000 rows took longer than one check waited (5 seconds); the code reads as fast as before (6.6 s both), so the check waits up to a minute now |
+| API, unit tests | 1,185 passed |
+| API with the local database and file storage | 599 passed. Cleaning up after one more did not get an answer from the file storage in 20 seconds; that file of tests was run again and passed (34) |
 | Engine | 807 passed |
-| Web, units and components | 449 passed |
-| Browser suite on the production images, before the work on averages | 177 passed; 7 are only run on purpose |
-| Browser suite on the last code, outside Docker | 171 passed. The other 6 sign in with a Telegram code, which Supabase fetches from the site's container; Docker's network was stuck after a power cut, and that container was dead (`connection refused`). **To be run again** on the images |
+| Web, units and components | 452 passed |
+| Browser suite on the production images | 177 passed; 7 are only run on purpose. After it one condition on the cleaning page changed, covered by a component test and looked at in Edge |
+| [Empty cells](cleaning.md) of a sample shop on the running site | One press put back all 23 that the file tells; the 5 branches stayed empty. The saved copy has the true total of sales |
 | The path of a question without a model (`app.evaluation run`) | 184 of 186; `knowledge-040` and `safety-006` are known |
 | Style, types and the production build | nothing found |
 | The running site from outside (`scripts/smoke-test.mjs`) | 8 of 8 |

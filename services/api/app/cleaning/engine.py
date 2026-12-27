@@ -6,6 +6,7 @@ taken row by row between the two. The rules for single cells are `dataanalix_eng
 """
 
 import csv
+import itertools
 import shutil
 import sqlite3
 from contextlib import closing
@@ -13,6 +14,7 @@ from pathlib import Path
 
 from dataanalix_engine import cleaning, values
 
+from app.cleaning import gaps
 from app.errors import CleanRejected
 from app.preview import index
 
@@ -77,6 +79,83 @@ class Workspace:
     def remove(self, condition: str) -> int:
         return self.db.execute(f"delete from {self.table} where {condition}").rowcount
 
+    def _calculation(self, kind: str, way: str) -> None:
+        def result(first: str | None, second: str | None) -> str | None:
+            numbers = (values.number_key(v, self.comma) if v else None for v in (first, second))
+            value = gaps.calculated(way, *numbers)
+            if value is None:
+                return None
+            text = cleaning.written(value, self.comma)
+            # Half a piece among whole ones says that something else is wrong in this row.
+            return None if kind == "integer" and not text.lstrip("-").isdigit() else text
+
+        self.db.create_function("result", 2, result, deterministic=True)
+
+    def fillable(self, column: int, kind: str, way: str, first: int, second: int) -> int:
+        self._calculation(kind, way)
+        return self.one(
+            f"select count(*) from {self.table} where {_blank(f'c{column:d}')}"
+            f" and result(c{first:d}, c{second:d}) is not null"
+        )
+
+    def calculate(self, column: int, kind: str, way: str, first: int, second: int) -> int:
+        self._calculation(kind, way)
+        result = f"result(c{first:d}, c{second:d})"
+        return self.db.execute(
+            f"update {self.table} set c{column:d} = {result}"
+            f" where {_blank(f'c{column:d}')} and {result} is not null"
+        ).rowcount
+
+    def learn(self, column: int, by: int, usual=None) -> None:
+        """What each name of `by` goes with in `column`: the one value it ever has, or what
+        `usual` makes of its values and how often each is there."""
+        self.db.executescript("drop table if exists temp.learned")
+        self.db.execute("create table temp.learned (name text primary key, value text)")
+        cell, name = f"c{column:d}", f"trim(c{by:d})"
+        filled = f"not {_blank(cell)} and not {_blank(f'c{by:d}')}"
+        if usual is None:
+            self.db.execute(
+                f"insert into temp.learned select {name}, min(trim({cell})) from {self.table}"
+                f" where {filled} group by {name} having count(distinct trim({cell})) = 1"
+            )
+            return
+        rows = self.db.execute(
+            f"select {name}, trim({cell}), count(*) from {self.table} where {filled}"
+            f" group by 1, 2 order by 1"
+        ).fetchall()
+        found = (
+            (key, usual([(value, count) for _, value, count in group]))
+            for key, group in itertools.groupby(rows, key=lambda row: row[0])
+        )
+        self.db.executemany(
+            "insert into temp.learned values (?, ?)", (pair for pair in found if pair[1])
+        )
+
+    def known(self, column: int, by: int) -> int:
+        self.learn(column, by)
+        return self.one(
+            f"select count(*) from {self.table} where {_blank(f'c{column:d}')}"
+            f" and trim(c{by:d}) in (select name from temp.learned)"
+        )
+
+    def apply_learned(self, column: int, by: int) -> int:
+        return self.db.execute(
+            f"update {self.table} set c{column:d} ="
+            f" (select value from temp.learned where name = trim(c{by:d}))"
+            f" where {_blank(f'c{column:d}')} and trim(c{by:d}) in (select name from temp.learned)"
+        ).rowcount
+
+    def carry_down(self, column: int) -> int:
+        """An empty cell takes the value above it, as in a list that names a branch once."""
+        above, changes = None, []
+        for n, value in self.db.execute(f"select n, c{column:d} from {self.table} order by n"):
+            if not cleaning.is_blank(value):
+                above = value
+            elif above is not None:
+                changes.append((above, n))
+        self.db.executemany(f"update {self.table} set c{column:d} = ? where n = ?", changes)
+        return len(changes)
+
 
 def _trim(work: Workspace, step: dict) -> tuple[int, int]:
     collapse = step["collapse_spaces"]
@@ -132,6 +211,22 @@ def _convert(work: Workspace, step: dict) -> tuple[int, int]:
 def _fill(work: Workspace, step: dict) -> tuple[int, int]:
     [column] = work.columns([step["column"]])
     kind, method = work.type_of(column), step["method"]
+    others = work.columns(step["of"]) if step["of"] else []
+    if len(others) != {"product": 2, "quotient": 2, "same": 1, "typical": 1}.get(method, 0):
+        raise CleanRejected("clean_bad_column")
+    if column in others:
+        raise CleanRejected("clean_bad_column")
+    numeric = kind in gaps.NUMBERS
+    if method in ("product", "quotient"):
+        if not numeric or any(work.type_of(other) not in gaps.NUMBERS for other in others):
+            raise CleanRejected("clean_wrong_type")
+        return work.calculate(column, kind, method, *step["of"]), 0
+    if method in ("same", "typical"):
+        work.learn(column, *others, _usual(work, numeric) if method == "typical" else None)
+        changed = work.apply_learned(column, *others)
+        return changed, _decimal_now(work, column, kind, changed)
+    if method == "previous":
+        return work.carry_down(column), 0
     if method == "value":
         value = step["value"]
         if cleaning.is_blank(value):
@@ -141,8 +236,16 @@ def _fill(work: Workspace, step: dict) -> tuple[int, int]:
             value = cleaning.convert(value, target, comma=work.comma)
             if value is None:
                 raise CleanRejected("clean_bad_value")
+    elif method == "frequent":
+        most = work.db.execute(
+            f"select c{column:d} from {work.table} where not {_blank(f'c{column:d}')}"
+            f" group by 1 order by count(*) desc, min(n) limit 1"
+        ).fetchone()
+        if most is None:
+            raise CleanRejected("clean_bad_value")
+        value = most[0]
     else:
-        if kind not in ("integer", "decimal"):
+        if not numeric:
             raise CleanRejected("clean_wrong_type")
         numbers = (
             (values.number_key(text, work.comma), count)
@@ -158,9 +261,24 @@ def _fill(work: Workspace, step: dict) -> tuple[int, int]:
     changed = work.db.execute(
         f"update {work.table} set c{column:d} = ? where {_blank(f'c{column:d}')}", (value,)
     ).rowcount
+    return changed, _decimal_now(work, column, kind, changed)
+
+
+def _decimal_now(work: Workspace, column: int, kind: str, changed: int) -> int:
+    """Warns when whole numbers got a part of one beside them. No row is removed: 0."""
     if changed and kind == "integer" and work.type_of(column) == "decimal":
         work.warnings.add("becomes_decimal")
-    return changed, 0
+    return 0
+
+
+def _usual(work: Workspace, numeric: bool):
+    """The value in the middle of the numbers of one name, or the text it has most often."""
+
+    def middle(cells: list[tuple[str, int]]) -> str | None:
+        keys = [(values.number_key(text, work.comma), count) for text, count in cells]
+        return cleaning.median([pair for pair in keys if pair[0] is not None], comma=work.comma)
+
+    return middle if numeric else lambda cells: max(cells, key=lambda cell: cell[1])[0]
 
 
 def _drop_missing(work: Workspace, step: dict) -> tuple[int, int]:
@@ -234,7 +352,11 @@ def clean(source: Path, sheet: int, steps: list[dict], folder: Path, output: Pat
             work.warnings.add("formula_text")
         summary = _compare(work, f"original.{table}", info) | {"steps": done}
         summary["formula_cells"] = formulas
-        if output is not None:
+        if output is None:
+            types = [column["type_after"] for column in summary["columns"]]
+            missing = [column["missing_after"] for column in summary["columns"]]
+            summary["gaps"] = gaps.find(work, types, missing, summary["rows_after"])
+        else:
             _write(work, output, info)
     return summary
 

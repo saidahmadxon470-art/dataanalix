@@ -117,6 +117,37 @@ def test_apply_makes_a_linked_copy_and_leaves_the_original(api, make_tree):  # n
     assert [v["id"] for v in versions] == [created["id"]]
 
 
+def test_empty_cells_are_put_back_from_the_file_itself(api, make_tree):  # noqa: F811
+    goods = [("Non", "Food", 4), ("Sovun", "Soap", 7), ("Choy", "Drinks", 15), ("Suv", "Drinks", 3)]
+    rows = [
+        [name, kind, str(1 + i % 5), str(price + i % 3), str((1 + i % 5) * (price + i % 3))]
+        for i, (name, kind, price) in enumerate(goods * 6)
+    ]
+    whole = [",".join(row) for row in rows]
+    rows[5][1] = rows[9][3] = rows[14][4] = ""
+    text = "\n".join(["good,kind,pieces,price,sum", *(",".join(row) for row in rows)])
+    tree = make_tree()
+    dataset = upload(api, tree, text.encode())
+
+    # Without a step nothing is changed: it is only told what is empty, and what fills it.
+    first = look(api, tree.user, dataset["id"], [])["summary"]
+    assert (first["cells_changed"], first["rows_removed"]) == (0, 0)
+    assert [(gap["column"], gap["missing"], gap["restored"]) for gap in first["gaps"]] == [
+        (1, 1, 1),
+        (3, 1, 1),
+        (4, 1, 1),
+    ]
+    steps = [gap["step"] for gap in first["gaps"]]
+    after = look(api, tree.user, dataset["id"], steps)
+    assert after["summary"]["gaps"] == []
+    created = save(api, tree.user, dataset["id"], after["token"], steps).json()["dataset"]
+    saved = get(api, tree.user, f"/datasets/{created['id']}/file").content.decode("utf-8-sig")
+    assert saved.splitlines()[1:] == whole
+
+    refused = save(api, tree.user, dataset["id"], after["token"], [])
+    assert refused.status_code == 422  # there is nothing to save without a step
+
+
 def test_deleting_the_original_removes_its_versions_and_files(api, make_tree, admin):  # noqa: F811
     tree = make_tree()
     dataset = upload(api, tree, DATA)
@@ -146,7 +177,6 @@ def test_what_cannot_be_done_is_refused_and_changes_nothing(api, make_tree):  # 
         body = look(api, tree.user, url, steps)
         assert (body["status"], body["error_code"], body["failed_step"]) == ("failed", code, step)
 
-    assert post(api, tree.user, url, "/preview", {"steps": []}).status_code == 422
     unknown = {"steps": [{"op": "shuffle"}]}
     assert post(api, tree.user, url, "/preview", unknown).status_code == 422
 

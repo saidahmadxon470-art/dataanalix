@@ -12,7 +12,7 @@ from decimal import Decimal
 from dataanalix_engine import values
 from dataanalix_engine.profiling import PLACEHOLDERS
 
-VERSION = "3"
+VERSION = "4"
 
 CASES = ("lower", "upper", "title")
 TARGETS = ("integer", "decimal", "date", "boolean")
@@ -131,6 +131,11 @@ def median(numbers: Iterable[tuple[float, int]], *, comma: bool = False) -> str 
         return pairs[-1][0]
 
     return _rounded((at((total - 1) // 2) + at(total // 2)) / 2, comma)
+
+
+def written(number: float, comma: bool = False) -> str:
+    """A calculated number as a cell has it."""
+    return _rounded(number, comma)
 
 
 def _rounded(number: float, comma: bool) -> str:

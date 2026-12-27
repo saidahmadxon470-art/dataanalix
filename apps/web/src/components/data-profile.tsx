@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -136,13 +137,22 @@ export function DataProfile({
         )
       }
     >
-      <Report key={chosen} sheet={sheet} sizeBytes={sizeBytes} />
+      <Report key={chosen} datasetId={datasetId} sheet={sheet} sizeBytes={sizeBytes} />
     </Section>
   );
 }
 
-function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }) {
+function Report({
+  datasetId,
+  sheet,
+  sizeBytes,
+}: {
+  datasetId: string;
+  sheet: Sheet;
+  sizeBytes: number | null;
+}) {
   const t = useTranslations("profile");
+  const cleaning = useTranslations("cleaning");
   const types = useTranslations("preview");
   const format = useFormatter();
   const locale = useLocale();
@@ -162,6 +172,10 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
   const unchecked = sheet.columns.flatMap((column, index) =>
     column.unchecked.length ? [name(column, index)] : [],
   );
+  const toClean =
+    findings.length > 0 ||
+    sheet.duplicate_rows > 0 ||
+    sheet.columns.some((column) => column.missing > 0);
   const describe = (finding: Finding) =>
     t(`finding.${finding.code}`, {
       count: finding.count,
@@ -199,9 +213,16 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
       </Card>
 
       <Card className="flex flex-col gap-3">
-        <div>
-          <h3 className="text-lg font-semibold">{t("quality")}</h3>
-          <p className="text-sm text-muted">{t("qualityNote")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-60">
+            <h3 className="text-lg font-semibold">{t("quality")}</h3>
+            <p className="text-sm text-muted">{t("qualityNote")}</p>
+          </div>
+          {toClean && (
+            <Link href={`/datasets/${datasetId}/clean`} className={buttonClass("secondary")}>
+              {cleaning("open")}
+            </Link>
+          )}
         </div>
         {findings.length === 0 && sheet.duplicate_rows === 0 ? (
           <p>{t("nothingFound")}</p>

@@ -309,7 +309,7 @@
       "blank_placeholders": "Cells holding N/A, null, -, ? or an Excel error become empty. Then they can be filled or removed.",
       "case": "For columns with text only.",
       "convert": "Dates are written as 2026-12-27. A date that can be read in two ways, such as 03/04/2026, counts as unreadable.",
-      "fill": "The average and the middle value are offered for columns with numbers.",
+      "fill": "The average and the middle value are for columns with numbers. What you write in is a guess: sums will change.",
       "drop_missing": "A row is removed if any of the ticked columns is empty in it.",
       "drop_duplicates": "Of rows that are the same in every column, the first stays. If nothing in the file tells two sales apart, equal rows may be separate sales: look at them first."
     },
@@ -334,7 +334,10 @@
     "methods": {
       "value": "my own value",
       "mean": "the average",
-      "median": "the middle value (median)"
+      "median": "the middle value (median)",
+      "typical": "the usual value for the same name",
+      "frequent": "the most frequent value",
+      "previous": "the value above"
     },
     "value": "Value",
     "describe": {
@@ -346,7 +349,11 @@
       "fillValue": "Fill the empty cells of “{column}” with “{value}”",
       "drop_missing": "Remove rows where this is empty: {columns}",
       "drop_duplicates": "Remove repeated rows",
-      "trimInside": "Remove extra spaces, inside the text too: {columns}"
+      "trimInside": "Remove extra spaces, inside the text too: {columns}",
+      "product": "“{column}” = {first} × {second}",
+      "quotient": "“{column}” = {first} ÷ {second}",
+      "same": "Fill “{column}” from other rows with the same “{by}”",
+      "typical": "Fill the empty cells of “{column}” with the usual value for the same “{by}”"
     },
     "previewing": "Working out what would change…",
     "stepFailed": "Number {number}: {message}",
@@ -386,7 +393,8 @@
     "suggestionWhy": {
       "trim": "{count, plural, one {# value has} other {# values have}} extra spaces",
       "blank_placeholders": "{count, plural, one {# cell holds} other {# cells hold}} N/A, a dash or the like instead of a value",
-      "drop_duplicates": "{count, plural, one {# row repeats} other {# rows repeat}} an earlier one"
+      "drop_duplicates": "{count, plural, one {# row repeats} other {# rows repeat}} an earlier one",
+      "known": "“{column}”: {count, plural, one {# empty cell is} other {# empty cells are}} known from the rest of the file"
     },
     "suggestedNone": "Nothing here needs cleaning.",
     "suggestedNoneBody": "You can still choose a change yourself.",
@@ -397,7 +405,26 @@
     "rowsAfter": "Rows after",
     "becomes": "{before}, then {after}",
     "examplesNote": "A few of the changed cells.",
-    "removedNote": "A few of them, to check before saving."
+    "removedNote": "A few of them, to check before saving.",
+    "byWhich": "Names are in",
+    "gaps": {
+      "title": "Empty cells",
+      "note": "The file does not say what belongs here. You can leave them empty: sums and averages go without them. Anything written in is a guess.",
+      "count": "“{column}”: {count, plural, one {# empty cell} other {# empty cells}}",
+      "choose": "What to do with the empty cells of “{column}”",
+      "leave": "Leave empty (advised)",
+      "unknownValue": "Unknown",
+      "choices": {
+        "zero": "Write 0",
+        "median": "Write the middle value",
+        "mean": "Write the average",
+        "unknown": "Write “Unknown”",
+        "frequent": "Write the most frequent one",
+        "previous": "Take the one above",
+        "drop": "Remove these rows"
+      },
+      "showAll": "Show all {count}"
+    }
   },
   "charts": {
     "title": "Charts",

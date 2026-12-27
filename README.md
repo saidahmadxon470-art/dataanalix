@@ -23,7 +23,7 @@ The shop in the pictures is invented.
 - **[Reports](docs/reports.md)** as a page, a PDF and an Excel file: for the whole file, a month or own dates,
   beside the time before. Each number is labelled verified, partly verified or not verified.
 - **For analysts**: a [chart builder](docs/charts.md), a table with search and sorting, statistics of each
-  column, [cleaning](docs/architecture.md) into a new version (the original is never changed), folders, and
+  column, [cleaning](docs/cleaning.md) into a new version (the original is never changed), folders, and
   the history of every calculation.
 - **Accounts**: people [sign in](docs/auth.md) with Google or with a code from a Telegram bot. They have
   [settings](docs/settings.md), [limits](docs/usage.md), and can delete everything they have here.
@@ -49,7 +49,7 @@ threats and protections in [security](docs/security.md); speed in [performance](
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [the desk](docs/dashboard.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [how files are read](docs/reading-files.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md), [settings](docs/settings.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [the desk](docs/dashboard.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [how files are read](docs/reading-files.md), [cleaning](docs/cleaning.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md), [settings](docs/settings.md) |
 
 ## Requirements (Windows)
 

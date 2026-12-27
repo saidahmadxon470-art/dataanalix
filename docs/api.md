@@ -177,7 +177,8 @@ A calculated column (`made`) has statistics like the others. The web app uses
 
 ## Cleaning
 
-Both calls take `{"sheet": 0, "steps": [...]}`, up to 20 steps, run in order. A `column` is its
+Both calls take `{"sheet": 0, "steps": [...]}`, up to 20 steps, run in order. A preview may have none:
+it then only tells the empty cells. A `column` is its
 position from 0; an empty `columns` means all, where allowed.
 
 | `op` | Fields | Rule |
@@ -186,13 +187,14 @@ position from 0; an empty `columns` means all, where allowed.
 | `case` | `columns`, `mode` (`lower`, `upper`, `title`) | text columns only |
 | `blank_placeholders` | `columns` | the stand-ins listed under Profile become empty |
 | `convert` | `column`, `to` (`integer`, `decimal`, `date`, `boolean`), `invalid` (`keep`, `empty`, `drop`) | ambiguous values (`03/04/2026`, `1,200`) and numbers with leading zeros are not converted |
-| `fill` | `column`, `method` (`mean`, `median`, `value`), `value` | missing cells; mean and median for number columns; the value must fit the column's type |
+| `fill` | `column`, `method`, `value`, `of` | missing cells. `value`: must fit the column's type; `mean`, `median`: number columns; `frequent`, `previous`: the most frequent value, the one above; with one column in `of`: `same` (the only value its name ever has), `typical` (the usual one); with two number columns: `product`, `quotient` |
 | `drop_missing` | `columns` | rows missing any of them |
 | `drop_duplicates` | | keeps the first of identical rows |
 
 `preview` answers `preparing` (ask again), `failed` with `error_code` and `failed_step` (from 0),
 or `ready` with a `summary` (row and cell counts, per step and per column, up to 20 changed and 10
-removed examples) and a `token`. `formula_cells` counts saved text that a spreadsheet might run as a
+removed examples) and a `token`. `gaps` are the columns that still have empty cells, each with the step that
+[the file itself proves](cleaning.md), or null. `formula_cells` counts saved text that a spreadsheet might run as a
 formula (warning `formula_text`); it is reported, not rewritten.
 
 Applying takes the same body plus that `token` and a `name`. The token ties the confirmation to

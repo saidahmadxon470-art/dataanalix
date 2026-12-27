@@ -2279,7 +2279,7 @@ export interface components {
             sheet: number;
             /**
              * Steps
-             * @description Applied in this order
+             * @description Applied in this order. None: only what is empty is told
              */
             steps: (components["schemas"]["Trim"] | components["schemas"]["Case"] | components["schemas"]["BlankPlaceholders"] | components["schemas"]["Convert"] | components["schemas"]["Fill"] | components["schemas"]["DropMissing"] | components["schemas"]["DropDuplicates"])[];
         };
@@ -2301,6 +2301,11 @@ export interface components {
              * @description Saved text a spreadsheet might run as a formula
              */
             formula_cells: number;
+            /**
+             * Gaps
+             * @default []
+             */
+            gaps: components["schemas"]["Gap"][];
             /** Removed Examples */
             removed_examples: components["schemas"]["RemovedRow"][];
             /** Rows After */
@@ -3564,9 +3569,15 @@ export interface components {
             column: number;
             /**
              * Method
+             * @description `frequent`: the most frequent value; `previous`: the one above. By the column in `of`: `same`, the only value that its name ever has; `typical`, the usual one. From the two in `of`: `product` and `quotient`
              * @enum {string}
              */
-            method: "mean" | "median" | "value";
+            method: "value" | "mean" | "median" | "frequent" | "previous" | "same" | "typical" | "product" | "quotient";
+            /**
+             * Of
+             * @default []
+             */
+            of: number[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -3654,6 +3665,23 @@ export interface components {
              * @default 0
              */
             sheet: number;
+        };
+        /**
+         * Gap
+         * @description The empty cells of one column, after the steps.
+         */
+        Gap: {
+            /** Column */
+            column: number;
+            /** Missing */
+            missing: number;
+            /**
+             * Restored
+             * @description How many of them `step` fills
+             */
+            restored: number;
+            /** @description What the filled rows of the file prove. Null: nothing does, and the cells stay empty unless the user decides */
+            step: components["schemas"]["Fill"] | null;
         };
         /** GroupKey */
         GroupKey: {

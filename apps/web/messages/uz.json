@@ -309,7 +309,7 @@
       "blank_placeholders": "N/A, null, -, ? yoki Excel xatosi turgan kataklar bo'shatiladi. Keyin ularni to'ldirish yoki olib tashlash mumkin.",
       "case": "Faqat matnli ustunlar uchun.",
       "convert": "Sana 2026-12-27 ko'rinishida yoziladi. 03/04/2026 kabi ikki xil o'qiladigan sana o'qib bo'lmaydigan hisoblanadi.",
-      "fill": "O'rtacha va o'rtadagi qiymat sonli ustunlar uchun taklif qilinadi.",
+      "fill": "O'rtacha va o'rtadagi qiymat sonli ustunlar uchun. Bunday to'ldirish taxmin bo'ladi: jami summalar o'zgaradi.",
       "drop_missing": "Belgilangan ustunlardan birortasi bo'sh bo'lsa, qator olib tashlanadi.",
       "drop_duplicates": "Hamma ustuni bir xil qatorlardan birinchisi qoladi. Faylda ikki savdoni ajratadigan ustun bo'lmasa, bir xil qatorlar alohida savdolar bo'lishi mumkin: avval ko'rib chiqing."
     },
@@ -334,7 +334,10 @@
     "methods": {
       "value": "o'zim yozgan qiymat",
       "mean": "o'rtacha qiymat",
-      "median": "o'rtadagi qiymat (mediana)"
+      "median": "o'rtadagi qiymat (mediana)",
+      "typical": "shu nom uchun odatdagi qiymat",
+      "frequent": "eng ko'p uchraydigan qiymat",
+      "previous": "yuqoridagi katakdagi qiymat"
     },
     "value": "Qiymat",
     "describe": {
@@ -346,7 +349,11 @@
       "fillValue": "“{column}” ustunidagi bo'sh kataklarga “{value}” yozish",
       "drop_missing": "Shu ustuni bo'sh qatorlarni olib tashlash: {columns}",
       "drop_duplicates": "Takror qatorlarni olib tashlash",
-      "trimInside": "Ortiqcha bo'sh joylarni matn ichida ham olib tashlash: {columns}"
+      "trimInside": "Ortiqcha bo'sh joylarni matn ichida ham olib tashlash: {columns}",
+      "product": "“{column}” = {first} × {second}",
+      "quotient": "“{column}” = {first} ÷ {second}",
+      "same": "“{column}” bo'sh joyiga shu “{by}”ning boshqa qatorlaridagi qiymatini yozish",
+      "typical": "“{column}” ustunidagi bo'sh kataklarga shu “{by}” uchun odatdagi qiymatni yozish"
     },
     "previewing": "Nima o'zgarishi hisoblanmoqda…",
     "stepFailed": "{number}-ish: {message}",
@@ -386,7 +393,8 @@
     "suggestionWhy": {
       "trim": "{count, number} ta qiymatda ortiqcha bo'sh joy bor",
       "blank_placeholders": "{count, number} ta katakda qiymat o'rniga N/A, chiziqcha kabi belgi turibdi",
-      "drop_duplicates": "{count, number} ta qator oldingisini takrorlaydi"
+      "drop_duplicates": "{count, number} ta qator oldingisini takrorlaydi",
+      "known": "“{column}”: {count, number} ta bo'sh katakni faylning o'zidan aniqlasa bo'ladi"
     },
     "suggestedNone": "Tozalash kerak bo'lgan joy topilmadi.",
     "suggestedNoneBody": "Xohlasangiz, o'zgarishni o'zingiz tanlaysiz.",
@@ -397,7 +405,26 @@
     "rowsAfter": "Keyin qatorlar",
     "becomes": "{before}, keyin {after}",
     "examplesNote": "O'zgargan kataklardan bir nechtasi.",
-    "removedNote": "Ulardan bir nechtasi, saqlashdan oldin ko'rib oling."
+    "removedNote": "Ulardan bir nechtasi, saqlashdan oldin ko'rib oling.",
+    "byWhich": "Nomlar qaysi ustunda",
+    "gaps": {
+      "title": "Bo'sh kataklar",
+      "note": "Bu yerda nima bo'lishi kerakligi fayldan bilinmaydi. Bo'sh qolsa ham bo'ladi: jami va o'rtacha ularsiz hisoblanadi. Boshqa narsa yozilsa, u taxmin bo'ladi.",
+      "count": "“{column}”: {count, number} ta bo'sh katak",
+      "choose": "“{column}” ustunidagi bo'sh kataklarni nima qilish",
+      "leave": "Bo'sh qolsin (maslahat)",
+      "unknownValue": "Noma'lum",
+      "choices": {
+        "zero": "0 yozilsin",
+        "median": "O'rtadagi qiymat yozilsin",
+        "mean": "O'rtacha qiymat yozilsin",
+        "unknown": "“Noma'lum” deb yozilsin",
+        "frequent": "Eng ko'p uchraydigani yozilsin",
+        "previous": "Yuqoridagi katakdan olinsin",
+        "drop": "Shu qatorlar olib tashlansin"
+      },
+      "showAll": "Hammasini ko'rsatish ({count})"
+    }
   },
   "charts": {
     "title": "Grafiklar",

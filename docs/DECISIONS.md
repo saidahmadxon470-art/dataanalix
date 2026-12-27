@@ -8,6 +8,53 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-27, empty cells, and whether anybody wants this
+
+The owner asked whether the site also cleans null values as an analyst does, and if not, to add it. It could
+fill a column with an average, a middle value or a typed one, step by step. An analyst first asks what the file
+itself knows. Now the site does so too ([how, and measured](cleaning.md)).
+
+Decisions:
+
+- **Put back what is proven, ask about the rest.** The missing sum of a sale is its price by its pieces; the
+  missing kind of a good stands in the good's other rows. Rows that are complete must prove the rule first.
+- **An empty cell may stay empty, and that is the advice.** An average written into a missing sale is an
+  invented sale, and it goes into the total. The page offers it and says that it is a guess.
+- **Still a copy, still shown before it is saved.** One press mends everything that has one right answer.
+- The first look at the empty cells is the same call without a step, so nothing new was needed in the API.
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Tried on invented files only | Real ones may break the rules in ways not thought of | The files of the first owners | First of all, proposed |
+| A sale with a discount that has no sum gets the sum without it, when discounts are rarer than 2 in 100 | One number is a little too high | Leave the rule out when a column of discounts exists | Next, small, proposed |
+| Whoever never opens the page does not learn that cells can be put back | The desk counts without them and says so, no more | The first idea below | proposed |
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| The desk says "12 sums can be put back" with one press beside it | High: owners look at the desk only | Low: the calculation is there | Trust on the first day | Next | proposed |
+| The same cleaning again for next month's file | High for a monthly export | Middle | A reason to come back | Later | proposed |
+| AI that guesses the missing values | It would look clever | Low | It would invent sales | Reject | proposed |
+
+### The market, looked up on the same day
+
+Read in search results, not in the full reports. **Nobody outside has used or paid for this site, so its own
+demand is unproven.**
+
+- For it: 92,434 retail enterprises on 1 September 2026, retail turnover up 18.8% in real terms in January to
+  August ([statistics](https://stat.uz/img/news/ichki-savdo-08_2026-en_p68088.pdf)). Cash registers are an
+  [obligation](https://zamin.uz/en/uzbekistan/180179-tax-committee-reminds-of-fines-for-trading-without-a-cash-register.html),
+  so shops have data. A bank agreed to pay
+  [up to 12 million dollars](https://thefintechtimes.com/tbc-bank-group-solidifies-presence-in-uzbekistan-with-billz-acquistion)
+  for the majority of BILLZ, a shop program with
+  [over 5,000 shops](https://digitalbusiness.kz/en/2025-10-09/invested-200-000-of-personal-funds-how-a-startup-from-uzbekistan-secured-12-million-from-a-large-bank/):
+  shops here do pay for software.
+- Against it: such programs have reports of their own. General AI reads Excel files for nothing or for about 20
+  dollars a month. [7.2%](https://kun.uz/en/news/2026/06/01/kazakhstan-leads-central-asia-in-ai-adoption-as-uzbekistan-struggles-with-low-usage-rates-0fddc4)
+  of the people aged 15 to 64 used generative AI in the first quarter of 2026.
+- So: a tool beside the till for shops that have an export or an Excel file and no analyst, not a second till.
+  The next step is ten owners with their own files, and the question whether they would pay. More features
+  before that are guesses.
+
 ## 2026-12-27, a new site: one desk, glass, Russian, and AI switched on
 
 The owner asked for all of this in one message, for one night, and agreed to everything beforehand: "shop

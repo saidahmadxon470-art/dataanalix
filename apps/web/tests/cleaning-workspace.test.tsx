@@ -50,6 +50,7 @@ const summary = {
   removed_examples: [],
   warnings: [],
   formula_cells: 0,
+  gaps: [] as object[],
 };
 const ready = { status: "ready", token: "t".repeat(64), summary };
 
@@ -63,7 +64,7 @@ function show(preview: object | ((steps: { op: string }[]) => object), changed: 
         return Response.json({ ...profile, sheets: [{ ...profile.sheets[0], ...changed }] });
       }
       const body = JSON.parse(String(init?.body));
-      sent.push({ url, body });
+      if (body.steps.length) sent.push({ url, body }); // not the first look at the file
       if (!url.endsWith("/preview")) {
         return Response.json({ dataset: { id: "new" }, run: null }, { status: 201 });
       }
@@ -223,9 +224,11 @@ describe("cleaning workspace", () => {
     choose(t.operation, "fill");
     const methods = () =>
       [...screen.getByLabelText<HTMLSelectElement>(t.method).options].map((o) => o.value);
-    expect(methods()).toEqual(["value"]); // a text column
+    const text = ["value", "typical", "frequent", "previous"];
+    const numbers = ["value", "median", "mean", "typical", "frequent", "previous"];
+    expect(methods()).toEqual(text);
     choose(t.column, "1");
-    expect(methods()).toEqual(["value", "mean", "median"]);
+    expect(methods()).toEqual(numbers);
     choose(t.operation, "case");
     expect(screen.getAllByRole("checkbox")).toHaveLength(2); // only the text columns
 
@@ -234,6 +237,66 @@ describe("cleaning workspace", () => {
     click(t.addStep);
     choose(t.operation, "fill");
     choose(t.column, "2");
-    expect(methods()).toEqual(["value", "mean", "median"]);
+    expect(methods()).toEqual(numbers);
+  });
+
+  const known = {
+    column: 2,
+    missing: 3,
+    restored: 3,
+    step: { op: "fill", column: 2, method: "quotient", of: [1, 0], value: null },
+  };
+
+  it("puts back what the file itself tells, with everything else, in one tap", async () => {
+    const blank = { column: 0, missing: 2, restored: 0, step: null };
+    const sent = show(
+      (steps) => {
+        const filled = steps.some((step) => step.op === "fill");
+        return { ...ready, summary: { ...summary, gaps: filled ? [blank] : [known, blank] } };
+      },
+      { columns: [column("city", "text"), column("sales", "integer"), column("price", "decimal")] },
+    );
+    expect(await screen.findByText(/“price”: 3 empty cells are known/)).toBeTruthy();
+    expect(screen.getByText("“price” = sales ÷ city")).toBeTruthy();
+    expect(screen.getByText("“city”: 2 empty cells")).toBeTruthy();
+    click(t.doAll);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1].body.steps).toEqual([{ op: "drop_duplicates" }, known.step]);
+    await screen.findByText(t.impactTitle);
+    expect(screen.queryByText(t.suggested)).toBeNull();
+    expect(screen.getByText("“city”: 2 empty cells")).toBeTruthy(); // never filled by itself
+  });
+
+  it("does not call a cell unknown while N/A still hides what the file tells", async () => {
+    const standIn = { ...column("sales", "text"), findings: [{ code: "placeholder", count: 1 }] };
+    const blank = { column: 0, missing: 2, restored: 0, step: null };
+    show({ ...ready, summary: { ...summary, gaps: [blank] } }, { columns: [column("city", "text"), standIn] });
+    await screen.findByText(t.suggested);
+    await waitFor(() => expect(screen.queryByText(t.previewing)).toBeNull());
+    expect(screen.queryByText(t.gaps.title)).toBeNull();
+    click(t.doAll);
+    expect(await screen.findByText(t.gaps.title)).toBeTruthy();
+  });
+
+  it("leaves to the person what the file does not tell", async () => {
+    const gaps = [0, 1].map((at) => ({ column: at, missing: 1, restored: 0, step: null }));
+    const sent = show(
+      { ...ready, summary: { ...summary, gaps } },
+      { duplicate_rows: 0, columns: [column("city", "text"), column("sales", "integer")] },
+    );
+    const choice = (name: string) =>
+      screen.findByLabelText<HTMLSelectElement>(t.gaps.choose.replace("{column}", name));
+    const names = [...(await choice("city")).options].map((option) => option.value);
+    expect(names).toEqual(["", "unknown", "frequent", "previous", "drop"]);
+    expect(screen.queryByText(t.suggestedNone)).toBeNull();
+    await waitFor(async () => expect((await choice("city")).disabled).toBe(false));
+    fireEvent.change(await choice("city"), { target: { value: "unknown" } });
+    await waitFor(async () => expect((await choice("sales")).disabled).toBe(false));
+    fireEvent.change(await choice("sales"), { target: { value: "drop" } });
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1].body.steps).toEqual([
+      { op: "fill", column: 0, method: "value", value: "Unknown", of: [] },
+      { op: "drop_missing", columns: [1] },
+    ]);
   });
 });
