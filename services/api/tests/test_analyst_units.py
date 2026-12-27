@@ -4,6 +4,8 @@ import json
 from datetime import date
 
 import pytest
+from dataanalix_engine import analytics
+from dataanalix_engine.analytics import MemorySource
 
 from app.analyst import context, narrative, plan, prompts, service
 from app.analyst.service import check_explanation
@@ -415,6 +417,29 @@ def test_a_plan_is_told_in_words():
     planned["objective"], step["title"], step["why"] = "Ойлар қанча сотди", "Савдо", ""
     service._plan_in_words(planned, "", [])
     assert planned["assumptions"] == ["Октябрда 2026-10-01 дан қанча сотилди."]
+
+
+def test_a_loss_is_no_part_of_a_whole():
+    table = MemorySource(
+        ["good", "profit", "sales"],
+        [["Umbrella", "-10", "5"], ["Bag", "60", "20"], ["Coat", "50", "25"]],
+    )
+    measures = [{"fn": "sum", "column": 1}, {"fn": "sum", "column": 2}]
+
+    def told(operation, parameters):
+        done = analytics.run(table, operation, parameters, [], analytics.Limits())
+        return narrative.without_parts_of_a_loss(done["data"])
+
+    groups = told("aggregate", {"group_by": [{"column": 0}], "measures": measures})["groups"]
+    assert {g["key"][0]: g["shares"] for g in groups} == {
+        "Umbrella": [None, 10.0], "Bag": [None, 40.0], "Coat": [None, 50.0],
+    }  # fmt: skip
+    ranked = told("ranking", {"category": 0, "measure": measures[0]})
+    assert {item["share"] for side in ("top", "bottom") for item in ranked[side]} == {None}
+    ranked = told("ranking", {"category": 0, "measure": measures[1]})
+    assert [item["share"] for item in ranked["top"]] == [50.0, 40.0, 10.0]
+    alone = told("aggregate", {"measures": measures})
+    assert alone["totals"] == [100, 50] and narrative.without_parts_of_a_loss(None) is None
 
 
 def test_results_for_the_model_are_bounded():

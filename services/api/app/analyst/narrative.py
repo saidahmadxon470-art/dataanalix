@@ -52,6 +52,30 @@ def compact(value: Any, rows: int = MAX_ROWS) -> Any:
     return value
 
 
+def _loss(value: Any) -> bool:
+    return isinstance(value, int | float) and value < 0
+
+
+def without_parts_of_a_loss(data: Any) -> Any:
+    """The same result without percentages where one of the groups is below zero: "its share of the
+    profit is -0.7%" tells nothing. The page leaves them out as well."""
+    if not isinstance(data, dict):
+        return data
+    groups, sides = data.get("groups") or [], ("top", "bottom")
+    if groups and "shares" in groups[0]:
+        lost = [
+            any(map(_loss, found)) for found in zip(*(g["values"] for g in groups), strict=True)
+        ]
+        told = [
+            g | {"shares": [None if at else s for s, at in zip(g["shares"], lost, strict=True)]}
+            for g in groups
+        ]
+        return data | {"groups": told}
+    if any(_loss(item["result"]) for side in sides for item in data.get(side) or []):
+        return data | {side: [item | {"share": None} for item in data[side]] for side in sides}
+    return data
+
+
 def for_model(results: list[dict]) -> str:
     rows = MAX_ROWS
     while True:

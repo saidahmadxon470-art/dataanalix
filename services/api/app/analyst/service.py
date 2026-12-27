@@ -451,7 +451,7 @@ def _for_model(step: dict) -> dict:
         "operation": step.get("operation"),
         "columns": step.get("columns", []),
         "request": step.get("request"),
-        "data": step.get("data"),
+        "data": narrative.without_parts_of_a_loss(step.get("data")),
         "warnings": step.get("warnings", []),
         "rows_used": step.get("rows_used"),
         "no_rows_matched": bool(step.get("empty")),
