@@ -906,3 +906,57 @@ def test_what_was_read_by_guess_keeps_a_report_from_verified_until_confirmed(api
     assert total(confirmed) == 1115000 and confirmed["verification_status"] == "verified"
     # The check of the arithmetic was reused, and its record was not touched by the guess.
     assert confirmed["content"]["calculation"]["reused"] > 0
+
+
+# --- why the sales changed --------------------------------------------------------------------
+
+
+def two_weeks() -> bytes:
+    """In the second week bread is dearer and sells less."""
+    rows = ["sold_on,product,city,customer,qty,revenue"]
+    for n in range(14):
+        count, price = (6, 5000) if n >= 7 else (10, 4000)
+        rows.append(f"2026-11-{n + 2:02d},Bread,Samarkand,Ali Valiev,{count},{count * price}")
+    return ("\n".join(rows) + "\n").encode()
+
+
+@pytest.mark.parametrize(
+    ("language", "sheet", "title"),
+    [
+        ("en", "Why it changed", "Why did sales fall?"),
+        ("uz", "Nega o'zgardi", "Savdo nega kamaydi?"),
+        ("ru", "Почему изменилось", "Почему продажи упали?"),
+    ],
+)
+def test_a_report_says_why_the_sales_changed(api, make_tree, language, sheet, title):
+    tree = make_tree()
+    dataset = upload(api, tree, two_weeks(), name="weeks.csv")["id"]
+    note = {"first": "2026-11-10", "last": "2026-11-12", "text": "=Repairs"}
+    notes = f"/api/v1/datasets/{dataset}/day-notes"
+    assert api.put(notes, json={"notes": [note]}, headers=tree.user.headers).status_code == 200
+
+    report = made(api, tree, dataset, language=language)
+    why = report["content"]["why"]
+    assert (why["value"], why["before"]) == (210000, 280000)
+    assert why["late"] == {"first": "2026-11-09", "last": "2026-11-15"}
+    assert "Ali Valiev" not in json.dumps(report["content"])  # a report names no people
+
+    detail = api.get(f"/api/v1/reports/{report['id']}", headers=tree.user.headers).json()
+    shown = detail["outline"]["why"]
+    assert shown["title"] == title and shown["down"] and shown["change"].startswith("−70")
+    assert [item["title"] for item in shown["beside"]] == ["=Repairs"]
+
+    book = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
+    assert book.sheetnames[1] == sheet
+    cells = [cell for row in book[sheet].iter_rows() for cell in row]
+    assert title in [cell.value for cell in cells]
+    assert {cell.data_type for cell in cells if cell.value == "=Repairs"} == {"s"}
+    assert fetch(api, tree, report["id"], "pdf").content.startswith(b"%PDF-")
+
+
+def test_a_report_without_a_time_before_says_nothing_of_it(api, make_tree):
+    tree = make_tree()
+    dataset = upload(api, tree, two_weeks(), name="weeks.csv")["id"]
+    report = made(api, tree, dataset, first="2026-11-02", last="2026-11-08")
+    assert report["content"]["why"] is None
+    assert "why_left_out" not in report["content"]["limitations"]

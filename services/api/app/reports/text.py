@@ -864,6 +864,217 @@ NOUNS: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
     "row": (("row", "rows"), ("ta qator",), ("строка", "строки", "строк")),
 }
 
+# Why the sales changed (reports/why.py).
+TEXTS |= {
+    "why_fell": (
+        "Why did sales fall?",
+        "Savdo nega kamaydi?",
+        "Почему продажи упали?",
+    ),
+    "why_rose": (
+        "Why did sales grow?",
+        "Savdo nega ko'paydi?",
+        "Почему продажи выросли?",
+    ),
+    "why_changed": (
+        "What changed?",
+        "Nima o'zgardi?",
+        "Что изменилось?",
+    ),
+    "why_sheet": (
+        "Why it changed",
+        "Nega o'zgardi",
+        "Почему изменилось",
+    ),
+    "why_times": (
+        "{late}, compared with {early}",
+        "{late}. Solishtirildi: {early}",
+        "{late}. Сравнение: {early}",
+    ),
+    "why_was": (
+        "Was {before}, now {now}",
+        "{before} edi, {now} bo'ldi",
+        "Было {before}, стало {now}",
+    ),
+    "why_effect": (
+        "Effect",
+        "Ta'siri",
+        "Влияние",
+    ),
+    "why_parts": (
+        "Fewer purchases, or smaller ones?",
+        "Xaridlar kamaydimi yoki kichraydimi?",
+        "Покупок стало меньше или они стали мельче?",
+    ),
+    "why_kinds": (
+        "Prices, quantities or goods?",
+        "Narxmi, miqdormi yoki tovarmi?",
+        "Цены, количество или товары?",
+    ),
+    "why_goods": (
+        "Which goods made the difference?",
+        "Qaysi tovarlar ta'sir qildi?",
+        "Какие товары повлияли?",
+    ),
+    "why_by_category": (
+        "Kinds",
+        "Toifalar",
+        "Категории",
+    ),
+    "why_by_location": (
+        "Branches",
+        "Filiallar",
+        "Филиалы",
+    ),
+    "why_receipts": (
+        "Number of receipts",
+        "Cheklar soni",
+        "Количество чеков",
+    ),
+    "why_rows": (
+        "Number of sales",
+        "Savdolar soni",
+        "Количество продаж",
+    ),
+    "why_average": (
+        "Average purchase",
+        "Bitta xaridning o'rtachasi",
+        "Средняя покупка",
+    ),
+    "why_price": (
+        "Prices changed",
+        "Narxlar o'zgargani",
+        "Изменились цены",
+    ),
+    "why_pieces": (
+        "Quantities sold changed",
+        "Sotilgan dona o'zgargani",
+        "Изменилось проданное количество",
+    ),
+    "why_new": (
+        "New goods",
+        "Yangi tovarlar",
+        "Новые товары",
+    ),
+    "why_gone": (
+        "Goods no longer sold",
+        "Sotilmay qolgan tovarlar",
+        "Товары, которые перестали продаваться",
+    ),
+    "why_other": (
+        "Goods without a quantity",
+        "Soni yozilmagan tovarlar",
+        "Товары без количества",
+    ),
+    "why_is_new": (
+        "not sold before",
+        "oldin sotilmagan",
+        "раньше не продавался",
+    ),
+    "why_is_gone": (
+        "not sold in this period",
+        "bu davrda sotilmagan",
+        "в этот период не продавался",
+    ),
+    "why_empty": (
+        "(empty)",
+        "(bo'sh)",
+        "(пусто)",
+    ),
+    "why_beside": (
+        "What the file does not say",
+        "Fayl bilmaydigan narsalar",
+        "Чего нет в файле",
+    ),
+    "why_closed": (
+        "Days without a sale: {now}, and {before} in the period before",
+        "Savdosiz kunlar: {now} ta, oldingi davrda {before} ta",
+        "Дней без продаж: {now}, в прошлом периоде {before}",
+    ),
+    "why_about": (
+        "(approximate date)",
+        "(taxminiy sana)",
+        "(дата приблизительная)",
+    ),
+    "why_day_then": (
+        "On those days {inside} a day on average, on the others {outside}.",
+        "Shu kunlari kuniga o'rtacha {inside}, boshqa kunlari {outside}.",
+        "В эти дни в среднем {inside} в день, в остальные {outside}.",
+    ),
+    "why_honest": (
+        (
+            "The numbers are worked out from the file. That a holiday or an event fell on "
+            "these days does not prove it was the cause."
+        ),
+        (
+            "Raqamlar fayldan hisoblangan. Bayram yoki voqea shu kunlarga to'g'ri kelgani "
+            "uning sabab ekanini isbotlamaydi."
+        ),
+        (
+            "Числа посчитаны по файлу. То, что праздник или событие пришлись на эти дни, не "
+            "доказывает, что причина в них."
+        ),
+    ),
+    "l_why_left_out": (
+        (
+            "Why the sales changed is not told: the calculations behind it could not all be "
+            "made and checked."
+        ),
+        "Savdo nega o'zgargani aytilmadi: buning hisoblari to'liq bajarilib, tekshirib bo'lmadi.",
+        "Почему изменились продажи, не сказано: не все расчёты удалось выполнить и проверить.",
+    ),
+    "why_event_new_year": (
+        "New Year and the days before it",
+        "Yangi yil va undan oldingi kunlar",
+        "Новый год и дни перед ним",
+    ),
+    "why_event_women": (
+        "Run-up to 8 March",
+        "8-mart arafasi",
+        "Канун 8 Марта",
+    ),
+    "why_event_navruz": (
+        "Run-up to Navruz",
+        "Navro'z arafasi",
+        "Канун Навруза",
+    ),
+    "why_event_memory": (
+        "9 May",
+        "9-may",
+        "9 Мая",
+    ),
+    "why_event_independence": (
+        "Independence Day",
+        "Mustaqillik kuni",
+        "День независимости",
+    ),
+    "why_event_teachers": (
+        "Teachers' Day",
+        "Ustozlar kuni",
+        "День учителя",
+    ),
+    "why_event_constitution": (
+        "Constitution Day",
+        "Konstitutsiya kuni",
+        "День Конституции",
+    ),
+    "why_event_ramadan": (
+        "Ramadan",
+        "Ramazon oyi",
+        "Рамазан",
+    ),
+    "why_event_eid": (
+        "Eid al-Fitr",
+        "Ramazon hayiti",
+        "Рамазан хайит",
+    ),
+    "why_event_sacrifice": (
+        "Eid al-Adha",
+        "Qurbon hayiti",
+        "Курбан хайит",
+    ),
+}
+
 STRINGS = {
     language: {key: texts[at] for key, texts in TEXTS.items()}
     for at, language in enumerate(LANGUAGES)

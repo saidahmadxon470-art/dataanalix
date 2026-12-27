@@ -48,12 +48,26 @@ type Outline = {
   reading?: { text: string; check: boolean }[];
   /** Every number was confirmed; only the reading of the file is not certain. */
   reading_guessed?: boolean;
+  why?: Explanation | null;
   ai: {
     state: string;
     summary?: string | null;
     recommendations?: string[];
     caveats?: string[];
   } | null;
+};
+
+/** Why the sales changed, worded by the API. */
+type Explanation = {
+  title: string;
+  times: string;
+  change: string;
+  was: string;
+  down: boolean;
+  lists: { title: string; rows: { label: string; note: string | null; effect: string; down: boolean }[] }[];
+  beside_title: string;
+  beside: { title: string; time: string | null; note: string | null }[];
+  honest: string;
 };
 
 /** Tables for checking. What they say first is among the big figures already. */
@@ -248,6 +262,8 @@ export default async function ReportPage({
         </Card>
       )}
 
+      {outline?.why && <Why why={outline.why} />}
+
       {ai && (
         <Card className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold tracking-tight">{t("reports.aiTitle")}</h2>
@@ -391,6 +407,56 @@ export default async function ReportPage({
         </Card>
       )}
     </>
+  );
+}
+
+function Why({ why }: { why: Explanation }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight">{why.title}</h2>
+        <p className="text-sm text-muted">{why.times}</p>
+        <p className="mt-2 text-lg">
+          <strong className={`figure ${why.down ? "text-bad" : "text-good"}`}>{why.change}</strong>{" "}
+          <span className="text-muted">{why.was}</span>
+        </p>
+      </div>
+      <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+        {why.lists.map((list) => (
+          <section key={list.title} className="min-w-0">
+            <h3 className="mb-1 font-semibold">{list.title}</h3>
+            <ul className="flex flex-col gap-2">
+              {list.rows.map((row, n) => (
+                <li key={`${n}-${row.label}`}>
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 break-words">{row.label}</span>
+                    <span className={`figure shrink-0 font-semibold ${row.down ? "text-bad" : "text-good"}`}>
+                      {row.effect}
+                    </span>
+                  </span>
+                  {row.note && <span className="block text-sm text-muted">{row.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {why.beside.length > 0 && (
+        <section className="border-t border-line pt-4">
+          <h3 className="mb-2 font-semibold">{why.beside_title}</h3>
+          <ul className="flex flex-col gap-2">
+            {why.beside.map((item, n) => (
+              <li key={`${n}-${item.title}`} className="break-words">
+                <span className="font-medium">{item.title}</span>{" "}
+                <span className="text-sm text-muted">{item.time}</span>
+                {item.note && <span className="block text-sm text-muted">{item.note}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className="text-sm text-muted">{why.honest}</p>
+    </Card>
   );
 }
 

@@ -17,6 +17,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from app.reports import findings, fmt
+from app.reports import why as explanation
 from app.reports.text import Words
 from app.reports.view import changes, lowest
 
@@ -358,6 +359,34 @@ def _summary(sheet: Worksheet, words: Words, content: dict) -> None:
             row += 1
 
 
+def _why(sheet: Worksheet, words: Words, shown: dict) -> None:
+    """Why the sales changed, on a sheet of its own."""
+    _widths(sheet, {1: 48, 2: 40, 3: 26})
+    put(sheet, 1, 1, shown["title"], bold=True)
+    sheet["A1"].font = Font(bold=True, size=14)
+    put(sheet, 2, 1, shown["times"])
+    put(sheet, 3, 1, shown["was"])
+    put(sheet, 3, 2, shown["change"], bold=True)
+    row = 5
+    for part in shown["lists"]:
+        _header(sheet, row, [part["title"], "", words("why_effect")])
+        for line in part["rows"]:
+            row += 1
+            put(sheet, row, 1, line["label"])
+            put(sheet, row, 2, line["note"])
+            put(sheet, row, 3, line["effect"])
+        row += 2
+    if shown["beside"]:
+        put(sheet, row, 1, shown["beside_title"], bold=True)
+        for item in shown["beside"]:
+            row += 1
+            put(sheet, row, 1, item["title"])
+            put(sheet, row, 2, item["time"])
+            put(sheet, row, 3, item["note"])
+        row += 2
+    put(sheet, row, 1, shown["honest"])
+
+
 def _methods(sheet: Worksheet, words: Words, content: dict, report_id: str) -> None:
     """The last sheet: how the figures were calculated, from which file, what to keep in mind."""
     _widths(sheet, {1: 62, 2: 38, 3: 18, 4: 26, 5: 40})
@@ -423,6 +452,8 @@ def render(content: dict, report_id: str) -> bytes:
     sheet = workbook.active
     sheet.title = words("x_summary")
     _summary(sheet, words, content)
+    if shown := explanation.told(content.get("why"), words):
+        _why(workbook.create_sheet(_sheet_name(workbook, words("why_sheet"))), words, shown)
     for section in content["sections"]:
         title = words.title(section)
         data = workbook.create_sheet(_sheet_name(workbook, title))

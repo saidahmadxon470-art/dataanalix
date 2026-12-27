@@ -34,6 +34,7 @@ from reportlab.platypus import (
 )
 
 from app.reports import findings, fmt, view
+from app.reports import why as explanation
 from app.reports.text import Words
 
 FONTS = Path(__file__).parent / "fonts"
@@ -398,6 +399,29 @@ class _Writer:
                 for text in a[key]:
                     self.story.append(Paragraph(esc(text), s["bullet"], bulletText="•"))
 
+    def why(self) -> None:
+        """Why the sales changed: each list with what it added or took away."""
+        w, s = self.words, self.styles
+        shown = explanation.told(self.c.get("why"), w)
+        if not shown:
+            return
+        change = f"{shown['change']}. {shown['was']}"
+        head = [_p(shown["title"], s["h1"]), _p(shown["times"], s["small"]), _p(change, s["base"])]
+        for at, part in enumerate(shown["lists"]):
+            rows = [[part["title"], "", w("why_effect")]]
+            rows += [[row["label"], row["note"] or "", row["effect"]] for row in part["rows"]]
+            table = _table(rows, self.share(0.42, 0.38, 0.2), s, numeric=(2,))
+            block = [*(head if at == 0 else []), table, Spacer(1, 6)]
+            self.story.append(KeepTogether(block))
+        lines = []
+        for item in shown["beside"]:
+            text = item["title"] + (f" ({item['time']})" if item["time"] else "")
+            text += f". {item['note']}" if item["note"] else ""
+            lines.append(Paragraph(esc(text), s["bullet"], bulletText="•"))
+        if lines:
+            self.story.append(KeepTogether([_p(shown["beside_title"], s["h2"]), *lines]))
+        self.story.append(_p(shown["honest"], s["small"]))
+
     # --- the parts of the report ---------------------------------------------------------------
 
     def told(self, section: dict) -> bool:
@@ -696,6 +720,7 @@ def build_story(content: dict, report_id: str) -> tuple[list, Words]:
     writer.head()
     if writer.sales:  # a report of chosen calculations has no fixed findings
         writer.findings()
+        writer.why()
     writer.ai()
     for section in content["sections"]:
         if not writer.told(section):

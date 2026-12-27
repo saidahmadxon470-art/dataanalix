@@ -33,6 +33,7 @@ from app.preview.service import indexed
 from app.profiling import service as profiling
 from app.reports import ai as report_ai
 from app.reports import collect, detect, findings, fmt, pdf, reading, xlsx
+from app.reports import why as explanation
 from app.reports.text import Words
 from app.schemas.reports import ReportCreate
 from app.services import datasets, projects
@@ -42,7 +43,7 @@ from app.verification import service as verifying
 
 logger = logging.getLogger("dataanalix.reports")
 
-VERSION = "4"
+VERSION = "5"
 PDF_TYPE = "application/pdf"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_CONTENT_BYTES = 900_000
@@ -350,7 +351,7 @@ def _content(
     limitations: list[str] = ["section_cap", "currency"]
     columns_used: dict[str, str | None] = {}
     info, chosen = source.info, source.chosen
-    days = None
+    days = explained = None
     if body.kind == "sales":
         profile = profiling.have(database, principal, cache, build, dataset)
         asked = (body.first, body.last) if body.first and body.last else None
@@ -360,6 +361,13 @@ def _content(
             collector, chosen, profile, asked, each=info.get("each"),
             months=covered and covered.monthly and (covered.first, covered.last) or None,
         )  # fmt: skip
+        budget = collector.budget
+        explained, unexplained = explanation.build(
+            cache, build, dataset, source.number, chosen,
+            (body.first, body.last), limits, budget,
+        )  # fmt: skip
+        if unexplained:
+            limitations.append("why_left_out")
         names = info["columns"]
         columns_used = {
             role: (str(names[at]["name"])[:80] if at is not None else None)
@@ -428,6 +436,7 @@ def _content(
         "calculation": {"calculated": collector.calculated, "reused": collector.reused},
         "sections": sections,
         "findings": found,
+        "why": explained,
         "ai": {"state": state, **(text or {}), "model": ai.provider.model if text else None},
         "limitations": limitations,
     }
@@ -561,6 +570,7 @@ def outline(content: dict | None, language: str) -> dict | None:
         # Every number was confirmed; what is not certain is only how the file was read.
         "reading_guessed": bool(content["verification"].get("reading")),
         "ai": content.get("ai"),
+        "why": explanation.told(content.get("why"), words),
     }
 
 

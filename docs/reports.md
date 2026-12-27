@@ -59,6 +59,18 @@ A file kept by months has one date for each, and that date stands for the whole 
 May, and the chart goes by months, however short the time is. If the file was sent before June ended, June is
 a part of a month like any other.
 
+## Why the sales changed
+
+A sales report has the desk's [explanation](dashboard.md#why-it-changed) after the key findings: on the page, in
+the PDF and on a sheet of its own in Excel (`reports/why.py`). The numbers are asked and checked as on the desk,
+for the report's days, or for the file's last weeks when the whole file is reported; the section says which days
+it compares. It has the owner's notes about days, lists goods, kinds and branches, and names no seller or
+customer. It is not sent to the AI summary.
+
+It is in the report only when the independent verifier agreed with every answer behind it. When one could not be
+made or checked, a line under "limitations" says that it was left out. When the file has no time before to
+compare with, nothing is said.
+
 ## "Growing" and "falling"
 
 No two weeks are alike, so comparing the first with the last always finds a change. The report

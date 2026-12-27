@@ -30,14 +30,29 @@ Decisions:
 | Both tried on invented files only | Real names are spelt in more ways than was thought of | The files of the first owners | First of all, proposed |
 | Names must be the same but for capitals, spaces and apostrophes | "Coca-Cola 1L" does not find "Coca Cola 1 l" | The second idea below | proposed |
 | The dates of the hayits end with 2027, and those of 2027 can move by a day | From 2028 Ramazon and the hayits are not shown | One line in `calendar.py` each year | Later, small, proposed |
-| The report does not have the reasons yet | They are read on the desk only | The first idea below | proposed |
+| The report did not have the reasons | They were read on the desk only | The first idea below | done |
 
 | Idea | User value | Complexity | Business potential | Recommendation | Status |
 | --- | --- | --- | --- | --- | --- |
-| "Why it changed" with the notes in the report (page, PDF, Excel) | High: what a boss asks first | Middle: the parts are there | An analyst can send it as it is | Next | proposed |
+| "Why it changed" with the notes in the report (page, PDF, Excel) | High: what a boss asks first | Middle: the parts are there | An analyst can send it as it is | Next | done |
 | "Did you mean?" for names that nearly match when a list is added | High for real files | Middle; the person must confirm each | Fewer empty costs, so more profits shown | Next | proposed |
 | Next month's file added to the same combined file with one press | High every month | Middle | A reason to come back | Later | proposed |
 | AI that names the cause of a fall | It would look clever | Low | It would invent reasons | Reject | proposed |
+
+### The reasons in reports (2026-12-28)
+
+The explanation is in every sales report, when all behind it was verified: [reports](reports.md#why-the-sales-changed).
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| A report of the whole file compares only its last weeks | "Why did sales grow?" may be read as about all of it | The first idea below; the section names the days | proposed |
+| It is long: several lists before the charts | A boss may stop before the end | The second idea below | proposed |
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| For a whole file, compare month with month and say so in the title | High with files of several months | Small to middle | A monthly report worth sending on | Next | proposed |
+| One sentence above the lists: what moved the sales most | High for owners | Small; a fixed rule, no AI | Read on a phone in a minute | Next | proposed |
+| Sending the report to the owner's Telegram each week | High | Middle; needs next week's file | A reason to come back | Later | proposed |
 
 What sets the site apart (the code calculates and a second way checks it, an answer without a question, three
 languages, no invented values) is there today, and is tested. That people want it is not proven: it takes 5 to 10
