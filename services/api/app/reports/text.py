@@ -911,6 +911,46 @@ TEXTS |= {
         "Oxirgi kunlarda nima o'zgardi?",
         "Что изменилось в последнее время?",
     ),
+    "why_top_receipts_down": (
+        "Mostly because there were fewer receipts",
+        "Asosan cheklar soni kamaygani uchun",
+        "В основном потому, что чеков стало меньше",
+    ),
+    "why_top_receipts_up": (
+        "Mostly because there were more receipts",
+        "Asosan cheklar soni ko'paygani uchun",
+        "В основном потому, что чеков стало больше",
+    ),
+    "why_top_rows_down": (
+        "Mostly because there were fewer sales",
+        "Asosan savdolar soni kamaygani uchun",
+        "В основном потому, что продаж стало меньше",
+    ),
+    "why_top_rows_up": (
+        "Mostly because there were more sales",
+        "Asosan savdolar soni ko'paygani uchun",
+        "В основном потому, что продаж стало больше",
+    ),
+    "why_top_average_down": (
+        "Mostly because purchases became smaller",
+        "Asosan bitta xarid kichraygani uchun",
+        "В основном потому, что покупки стали мельче",
+    ),
+    "why_top_average_up": (
+        "Mostly because purchases became bigger",
+        "Asosan bitta xarid kattalashgani uchun",
+        "В основном потому, что покупки стали крупнее",
+    ),
+    "why_top_both": (
+        "Both the number of purchases and their size played a part",
+        "Xaridlar soni ham, bitta xaridning kattaligi ham ta'sir qildi",
+        "Повлияли и число покупок, и их размер",
+    ),
+    "why_top_good": (
+        "Of the goods, the most came from {name} ({effect}).",
+        "Tovarlardan eng katta ta'sir: {name} ({effect}).",
+        "Из товаров сильнее всего повлиял {name} ({effect}).",
+    ),
     "why_sheet": (
         "Why it changed",
         "Nega o'zgardi",

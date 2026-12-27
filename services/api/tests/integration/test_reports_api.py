@@ -946,6 +946,7 @@ def test_a_report_says_why_the_sales_changed(api, make_tree, language, sheet, ti
     shown = detail["outline"]["why"]
     assert shown["title"] == title and shown["down"] and shown["change"].startswith("−70")
     assert [item["title"] for item in shown["beside"]] == ["=Repairs"]
+    assert "Bread (−70" in shown["summary"]
 
     book = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
     assert book.sheetnames[1] == sheet

@@ -16,6 +16,7 @@ from app.preview import index
 from app.profiling import service as profiling
 from app.reports import ai as report_ai
 from app.reports import collect, detect, findings, fmt, pdf, view, xlsx
+from app.reports import why as explanation
 from app.reports.text import LANGUAGES, NOUNS, STRINGS, TEXTS, Words
 
 TOTAL = {"fn": "sum", "column": 5}
@@ -942,3 +943,30 @@ def test_a_report_of_chosen_calculations_has_no_fixed_findings():
 def test_the_uzbek_thousands_space_is_drawn_not_replaced():
     assert pdf.safe(fmt.number(1234567, "uz")) == fmt.number(1234567, "uz")
     assert "?" not in pdf.safe(fmt.number(103763000, "uz"))
+
+
+@pytest.mark.parametrize(
+    ("value", "parts", "goods", "expected"),
+    [
+        (
+            50,
+            [("receipts", -45), ("average", -5)],
+            [("Tea", -30)],
+            ("why_top_receipts_down", "Tea"),
+        ),
+        (50, [("rows", -10), ("average", -40)], [("Tea", 20)], ("why_top_average_down", None)),
+        (150, [("receipts", 25), ("average", 25)], [], ("why_top_both", None)),
+        (150, [], [("", 40), ("Tea", 10)], (None, "Tea")),
+        (100.5, [("receipts", 0.5)], [("Tea", 0.5)], (None, None)),  # hardly any change
+    ],
+)
+def test_the_sentence_names_what_moved_the_sales_most(value, parts, goods, expected):
+    key, _, good = explanation.biggest(
+        {
+            "value": value,
+            "before": 100,
+            "parts": [{"code": code, "effect": effect} for code, effect in parts],
+            "goods": [{"label": label, "effect": effect} for label, effect in goods],
+        }
+    )
+    assert (key, good and good["label"]) == expected

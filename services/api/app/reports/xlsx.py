@@ -367,7 +367,8 @@ def _why(sheet: Worksheet, words: Words, shown: dict) -> None:
     put(sheet, 2, 1, shown["times"])
     put(sheet, 3, 1, shown["was"])
     put(sheet, 3, 2, shown["change"], bold=True)
-    row = 5
+    put(sheet, 4, 1, shown["summary"])
+    row = 6
     for part in shown["lists"]:
         _header(sheet, row, [part["title"], "", words("why_effect")])
         for line in part["rows"]:

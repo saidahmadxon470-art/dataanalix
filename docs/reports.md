@@ -65,7 +65,11 @@ A sales report has the desk's [explanation](dashboard.md#why-it-changed) after t
 the PDF and on a sheet of its own in Excel (`reports/why.py`). The numbers are asked and checked as on the desk,
 for the report's days; a month is set beside the month before it. A report of a whole file compares its last whole
 month with the month before, or its last weeks where the file has no two such months. The title and the first line
-say which. It has the owner's notes about days, lists goods, kinds and branches, and names no seller or
+say which. At its top, a sentence or two say what moved the sales most: the number of purchases or their
+size (one is named alone when it is at least 60% of the change), and the good with the largest share. A fixed rule
+writes them, from the numbers below; no AI takes part.
+
+It has the owner's notes about days, lists goods, kinds and branches, and names no seller or
 customer. It is not sent to the AI summary.
 
 It is in the report only when the independent verifier agreed with every answer behind it. When one could not be

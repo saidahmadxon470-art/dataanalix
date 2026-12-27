@@ -88,6 +88,33 @@ def _plain(value):
     return value.isoformat() if isinstance(value, dt.date) else value
 
 
+MOSTLY = 0.6  # of the change, for one of its two parts to be named alone
+
+
+def biggest(why: dict) -> tuple[str | None, dict | None, dict | None]:
+    """What moved the sales most, by fixed rules: the word for the part of the change, that part,
+    and the good with the largest share. None where the numbers single out nothing."""
+    delta = why["value"] - why["before"]
+
+    def along(rows) -> list:  # those that pushed the way the sales went
+        return [row for row in rows if row["effect"] * delta > 0]
+
+    if abs(delta) < 0.01 * abs(why["before"]):
+        return None, None, None
+    good = max(
+        along(row for row in why["goods"] if row["label"]),
+        key=lambda row: abs(row["effect"]),
+        default=None,
+    )
+    part = max(along(why["parts"]), key=lambda one: abs(one["effect"]), default=None)
+    if part is None:
+        return None, None, good
+    if abs(part["effect"]) < MOSTLY * abs(delta):
+        return "why_top_both", None, good
+    way = "up" if delta > 0 else "down"
+    return f"why_top_{part['code']}_{way}", part, good
+
+
 def told(why: dict | None, words: Words) -> dict | None:
     """The explanation in the words of one language."""
     if not why:
@@ -147,6 +174,12 @@ def told(why: dict | None, words: Words) -> dict | None:
         beside.append({"title": title, "time": when, "note": note})
 
     value, before = why["value"], why["before"]
+    key, top, good = biggest(why)
+    summary = []
+    if key:
+        summary.append(words(key) + (f" ({signed(top['effect'])})." if top else "."))
+    if good:
+        summary.append(words("why_top_good", name=good["label"], effect=signed(good["effect"])))
     way = "changed" if abs(value - before) < 0.01 * abs(before) else None
     way = way or ("fell" if value < before else "rose")
     over = why.get("over")
@@ -155,6 +188,7 @@ def told(why: dict | None, words: Words) -> dict | None:
         "times": words("why_times", late=time(why["late"]), early=time(why["early"])),
         "change": signed(value - before),
         "was": was(before, value),
+        "summary": " ".join(summary) or None,
         "down": value < before,
         "lists": [
             {

@@ -63,6 +63,7 @@ type Explanation = {
   times: string;
   change: string;
   was: string;
+  summary?: string | null;
   down: boolean;
   lists: { title: string; rows: { label: string; note: string | null; effect: string; down: boolean }[] }[];
   beside_title: string;
@@ -420,6 +421,7 @@ function Why({ why }: { why: Explanation }) {
           <strong className={`figure ${why.down ? "text-bad" : "text-good"}`}>{why.change}</strong>{" "}
           <span className="text-muted">{why.was}</span>
         </p>
+        {why.summary && <p className="mt-2 font-medium break-words">{why.summary}</p>}
       </div>
       <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
         {why.lists.map((list) => (

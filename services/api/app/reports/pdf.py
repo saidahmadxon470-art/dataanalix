@@ -407,6 +407,8 @@ class _Writer:
             return
         change = f"{shown['change']}. {shown['was']}"
         head = [_p(shown["title"], s["h1"]), _p(shown["times"], s["small"]), _p(change, s["base"])]
+        if shown["summary"]:
+            head += [Spacer(1, 3), _p(shown["summary"], s["base"]), Spacer(1, 5)]
         for at, part in enumerate(shown["lists"]):
             rows = [[part["title"], "", w("why_effect")]]
             rows += [[row["label"], row["note"] or "", row["effect"]] for row in part["rows"]]
