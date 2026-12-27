@@ -176,6 +176,7 @@ is not scheduled anywhere, so today the window is unlimited.
 | The web container ran through `npx`, so a stop signal did not reach Next.js cleanly | Low | Node runs Next directly; `init: true` on web and API |
 | A report end-to-end test could start before the file was read | Test only | Waits for the columns |
 | A connection to the file storage that was cut failed the upload with `503`. Seen when many files come at once and the computer is short of memory (2026-12-27) | Medium | Asked once more; only a file that was sent in part is not. `test_storage_client.py` |
+| The same between a browser and the storage: one cut, and the person had to choose the file again. On a phone's internet that is common (2026-12-27) | Medium | The page sends the file again by itself, 1, 4 and 10 seconds later. The storage keeps nothing of a file that came in part; if it says that it has the file, the try before had arrived. `send-file.test.ts` |
 
 ## Open security and operational findings
 

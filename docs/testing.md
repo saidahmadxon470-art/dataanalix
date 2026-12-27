@@ -301,7 +301,24 @@ chosen days. What was added to the tests:
 | `services/api/tests/test_storage_client.py` | The file storage when a connection is cut once, and when it stays away |
 | `apps/web/e2e/*` | The pages as they are now, and errors in Uzbek and Russian. A check looks at what a person sees (`seen`), because the scripts of a page carry the words of others too |
 
-RESULTS_HERE
+The last runs, on the morning of 2026-12-27, on the owner's computer:
+
+| What | Result |
+| --- | --- |
+| API, unit tests | 974 passed |
+| API with the local database and file storage | 591 tests: 590 passed. In one, the connection of the test itself to the storage was cut. The page and the test now send a file again ([more](production-testing.md)), and the 63 tests of the two files about it passed |
+| Engine | 713 passed |
+| Web, units and components | 407 passed |
+| Browser suite on the production images | 177 passed; 7 are only run on purpose |
+| The path of a question without a model (`app.evaluation run`) | 184 of 186; `knowledge-040` and `safety-006` are known |
+| Style, types and the production build | nothing found |
+| The running site from outside (`scripts/smoke-test.mjs`) | 8 of 8 |
+| Eight questions about profit and loss to the real models on the running site, in three languages | Seven answers, all with the numbers that plain code gives. One, about a percentage of profit, was refused and told what can be asked instead |
+| The old site (`npm run site:old`) on what the new one had made: 15 pages as a person with Uzbek and with Russian, the PDF and Excel of three reports | No error, after [a mend](DECISIONS.md#2026-12-27-a-new-site-one-desk-glass-russian-and-ai-switched-on) |
+
+Looked at by eye in Edge, 1280 and 390 pixels wide, light and dark, in the three languages: every page, a
+chart under the mouse, a menu, the window before something is deleted. **Not tried:** Safari, a real phone,
+and a shop owner with a file of their own.
 
 ## Recommended for Phase 25 (written in Phase 24)
 

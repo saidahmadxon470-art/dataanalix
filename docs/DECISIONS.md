@@ -51,6 +51,8 @@ Decisions:
   rows are left out, and the desk says how many. A date written once a day counts for the whole day, `2 ta`
   is two, and "Non" and "non" are one kind of bread. Nothing is changed in the file, and each of these is
   told.
+- **A cut connection does not lose a file.** The page sends it again by itself, up to three times, before it
+  asks anybody ([why](production-testing.md)). Shops are on the internet of a phone.
 - **What a model writes is put into the reader's own numbers**: `534380000` becomes `534 380 000`, and a week
   is told by its days. The numbers are still checked first.
 - **A question about profit gets the profit.** Tried on the last evening: asked for the goods with the most

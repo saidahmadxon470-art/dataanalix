@@ -94,7 +94,8 @@ The file does not pass through the API:
 1. `POST /projects/{id}/uploads` with the name, size and type of the file. What can be refused without
    the file is refused here. The answer is `{dataset_id, path, content_type}`.
 2. `PUT` the file to `path` under the address of the Supabase project, with that `Content-Type` and no
-   token. The address takes this one file, of exactly the announced size, for two hours.
+   token. The address takes this one file, of exactly the announced size, for two hours. After a cut
+   connection the same `PUT` may be repeated; `KeyAlreadyExists` then means that the file had arrived.
 3. `POST /datasets/{dataset_id}/upload`. The API reads the file from Storage and checks it. A file that
    is refused leaves nothing behind.
 
