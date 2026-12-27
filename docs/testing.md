@@ -42,9 +42,10 @@ in Phase 24).
   large files). No real user data is read.
 - Each integration test creates its own users through the Supabase admin API and the `make_user`
   fixture deletes them, their rows, files and audit rows afterwards. e2e files create users with
-  `e2e-<uuid>@example.test` and delete them in `afterAll`.
-- A run that is stopped half way can leave `test-…` or `e2e-…` users; remove them with the admin
-  API (never `supabase db reset`, which would remove real local data).
+  `e2e-<uuid>@example.test` and delete them in `afterAll`, since 2026-12-27 with their files.
+- A run that is stopped half way can leave `test-…` or `e2e-…` users; remove their files and then the
+  users with the secret key (never `supabase db reset`, which would remove real local data). The site
+  itself never leaves a file behind: an account cannot go before its files have gone.
 
 ## What each area has (Phase 24 added the rows marked +)
 

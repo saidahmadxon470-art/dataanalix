@@ -55,12 +55,33 @@ export async function createUser(email: string, fromProvider: object = {}): Prom
   return id;
 }
 
-/** Test accounts, by email or id. */
+/** The files of a test account. The admin's way of deleting an account leaves them behind. */
+async function deleteFiles(owner: string) {
+  for (const bucket of ["datasets", "reports", "avatars"]) {
+    const names = sql(
+      `select name from storage.objects where bucket_id = '${bucket}' and name like '${owner}/%'`,
+    );
+    if (!names) continue;
+    await fetch(`${SUPABASE}/storage/v1/object/${bucket}`, {
+      method: "DELETE",
+      headers: {
+        apikey: keys.SECRET_KEY,
+        Authorization: `Bearer ${keys.SECRET_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ prefixes: names.split(/\r?\n/) }),
+    });
+  }
+}
+
+/** Test accounts, by email or id, with everything they stored. */
 export async function deleteUsers(accounts: string[]) {
   const { users } = await (await admin("/users?per_page=1000")).json();
   for (const { id, email } of users) {
     if (accounts.includes(id) || accounts.includes(email)) {
+      await deleteFiles(id);
       await admin(`/users/${id}`, { method: "DELETE" });
+      sql(`delete from public.file_deletions where owner_id = '${id}'`);
     }
   }
 }
