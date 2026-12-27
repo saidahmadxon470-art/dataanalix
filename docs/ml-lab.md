@@ -389,6 +389,13 @@ row", "Вид оплаты: all", and three times "Товар: all". The seventh
 a comparison gets its dates now. It shows both of those that 31B has given so far, too. Nobody has tried
 yet whether the owner of a shop reads the line.
 
+**One mistake the exam could not show.** None of its tables tells what the goods cost the shop. Asked the
+same evening for the goods with the most profit in a table that does, the best of the models gave the sales
+and called them profit. Such a table now has [a column of its profit](analyst.md#profit), and the model is
+told what it is. Six questions in three languages were then answered with the right numbers; that is a trial,
+not an exam. For a table without a profit the model is shown the same as before. The telephones have a profit
+of their own, and get the same remark now: their questions were not asked again.
+
 The answers are in `experiments/results/`, `shops-gemma-4-26b-google-noschema.json` for the exam and
 `shops-practice-gemma-4-26b-google-noschema-mended.json` for the new questions.
 

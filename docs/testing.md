@@ -297,6 +297,7 @@ chosen days. What was added to the tests:
 | `apps/web/tests/report-days.test.tsx`, `report-preview.test.tsx` | The months of a file, own dates; the preview of a report in words |
 | `services/api/tests/test_dashboard_units.py`, `integration/test_dashboard_api.py` | The rules of the desk; whole files, a press on a value, somebody else's file |
 | `services/api/tests/test_ai_several.py` | Several models in turn: one that is busy, slow or used up |
+| `services/api/tests/test_profit_questions.py` | Questions about profit and loss in three languages: a plan that took the sales is mended, others stay |
 | `services/api/tests/test_storage_client.py` | The file storage when a connection is cut once, and when it stays away |
 | `apps/web/e2e/*` | The pages as they are now, and errors in Uzbek and Russian. A check looks at what a person sees (`seen`), because the scripts of a page carry the words of others too |
 

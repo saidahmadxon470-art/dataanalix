@@ -10,6 +10,10 @@ from app.preview import index
 
 
 class IndexSource:
+    # Where the money of the sales and the profit are, for a sheet that was opened for a question.
+    sales: int | None = None
+    profit: int | None = None
+
     def __init__(self, path: Path, sheet: int, info: dict):
         self.path = path
         self.table = f"sheet{sheet:d}"  # positions only: nothing from the file reaches SQL text

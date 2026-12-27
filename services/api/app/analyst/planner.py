@@ -15,6 +15,8 @@ Nothing here calculates. Calculating is `analyst.service`, through the Phase 10 
 """
 
 import re
+from collections.abc import Callable
+from functools import partial
 from typing import Annotated, Any, Literal
 
 from pydantic import (
@@ -28,6 +30,7 @@ from pydantic import (
 
 from app.analyst import counted, matching
 from app.analyst import plan as forms
+from app.analyst import profit as profits
 from app.analyst.context import clean
 
 VERSION = 3
@@ -294,11 +297,13 @@ def step_from(
     look: matching.Look | None = None,
     picks: matching.Picks | None = None,
     others: matching.Others | None = None,
+    mend: Callable[[StepSpec], None] | None = None,
 ):
     """One planned step, with the reasons it cannot run (if any) in `issues`, what its names were
     read as in `names`, and those that the table does not have in `missing`. A step that waits for
     the person is kept as the model wrote it (`spec`), and is read once more with what is picked:
-    before that nobody can say what it will count (`counted`)."""
+    before that nobody can say what it will count (`counted`). `mend` corrects what the question
+    tells and the step forgot."""
     if not isinstance(raw, dict) or raw.get("kind") not in forms.KINDS:
         return _blocked(raw, n, ["unsupported_kind"])
     try:
@@ -306,6 +311,8 @@ def step_from(
     except ValidationError:
         return _blocked(raw, n, ["invalid_step"])
     _on_its_date(spec, columns, stats)
+    if mend:
+        mend(spec)
     names = [clean(c["name"]) for c in columns]
     issues = check(spec, columns, stats, profile)
     request: dict | None = None
@@ -372,10 +379,16 @@ def build(
         look = None
     synonyms = matching.synonyms(chosen.names)
     others = matching.others_of(synonyms)
-    steps = [
-        step_from(raw, n, sheet, columns, stats, profile, look, others=others)
-        for n, raw in enumerate(chosen.steps[:MAX_STEPS], start=1)
-    ]
+
+    def read(mend: Callable[[StepSpec], None] | None = None) -> list[dict]:
+        return [
+            step_from(raw, n, sheet, columns, stats, profile, look, others=others, mend=mend)
+            for n, raw in enumerate(chosen.steps[:MAX_STEPS], start=1)
+        ]
+
+    steps = read()
+    if at := profits.forgotten(question, steps, columns):
+        steps = read(partial(profits.put_in, at=at, losing=profits.only_loss(question)))
     missing = [item for s in steps for item in s["missing"]]
     if len({(item["at"], item["key"]) for item in missing}) > matching.MAX_CHOICES:
         for s in steps:  # nobody answers so many questions

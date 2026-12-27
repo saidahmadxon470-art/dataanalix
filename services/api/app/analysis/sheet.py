@@ -15,4 +15,6 @@ def open_sheet(path: Path, sheet: int) -> IndexSource | None:
     if sheet >= len(sheets) or not sheets[sheet]["columns"]:
         return None
     roles, _ = columns.find(sheets[sheet])
-    return with_profit(path, sheet, sheets[sheet], roles)[0]
+    source, profit = with_profit(path, sheet, sheets[sheet], roles)
+    source.sales, source.profit = roles["amount"], profit
+    return source

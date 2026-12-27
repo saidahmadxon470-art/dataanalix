@@ -7,6 +7,8 @@ the most frequent values and examples of problems are left out on purpose.
 import re
 from typing import Any
 
+from app.analyst import profit
+
 MAX_COLUMNS = 100
 MAX_NAME = 80
 _CONTROL = re.compile(r"[\x00-\x1f\x7f  ]+")
@@ -22,8 +24,13 @@ def _number(value: Any) -> Any:
 
 
 def columns(source) -> list[dict]:
-    """The columns of a sheet as it is read for a question, with a profit that was worked out."""
-    return [{"name": column.name, "type": column.type} for column in source.columns]
+    """The columns of a sheet as it is read for a question, with a profit that was worked out. The
+    `role` of the sales and of the profit is for this server."""
+    found = [{"name": column.name, "type": column.type} for column in source.columns]
+    for role, at in (("sales", source.sales), ("profit", source.profit)):
+        if at is not None:
+            found[at]["role"] = role
+    return found
 
 
 def build(
@@ -44,6 +51,8 @@ def build(
             "name": clean(column["name"]),
             "type": column["type"],
         }
+        if column.get("role") == "profit":
+            entry["about"] = profit.ABOUT
         if index < len(stats):
             found = stats[index]
             entry |= {

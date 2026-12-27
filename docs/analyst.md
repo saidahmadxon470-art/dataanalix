@@ -167,9 +167,9 @@ audited later.
 
 ### What is mended in a plan
 
-A model may say the right thing in a slightly wrong place. Five such slips have one possible
-meaning each and are mended before the checks (`planner.StepSpec`, `planner._on_its_date`); all came
-from the answers of real models. Anything that would need a guess is not mended.
+A model may say the right thing in a slightly wrong place. Six such slips have one possible
+meaning each and are mended before the checks (`planner.StepSpec`, `planner._on_its_date`, `profit.py`);
+all came from the answers of real models. Anything that would need a guess is not mended.
 
 - The category of a ranking, comparison, trend, frequency or distribution was written as the only group,
   or as the only column that is not measured: it is the category.
@@ -185,6 +185,9 @@ from the answers of real models. Anything that would need a guess is not mended.
   there are two dates to choose from, when the sides are the first days of two months (they may stand for
   the months), when the column that is counted holds text (`2026-10` may be written in it), and when the
   sides are bare numbers that are no years of the table (`2020` may be a price, or the year of a car).
+- The question is about profit or loss, the table has [a column of it](#profit), and the plan adds up sales
+  and reads the profit nowhere. The profit is put in the place of the sales, or beside them where there is
+  room for both. "foydalanuvchi" (a user) is not such a question. A plan that counts something else stays.
 
 ### Confirmation
 
@@ -310,11 +313,16 @@ file that tells what the goods cost the shop gets one more column for questions,
 what it is made of: "Foyda (Summa − Tannarxi × Soni)" (`analysis/sheet.py`). It is
 [the desk's own profit](dashboard.md#how-it-is-made), worked out while the rows are read and written nowhere,
 and it is there under the same conditions: one column of costs, money of sales, and costs that can be true.
-The model sees it as a column with a name and no more. The line above the answer shows the name, and so the
-sum behind it.
+The line above the answer shows the name, and so the sum behind it.
+
+The name alone was not enough: "Which products were sold at a loss?" got a list of everything that was sold,
+and the same question in Uzbek and Russian was refused, "the profit is not worked out". So the model is told
+beside the column what it is and how a loss is found (`profit.ABOUT`), and a plan that still forgets it
+[is mended](#what-is-mended-in-a-plan). After that, 13 of 13 plans in three languages read the profit, and
+six whole answers had the numbers that plain code gives. The remark is there only for a table with a profit.
 
 A test holds the assistant's profit of each good to the desk's and to one added up by hand
-(`test_dashboard_units.py`). A sale without a known cost is in neither, and both say how many there are. A
+(`test_dashboard_units.py`, `test_profit_questions.py`). A sale without a known cost is in neither, and both say how many there are. A
 share of a whole is not shown where one of the groups made a loss.
 
 ### Numbers in an answer

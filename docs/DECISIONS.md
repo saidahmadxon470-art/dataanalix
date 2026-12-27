@@ -49,8 +49,9 @@ Decisions:
 - **What a model writes is put into the reader's own numbers**: `534380000` becomes `534 380 000`, and a week
   is told by its days. The numbers are still checked first.
 - **A question about profit gets the profit.** Tried on the last evening: asked for the goods with the most
-  profit, the best model ranked them by sales and called the sales profit. Now the profit that the desk works
-  out is a column that a plan can use ([how](analyst.md#profit)).
+  profit, the best model ranked them by sales and called the sales profit; asked for goods sold at a loss, it
+  listed everything that was sold. Now the profit that the desk works out is a column that a plan can use, the
+  model is told what it is, and our server corrects a plan that forgets it ([how](analyst.md#profit)).
 
 | Weakness | Consequence | Recommendation | Status |
 | --- | --- | --- | --- |
