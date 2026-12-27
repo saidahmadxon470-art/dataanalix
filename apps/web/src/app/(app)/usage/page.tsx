@@ -7,7 +7,6 @@ import { ErrorState } from "@/components/states";
 import { Fold } from "@/components/ui";
 import { MetricCard, ReachedList } from "@/components/usage-view";
 import { api } from "@/lib/api";
-import { NOTHING } from "@/lib/format";
 import { requireUser } from "@/lib/auth/session";
 import type { Usage, UsageLimit } from "@dataanalix/shared-types";
 
@@ -40,17 +39,10 @@ export default async function UsagePage() {
       </>
     );
   }
-  const { plan, limits, ai } = usage.data;
+  const { plan, limits } = usage.data;
   const reached = limits.filter(
     (l) => l.kind !== "each" && l.limit !== null && l.used !== null && l.used >= l.limit,
   );
-  const money = (micros: number) =>
-    format.number(micros / 1_000_000, {
-      style: "currency",
-      currency: ai.currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 4,
-    });
   const planName = plan.id === "free_beta" ? t("usage.planFreeBeta") : plan.name;
   const sections = [
     ["window", "usage.windowTitle"],
@@ -92,75 +84,6 @@ export default async function UsagePage() {
         );
       })}
 
-      <Section title={t("usage.ai.title")}>
-        <Card className="flex flex-col gap-4">
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label={t("usage.ai.requests")} value={format.number(ai.requests)} />
-            <Stat label={t("usage.ai.failed")} value={format.number(ai.failed)} />
-            <Stat
-              label={t("usage.ai.tokens")}
-              value={t("usage.ai.tokensValue", {
-                input: format.number(ai.input_tokens),
-                output: format.number(ai.output_tokens),
-              })}
-            />
-            <Stat label={t("usage.ai.cost")} value={`≈ ${money(ai.cost_micros)}`} />
-          </dl>
-          <p className="text-sm text-muted">{t("usage.ai.costNote")}</p>
-          {ai.cost_unknown > 0 && (
-            <p className="text-sm text-muted">
-              {t("usage.ai.unknown", { count: ai.cost_unknown })}
-            </p>
-          )}
-          {ai.without_usage > 0 && (
-            <p className="text-sm text-muted">
-              {t("usage.ai.withoutUsage", { count: ai.without_usage })}
-            </p>
-          )}
-          {ai.models.length === 0 ? (
-            <p className="text-sm text-muted">{t("usage.ai.empty")}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-96 text-left text-sm">
-                <caption className="sr-only">{t("usage.ai.byModel")}</caption>
-                <thead className="text-muted">
-                  <tr>
-                    <th scope="col" className="py-1 pr-3 font-medium">
-                      {t("usage.ai.model")}
-                    </th>
-                    <th scope="col" className="py-1 pr-3 text-right font-medium">
-                      {t("usage.ai.requests")}
-                    </th>
-                    <th scope="col" className="py-1 pr-3 text-right font-medium">
-                      {t("usage.ai.tokens")}
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      {t("usage.ai.cost")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ai.models.map((m) => (
-                    <tr key={`${m.provider}/${m.model}`} className="border-t border-line">
-                      <td className="py-2 pr-3 break-all">
-                        {m.model || m.provider || NOTHING}
-                      </td>
-                      <td className="figure py-2 pr-3 text-right">{format.number(m.requests)}</td>
-                      <td className="figure py-2 pr-3 text-right">
-                        {format.number(m.input_tokens + m.output_tokens)}
-                      </td>
-                      <td className="figure py-2 text-right">
-                        {m.cost_micros > 0 ? `≈ ${money(m.cost_micros)}` : NOTHING}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      </Section>
-
       <Card>
         <Fold label={t("usage.how.title")}>
           <ul className="list-disc space-y-2 pl-5 text-sm text-muted">
@@ -171,14 +94,5 @@ export default async function UsagePage() {
         </Fold>
       </Card>
     </>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="figure mt-0.5 text-lg font-semibold">{value}</dd>
-    </div>
   );
 }

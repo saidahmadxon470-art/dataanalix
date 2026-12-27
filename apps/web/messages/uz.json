@@ -1463,7 +1463,7 @@
     "you": "Siz",
     "analyst": "Yordamchi",
     "notice": "Savolingiz AI xizmatiga boradi. Faylning o'zi bormaydi.",
-    "noticeFree": "Savolingiz Google'ning bepul AI xizmatiga boradi. Faylning o'zi bormaydi. Odamlarning ismini yozib so'ramang.",
+    "noticeFree": "Savolingiz AI'ga yuboriladi, faylingiz yuborilmaydi. Odam ismini yozmang.",
     "noticeMore": "Aniq nimalar yuboriladi?",
     "noticeSent": "Savolingiz, ustunlarning nomi, jami va o'rtacha sonlar hamda siz uchun hisoblangan natija, ichidagi nomlar bilan.",
     "noticeKept": "Faylingizdagi qatorlar shu saytda qoladi.",
@@ -1943,20 +1943,6 @@
         "title": "Fayllar",
         "hint": "Nechta fayl saqlash mumkin, tozalangan nusxalari bilan."
       }
-    },
-    "ai": {
-      "title": "Shu oydagi AI",
-      "requests": "So'rovlar",
-      "failed": "Bajarilmagani",
-      "tokens": "Tokenlar",
-      "tokensValue": "{input} yuborildi, {output} olindi",
-      "cost": "Taxminiy narxi",
-      "costNote": "Tokenlar soni va model narxlaridan hisoblangan taxmin. Bu to'lov hujjati emas.",
-      "unknown": "{count, plural, other {# ta so'rovning}} narxi noma'lum, ular bu summaga kirmagan.",
-      "withoutUsage": "{count, plural, other {# ta so'rov}} uchun xizmat nechta token ketganini aytmadi.",
-      "empty": "Shu oyda hech narsa so'ralmagan.",
-      "byModel": "Modellar bo'yicha",
-      "model": "Model"
     },
     "how": {
       "title": "Qanday sanaladi?",

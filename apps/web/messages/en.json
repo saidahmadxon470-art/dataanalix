@@ -1463,7 +1463,7 @@
     "you": "You",
     "analyst": "Assistant",
     "notice": "Your question goes to an AI service. The file itself does not.",
-    "noticeFree": "Your question goes to Google's free AI service. The file itself does not. Do not ask about people by name.",
+    "noticeFree": "Your question goes to the AI, your file does not. Do not write people's names.",
     "noticeMore": "What exactly is sent?",
     "noticeSent": "Your question, the names of the columns, totals and averages, and the result that was calculated for you, with the names in it.",
     "noticeKept": "The rows of your file stay on this site.",
@@ -1943,20 +1943,6 @@
         "title": "Files",
         "hint": "How many files you can keep, cleaned copies included."
       }
-    },
-    "ai": {
-      "title": "AI this month",
-      "requests": "Requests",
-      "failed": "Failed",
-      "tokens": "Tokens",
-      "tokensValue": "{input} sent, {output} received",
-      "cost": "Estimated cost",
-      "costNote": "An estimate from the number of tokens and the price list of the model. It is not a bill.",
-      "unknown": "{count, plural, one {# request has} other {# requests have}} no price, so the estimate leaves them out.",
-      "withoutUsage": "For {count, plural, one {# request} other {# requests}} the service did not say how many tokens were used.",
-      "empty": "Nothing was asked this month.",
-      "byModel": "By model",
-      "model": "Model"
     },
     "how": {
       "title": "How is it counted?",
