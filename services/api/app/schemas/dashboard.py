@@ -77,6 +77,7 @@ class DashboardCard(BaseModel):
     before: float | None = None
     percent: float | None = None
     share: float | None = None  # of the sales, for the profit
+    missing: int = Field(0, description="Sales left out of the profit: their cost is not known")
     name: str | None = None  # the column, where the figure is about any column
 
 

@@ -23,9 +23,12 @@ const number = (value: string) => (/^-?\d+$/.test(value) ? BigInt(value) : Numbe
  */
 export function CountedLine({
   counted,
+  leftOut = [],
   planned = false,
 }: {
   counted: AnalystCounted;
+  /** Rows without a number, by column: they are in no sum, and the number cannot show it. */
+  leftOut?: { column: string; count: number }[];
   planned?: boolean;
 }) {
   const t = useTranslations("analyst");
@@ -105,6 +108,7 @@ export function CountedLine({
   // A comparison takes the rows of its two sides, which are named already.
   if (counted.conditions.length === 0 && second === undefined) parts.push(t("countedEveryRow"));
   if (counted.whole.length > 0) parts.push(t("countedWhole", { names: all(counted.whole) }));
+  parts.push(...leftOut.map((column) => t("countedLeftOut", column)));
   return (
     <p className="text-sm break-words text-muted">
       <span className="font-semibold text-ink">{t(planned ? "countedPlanned" : "countedDone")}:</span>{" "}

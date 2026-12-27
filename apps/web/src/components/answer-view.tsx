@@ -226,7 +226,7 @@ function StepView({ step, titled }: { step: Step; titled: boolean }) {
         </>
       )}
       {step.counted ? (
-        <CountedLine counted={step.counted} />
+        <CountedLine counted={step.counted} leftOut={step.left_out} />
       ) : (
         step.columns.length > 0 && ( // an older answer
           <p className="text-sm text-muted break-words">

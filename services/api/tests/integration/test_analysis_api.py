@@ -10,6 +10,7 @@ from helpers import SUPABASE_URL
 from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
 
 from app.analysis import service
+from app.dashboard import source
 
 pytestmark = pytest.mark.integration
 
@@ -248,12 +249,12 @@ def test_a_large_table_is_analysed_on_disk(api, make_tree, monkeypatch):  # noqa
     tree = make_tree()
     dataset = upload(api, tree, DATA)
 
-    class Large(service.IndexSource):
+    class Large(source.IndexSource):
         def __init__(self, *args):
             super().__init__(*args)
             self.rows = 10**9
 
-    monkeypatch.setattr(service, "IndexSource", Large)
+    monkeypatch.setattr(source, "IndexSource", Large)
     body = answer(api, tree.user, dataset["id"], {"operation": "aggregate", "measures": [SUM]})
     assert (body["status"], body["engine"]) == ("succeeded", "duckdb")
     assert body["data"]["totals"] == [1600]

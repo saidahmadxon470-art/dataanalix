@@ -1114,6 +1114,15 @@
             "title": "Kind",
             "type": "string"
           },
+          "left_out": {
+            "default": [],
+            "description": "What the number does not hold: a price that was not written",
+            "items": {
+              "$ref": "#/components/schemas/LeftOut"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
           "names": {
             "default": [],
             "items": {
@@ -3550,6 +3559,12 @@
             ],
             "title": "Id",
             "type": "string"
+          },
+          "missing": {
+            "default": 0,
+            "description": "Sales left out of the profit: their cost is not known",
+            "title": "Missing",
+            "type": "integer"
           },
           "name": {
             "anyOf": [
@@ -7191,6 +7206,25 @@
           "review_note"
         ],
         "title": "KnowledgeVersion",
+        "type": "object"
+      },
+      "LeftOut": {
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "count": {
+            "description": "Rows that were taken and have no number in this column",
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "column",
+          "count"
+        ],
+        "title": "LeftOut",
         "type": "object"
       },
       "LimitChange": {

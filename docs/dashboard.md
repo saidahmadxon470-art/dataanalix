@@ -33,6 +33,13 @@ kinds of rows.
 3. The rest is read from those answers by fixed rules, in `derive.py`. They give codes with numbers; the
    page puts them into the reader's language.
 
+**The profit** is a column of the file, or `amount − cost × quantity` for every row when there is one column of
+costs; without the quantity when the cost is that of the whole sale, which the first rows tell. Costs that
+cannot be true give no profit (`dashboard/source.py`). A sale whose cost is not written is in no profit: the
+desk says how many there are, and then shows no percentage of the sales and no change from before, because the
+two sums are not about the same sales. The AI assistant answers questions with
+[the same column](analyst.md#profit).
+
 Nothing is stored. Answers are kept in the server's memory for a while, by the content of the file.
 
 ## The rules

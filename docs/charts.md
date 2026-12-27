@@ -57,6 +57,9 @@ Every chart has a table of the same numbers and downloads as PNG or SVG (made in
 series hidden in the legend stay hidden in the file). Zoom is Ctrl + wheel, so scrolling the
 page over a chart still scrolls the page; long category axes also get a slider.
 
+Days, weeks and months are named in the reader's language, with their year where the chart has more than one;
+the table has the year always.
+
 Colours are a fixed order of eight, one set for the light and one for the dark look; they are never
 cycled. `tests/contrast.test.ts` holds them to it: each stands out from its background, and neighbours
 stay apart for people who do not tell red from green or blue from yellow. The legend, the labels and the

@@ -1845,6 +1845,12 @@ export interface components {
             /** Kind */
             kind: string;
             /**
+             * Left Out
+             * @description What the number does not hold: a price that was not written
+             * @default []
+             */
+            left_out: components["schemas"]["LeftOut"][];
+            /**
              * Names
              * @default []
              */
@@ -2773,6 +2779,12 @@ export interface components {
              * @enum {string}
              */
             id: "sales" | "profit" | "receipts" | "rows" | "average" | "quantity" | "day" | "mean";
+            /**
+             * Missing
+             * @description Sales left out of the profit: their cost is not known
+             * @default 0
+             */
+            missing: number;
             /** Name */
             name?: string | null;
             /** Percent */
@@ -4122,6 +4134,16 @@ export interface components {
             topic: string;
             /** Version No */
             version_no: number;
+        };
+        /** LeftOut */
+        LeftOut: {
+            /** Column */
+            column: string;
+            /**
+             * Count
+             * @description Rows that were taken and have no number in this column
+             */
+            count: number;
         };
         /** LimitChange */
         LimitChange: {

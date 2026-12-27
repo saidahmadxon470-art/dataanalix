@@ -41,6 +41,12 @@ function show(props: Partial<Parameters<typeof Desk>[0]> = {}, language: Languag
   );
 }
 
+const told = (language: Language, count: number) =>
+  ({
+    uz: `tannarxi yozilmagan ${count} ta savdosiz`,
+    ru: `без ${count} продажи, у которых не указана себестоимость`,
+    en: `without ${count} sales whose cost is not in the file`,
+  })[language];
 const page = () => document.body.textContent!.replace(/\u00a0|\u202f/g, " ");
 const asked = () => vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(String(init!.body)));
 const answers = (body: unknown, ok = true) =>
@@ -176,6 +182,21 @@ describe("the desk of a file", () => {
       // Without money there is no sum that they could be missing from.
       show({ first: { ...found, measure: "count" } }, language);
       expect(page()).not.toContain("qarz");
+    },
+  );
+
+  it.each(Object.keys(LANGUAGES) as Language[])(
+    "says of how many sales the profit is not known: %s",
+    (language) => {
+      show({}, language);
+      expect(page()).not.toContain(told(language, 21));
+      cleanup();
+      const found = desk("all", language);
+      found.cards = found.cards.map((card) =>
+        card.id === "profit" ? { ...card, share: null, missing: 21 } : card,
+      );
+      show({ first: found }, language);
+      expect(page()).toContain(told(language, 21));
     },
   );
 

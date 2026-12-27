@@ -484,6 +484,9 @@ function Hero({
                   {card.share != null && (
                     <span className="text-muted">{t("margin", { percent: words.percent(card.share) })}</span>
                   )}
+                  {!!card.missing && (
+                    <span className="text-muted">{t("costUnknown", { count: card.missing })}</span>
+                  )}
                 </span>
               </dd>
             </div>

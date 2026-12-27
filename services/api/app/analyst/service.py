@@ -24,7 +24,7 @@ from app.ai.service import AIService
 from app.analysis import service as analysis
 from app.analysis.sheet import open_sheet
 from app.analyst import context as dataset_context
-from app.analyst import language, matching, narrative, plan, planner, prompts
+from app.analyst import counted, language, matching, narrative, plan, planner, prompts
 from app.db.database import Database, Row
 from app.errors import AIRejected, AnalysisRejected, AnalystRejected
 from app.knowledge import context as knowledge
@@ -145,6 +145,7 @@ def _run_step(database, principal, cache, build, dataset, sheet, limits, step, p
         "status": "succeeded",
         "data": done["data"],
         "warnings": done["warnings"],
+        "left_out": counted.left_out(request, done),
         "rows_used": done["rows_used"],
         "rows_total": done["rows_total"],
         "empty": done["rows_used"] == 0,  # nothing matched: no data, which is not a result of 0

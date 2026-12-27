@@ -1070,7 +1070,8 @@
     },
     "wasNow": "{before} before, {now} now",
     "quarterOf": "quarter {quarter} of {year}",
-    "leftOut": "{count, plural, one {# row of the file has} other {# rows of the file have}} words instead of a number in “{name}”, such as “{written}”. They are not in this sum."
+    "leftOut": "{count, plural, one {# row of the file has} other {# rows of the file have}} words instead of a number in “{name}”, such as “{written}”. They are not in this sum.",
+    "costUnknown": "without {count, plural, one {# sale} other {# sales}} whose cost is not in the file"
   },
   "datasets": {
     "title": "Files",
@@ -1465,7 +1466,8 @@
     "domainNotes": "From the knowledge base",
     "domainNotesNote": "About the method, not about your figures.",
     "domainSource": "{title}, version {n}, {source}",
-    "domainSourceUnknown": "unknown source"
+    "domainSourceUnknown": "unknown source",
+    "countedLeftOut": "{column}: {count, plural, one {# row has} other {# rows have}} no number and {count, plural, one {is} other {are}} not in it"
   },
   "landing": {
     "title": "Upload your sales file and see how your shop is doing",

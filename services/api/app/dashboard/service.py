@@ -182,6 +182,8 @@ class _Desk:
             ("quantity", roles["quantity"] is not None and self.money
              and {"fn": "sum", "column": roles["quantity"]}),
             ("profit", profit is not None and {"fn": "sum", "column": profit}),
+            ("priced", profit is not None and self.money and {"fn": "count", "column": amount}),
+            ("costed", profit is not None and self.money and {"fn": "count", "column": profit}),
             ("receipts", roles["receipt"] is not None
              and {"fn": "unique", "column": roles["receipt"]}),
         ]  # fmt: skip
@@ -326,8 +328,15 @@ class _Desk:
         if self.money:
             card("sales", now["value"], past.get("value"))
         if now.get("profit") is not None:
-            margin = now["profit"] / now["value"] * 100 if now["value"] else None
-            card("profit", now["profit"], past.get("profit"), share=margin if self.money else None)
+            unknown, whole_past = _without_cost(now), not _without_cost(past)
+            margin = now["profit"] / now["value"] * 100 if self.money and now["value"] else None
+            card(
+                "profit",
+                now["profit"],
+                past.get("profit") if whole_past and not unknown else None,
+                share=None if unknown else margin,
+                missing=unknown,
+            )
         count = "receipts" if now.get("receipts") else "rows"
         card(count, now[count], past.get(count))
         card("average", ratio(now, count), ratio(past, count) if past else None)
@@ -450,8 +459,9 @@ class _Desk:
         totals = whole["totals"]
         if totals.get("profit") is None or not self.money:
             return
-        self._tell("margin", "good" if totals["profit"] > 0 else "bad", value=totals["profit"],
-                   percent=totals["profit"] / totals["value"] * 100)  # fmt: skip
+        if not _without_cost(totals):
+            self._tell("margin", "good" if totals["profit"] > 0 else "bad", value=totals["profit"],
+                       percent=totals["profit"] / totals["value"] * 100)  # fmt: skip
         if self.roles["product"] is None:
             return
         losing = [r for r in whole["rows"] if (r["profit"] or 0) < 0 and r["label"] is not None]
@@ -496,6 +506,11 @@ class _Desk:
 
 def _value(row: dict) -> float:
     return row["value"]
+
+
+def _without_cost(totals: dict) -> int:
+    """Sales whose money is known and whose cost is not: they are in no profit."""
+    return (totals.get("priced") or 0) - (totals.get("costed") or 0)
 
 
 def _values(found: dict) -> dict[str, float]:

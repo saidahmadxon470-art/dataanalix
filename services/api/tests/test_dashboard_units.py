@@ -11,6 +11,7 @@ from dataanalix_engine import analytics
 
 from app.analysis import service as analysis
 from app.analysis.sheet import open_sheet
+from app.analyst import counted
 from app.dashboard import columns, derive, service, source
 from app.preview import index
 from app.schemas.dashboard import Dashboard, DashboardRequest
@@ -297,7 +298,13 @@ def test_a_sale_without_a_known_cost_is_left_out_of_the_profit(desk):
             ["2026-10-07", "Non", 3, 12000, 3000]]  # fmt: skip
     content = table(*rows, header=["Sana", "Mahsulot", "Soni", "Summa", "Tannarx"])
     made = desk(content)
-    assert card(made, "sales")["value"] == 44000 and card(made, "profit")["value"] == 5000
+    assert card(made, "sales")["value"] == 44000
+    profit = card(made, "profit")
+    assert (profit["value"], profit["missing"]) == (5000, 1)
+    # 5,000 is no known part of 44,000, and says nothing of every 100 of sales.
+    assert profit["share"] is None and "margin" not in told(made)
+    whole = desk(shop())
+    assert card(whole, "profit")["missing"] == 0 and "margin" in told(whole)
 
 
 def test_a_question_about_profit_finds_the_same_profit_as_the_desk(tmp_path):
@@ -319,6 +326,24 @@ def test_a_question_about_profit_finds_the_same_profit_as_the_desk(tmp_path):
     # What makes two rows alike is only what the file itself holds.
     assert len(verifying._own_rows(target, 0).columns) == 7
     assert open_sheet(target, 1) is None
+
+
+def test_an_answer_about_profit_says_how_many_sales_have_no_cost(tmp_path):
+    head, *lines = shop().decode().splitlines()
+    at = head.split(",").index("Tannarx")
+    for n in (3, 5, 8):  # nobody wrote what these cost
+        cells = lines[n].split(",")
+        cells[at] = ""
+        lines[n] = ",".join(cells)
+    path, target = tmp_path / "file.csv", tmp_path / "file.sqlite"
+    path.write_text("\n".join([head, *lines]), encoding="utf8")
+    index.build(path, "csv", target)
+    name, last = open_sheet(target, 0).columns[-1].name, 7
+    assert name.startswith("Foyda (")
+    asked = {"measures": [{"fn": "sum", "column": last}], "group_by": []}
+    done = analysis.execute(target, 0, "aggregate", asked, [], analytics.Limits())
+    told = counted.left_out({"operation": "aggregate", **asked}, done)
+    assert told == [{"column": name, "count": 3}]
 
 
 def test_a_profit_that_was_worked_out_is_named_in_the_language_of_the_file():

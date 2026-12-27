@@ -1070,7 +1070,8 @@
     },
     "wasNow": "было {before}, стало {now}",
     "quarterOf": "{quarter} квартал {year}",
-    "leftOut": "{count, plural, one {В # строке файла} few {В # строках файла} many {В # строках файла} other {В # строки файла}} в «{name}» вместо числа написано слово, например «{written}». В эту сумму они не вошли."
+    "leftOut": "{count, plural, one {В # строке файла} few {В # строках файла} many {В # строках файла} other {В # строки файла}} в «{name}» вместо числа написано слово, например «{written}». В эту сумму они не вошли.",
+    "costUnknown": "без {count, plural, one {# продажи} few {# продаж} many {# продаж} other {# продажи}}, у которых не указана себестоимость"
   },
   "datasets": {
     "title": "Файлы",
@@ -1465,7 +1466,8 @@
     "domainNotes": "Из базы знаний",
     "domainNotesNote": "О методе, а не о ваших цифрах.",
     "domainSource": "{title}, версия {n}, {source}",
-    "domainSourceUnknown": "источник неизвестен"
+    "domainSourceUnknown": "источник неизвестен",
+    "countedLeftOut": "{column}: {count, plural, one {в # строке} few {в # строках} many {в # строках} other {в # строки}} нет числа, {count, plural, one {она} few {они} many {они} other {они}} не {count, plural, one {вошла} few {вошли} many {вошли} other {вошли}}"
   },
   "landing": {
     "title": "Загрузите файл продаж и увидите, как идут дела в магазине",

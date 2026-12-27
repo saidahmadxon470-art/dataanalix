@@ -58,6 +58,22 @@ const narrowed = (...conditions: Condition[]) =>
   inBoth({ conditions }, (text) => text.slice(text.indexOf("; ") + 2));
 
 describe("the line that says what was counted", () => {
+  it("ends with the rows that have no number", () => {
+    const told = (locale: Locale, count: number) => {
+      const text = plain(
+        page(<CountedLine counted={NOTHING} leftOut={[{ column: "Foyda", count }]} />, locale).textContent,
+      );
+      cleanup();
+      return text.split("; ").at(-1);
+    };
+    expect(told("uz", 1200)).toBe("Foyda: 1 200 ta qatorda son yo'q, ular kirmadi");
+    expect(told("ru", 1)).toBe("Foyda: в 1 строке нет числа, она не вошла");
+    expect(told("ru", 23)).toBe("Foyda: в 23 строках нет числа, они не вошли");
+    expect(told("en", 1)).toBe("Foyda: 1 row has no number and is not in it");
+    expect(told("en", 21)).toBe("Foyda: 21 rows have no number and are not in it");
+    expect(line({})).not.toContain("no number");
+  });
+
   // Two real models counted all the goods sold on credit, and called them telephones.
   it("names each condition, and what has none", () => {
     const counted: Partial<AnalystCounted> = {

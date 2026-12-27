@@ -48,6 +48,9 @@ Decisions:
   told.
 - **What a model writes is put into the reader's own numbers**: `534380000` becomes `534 380 000`, and a week
   is told by its days. The numbers are still checked first.
+- **A question about profit gets the profit.** Tried on the last evening: asked for the goods with the most
+  profit, the best model ranked them by sales and called the sales profit. Now the profit that the desk works
+  out is a column that a plan can use ([how](analyst.md#profit)).
 
 | Weakness | Consequence | Recommendation | Status |
 | --- | --- | --- | --- |
@@ -56,6 +59,8 @@ Decisions:
 | The free service is busy at times, has a daily allowance, and may read what is sent | An answer can take half a minute or not come; not for other people's files | A paid host with a no-training agreement before anybody else uses AI | Before a beta, proposed |
 | The desk of a very large file takes time (200,000 rows: about half a minute, shown in parts) | A big shop waits at the first look | Keep the answers of a file after the first time | When such a file comes, later |
 | Each file is a world of its own: December's cannot be added to November's | Somebody who exports each month sees no year | The third idea below | After the first owners, proposed |
+| Profit needs one clean column of costs. A few words in it ("bilmayman"), or two such columns, and there is none | The desk says nothing of profit, and the assistant asks back | The rule for words among prices, used for costs as well | Next, small, proposed |
+| "Non" and "NON" are counted as one, but stay two spellings in the file | Another program that reads the cleaned file sees two goods | One press in cleaning: write the same names in the same way | Later, proposed |
 | The pages were looked at by eye, and the browser tests run no scripts | A mistake in a press or a drag shows late | Tests that drive a real browser (a new dependency) | Later, needs a yes |
 
 | Idea | User value | Complexity | Business potential | Recommendation | Status |

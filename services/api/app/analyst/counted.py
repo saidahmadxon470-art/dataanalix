@@ -27,6 +27,8 @@ _ASKED = {
     "correlation",
 }  # fmt: skip
 _NOT_A_NUMBER = {None, math.inf, -math.inf}  # 1e400 is more than a number can hold
+_NEEDS_A_NUMBER = {"sum", "mean", "median", "min", "max", "variance", "std_dev"}
+_LEFT_OUT = {"missing_excluded", "invalid_excluded"}  # warnings of the engine
 
 
 def _kind(column: dict, op: str, values: list[str]) -> str:
@@ -160,6 +162,18 @@ def of(request: dict[str, Any] | None, columns: list[dict]) -> dict:
         "conditions": conditions,
         "whole": [names[matter[0]] for matter in matters if told.isdisjoint(matter)][:MOST],
     }
+
+
+def left_out(request: dict[str, Any], done: dict[str, Any]) -> list[dict]:
+    """Of the rows that were taken, how many have no number to add up: a price that was not
+    written, a profit whose cost is not known. The result cannot show that they are missing."""
+    used = {at for fn, columns in _measures(request) if fn in _NEEDS_A_NUMBER for at in columns}
+    found = dict.fromkeys(sorted(used), 0)
+    for warning in done.get("warnings", []):
+        if warning["code"] in _LEFT_OUT and warning["column"] in found:
+            found[warning["column"]] += warning["count"] or 0
+    names = {column["index"]: clean(column["name"]) for column in done.get("columns", [])}
+    return [{"column": names[at], "count": n} for at, n in found.items() if n and at in names]
 
 
 def of_run(run: dict[str, Any]) -> dict | None:

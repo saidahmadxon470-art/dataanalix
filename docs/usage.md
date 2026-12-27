@@ -95,6 +95,8 @@ There are no payments, subscriptions or checkout.
 | Projects | 20 in total | |
 | Datasets | 100 in total | |
 
+The box for a new file tells the largest file that this person may send: the smaller of the two.
+
 Worst case AI spend per user per month: 2,000,000 tokens. At the seeded gpt-4.1 list price
 (2.00 / 8.00 USD per million input / output tokens) all-output would be 2 x 8 = **16 USD**, all-input
 2 x 2 = 4 USD; a realistic 3:1 input-to-output mix is about 0.75 x 2 + 0.25 x 8 = 3.5 USD per

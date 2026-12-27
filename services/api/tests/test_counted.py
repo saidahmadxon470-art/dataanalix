@@ -5,6 +5,7 @@ import json
 import random
 
 import pytest
+from dataanalix_engine import analytics
 from dataanalix_engine.analytics import MemorySource
 from dataanalix_engine.analytics.loading import compile_filters
 from dataanalix_engine.values import date_key
@@ -348,6 +349,36 @@ def test_only_so_many_columns_are_named_and_the_goods_and_the_time_come_first():
     asked = step("aggregate", measures=[{"fn": "sum", "column": names.index("Summa")}])
     said = counted.of(forms.to_request(asked, 0), table)
     assert said["whole"][:2] == ["Tovar", "Sana"] and len(said["whole"]) == counted.MOST
+
+
+@pytest.mark.parametrize(
+    ("asked", "expected"),
+    [
+        ({"operation": "aggregate", "measures": [{"fn": "sum", "column": 1}]}, {"Foyda": 2}),
+        ({"operation": "ranking", "category": 0, "measure": {"fn": "mean", "column": 1}},
+         {"Foyda": 2}),
+        # Counted from the rows that were asked for, not from the whole table.
+        ({"operation": "aggregate", "measures": [{"fn": "sum", "column": 1}],
+          "filters": [{"column": 0, "op": "eq", "value": "Non"}]}, {"Foyda": 1}),
+        # A number of rows is whole. So is a sum of a column that is filled in everywhere.
+        ({"operation": "aggregate", "measures": [{"fn": "count"}]}, {}),
+        ({"operation": "aggregate", "measures": [{"fn": "sum", "column": 2}]}, {}),
+        ({"operation": "aggregate", "group_by": [0],
+          "measures": [{"fn": "sum", "column": 2}, {"fn": "max", "column": 1}]}, {"Foyda": 2}),
+    ],
+)  # fmt: skip
+def test_rows_without_a_number_are_told_beside_the_sum(asked, expected):
+    table = MemorySource(
+        ["Mahsulot", "Foyda", "Summa"],
+        [["Non", "500", "4000"], ["Choy", "900", "5000"]] * 30
+        + [["Non", "", "3000"], ["Choy", "bilmayman", "1000"]],
+    )
+    operation = asked["operation"]
+    parameters = {k: v for k, v in asked.items() if k not in ("operation", "filters")}
+    done = analytics.run(table, operation, parameters, asked.get("filters", []))
+    assert done["status"] == "succeeded"
+    found = counted.left_out(asked, done)
+    assert {item["column"]: item["count"] for item in found} == expected
 
 
 def test_a_stored_run_is_told_from_the_columns_it_kept():

@@ -278,6 +278,9 @@ on credit, and called it telephones. So above each result the page says what was
 - **It is told the way the engine reads it.** A day is the whole day, so "before 1 November" is told as
   "31 October and earlier". "From" and "to" are one range. A name is written as the table has it. The mean
   of a column is "average ... per row", because models gave it for an average day.
+- **Rows without a number are told last**: "Summa: 21 rows have no number and are not in it". A price that
+  was not written, or a profit whose cost is not known, makes a sum smaller, and the sum cannot show it
+  (`left_out`).
 - A long list shows five names and how many more there are.
 - A plan that waits for the person has the same line, "To be calculated".
 - The model is told nothing of it. Answers from before 2026-12-27 go on showing the columns used.
@@ -298,6 +301,21 @@ a wrong number that no check could see, as its arithmetic was right.
 The page tells it above the table in words of our own, "An average day: 1,075,523.26 (over 86 days that
 have data)" (`average-notes.tsx`), so it is there also when the model's text is withheld. More than ten
 of them, and sums of two columns, are read in the table.
+
+### Profit
+
+No operation of the engine takes one column from another. Asked for "the three goods with the most profit", a
+model therefore ranked them by sales and called the sales profit: a wrong answer with right arithmetic. So a
+file that tells what the goods cost the shop gets one more column for questions, the last one, named after
+what it is made of: "Foyda (Summa − Tannarxi × Soni)" (`analysis/sheet.py`). It is
+[the desk's own profit](dashboard.md#how-it-is-made), worked out while the rows are read and written nowhere,
+and it is there under the same conditions: one column of costs, money of sales, and costs that can be true.
+The model sees it as a column with a name and no more. The line above the answer shows the name, and so the
+sum behind it.
+
+A test holds the assistant's profit of each good to the desk's and to one added up by hand
+(`test_dashboard_units.py`). A sale without a known cost is in neither, and both say how many there are. A
+share of a whole is not shown where one of the groups made a loss.
 
 ### Numbers in an answer
 
@@ -320,6 +338,11 @@ One that is not there, or that cannot be read, withholds the whole text. How a n
 is exactly a result or its rounding, the word goes and the text is shown (`narrative.in_full`). Nothing
 is changed when a name, a value or the question says that the table is kept in thousands ("Summa, ming
 so'm", "тыс. руб.", "$K"): there the word may be right, and the text is withheld as before.
+
+**After the check the text is put into the reader's own writing** (`fmt.sentence`), the sentences of a plan
+too: `534380000` becomes `534 380 000`, `2026-10-01 dan` becomes "2026-yil 1-oktabrdan", and a word begun in
+one alphabet and ended in the other (`эsa`) is written in one. Names of the table stay as they are: "Cola
+1.5 l" is a name. In Uzbek with Cyrillic letters only the numbers are changed.
 
 ### Zero or no data
 

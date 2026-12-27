@@ -12,6 +12,8 @@ import httpx2
 
 BUCKET = "datasets"
 REPORTS = "reports"
+# A connection that was kept open had been closed on the other side: worth a second try.
+_CUT = (httpx2.NetworkError, httpx2.RemoteProtocolError)
 
 
 class StorageError(RuntimeError):
@@ -70,8 +72,7 @@ class Storage:
         try:
             try:
                 response = self._client.send(request, stream=True)
-            except (httpx2.NetworkError, httpx2.RemoteProtocolError):
-                # A connection that was kept open had been closed on the other side.
+            except _CUT:
                 response = self._client.send(request, stream=True)
         except httpx2.HTTPError as exc:
             raise StorageError(f"Storage could not be reached: {type(exc).__name__}") from exc
@@ -106,7 +107,12 @@ class Storage:
 
     def _send(self, method: str, url: str, **request) -> httpx2.Response:
         try:
-            response = self._client.request(method, url, **request)
+            try:
+                response = self._client.request(method, url, **request)
+            except _CUT:
+                if isinstance(request.get("content"), Iterator):  # a file, read in part already
+                    raise
+                response = self._client.request(method, url, **request)
         except httpx2.HTTPError as exc:
             raise StorageError(f"Storage could not be reached: {type(exc).__name__}") from exc
         if response.is_error:

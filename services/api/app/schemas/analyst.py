@@ -159,6 +159,11 @@ class AnalysisPlan(BaseModel):
     )
 
 
+class LeftOut(BaseModel):
+    column: str
+    count: int = Field(description="Rows that were taken and have no number in this column")
+
+
 class AnswerStep(BaseModel):
     kind: str
     title: str
@@ -171,6 +176,9 @@ class AnswerStep(BaseModel):
     names: list[NameRead] = []
     counted: Counted | None = Field(
         default=None, description="None for a step that never ran, and for older answers"
+    )
+    left_out: list[LeftOut] = Field(
+        default=[], description="What the number does not hold: a price that was not written"
     )
     request: dict[str, Any] | None = None
     run_id: UUID | None = Field(default=None, description="The entry in the analysis history")

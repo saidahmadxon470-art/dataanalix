@@ -1070,7 +1070,8 @@
     },
     "wasNow": "{before} edi, {now} bo'ldi",
     "quarterOf": "{year}-yil {quarter}-chorak",
-    "leftOut": "Faylning {count, number} ta qatorida “{name}” o'rnida so'z yozilgan, masalan “{written}”. Ular bu pulga qo'shilmagan."
+    "leftOut": "Faylning {count, number} ta qatorida “{name}” o'rnida so'z yozilgan, masalan “{written}”. Ular bu pulga qo'shilmagan.",
+    "costUnknown": "tannarxi yozilmagan {count, number} ta savdosiz"
   },
   "datasets": {
     "title": "Fayllar",
@@ -1465,7 +1466,8 @@
     "domainNotes": "Bilimlar bazasidan",
     "domainNotesNote": "Usul haqida, sizning sonlaringiz haqida emas.",
     "domainSource": "{title}, {n}-versiya, {source}",
-    "domainSourceUnknown": "manba noma'lum"
+    "domainSourceUnknown": "manba noma'lum",
+    "countedLeftOut": "{column}: {count, number} ta qatorda son yo'q, ular kirmadi"
   },
   "landing": {
     "title": "Savdo faylini yuklang va do'koningiz ahvolini ko'ring",

@@ -175,6 +175,7 @@ is not scheduled anywhere, so today the window is unlimited.
 | A database that accepts the connection but does not answer gave `500`, also from `/health/ready` | Medium | Socket timeout and connection reset are `503 service_unavailable`; regression test |
 | The web container ran through `npx`, so a stop signal did not reach Next.js cleanly | Low | Node runs Next directly; `init: true` on web and API |
 | A report end-to-end test could start before the file was read | Test only | Waits for the columns |
+| A connection to the file storage that was cut failed the upload with `503`. Seen when many files come at once and the computer is short of memory (2026-12-27) | Medium | Asked once more; only a file that was sent in part is not. `test_storage_client.py` |
 
 ## Open security and operational findings
 
