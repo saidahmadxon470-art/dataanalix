@@ -163,6 +163,9 @@ npm run site:stop
 - `npm run site:old` starts the site as it looked before the redesign of 2026-12-27, from saved images, on
   the same data. It opens what the new one made; Russian becomes Uzbek there, and it has no AI.
   `npm run site:start` brings the new one back.
+- If starting or stopping hangs for minutes, often after the electricity was off and the Wi-Fi came back, the
+  network inside Docker is stuck. Restart Docker Desktop (every project in it stops for that time), then
+  `npm run site:start`.
 - While the computer is off or asleep, the site and the bot are off. Always on in the full sense
   needs a host: [Vercel and hosted Supabase](docs/deployment.md#vercel-and-hosted-supabase).
 

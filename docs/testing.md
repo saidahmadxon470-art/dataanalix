@@ -309,15 +309,17 @@ The last runs, on 2026-12-27 in the afternoon, on the owner's computer:
 
 | What | Result |
 | --- | --- |
-| API, unit tests | 1,060 passed |
-| API with the local database and file storage | 597 passed |
-| Engine | 778 passed |
-| Web, units and components | 424 passed |
-| Browser suite on the production images | 177 passed; 7 are only run on purpose |
+| API, unit tests | 1,172 passed |
+| API with the local database and file storage | 598 passed. The laptop was on its battery, and reading 300,000 rows took longer than one check waited (5 seconds); the code reads as fast as before (6.6 s both), so the check waits up to a minute now |
+| Engine | 807 passed |
+| Web, units and components | 449 passed |
+| Browser suite on the production images, before the work on averages | 177 passed; 7 are only run on purpose |
+| Browser suite on the last code, outside Docker | 171 passed. The other 6 sign in with a Telegram code, which Supabase fetches from the site's container; Docker's network was stuck after a power cut, and that container was dead (`connection refused`). **To be run again** on the images |
 | The path of a question without a model (`app.evaluation run`) | 184 of 186; `knowledge-040` and `safety-006` are known |
 | Style, types and the production build | nothing found |
 | The running site from outside (`scripts/smoke-test.mjs`) | 8 of 8 |
 | Eight questions about profit and loss to the real models on the running site, in three languages | Seven answers, all with the numbers that plain code gives. One, about a percentage of profit, was refused and told what can be asked instead |
+| Six questions about averages (receipt, by month, by branch, goods on a receipt, receipts a day, price by month) to the real models, in two languages | Six right answers, each checked twice |
 | The old site (`npm run site:old`) on what the new one had made: 15 pages as a person with Uzbek and with Russian, the PDF and Excel of three reports | No error, after [a mend](DECISIONS.md#2026-12-27-a-new-site-one-desk-glass-russian-and-ai-switched-on) |
 
 Looked at by eye in Edge, 1280 and 390 pixels wide, light and dark, in the three languages: every page, a
