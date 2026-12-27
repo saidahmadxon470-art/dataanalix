@@ -1467,7 +1467,8 @@
     "domainNotesNote": "О методе, а не о ваших цифрах.",
     "domainSource": "{title}, версия {n}, {source}",
     "domainSourceUnknown": "источник неизвестен",
-    "countedLeftOut": "{column}: {count, plural, one {в # строке} few {в # строках} many {в # строках} other {в # строки}} нет числа, {count, plural, one {она} few {они} many {они} other {они}} не {count, plural, one {вошла} few {вошли} many {вошли} other {вошли}}"
+    "countedLeftOut": "{column}: {count, plural, one {в # строке} few {в # строках} many {в # строках} other {в # строки}} нет числа, {count, plural, one {она} few {они} many {они} other {они}} не {count, plural, one {вошла} few {вошли} many {вошли} other {вошли}}",
+    "countedNoProfit": "у {count, plural, one {# продажи} few {# продаж} many {# продаж} other {# продажи}} прибыль неизвестна (например, не указана себестоимость), {count, plural, one {она не вошла} few {они не вошли} many {они не вошли} other {они не вошли}}"
   },
   "landing": {
     "title": "Загрузите файл продаж и увидите, как идут дела в магазине",

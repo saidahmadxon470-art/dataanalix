@@ -161,7 +161,8 @@ npm run site:stop
 - For the site to come back after the computer restarts, switch on **Start Docker Desktop when you
   sign in to your computer** (Docker Desktop, Settings, General).
 - `npm run site:old` starts the site as it looked before the redesign of 2026-12-27, from saved images, on
-  the same data. `npm run site:start` brings the new one back.
+  the same data. It opens what the new one made; Russian becomes Uzbek there, and it has no AI.
+  `npm run site:start` brings the new one back.
 - While the computer is off or asleep, the site and the bot are off. Always on in the full sense
   needs a host: [Vercel and hosted Supabase](docs/deployment.md#vercel-and-hosted-supabase).
 

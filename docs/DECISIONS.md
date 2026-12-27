@@ -38,6 +38,11 @@ Decisions:
   whole one always looks like growth.
 - **Removed**: preferences for notices that were never sent, the feed of the last actions on the first page,
   and the rows of numbered steps. The database was only added to, so the old site works with it.
+- **Going back was tried, not only promised.** The old site started, and failed on what the new one had
+  written: one report in Russian stopped the whole list of reports, and a person with Russian got errors. One
+  commit on the branch `eski-sayt-tuzatish` mends that, and the saved server has it. Now the old site opens
+  the files, reports, charts and conversations of the new one. Russian becomes Uzbek there, one or two
+  sentences of a new report stand only in its PDF and Excel file, and there is no AI.
 - A file's [profile](performance.md#the-profile-is-made-by-itself) is made by itself. Until today a report
   left out repeated rows, and the assistant knew little about a table, unless somebody had opened the page
   about its quality.

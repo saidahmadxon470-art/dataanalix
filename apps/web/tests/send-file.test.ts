@@ -16,6 +16,7 @@ class Sender {
   static answers = true;
   upload: { onprogress?: (event: object) => void } = {};
   status = 0;
+  responseText = "";
   headers: Record<string, string> = {};
   request = "";
   body: unknown;
@@ -35,9 +36,10 @@ class Sender {
     this.body = body;
     if (Sender.answers) queueMicrotask(() => this.finish(200));
   }
-  finish(status: number) {
+  finish(status: number, text = "") {
     this.upload.onprogress?.({ lengthComputable: true, loaded: 4, total: 8 });
     this.status = status;
+    this.responseText = text;
     this.onload();
   }
   abort() {
@@ -51,6 +53,12 @@ const start = "POST /api/uploads/p1";
 const finish = "POST /api/datasets/d1/upload";
 const giveUp = "DELETE /api/datasets/d1/upload";
 const sender = () => vi.waitFor(() => Sender.last?.body === file ? Sender.last : Promise.reject());
+/** The try after a cut, which comes after a while. */
+const next = async () => {
+  Sender.last = null;
+  await vi.advanceTimersByTimeAsync(10_000);
+  return sender();
+};
 
 beforeEach(() => {
   Sender.answers = true;
@@ -62,7 +70,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", site);
   vi.stubGlobal("XMLHttpRequest", Sender);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("sending a file", () => {
   it("asks where it goes, sends it there and asks for the check", async () => {
@@ -95,16 +106,47 @@ describe("sending a file", () => {
     expect([after, asked()]).toEqual([{ problem: "malformedCsv" }, [start, finish, giveUp]]);
   });
 
-  it("gives the upload up when the storage or the network fails", async () => {
+  it("sends the file once more when the connection was cut", async () => {
+    vi.useFakeTimers();
     Sender.answers = false;
-    for (const fail of [(s: Sender) => s.finish(400), (s: Sender) => s.onerror()]) {
+    // Nothing arrived; or all of it did, and the answer was lost.
+    for (const [status, text] of [[200, ""], [400, '{"code":"KeyAlreadyExists"}']] as const) {
       site.mockClear();
       Sender.last = null;
       const outcome = sendFile(file, "p1", new AbortController().signal, vi.fn());
-      fail(await sender());
-      expect(await outcome).toEqual({ problem: "unavailable" });
-      expect(asked()).toEqual([start, giveUp]);
+      (await sender()).onerror();
+      (await next()).finish(status, text);
+      expect(await outcome).toEqual({ dataset: { id: "d1", name: "Savdo 2026" } });
+      expect(asked()).toEqual([start, finish]);
     }
+  });
+
+  it("stops waiting for the connection when asked to", async () => {
+    Sender.answers = false;
+    const stop = new AbortController();
+    const outcome = sendFile(file, "p1", stop.signal, vi.fn());
+    (await sender()).onerror();
+    stop.abort();
+    expect(await outcome).toEqual({ problem: "cancelled" });
+    expect(asked()).toEqual([start, giveUp]);
+  });
+
+  it("gives the upload up when the storage refuses it or the network stays away", async () => {
+    vi.useFakeTimers();
+    Sender.answers = false;
+    const refused = sendFile(file, "p1", new AbortController().signal, vi.fn());
+    (await sender()).finish(400, '{"code":"KeyAlreadyExists"}'); // at the first try it is no answer of ours
+    expect(await refused).toEqual({ problem: "unavailable" });
+    expect(asked()).toEqual([start, giveUp]);
+
+    site.mockClear();
+    Sender.last = null;
+    const cut = sendFile(file, "p1", new AbortController().signal, vi.fn());
+    (await sender()).onerror();
+    for (let tried = 0; tried < 3; tried += 1) (await next()).onerror();
+    expect(await cut).toEqual({ problem: "unavailable" });
+    expect(asked()).toEqual([start, giveUp]);
+
     site.mockRejectedValue(new TypeError("offline"));
     const offline = await sendFile(file, "p1", new AbortController().signal, vi.fn());
     expect(offline).toEqual({ problem: "unavailable" });

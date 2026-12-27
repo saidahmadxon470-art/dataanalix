@@ -1467,7 +1467,8 @@
     "domainNotesNote": "Usul haqida, sizning sonlaringiz haqida emas.",
     "domainSource": "{title}, {n}-versiya, {source}",
     "domainSourceUnknown": "manba noma'lum",
-    "countedLeftOut": "{column}: {count, number} ta qatorda son yo'q, ular kirmadi"
+    "countedLeftOut": "{column}: {count, number} ta qatorda son yo'q, ular kirmadi",
+    "countedNoProfit": "{count, number} ta savdoning foydasi noma'lum (masalan, tannarxi yozilmagan), ular kirmadi"
   },
   "landing": {
     "title": "Savdo faylini yuklang va do'koningiz ahvolini ko'ring",

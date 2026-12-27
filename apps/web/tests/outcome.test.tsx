@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Outcome } from "@/components/outcome";
-import { outcomeOf, periodOf, type Naming } from "@/lib/outcome";
+import { outcomeOf, periodOf, profitName, type Naming } from "@/lib/outcome";
 
 import en from "../messages/en.json";
 import ru from "../messages/ru.json";
@@ -45,6 +45,21 @@ describe("a result of the engine", () => {
       expect(value).not.toBeNaN();
       expect(String(value)).not.toMatch(/undefined|NaN|\[object/);
     }
+  });
+
+  it("calls the worked-out profit by one word", () => {
+    expect(profitName("Foyda (Summa − Tannarxi × Soni)")).toBe("Foyda");
+    expect(profitName("Прибыль (Сумма (сум) − Себестоимость)")).toBe("Прибыль");
+    for (const own of ["Foyda", "Summa (so'm)", "Foyda (so'm)", "Farq (1-2)"]) expect(profitName(own)).toBeNull();
+    const total = results.find((result) => result.name === "total")!;
+    const columns = NAMES.map((name, index) => ({ index, name: index === 3 ? "Foyda (Summa − Tannarxi)" : name }));
+    const { container } = render(
+      <NextIntlClientProvider locale="uz" messages={uz} timeZone="Asia/Tashkent">
+        <Outcome operation={total.operation} data={total.data} columns={columns} />
+      </NextIntlClientProvider>,
+    );
+    expect(container.textContent).toContain("Foyda, jami");
+    expect(container.textContent).not.toContain("Tannarxi");
   });
 
   it("keeps every number as it was calculated", () => {

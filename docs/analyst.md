@@ -52,6 +52,7 @@ cells), `ratio`, `crosstab`, `outliers`. When a question needs something else th
 | Dataset name, version, sheet name, row count | Raw rows and sample cell values |
 | Column names (cleaned of line breaks, 80 characters), types, positions | The most frequent values of a column, examples of problems |
 | Per column: missing, unique, numeric min, max, mean, median, std, date range | File contents |
+| Where the table tells its costs: the column of [the profit](#profit) that our server works out, by its name, and a fixed sentence about what it is | The cost or the profit of a single sale |
 | Duplicate row count | Other datasets, other projects, other users |
 | Calculated results for the question (labels such as city names, numbers), cut to 8,000 characters | Anything for questions the AI could not plan |
 | With those results: the table's own name for what the question named | The other names that the person was offered |
@@ -117,6 +118,9 @@ OPEN_MODEL_API_KEY=x OPEN_MODEL_NAME=fake OPEN_MODEL_BASE_URL=http://127.0.0.1:9
 - A name in another language is found by the other words that the model gives for it, and nobody checks
   these words. Without them the person is asked, and may not see the right name among the ten that are
   offered ([more](#names-in-a-question)).
+- Profit is told in money. As a percentage of the sales of each good or month it cannot be asked for: that
+  needs `ratio`, which is not offered yet. The desk has the percentage for the whole period.
+- The notes of a plan are the model's own words. Now and then one names a column by its place ("column 10").
 - One dataset per conversation; no combining datasets.
 - Only the first sheet can be chosen from the screen.
 - Written explanations can be withheld by the number check, which is strict by design.
@@ -323,7 +327,8 @@ six whole answers had the numbers that plain code gives. The remark is there onl
 
 A test holds the assistant's profit of each good to the desk's and to one added up by hand
 (`test_dashboard_units.py`, `test_profit_questions.py`). A sale without a known cost is in neither, and both say how many there are. A
-share of a whole is not shown where one of the groups made a loss.
+share of a whole is neither shown nor told to the model where one of the groups made a loss: "its share of the
+profit is -0.7%" tells nothing.
 
 ### Numbers in an answer
 

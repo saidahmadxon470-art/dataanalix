@@ -59,9 +59,9 @@ const narrowed = (...conditions: Condition[]) =>
 
 describe("the line that says what was counted", () => {
   it("ends with the rows that have no number", () => {
-    const told = (locale: Locale, count: number) => {
+    const told = (locale: Locale, count: number, column = "Foyda") => {
       const text = plain(
-        page(<CountedLine counted={NOTHING} leftOut={[{ column: "Foyda", count }]} />, locale).textContent,
+        page(<CountedLine counted={NOTHING} leftOut={[{ column, count }]} />, locale).textContent,
       );
       cleanup();
       return text.split("; ").at(-1);
@@ -72,6 +72,16 @@ describe("the line that says what was counted", () => {
     expect(told("en", 1)).toBe("Foyda: 1 row has no number and is not in it");
     expect(told("en", 21)).toBe("Foyda: 21 rows have no number and are not in it");
     expect(line({})).not.toContain("no number");
+    // The profit that the server works out from the costs is no column of the file.
+    expect(told("uz", 38, "Foyda (Summa − Tannarxi × Soni)")).toBe(
+      "38 ta savdoning foydasi noma'lum (masalan, tannarxi yozilmagan), ular kirmadi",
+    );
+    expect(told("ru", 2, "Прибыль (Сумма − Себестоимость)")).toBe(
+      "у 2 продаж прибыль неизвестна (например, не указана себестоимость), они не вошли",
+    );
+    expect(told("en", 1, "Profit (Amount − Unit cost × Quantity)")).toBe(
+      "the profit of 1 sale is not known (no cost is written, for example), and it is not in it",
+    );
   });
 
   // Two real models counted all the goods sold on credit, and called them telephones.

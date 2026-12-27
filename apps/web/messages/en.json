@@ -1467,7 +1467,8 @@
     "domainNotesNote": "About the method, not about your figures.",
     "domainSource": "{title}, version {n}, {source}",
     "domainSourceUnknown": "unknown source",
-    "countedLeftOut": "{column}: {count, plural, one {# row has} other {# rows have}} no number and {count, plural, one {is} other {are}} not in it"
+    "countedLeftOut": "{column}: {count, plural, one {# row has} other {# rows have}} no number and {count, plural, one {is} other {are}} not in it",
+    "countedNoProfit": "the profit of {count, plural, one {# sale} other {# sales}} is not known (no cost is written, for example), and {count, plural, one {it is} other {they are}} not in it"
   },
   "landing": {
     "title": "Upload your sales file and see how your shop is doing",

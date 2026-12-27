@@ -11,6 +11,12 @@ class Refused extends Error {
   }
 }
 
+/** The connection was cut. Nobody has refused the file. */
+class Cut extends Error {}
+
+/** A phone loses its connection now and then: how long to wait, in ms, before the next try. */
+const WAITS = [1000, 4000, 10_000];
+
 async function call<T>(method: "POST" | "DELETE", path: string, body?: object): Promise<T> {
   // A page that is being closed still gets a DELETE out.
   const init = { method, body: JSON.stringify(body), keepalive: method === "DELETE" };
@@ -21,7 +27,7 @@ async function call<T>(method: "POST" | "DELETE", path: string, body?: object): 
 }
 
 /** With XMLHttpRequest, because fetch cannot report how much has been sent. */
-function put(to: Address, file: File, stop: AbortSignal, onSent: Progress) {
+function put(to: Address, file: File, stop: AbortSignal, onSent: Progress, again: boolean) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const fail = () => reject(new Refused("unavailable"));
@@ -30,11 +36,36 @@ function put(to: Address, file: File, stop: AbortSignal, onSent: Progress) {
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onSent(event.loaded / event.total);
     };
-    xhr.onload = () => (xhr.status === 200 ? resolve() : fail());
-    xhr.onerror = xhr.onabort = fail;
+    xhr.onload = () => {
+      // The try before this one had arrived, and only the answer was lost. The server checks it next.
+      const arrived = again && xhr.responseText.includes("KeyAlreadyExists");
+      if (xhr.status === 200 || arrived) resolve();
+      else fail();
+    };
+    xhr.onerror = () => reject(new Cut());
+    xhr.onabort = fail;
     stop.addEventListener("abort", () => xhr.abort());
     xhr.send(file);
   });
+}
+
+const pause = (ms: number, stop: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+    stop.addEventListener("abort", () => resolve(), { once: true });
+  });
+
+/** Sends it, and once more after each cut, so that nobody has to choose the file again. */
+async function deliver(to: Address, file: File, stop: AbortSignal, onSent: Progress) {
+  for (let tried = 0; ; tried += 1) {
+    try {
+      return await put(to, file, stop, onSent, tried > 0);
+    } catch (error) {
+      if (!(error instanceof Cut) || tried === WAITS.length) throw error;
+      await pause(WAITS[tried], stop);
+      stop.throwIfAborted();
+    }
+  }
 }
 
 /** How much of the file has been sent, from 0 to 1. */
@@ -60,7 +91,7 @@ export async function sendFile(
     const to = await call<Address>("POST", `/api/uploads/${projectId}`, about);
     id = to.dataset_id;
     stop.throwIfAborted();
-    await put(to, file, stop, onSent);
+    await deliver(to, file, stop, onSent);
     onSent(1);
     return { dataset: await call<Dataset>("POST", `/api/datasets/${id}/upload`) };
   } catch (error) {

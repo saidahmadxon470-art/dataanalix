@@ -1,6 +1,13 @@
 import { useFormatter, useTranslations } from "next-intl";
 
-import { outcomeOf, type Cell, type Column, type Measure, type OutcomeWord } from "@/lib/outcome";
+import {
+  outcomeOf,
+  profitName,
+  type Cell,
+  type Column,
+  type Measure,
+  type OutcomeWord,
+} from "@/lib/outcome";
 import { NOTHING } from "@/lib/format";
 
 import { Line } from "./desk/line";
@@ -31,8 +38,11 @@ function useNaming(columns: Column[]) {
       maximumFractionDigits: Math.abs(value) < 1 ? 4 : 2,
       useGrouping: "always",
     });
-  const column = (index: number) =>
-    columns.find((one) => one.index === index)?.name ?? t("column", { number: index + 1 });
+  const column = (index: number) => {
+    const name = columns.find((one) => one.index === index)?.name;
+    // What the profit is made of stands once, in the line about what was counted.
+    return name === undefined ? t("column", { number: index + 1 }) : (profitName(name) ?? name);
+  };
   const measure = ({ fn, column: at }: Measure) => {
     if (at === null) return t("words.rows");
     const known = (FUNCTIONS as readonly string[]).includes(fn) ? (fn as "sum") : null;

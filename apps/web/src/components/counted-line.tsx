@@ -2,6 +2,8 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import type { AnalystCounted } from "@dataanalix/shared-types";
 
+import { profitName } from "@/lib/outcome";
+
 import { mondayOf, useDeskWords } from "./desk/words";
 
 type Condition = AnalystCounted["conditions"][number];
@@ -108,7 +110,11 @@ export function CountedLine({
   // A comparison takes the rows of its two sides, which are named already.
   if (counted.conditions.length === 0 && second === undefined) parts.push(t("countedEveryRow"));
   if (counted.whole.length > 0) parts.push(t("countedWhole", { names: all(counted.whole) }));
-  parts.push(...leftOut.map((column) => t("countedLeftOut", column)));
+  for (const { column, count } of leftOut) {
+    parts.push(
+      profitName(column) ? t("countedNoProfit", { count }) : t("countedLeftOut", { column, count }),
+    );
+  }
   return (
     <p className="text-sm break-words text-muted">
       <span className="font-semibold text-ink">{t(planned ? "countedPlanned" : "countedDone")}:</span>{" "}

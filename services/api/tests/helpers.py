@@ -50,18 +50,22 @@ def send_file(post, project_id, name: str, content: bytes, content_type: str = "
     """Uploads as a browser does: asks where, sends the file to Storage, asks to finish.
 
     `post(path, json)` calls the API as somebody. Returns the dataset, or the first refusal.
+    A connection that was cut is tried once more, as `apps/web/src/lib/send-file.ts` does.
     """
     announced = {"filename": name, "size_bytes": len(content), "content_type": content_type}
     started = post(f"/projects/{project_id}/uploads", announced)
     if started.is_error:
         return started
     target = started.json()
-    httpx2.put(
-        SUPABASE_URL + target["path"],
-        content=content,
-        headers={"Content-Type": target["content_type"]},
-        timeout=120,
-    ).raise_for_status()
+    request = {"content": content, "headers": {"Content-Type": target["content_type"]}}
+    try:
+        sent = httpx2.put(SUPABASE_URL + target["path"], **request, timeout=120)
+    except (httpx2.NetworkError, httpx2.RemoteProtocolError):
+        sent = httpx2.put(SUPABASE_URL + target["path"], **request, timeout=120)
+        if "KeyAlreadyExists" in sent.text:  # it had arrived, and only the answer was lost
+            sent = None
+    if sent is not None:
+        sent.raise_for_status()
     return post(f"/datasets/{target['dataset_id']}/upload", None)
 
 

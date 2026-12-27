@@ -7,6 +7,11 @@ export type Measure = { fn: string; column: number | null };
 export type Column = { index: number; name: string };
 export type Cell = string | number | null;
 
+/** Our server names the profit it works out after its sum: "Foyda (Summa − Tannarxi × Soni)". */
+const WORKED_OUT = /^(\S+) \(.+ − .+\)$/;
+/** The word before that sum, or null for a column that the file has itself. */
+export const profitName = (column: string) => WORKED_OUT.exec(column)?.[1] ?? null;
+
 /** What is needed to put names to numbers; the page gives it in the reader's language. */
 export type Naming = {
   measure: (measure: Measure) => string;
