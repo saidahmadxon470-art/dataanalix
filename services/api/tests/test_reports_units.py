@@ -675,7 +675,7 @@ def test_a_large_number_is_not_cut_in_two(most):
 
 def test_a_name_is_not_among_the_best_and_the_worst_at_once():
     text = plain(pdf.build_story(content("en"), "id")[0])
-    ranked = text.split("Sold most")[1].split("Stores or cities")[0]
+    ranked = text.split("Sold most")[1].split("Branches or cities")[0]
     best, worst = ranked.split("Sold least")
     names = {"Non", "Sut", "<b>Qand</b>", "=1+1 Sovun", "Чой"}
     top, bottom = ({name for name in names if name in part} for part in (best, worst))

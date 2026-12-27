@@ -33,7 +33,7 @@ TEXTS: dict[str, tuple[str, str, str]] = {
     "role_amount": ("Amount of the sale", "Savdo summasi", "Сумма продажи"),
     "role_product": ("Product", "Mahsulot", "Товар"),
     "role_category": ("Category", "Toifa", "Категория"),
-    "role_location": ("Store or city", "Do'kon yoki shahar", "Магазин или город"),
+    "role_location": ("Branch or city", "Filial yoki shahar", "Филиал или город"),
     "role_quantity": ("Quantity", "Soni", "Количество"),
     # --- how far the figures can be trusted ----------------------------------------------------
     "status_verified": ("Checked", "Tekshirildi", "Проверено"),
@@ -592,7 +592,7 @@ TEXTS: dict[str, tuple[str, str, str]] = {
     "s_daily": ("An average day", "O'rtacha kun", "Средний день"),
     "s_products": ("Products", "Mahsulotlar", "Товары"),
     "s_categories": ("Categories", "Toifalar", "Категории"),
-    "s_locations": ("Stores or cities", "Do'konlar yoki shaharlar", "Магазины или города"),
+    "s_locations": ("Branches or cities", "Filiallar yoki shaharlar", "Филиалы или города"),
     "s_quality": ("Repeated rows", "Takroriy qatorlar", "Повторяющиеся строки"),
     "s_run": ("Calculation", "Hisob", "Расчёт"),
     "op_summary": ("Totals and averages", "Jami va o'rtacha", "Итоги и средние"),

@@ -189,8 +189,8 @@
     "cancelled": "Yuklash to'xtatildi.",
     "oneFile": "Bir vaqtda bitta fayl tashlang.",
     "sample": "Namuna bilan ko'rish",
-    "sampleNote": "Namuna o'ylab topilgan do'kon. Istalgan payt o'chirasiz.",
-    "sampleName": "Namuna do'kon"
+    "sampleNote": "Namuna o'ylab topilgan. Istalgan payt o'chirasiz.",
+    "sampleName": "Namuna savdo"
   },
   "preview": {
     "search": "Qidirish",
@@ -527,7 +527,7 @@
       "heatmap": "Bog'liqlik"
     },
     "hints": {
-      "bar": "Narsalarni taqqoslaydi: tovar, sotuvchi, do'kon.",
+      "bar": "Narsalarni taqqoslaydi: tovar, sotuvchi, filial.",
       "hbar": "Xuddi shu, uzun nomlar uchun.",
       "stacked": "Jami va u nimadan iboratligi.",
       "line": "Vaqt o'tishi bilan qanday o'zgargani.",
@@ -1149,7 +1149,7 @@
       "about": "(taxminiy sana)",
       "dayThen": "Shu kunlari kuniga o'rtacha {inside}, boshqa kunlari {outside}.",
       "write": "O'zingiz bilganni yozing",
-      "writeHint": "Ta'mirlash, aksiya, yonida ochilgan do'kon, yo'l yopilgani: buni fayl bilmaydi. Yozsangiz, shu kunlardagi savdo alohida hisoblanadi.",
+      "writeHint": "Ta'mirlash, aksiya, yonida ochilgan raqobatchi, yo'l yopilgani: buni fayl bilmaydi. Yozsangiz, shu kunlardagi savdo alohida hisoblanadi.",
       "what": "Nima bo'lgan edi?",
       "whatExample": "Masalan: ta'mirlash",
       "keep": "Qo'shish",
@@ -1325,7 +1325,7 @@
   },
   "projects": {
     "title": "Papkalar",
-    "intro": "Har bir do'kon yoki filial fayllarini alohida saqlang.",
+    "intro": "Har bir biznes yoki filial fayllarini alohida saqlang.",
     "new": "Yangi papka",
     "create": "Papka ochish",
     "emptyTitle": "Hozircha papka yo'q",
@@ -1587,13 +1587,13 @@
     "countedNoProfit": "{count, number} ta savdoning foydasi noma'lum (masalan, tannarxi yozilmagan), ular kirmadi"
   },
   "landing": {
-    "title": "Savdo faylini yuklang va do'koningiz ahvolini ko'ring",
+    "title": "Savdo faylini yuklang va biznesingiz ahvolini ko'ring",
     "lead": "Qancha sotildi, nima eng yaxshi ketyapti, qaysi mahsulot to'xtab qoldi va endi nima kutiladi: hammasi oddiy so'zlar bilan.",
     "start": "Boshlash",
-    "open": "Do'konimni ochish",
+    "open": "Boshlash",
     "look": "Namunani ko'rish",
-    "sampleTitle": "Namuna do'kon",
-    "sampleNote": "Bu do'kon o'ylab topilgan: mahsulotlari ham, sonlari ham haqiqiy emas. Davrni almashtirib ko'ring.",
+    "sampleTitle": "Namuna",
+    "sampleNote": "Bu namuna o'ylab topilgan: mahsulotlari ham, sonlari ham haqiqiy emas. Davrni almashtirib ko'ring.",
     "checkedTitle": "Har bir son ikki marta tekshiriladi",
     "checkedBody": "Sonlarni AI emas, dastur hisoblaydi, ikkinchi dastur esa qayta hisoblab ko'radi. Farq chiqsa, sizga aytiladi.",
     "askTitle": "O'z so'zingiz bilan so'rang",
@@ -1736,7 +1736,7 @@
     "role_amount": "Savdo summasi",
     "role_product": "Mahsulot",
     "role_category": "Toifa",
-    "role_location": "Do'kon yoki shahar",
+    "role_location": "Filial yoki shahar",
     "role_quantity": "Soni",
     "priceNote": "Bu savdo summasi emas, bitta mahsulot narxiga o'xshaydi. Unda jami sonlar narxlar yig'indisi bo'lib qoladi.",
     "preparing": "Fayl hali o'qilyapti. Birozdan keyin urinib ko'ring.",

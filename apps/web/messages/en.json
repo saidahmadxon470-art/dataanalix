@@ -189,8 +189,8 @@
     "cancelled": "The upload was stopped.",
     "oneFile": "One file at a time, please.",
     "sample": "Look at a sample first",
-    "sampleNote": "The sample is an invented shop. Delete it whenever you like.",
-    "sampleName": "Sample shop"
+    "sampleNote": "The sample is invented. Delete it whenever you like.",
+    "sampleName": "Sample sales"
   },
   "preview": {
     "search": "Search",
@@ -527,7 +527,7 @@
       "heatmap": "Links"
     },
     "hints": {
-      "bar": "Compares things: goods, sellers, shops.",
+      "bar": "Compares things: goods, sellers, branches.",
       "hbar": "The same, for long names.",
       "stacked": "The total and what it is made of.",
       "line": "How something changes over time.",
@@ -1149,7 +1149,7 @@
       "about": "(approximate date)",
       "dayThen": "On those days {inside} a day on average, on the others {outside}.",
       "write": "Add what you know",
-      "writeHint": "Repairs, a promotion, a new shop next door, a closed road: no file knows that. Write it down and the sales of those days are worked out separately.",
+      "writeHint": "Repairs, a promotion, a new competitor next door, a closed road: no file knows that. Write it down and the sales of those days are worked out separately.",
       "what": "What happened?",
       "whatExample": "For example: repairs",
       "keep": "Add",
@@ -1325,7 +1325,7 @@
   },
   "projects": {
     "title": "Folders",
-    "intro": "Keep the files of each shop or branch apart.",
+    "intro": "Keep the files of each business or branch apart.",
     "new": "New folder",
     "create": "Make the folder",
     "emptyTitle": "No folders yet",
@@ -1587,13 +1587,13 @@
     "countedNoProfit": "the profit of {count, plural, one {# sale} other {# sales}} is not known (no cost is written, for example), and {count, plural, one {it is} other {they are}} not in it"
   },
   "landing": {
-    "title": "Upload your sales file and see how your shop is doing",
+    "title": "Upload your sales file and see how your business is doing",
     "lead": "How much you sold, what sells best, which goods have stopped moving and what to expect next, in plain words.",
     "start": "Start",
-    "open": "Open my shop",
+    "open": "Get started",
     "look": "See a sample",
-    "sampleTitle": "A sample shop",
-    "sampleNote": "This shop is invented: its goods and numbers are not real. Try another period.",
+    "sampleTitle": "A sample",
+    "sampleNote": "This sample is invented: its goods and numbers are not real. Try another period.",
     "checkedTitle": "Every figure is checked twice",
     "checkedBody": "A program calculates the figures, not AI, and a second program calculates them again. If they differ, you are told.",
     "askTitle": "Ask in your own words",
@@ -1736,7 +1736,7 @@
     "role_amount": "Amount of the sale",
     "role_product": "Product",
     "role_category": "Category",
-    "role_location": "Store or city",
+    "role_location": "Branch or city",
     "role_quantity": "Quantity",
     "priceNote": "This looks like the price of one item, not the amount of a sale. The totals would be sums of prices.",
     "preparing": "The file is still being read. Try again in a moment.",
