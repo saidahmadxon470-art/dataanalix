@@ -70,7 +70,7 @@ export type Drawing = {
  */
 export const LOOKS = {
   light: {
-    palette: ["#0c8387", "#d9692a", "#4f6bdc", "#b78103", "#c4568f", "#3f8f3a", "#8a5fd6", "#c9473d"],
+    palette: ["#0c8387", "#d9692a", "#4f6bdc", "#b78103", "#b0407f", "#3f8f3a", "#8a5fd6", "#c9473d"],
     surface: "#ffffff",
     ink: "#101828",
     muted: "#4b5565",

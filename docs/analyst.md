@@ -17,7 +17,8 @@ Phase 10 analytics engine, through the same code as `POST /datasets/{id}/analysi
    ([names in a question](#names-in-a-question)).
 4. **Calculate.** Each step becomes one engine request, validated by the engine's own request
    models (`schemas/analytics.py`), then run and recorded in `analysis_runs` exactly like a
-   direct analysis. Duplicates come from the stored profile. A step the engine refuses is shown
+   direct analysis. Duplicates come from the file's profile
+   ([made by itself](performance.md#the-profile-is-made-by-itself)). A step the engine refuses is shown
    as failed with its reason; the others still run.
 5. **Explain.** The model gets the question and the calculated results (long lists cut) and writes
    an answer, a method, assumptions and up to three follow-up questions. Every number in that
@@ -28,6 +29,10 @@ Phase 10 analytics engine, through the same code as `POST /datasets/{id}/analysi
    point (provider down, timeout, malformed plan) saves nothing, and the form keeps the question.
 
 Above each result one line says [what was counted](#what-was-counted).
+
+The page says every result in plain words, with bars or a line where they help
+(`apps/web/src/lib/outcome.ts`): the names of the engine's fields are never shown. The whole table is one
+tap away under "Show the numbers", and so are the method and the checks.
 
 An answer is shown in three kinds of content, kept apart: **verified results** (engine),
 **explanation** (AI, interpretation) and **suggestions** (follow-up questions).
@@ -107,13 +112,12 @@ OPEN_MODEL_API_KEY=x OPEN_MODEL_NAME=fake OPEN_MODEL_BASE_URL=http://127.0.0.1:9
 ## Known limits
 
 - The model's choice of columns and operations is only as good as its reading of the question. Expect
-  wrong plans: [the better of two open models](ml-lab.md#results) planned about one question in ten
-  wrongly, about small tables with clear names.
+  wrong plans: about one question in twenty from the best model we asked, one in ten from the best open one
+  ([the exam](ml-lab.md#how-far-it-is)).
 - A name in another language is found by the other words that the model gives for it, and nobody checks
   these words. Without them the person is asked, and may not see the right name among the ten that are
   offered ([more](#names-in-a-question)).
-- Results are shown as the engine's tables, not formatted charts (planned: readable results).
-- One dataset per conversation; no combining datasets, no charts from the analyst yet.
+- One dataset per conversation; no combining datasets.
 - Only the first sheet can be chosen from the screen.
 - Written explanations can be withheld by the number check, which is strict by design.
 
@@ -257,7 +261,7 @@ and compare the rows that are kept with those that were meant (`test_matching.py
 ### What was counted
 
 Our checks see the arithmetic, not whether the question was understood. Asked for the telephones that were
-sold on credit, both models of [the second exam](ml-lab.md#how-far-it-is) added up everything that was sold
+sold on credit, all three models of [the second exam](ml-lab.md#how-far-it-is) added up everything that was sold
 on credit, and called it telephones. So above each result the page says what was counted
 (`counted-line.tsx`):
 
@@ -334,10 +338,10 @@ made of ("qancha", "сколько", "how much"), also when "қанча" is type
 tell ("Samsung?") is answered in the language of the questions before it. If there are none ("top 5"),
 nothing is named and the model decides.
 
-The tests check what is sent and what the server does with the answer. How well a
-model reads a question is measured by the exam: the better of two open models got 35 of 45 Uzbek and
-42 of 45 English questions right ([results](ml-lab.md#results)). Cyrillic and Russian are in the second
-exam, in the words of a shop owner, which is [being taken](ml-lab.md#how-far-it-is).
+The tests check what is sent and what the server does with the answer. How well a model reads a question is
+measured by the exams. In the second, with the words of shop owners, the model that the site at home asks
+first passed 33 of 35 questions in each of Uzbek, Uzbek in Cyrillic letters and Russian
+([results](ml-lab.md#how-far-it-is)).
 
 ## Verification (Phase 16)
 

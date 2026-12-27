@@ -32,6 +32,7 @@ from app.models import Principal
 from app.preview import index
 from app.preview.cache import PreviewCache
 from app.preview.service import indexed
+from app.profiling import service as profiling
 from app.services import conversations
 from app.verification import service as verifying
 
@@ -66,20 +67,6 @@ def _ask_model(ai, principal, dataset, purpose, system, user, schema, name, toke
         return json.loads(answer.text)
     except ValueError:
         raise AIRejected("ai_bad_response") from None
-
-
-def _stored_profile(database: Database, principal: Principal, dataset: Row) -> dict | None:
-    from app.profiling import service as profiling_service  # the stored copy only
-
-    with database.session(principal) as db:
-        row = db.one(
-            "select profile from public.dataset_profiles where dataset_id = :id"
-            " and version = :version and content_sha256 = :sha",
-            id=dataset["id"],
-            version=profiling_service.profiling.VERSION,
-            sha=dataset["content_sha256"],
-        )
-    return {"status": "ready", **row["profile"]} if row else None
 
 
 def _run_step(database, principal, cache, build, dataset, sheet, limits, step, profile):
@@ -179,7 +166,7 @@ class Prepared:
             raise AnalystRejected("analyst_bad_sheet")
         self.sheet = sheet
         self.look = matching.reader(IndexSource(path, sheet, sheets[sheet]))
-        self.profile = _stored_profile(database, principal, dataset)
+        self.profile = profiling.have(database, principal, cache, build, dataset)
         self.context = dataset_context.build(dataset, sheets, sheet, self.profile)
         self.columns = sheets[sheet]["columns"]
         self.version = self.context["dataset"]["version"]

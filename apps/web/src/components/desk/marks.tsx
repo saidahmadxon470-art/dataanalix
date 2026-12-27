@@ -97,21 +97,23 @@ export function Weekdays({ rows, words }: { rows: DashboardRow[]; words: DeskWor
   const most = Math.max(...rows.map((row) => row.value ?? 0), 0) || 1;
   const best = rows.reduce((a, b) => ((b.value ?? 0) > (a.value ?? 0) ? b : a), rows[0]);
   return (
-    <ul className="grid h-52 grid-cols-7 gap-1.5 sm:gap-2.5">
+    <ul className="grid min-h-52 grow grid-cols-7 gap-1.5 sm:gap-2.5">
       {rows.map((row) => {
         const share = (row.value ?? 0) / most;
         return (
           <li
             key={row.weekday}
-            className="flex min-w-0 flex-col items-center justify-end gap-1.5"
+            className="flex min-w-0 flex-col items-center gap-1.5"
             title={`${words.weekday(row.weekday!)}: ${words.number(row.value ?? 0)}`}
           >
+            {/* The room above a column and the column share the height, whatever it is. */}
+            <span className="basis-0" style={{ flexGrow: 1 - share }} />
             <span className={`figure text-[0.72rem] whitespace-nowrap ${row === best ? "font-semibold" : "text-muted"}`}>
               {words.short(row.value ?? 0)}
             </span>
             <span
-              className={`w-full max-w-11 rounded-md ${row === best ? "bg-mark" : "bg-mark-soft"}`}
-              style={{ height: `${Math.max(share * 72, 2)}%` }}
+              className={`w-full max-w-11 basis-0 rounded-md ${row === best ? "bg-mark" : "bg-mark-soft"}`}
+              style={{ flexGrow: Math.max(share, 0.03) }}
             />
             <span className={`text-xs ${row === best ? "font-semibold" : "text-muted"}`}>
               <span aria-hidden="true">{words.weekdayShort(row.weekday!)}</span>

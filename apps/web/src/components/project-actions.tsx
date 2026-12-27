@@ -9,6 +9,9 @@ import { Menu } from "./menu";
 /** Edit and delete. Deleting says what goes with the folder and asks again. */
 export function ProjectActions({ project }: { project: Project }) {
   const t = useTranslations();
+  const goes = (
+    [["files", project.datasets], ["charts", project.charts], ["analyses", project.runs]] as const
+  ).flatMap(([what, count]) => (count > 0 ? [t(`datasets.goes.${what}`, { count })] : []));
   return (
     <Menu
       label={t("projects.more")}
@@ -53,13 +56,9 @@ export function ProjectActions({ project }: { project: Project }) {
               <>
                 <p className="mb-4 flex flex-col gap-2 text-sm break-words text-muted">
                   {t("projects.deleteBody", { name: project.name })}
-                  {(project.datasets > 0 || project.charts > 0 || project.runs > 0) && (
+                  {goes.length > 0 && (
                     <strong className="text-red-700">
-                      {t("projects.deleteImpact", {
-                        datasets: project.datasets,
-                        charts: project.charts,
-                        analyses: project.runs,
-                      })}
+                      {t("projects.deleteImpact", { list: goes.join(", ") })}
                     </strong>
                   )}
                 </p>

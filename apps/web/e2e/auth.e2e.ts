@@ -121,7 +121,7 @@ describe("coming back from Google", () => {
   it("says why there is no session, in its own words, and lets the visitor try again", async () => {
     const browser = new Browser("en-US");
     for (const [answer, text] of [
-      ["error=access_denied&error_description=user+denied", "Signing in was cancelled."],
+      ["error=access_denied&error_description=user+denied", "Logging in was cancelled."],
       ["error=server_error&error_description=Database+error+saving+new+user", "did not finish"],
       ["error=access_denied&error_code=signup_disabled", "New accounts cannot be opened"],
       ["", "did not finish"],
@@ -147,7 +147,6 @@ describe("coming back from Google", () => {
 
 describe("signed in", () => {
   const me = new Browser("uz-UZ,uz;q=0.9");
-  let workspaceUrl: string;
   let projectUrl: string;
 
   it("a first sign-in opens an empty dashboard, in the language of the browser", async () => {
@@ -156,7 +155,7 @@ describe("signed in", () => {
     const page = await me.get("/dashboard");
     expect(page.status).toBe(200);
     expect(page.html).toContain("Aziza Karimova");
-    expect(page.html).toContain("Hozircha loyiha yo");
+    expect(page.html).toContain("Savdo faylingizni tashlang");
   });
 
   it("keeps every sign-in cookie out of reach of scripts", () => {
@@ -170,7 +169,7 @@ describe("signed in", () => {
     expect(left).toEqual([]);
   });
 
-  it("creates a first project, and the workspace it needs", async () => {
+  it("creates a first folder", async () => {
     const created = await me.submit("/projects", 'name="projectName"', {
       projectName: "Savdo tahlili",
       description: "Choraklik savdo",
@@ -179,20 +178,16 @@ describe("signed in", () => {
     projectUrl = created.location!;
     expect(projectUrl).toMatch(/^\/projects\/[0-9a-f-]{36}$/);
     expect((await me.get(projectUrl)).html).toContain("Choraklik savdo");
-    expect((await me.get("/dashboard")).html).toContain("Savdo tahlili");
-
-    const projects = await me.get("/projects");
-    workspaceUrl = /href="(\/workspaces\/[0-9a-f-]{36})"/.exec(projects.html)![1];
-    expect((await me.get(workspaceUrl)).html).toContain("Savdo tahlili");
+    expect((await me.get("/projects")).html).toContain("Savdo tahlili");
   });
 
-  it("creates a named workspace", async () => {
-    await me.submit("/projects", 'name="workspaceName"', { workspaceName: "Marketing" });
-    expect((await me.get("/projects")).html).toContain("Marketing");
+  it("leads an old address of a workspace to the folders", async () => {
+    const id = randomUUID();
+    expect((await me.get(`/workspaces/${id}`)).location).toBe("/projects");
   });
 
   it("serves every section of the app", async () => {
-    for (const path of ["/datasets", "/analyst", "/history", "/settings"]) {
+    for (const path of ["/datasets", "/analyst", "/reports", "/history", "/settings"]) {
       const page = await me.get(path);
       expect([path, page.status]).toEqual([path, 200]);
       expect(page.html).toContain('aria-current="page"');
@@ -206,7 +201,7 @@ describe("signed in", () => {
     await me.submit("/settings", 'name="theme"', { locale: "en", theme: "system" });
     const page = await me.get("/settings");
     expect(page.html).toContain('<html lang="en"');
-    expect(page.html).toContain("Account created");
+    expect(page.html).toContain("How you log in");
     expect(page.html).toContain('value="Aziza K."');
     expect(page.html).toContain(email);
   });
@@ -215,13 +210,11 @@ describe("signed in", () => {
     expect((await me.get("/login")).location).toBe("/dashboard");
   });
 
-  it("hides one user's projects and workspaces from another", async () => {
+  it("hides one user's folders from another", async () => {
     const other = new Browser();
     expect((await logIn(other, otherEmail, projectUrl)).location).toBe(projectUrl);
-    for (const path of [projectUrl, workspaceUrl, "/dashboard", "/projects"]) {
-      const page = await other.get(path);
-      expect(page.html).not.toContain("Savdo tahlili");
-      expect(page.html).not.toContain("Marketing");
+    for (const path of [projectUrl, "/dashboard", "/projects"]) {
+      expect((await other.get(path)).html).not.toContain("Savdo tahlili");
     }
   });
 

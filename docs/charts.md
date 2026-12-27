@@ -47,8 +47,8 @@ out is reported under the chart. Box whiskers reach the last value within 1.5 ×
 ## Screens
 
 - `/charts` — saved charts.
-- `/datasets/{id}/charts/new` — the builder: preview first, save when it is right. It starts with the
-  money of sales by the first text column; the money is chosen
+- `/datasets/{id}/charts/new` — the builder: the chart follows every change of a setting by itself, and
+  is saved when it is right. It starts with the money of sales by the first text column; the money is chosen
   [as for a report](reading-files.md#which-column-is-the-money), not as the first column of numbers,
   which is often a price.
 - `/charts/{id}` — reopen, change, save over or as a copy, delete.
@@ -57,14 +57,17 @@ Every chart has a table of the same numbers and downloads as PNG or SVG (made in
 series hidden in the legend stay hidden in the file). Zoom is Ctrl + wheel, so scrolling the
 page over a chart still scrolls the page; long category axes also get a slider.
 
-Colours are a fixed order of eight, checked for colour-blind separation; they are never
-cycled. Four of them are pale on white, which is why the legend, labels and table exist.
+Colours are a fixed order of eight, one set for the light and one for the dark look; they are never
+cycled. `tests/contrast.test.ts` holds them to it: each stands out from its background, and neighbours
+stay apart for people who do not tell red from green or blue from yellow. The legend, the labels and the
+table say the same without colour.
 
-## For dashboards and reports later
+## The desk
 
-`ChartConfig` (API) says what to calculate, `lib/chart-option.ts` turns values into a
-drawing without a browser, and ECharts can render SVG on a server. A dashboard can reuse all
-three; a PDF report would render the same option to SVG. Neither is built.
+The home page and the page of a file draw their own charts (`components/desk/`), without ECharts: one
+line over time, bars and the days of the week, in plain HTML and SVG, so that they are there with the
+page and fit a phone. Their numbers come from `GET /datasets/{id}/dashboard`, by the same engine. The PDF
+report draws its charts itself too (`app/reports/pdf.py`).
 
 ## Speed
 

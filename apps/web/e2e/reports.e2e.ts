@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
@@ -32,9 +32,6 @@ const ONLINE =
   "2026-10-30T09:15:00Z,Choy,100000\n2026-10-31T20:00:00Z,Un,310000\n" +
   "2026-11-15T07:30:00Z,Shakar,13500\n";
 
-/** A page without its scripts, which carry every text that it may show. */
-const seen = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "");
-
 async function prepare(user: typeof owner, rows?: string) {
   await createUser(user.address);
   const access_token = await accessToken(user.address);
@@ -58,9 +55,9 @@ async function prepare(user: typeof owner, rows?: string) {
 async function formPage(browser: Browser, dataset: string, column = "sold_on") {
   for (let attempt = 0; attempt < 100; attempt++) {
     const page = await browser.get(`/datasets/${dataset}/reports/new`);
-    // "Make report" also appears in the page's data while the file is still being read, so wait
+    // The button's text is also in the page's data while the file is still being read, so wait
     // for a column of the file itself.
-    if (page.status === 200 && page.html.includes("Make report") && page.html.includes(column)) {
+    if (page.status === 200 && page.html.includes("Make the report") && page.html.includes(column)) {
       return page;
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -78,8 +75,8 @@ beforeAll(async () => {
   await owner.browser.get(`/api/datasets/${owner.dataset}/preview`);
 });
 afterAll(async () => {
-  if (report) await owner.browser.submit(`/reports/${report}`, "Delete permanently", {});
-  await owner.browser.submit(`/datasets/${owner.dataset}`, "Delete permanently", {});
+  if (report) await owner.browser.submit(`/reports/${report}`, "Delete for good", {});
+  await owner.browser.submit(`/datasets/${owner.dataset}`, "Delete for good", {});
   await deleteUsers([owner.address, other.address]);
 });
 
@@ -87,7 +84,7 @@ describe("reports", () => {
   it("makes a sales report from the form and opens it", async () => {
     const page = await formPage(owner.browser, owner.dataset);
     expect(page.html).toContain("sold_on");
-    const made = await owner.browser.submit(`/datasets/${owner.dataset}/reports/new`, "Make report", {
+    const made = await owner.browser.submit(`/datasets/${owner.dataset}/reports/new`, "Make the report", {
       title: "E2E sales",
       language: "en",
     });
@@ -97,11 +94,12 @@ describe("reports", () => {
 
     const opened = await owner.browser.get(`/reports/${report}`);
     expect(opened.status).toBe(200);
-    expect(opened.html).toContain("E2E sales");
-    expect(opened.html).toContain("Verified");
-    expect(opened.html).toContain("Total sales are 2,100");
-    expect(opened.html).toContain("Highest"); // the numbers preview of the ranking sections
-    expect(opened.html).toContain("Tables show up to 20 rows"); // the limitation wording is filled in
+    const html = seen(opened.html);
+    expect(html).toContain("E2E sales");
+    expect(html).toContain("Every figure was calculated twice, in two different ways, and matched.");
+    expect(html).toContain("Sales came to 2,100: 6 rows, 350 each on average.");
+    expect(html).toContain("The best seller is Apple: 900, or 42.9% of all sales.");
+    expect(html).toContain("Tables show up to 20 rows"); // the limitation wording is filled in
     const list = await owner.browser.get("/reports");
     expect(list.html).toContain("E2E sales");
   });
@@ -126,24 +124,24 @@ describe("reports", () => {
 
     const open = async (values: Record<string, string>) => {
       const url = `/datasets/${dataset}/reports/new`;
-      const made = await owner.browser.submit(url, "Make report", { language: "en", ...values });
+      const made = await owner.browser.submit(url, "Make the report", { language: "en", ...values });
       expect(made.status).toBe(303);
       const html = seen((await owner.browser.get(made.location!)).html);
-      expect(html).toContain("Total sales are 1,115,000"); // 620,000 + 50,000 + 310,000 + 135,000
-      expect(html).toContain("An average day brings 278,750, over the 4 days that have sales.");
+      expect(html).toContain("Sales came to 1,115,000"); // 620,000 + 50,000 + 310,000 + 135,000
+      expect(html).toContain("A day brings 278,750 on average. Days that have sales: 4.");
       expect(html).toContain("310.000 was read as 310000");
       return html;
     };
     const guessed = await open({});
-    expect(guessed).toContain("Partly verified");
+    expect(guessed).toContain("Partly checked");
     expect(guessed).toContain("Please check:");
     expect(guessed).toContain("could be read in more than one way");
     const confirmed = await open({ confirmed: "on" });
-    expect(confirmed).not.toContain("Partly verified");
+    expect(confirmed).not.toContain("Partly checked");
     expect(confirmed).not.toContain("Please check:");
     expect(confirmed).toContain("looked at this and confirmed it");
 
-    await owner.browser.submit(`/datasets/${dataset}`, "Delete permanently", {});
+    await owner.browser.submit(`/datasets/${dataset}`, "Delete for good", {});
   });
 
   it("counts a night sale of a web shop on its day in Tashkent, and says so", async () => {
@@ -154,12 +152,26 @@ describe("reports", () => {
     expect(form).toContain("are told in Tashkent time");
 
     const url = `/datasets/${dataset}/reports/new`;
-    const made = await owner.browser.submit(url, "Make report", { language: "en" });
+    const made = await owner.browser.submit(url, "Make the report", { language: "en" });
     expect(made.status).toBe(303);
     const html = seen((await owner.browser.get(made.location!)).html);
     expect(html).toContain("2026-10-30T09:15:00Z was read as 30.10.2026 14:15:00");
-    expect(html).toContain("The best day was 2026-11-01 with 310,000");
-    await owner.browser.submit(`/datasets/${dataset}`, "Delete permanently", {});
+    expect(html).toContain("The best day: Nov 1, 2026, 310,000.");
+    await owner.browser.submit(`/datasets/${dataset}`, "Delete for good", {});
+  });
+
+  it("reports a chosen month beside the month before it, in Russian", async () => {
+    const url = `/datasets/${owner.dataset}/reports/new`;
+    // The desk leads here with the days it shows, and the form offers them.
+    const form = await owner.browser.get(`${url}?from=2026-02-01&to=2026-02-28`);
+    expect(form.html).toMatch(/<input type="hidden" name="first" value="2026-02-01"/);
+    const fields = Browser.hiddenFields(form.html, "Make the report");
+    const made = await owner.browser.post(url, [...fields, ["language", "ru"]]);
+    expect(made.status).toBe(303);
+    const html = seen((await owner.browser.get(made.location!)).html);
+    expect(html).toContain("Всего продано на 700"); // 300 and 400
+    expect(html).toContain("январь 2026"); // what it is compared with: 100 and 200
+    await owner.browser.submit(made.location!, "Delete for good", {});
   });
 
   it("shows no private row of the file", async () => {

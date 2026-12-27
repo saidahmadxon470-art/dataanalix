@@ -1,9 +1,9 @@
-/** Settings through the web app: profile, preferences, notifications, avatar, deletion. */
+/** Settings through the web app: profile, language and look, picture, devices, deletion. */
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import { accessToken, createUser, deleteUsers, loadKeys, logIn, sql } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
@@ -25,9 +25,6 @@ async function prepare(user: typeof one) {
   await logIn(user.browser, user.address);
 }
 
-/** The page without its scripts, which carry every text of the app. */
-const visible = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "");
-
 const me = async (user: typeof one) =>
   (await fetch(`${API}/me`, { headers: { Authorization: `Bearer ${user.token}` } })).json();
 
@@ -42,14 +39,14 @@ afterAll(async () => {
 });
 
 describe("settings page", () => {
-  it("has the five sections and the account's own details", async () => {
+  it("has its sections and the account's own details", async () => {
     const page = await one.browser.get("/settings");
     expect(page.status).toBe(200);
-    for (const text of ["Profile", "Preferences", "Notifications", "Security", "Privacy and data"]) {
-      expect(page.html).toContain(text);
+    const html = seen(page.html);
+    for (const text of ["Language and appearance", "Login and security", "Your data"]) {
+      expect(html).toContain(text);
     }
-    expect(page.html).toContain(one.address);
-    expect(page.html).toContain("No notifications are sent yet");
+    expect(html).toContain(one.address);
     expect(page.html).not.toContain(one.token);
   });
 
@@ -66,8 +63,22 @@ describe("profile and preferences", () => {
     expect(saved.status).toBeLessThan(400);
     expect((await me(one)).full_name).toBe("Aziza K.");
     const empty = await one.browser.submit("/settings", 'name="fullName"', { fullName: "   " });
-    expect(empty.html).toContain("Enter your name");
+    expect(empty.html).toContain("Type your name");
     expect((await me(one)).full_name).toBe("Aziza K.");
+  });
+
+  it("offers and saves all three languages", async () => {
+    for (const [locale, title] of [
+      ["ru", "Настройки"],
+      ["en", "Settings"],
+      ["uz", "Sozlamalar"],
+    ]) {
+      await one.browser.submit("/settings", 'name="theme"', { locale, theme: "light" });
+      const { html } = await one.browser.get("/settings");
+      expect(html).toContain(`<html lang="${locale}" data-theme="light"`);
+      expect(seen(html)).toContain(`${title}</h1>`);
+      expect((await me(one)).locale).toBe(locale);
+    }
   });
 
   it("saves language and theme on the account, so another device gets them", async () => {
@@ -100,16 +111,6 @@ describe("profile and preferences", () => {
   });
 });
 
-describe("notifications", () => {
-  it("saves the choices", async () => {
-    await two.browser.submit("/settings", 'name="notifyUsage"', { notifyProduct: "on" });
-    const profile = await me(two);
-    expect([profile.notify_product, profile.notify_usage]).toEqual([true, false]);
-    const page = await two.browser.get("/settings");
-    expect(page.html).toContain("Account and security notices");
-  });
-});
-
 describe("avatar", () => {
   it("is stored, shown to its owner only, and removed", async () => {
     const put = await two.browser.request("/api/avatar", {
@@ -139,16 +140,16 @@ describe("security", () => {
     // As Supabase stores an account that had a password before it continued with Google.
     const stored = '{"provider": "email", "providers": ["email", "google"]}';
     sql(`update auth.users set raw_app_meta_data = '${stored}' where email = '${two.address}'`);
-    const shown = visible((await two.browser.get("/settings")).html);
-    expect(shown).toMatch(/Sign-in method<\/dt><dd[^>]*>Google</);
+    const shown = seen((await two.browser.get("/settings")).html);
+    expect(shown).toMatch(/How you log in<\/dt><dd[^>]*>Google</);
     expect(shown.toLowerCase()).not.toContain("password");
   });
 
   it("signs out the other devices, keeps this one, and records it", async () => {
     const elsewhere = new Browser("en-US");
     await logIn(elsewhere, two.address);
-    const done = await two.browser.submit("/settings", "Sign out of other devices");
-    expect(done.html).toContain("Signed out of your other devices");
+    const done = await two.browser.submit("/settings", "Log out on other devices");
+    expect(done.html).toContain("Logged out on your other devices");
     expect((await two.browser.get("/dashboard")).status).toBe(200);
     expect(sql(`select count(*) from auth.sessions where user_id =
       (select id from auth.users where email = '${two.address}')`)).toBe("1");
@@ -165,7 +166,7 @@ describe("account deletion", () => {
       confirmation: "someone@example.test",
     });
     expect(wrong.status).toBeLessThan(400);
-    expect(wrong.html).toContain("What you typed does not match");
+    expect(wrong.html).toContain("What you typed is not the same.");
     expect((await me(doomed)).id).toBeTruthy();
   });
 
@@ -201,16 +202,16 @@ describe("an account without an email, as Telegram gives it", () => {
     }
   });
 
-  it("shows Telegram as the sign-in method and no email", async () => {
-    const shown = visible((await user.get("/settings")).html);
-    expect(shown).toMatch(/Sign-in method<\/dt><dd[^>]*>Telegram</);
-    expect(shown).not.toContain("Your email comes from");
+  it("shows Telegram as the way to log in and no email", async () => {
+    const shown = seen((await user.get("/settings")).html);
+    expect(shown).toMatch(/How you log in<\/dt><dd[^>]*>Telegram</);
+    expect(shown).not.toContain("Email</dt>");
   });
 
   it("is deleted by typing the word shown", async () => {
     const wrong = await user.submit("/settings", 'name="confirmation"', { confirmation: "yes" });
     expect(wrong.html).toContain("Type DELETE to confirm");
-    expect(wrong.html).toContain("What you typed does not match");
+    expect(wrong.html).toContain("What you typed is not the same.");
     const done = await user.submit("/settings", 'name="confirmation"', { confirmation: "DELETE" });
     expect((done.location ?? done.html)).toContain("reason=deleted");
     expect(sql(`select count(*) from auth.users where id = '${id}'`)).toBe("0");

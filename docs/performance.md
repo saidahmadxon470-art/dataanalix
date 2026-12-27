@@ -105,6 +105,20 @@ a check of `is_missing` against `strip()` for every Unicode character) pass.
   A burst of 8 analyses gives 2 results and 6 `503 analysis_busy`; a burst of 8 large uploads gave 4 results and 4 `503` — by design, these are the limits. (Since 2026-12-24 uploads wait for their turn up to half a minute, because the file has been sent already.)
   The 429 seen in an early run was the plan limit of a free user (25 MiB per file), not a performance limit.
 
+## The profile is made by itself
+
+A file's profile (types, empty cells, repeated rows, the least and the most of each column) used to be made
+only when its page about quality was opened. Until then a report left out repeated rows, its form offered no
+months, and the assistant was not told the dates and the amounts of the table. Found by a test on 2026-12-27
+and changed:
+
+- once [the desk](dashboard.md) of a file is complete, its profile is made in the background, on a server
+  that goes on working after its answer (not on Vercel);
+- a report or a question that needs it earlier makes it then, and waits 15 seconds at most. A file of
+  300,000 rows took 3.8 seconds and one of 985,000 rows 12. What is not ready by then is left out;
+- the first and the last day of a file are read straight from its index, so the months of a report are
+  there at once.
+
 ## AI (no provider was called)
 
 An answered question costs two model calls (plan, then explanation); confirming a plan costs one; a clarification costs one. Prompt sizes

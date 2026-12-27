@@ -1,8 +1,8 @@
 # AI integration (Phase 13)
 
-The foundation only: a provider adapter, a service that limits and records calls, and a
-connection check. There is **no AI chat, planner or analyst** yet (later phases); nothing in the
-product pretends otherwise.
+How the site speaks to a model: an adapter for each kind of host, a service that limits and records
+calls, and a connection check. What is asked, and what is done with the answers, is in
+[analyst.md](analyst.md) and [reports.md](reports.md).
 
 ## Layers
 
@@ -34,7 +34,8 @@ Optional: `OPENAI_BASE_URL` (https only; plain http only to this machine), `AI_T
 `AI_MAX_RETRIES` (2), `AI_MAX_INPUT_CHARS` (20000), `AI_MAX_OUTPUT_TOKENS` (1000),
 `AI_REQUESTS_PER_MINUTE` (20 per user). The last four are technical guards against loops and
 runaway cost, not product quotas. When a setting that the chosen provider needs is missing, the API
-refuses to start and names it (never a value).
+refuses to start and names it (never a value). Spaces around a value are ignored: a key that is pasted
+often brings one along.
 
 ### An open model
 
@@ -74,10 +75,14 @@ OPEN_MODEL_REASONING=...   # optional: how much it may think first, in the host'
 ### Several models, one after another
 
 `OPEN_MODEL_NAME` may name several models of one host, separated by commas. They are asked in that order:
-when one is busy, too slow or out of its allowance, the next one gets the question, and the one that
-failed rests for a while (`app/ai/several.py`). `name@low` gives one of them another setting for how much
-it thinks. Every model's answer goes through the same checks, so a weaker model can give fewer answers but
-not wrong numbers.
+when one is busy or out of its allowance, the next one gets the question, and the one that failed rests
+for a while (`app/ai/several.py`). `name@low` gives one of them another setting for how much it thinks.
+
+At a host that is free of charge, a slow model is not waited for alone: after 5 seconds the next one is
+asked as well, and whoever is ready first answers. An answer always comes from one model as it is; answers
+are never mixed. Each goes through the same checks, so that a wrong number is caught whoever wrote it. What
+the checks cannot catch is a question that was understood wrongly, and there a weaker model errs more often
+([the exam](ml-lab.md#the-exam-of-a-shop-owners-questions)): so the best one comes first.
 
 ### Google's free service
 
@@ -127,9 +132,10 @@ models, for trying the screens without a key.
 Automated tests use fake servers and a fake provider only.
 
 - **An open model:** two models at one host, Google, answered 314 requests about invented tables
-  on 2026-12-25 ([results](ml-lab.md#the-exam-at-a-free-host)). DeepInfra and Fireworks were not asked:
-  their addresses and words follow their documentation.
+  on 2026-12-25 ([results](ml-lab.md#the-exam-at-a-free-host)), and three took the exam of a shop owner's
+  105 questions by 2026-12-27 ([results](ml-lab.md#the-exam-of-a-shop-owners-questions)). DeepInfra and
+  Fireworks were not asked: their addresses and words follow their documentation.
 - **OpenAI: no answer yet.** It refused 30 requests on 2026-12-18 because the account was empty, so the
   shapes of requests and answers follow the published reference.
 
-A key and "Test connection" in Settings confirm one host and one model.
+A key and "Check the connection" in Settings confirm one host and one model.

@@ -12,6 +12,9 @@ const decode = (text: string) =>
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
 
+/** What a page shows: without its scripts, which carry every text of the app. */
+export const seen = (html: string) => decode(html.replace(/<script[\s\S]*?<\/script>/g, ""));
+
 export type PageResult = { status: number; location: string | null; html: string; url: string };
 
 export class Browser {

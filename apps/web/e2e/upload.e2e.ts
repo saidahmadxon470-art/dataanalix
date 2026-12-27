@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import {
   accessToken,
   createUser,
@@ -51,7 +51,7 @@ afterAll(async () => {
 });
 
 const remove = (browser: Browser, id: string) =>
-  browser.submit(`/datasets/${id}`, "Delete permanently");
+  browser.submit(`/datasets/${id}`, "Delete for good");
 
 const LARGE = "region,sales\n" + "Tashkent,120\n".repeat(950_000);
 let dataset = "";
@@ -247,11 +247,13 @@ describe("cleaning through the web app", () => {
     const copy = await owner.browser.get(`/api/datasets/${version.id}/file`);
     expect(copy.html.replace(/^﻿/, "")).toBe("city,sales\nBuxoro,10\nNamangan,\n");
 
-    const original = (await owner.browser.get(`/datasets/${id}`)).html;
-    expect(original).toContain("Cleaned versions");
+    const about = async (id: string) =>
+      seen((await owner.browser.get(`/datasets/${id}?tab=about`)).html);
+    const original = await about(id);
+    expect(original).toContain("Cleaned copies");
     expect(original).toContain("Clean (cleaned)");
-    expect((await owner.browser.get(`/datasets/${version.id}`)).html).toContain("Cleaned from");
-    expect((await owner.browser.get("/history")).html).toContain("Data cleaning");
+    expect(await about(version.id)).toContain("Cleaned from:");
+    expect(seen((await owner.browser.get("/history")).html)).toContain("Data cleaning");
   });
 
   it("refuses guests, other sites and other users", async () => {

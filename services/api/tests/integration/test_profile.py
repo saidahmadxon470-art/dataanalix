@@ -46,13 +46,22 @@ def test_user_updates_only_their_own_profile(api, make_user):
     assert api.get("/api/v1/me", headers=alice.headers).json()["full_name"] == "Alice"
 
 
+@pytest.mark.parametrize("locale", ["en", "uz", "ru"])
+def test_every_language_of_the_site_can_be_chosen(api, make_user, locale):
+    user = make_user(data={"locale": locale})
+    assert api.get("/api/v1/me", headers=user.headers).json()["locale"] == locale
+    for chosen in ("en", locale):
+        saved = api.patch("/api/v1/me", json={"locale": chosen}, headers=user.headers)
+        assert (saved.status_code, saved.json()["locale"]) == (200, chosen)
+
+
 @pytest.mark.parametrize(
     "body",
     [
         {},
         {"full_name": None},
         {"full_name": " "},
-        {"locale": "ru"},
+        {"locale": "fr"},
         {"email": "new@example.test"},
         {"id": "00000000-0000-0000-0000-000000000000", "full_name": "x"},
     ],

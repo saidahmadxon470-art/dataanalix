@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import {
   accountsOf, admin, askForCode, createUser, deleteUsers, loadKeys, logIn, needStandIn, newPerson, sql,
 } from "./support"; // fmt: skip
@@ -37,7 +37,8 @@ afterAll(async () => {
 
 describe("accounts by invitation only", () => {
   it("says so on the login page", async () => {
-    expect((await new Browser("en-US").get("/login")).html).toContain("limited beta");
+    const { html } = await new Browser("en-US").get("/login");
+    expect(seen(html)).toContain("open to invited people for now");
   });
 
   it("opens an account only for someone who was invited", async () => {
@@ -52,7 +53,7 @@ describe("accounts by invitation only", () => {
       "/auth/callback?error=server_error&error_description=Database+error+saving+new+user";
     const guest = new Browser("en-US");
     const page = await guest.get((await guest.get(back)).location!);
-    expect(page.html).toContain("the beta is by invitation");
+    expect(page.html).toContain("This account was not invited.");
   });
 
   it("knows someone in Telegram by their username", async () => {
@@ -61,7 +62,8 @@ describe("accounts by invitation only", () => {
     const uninvited = await askForCode(guest, olim, "/datasets");
     const refused = await uninvited.type(uninvited.code);
     expect(refused.location).toBe("/login?problem=invitation&next=%2Fdatasets");
-    expect((await guest.get(refused.location!)).html).toContain("the beta is by invitation");
+    const told = seen((await guest.get(refused.location!)).html);
+    expect(told).toContain("This account was not invited.");
     expect(accountsOf(olim)).toEqual([]);
 
     sql(`insert into private.beta_invites (invitee) values ('${olimInvite}')`);
@@ -79,15 +81,22 @@ describe("accounts by invitation only", () => {
 
 describe("first use, help and feedback", () => {
   it("guides a user with no data", async () => {
-    const page = await browser.get("/dashboard");
-    expect(page.html).toContain("No POS or ERP connection is needed");
+    const html = seen((await browser.get("/dashboard")).html);
+    expect(html).toContain("Drop in your sales file");
+    expect(html).toContain("Where do I get the file?");
   });
 
-  it("explains files, limits and known limitations", async () => {
+  it("explains files, limits, privacy and what is missing", async () => {
     const page = await browser.get("/help");
     expect(page.status).toBe(200);
-    for (const text of ["CSV (UTF-8)", "25 MB", "known limitations", "not used to train"]) {
-      expect(page.html).toContain(text);
+    const html = seen(page.html);
+    for (const text of [
+      "Excel (.xlsx) and CSV",
+      "25 MB",
+      "What does it not do yet?",
+      "We never use your files to train AI.",
+    ]) {
+      expect(html).toContain(text);
     }
   });
 
@@ -97,7 +106,7 @@ describe("first use, help and feedback", () => {
       message: "  ",
       mayContact: "no",
     });
-    expect(empty.html).toContain("Write a short message first");
+    expect(empty.html).toContain("Write something first.");
     const sent = await browser.submit("/feedback", 'name="message"', {
       category: "problem",
       message: "The chart did not open",

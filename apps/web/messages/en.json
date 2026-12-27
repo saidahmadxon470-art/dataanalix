@@ -28,7 +28,6 @@
   "common": {
     "close": "Close",
     "retry": "Try again",
-    "viewAll": "View all",
     "skipToContent": "Skip to content"
   },
   "fields": {
@@ -52,7 +51,7 @@
   },
   "messages": {
     "saved": "Saved.",
-    "otherSessionsEnded": "Signed out of your other devices.",
+    "otherSessionsEnded": "Logged out on your other devices.",
     "feedbackSent": "Thank you. Your message was saved."
   },
   "validation": {
@@ -382,7 +381,6 @@
     "versionDeleted": "its file has been deleted",
     "runResult": "Rows before: {before}, after: {after}. Cells changed: {cells}.",
     "madeFrom": "Cleaned from:",
-    "deleteVersions": "{count, plural, one {Its cleaned copy is deleted too.} other {Its # cleaned copies are deleted too.}}",
     "suggested": "What we found",
     "addSuggested": "Mend: {step}",
     "suggestionWhy": {
@@ -417,7 +415,6 @@
     "deleteConfirm": "Delete the chart",
     "sheet": "Sheet",
     "type": "Kind of chart",
-    "typeUnavailable": "The file has no columns for this kind.",
     "columnNumber": "Column {number}",
     "xAxis": "Along the bottom",
     "yAxis": "Up the side",
@@ -557,7 +554,6 @@
     "sortName": "Name",
     "sourceLine": "{type}, from {dataset}",
     "sourceNotReady": "The file is not ready",
-    "inProject": "Charts",
     "typeLabel": "Kind of chart",
     "again": "Try again",
     "hideTable": "Hide the table",
@@ -688,10 +684,8 @@
     "lang_en": "English",
     "lang_uz": "Uzbek",
     "noneTitle": "No articles yet",
-    "none": "Write the first one, or load the starter set (docs/knowledge.md says how).",
+    "none": "Write the first one, or load the starter set (docs/knowledge-base.md says how).",
     "entryLine": "{category}, {language}, version {n}",
-    "notLive": "The AI does not use it",
-    "liveVersion": "The AI uses version {n}",
     "createTitle": "New article",
     "createIntro": "Write it in your own words and say where it comes from. It stays a draft until a second person checks it.",
     "field_slug": "Short name",
@@ -739,7 +733,6 @@
     "changeNote": "What changed",
     "source": "Source",
     "flagsTitle": "Found by the automatic check",
-    "flags_none": "Nothing wrong was found.",
     "flag_override_instructions": "Tries to cancel the rules of the AI",
     "flag_role_takeover": "Tries to give the AI another role",
     "flag_prompt_markers": "Holds marks of commands to an AI",
@@ -773,7 +766,6 @@
     "event_entry_archived": "The article was put in the archive",
     "event_restored": "The article was brought back",
     "entryArchived": "This article is in the archive.",
-    "entryNotFound": "There is no such article.",
     "selfReviewHint": "You wrote this version, so someone else must check it.",
     "saved": "Saved.",
     "lang_ru": "Russian"
@@ -1123,7 +1115,7 @@
     "delete": "Delete the file",
     "deleteTitle": "Delete this file?",
     "deleteBody": "“{name}” and everything made from it will be deleted for good. This cannot be undone.",
-    "deleteImpact": "With it go: {versions} cleaned copies, {charts} charts, {analyses} calculations, {conversations} conversations and {reports} reports.",
+    "deleteImpact": "With it go: {list}.",
     "deleteConfirm": "Delete for good",
     "cleaned": "Cleaned",
     "original": "Original",
@@ -1145,7 +1137,15 @@
     "sourceMissing": "The original file was deleted.",
     "rename": "Rename",
     "renameTitle": "Rename the file",
-    "save": "Save"
+    "save": "Save",
+    "goes": {
+      "versions": "{count, plural, one {# cleaned copy} other {# cleaned copies}}",
+      "charts": "{count, plural, one {# chart} other {# charts}}",
+      "analyses": "{count, plural, one {# calculation} other {# calculations}}",
+      "conversations": "{count, plural, one {# conversation} other {# conversations}}",
+      "reports": "{count, plural, one {# report} other {# reports}}",
+      "files": "{count, plural, one {# file} other {# files}}"
+    }
   },
   "history": {
     "title": "Calculation log",
@@ -1246,7 +1246,7 @@
     "delete": "Delete the folder",
     "deleteTitle": "Delete this folder?",
     "deleteBody": "“{name}” and everything in it will be deleted for good.",
-    "deleteImpact": "With it go: {datasets} files, {charts} charts and {analyses} calculations. This cannot be undone.",
+    "deleteImpact": "With it go: {list}. This cannot be undone.",
     "deleteConfirm": "Delete for good",
     "chartsIn": "Saved charts",
     "chartCount": "{count, plural, one {# chart} other {# charts}}",
@@ -1258,8 +1258,6 @@
     "apply": "Search",
     "reset": "Show all",
     "sortBy": "Order",
-    "newestFirst": "Newest first",
-    "oldestFirst": "Oldest first",
     "noMatchTitle": "Nothing found",
     "noMatchBody": "Try another word or show everything.",
     "results": "{from}–{to} of {total}",
@@ -1293,12 +1291,9 @@
       "share": "Share",
       "total": "Total",
       "name": "Name",
-      "value": "Value",
       "change": "Change",
       "highest": "The most",
       "lowest": "The least",
-      "before": "Before",
-      "after": "After",
       "difference": "Difference",
       "different": "Different values",
       "repeated": "Repeated rows",
@@ -1314,14 +1309,10 @@
       "median": "Median",
       "filled": "Filled in",
       "empty": "Empty",
-      "earliest": "Earliest",
-      "latest": "Latest",
       "mostOften": "Most often",
-      "deviation": "Standard deviation",
       "quarterLow": "A quarter is below",
       "quarterHigh": "A quarter is above",
-      "points": "Points",
-      "others": "Others"
+      "points": "Points"
     },
     "unreadable": "This result was kept in an older form and cannot be shown here."
   },

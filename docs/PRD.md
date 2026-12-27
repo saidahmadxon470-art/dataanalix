@@ -45,7 +45,7 @@ workspace. Out of scope: file upload, analysis, AI, payments, advanced dashboard
 ## Phase 5 scope (done)
 
 English (default) and Uzbek across the interface and emails, a visible language selector,
-and locale-aware formatting. See [i18n.md](i18n.md).
+and locale-aware formatting. See [i18n.md](i18n.md). Russian was added on 2026-12-27.
 
 ## Phase 2 working defaults
 
@@ -56,7 +56,7 @@ Chosen by the lead engineer at the owner's request. Change them here if they are
 | Accounts | One user per account; no team workspaces yet |
 | Sign-in | Supabase Auth with Google or a Telegram code (first planned with email and password) |
 | Files | CSV and Excel (.xlsx), up to 50 MB each, 500 MB per user |
-| Interface languages | English (default) and Uzbek since Phase 5 (first planned as Uzbek first); keep UI text out of components |
+| Interface languages | English (default) and Uzbek since Phase 5 (first planned as Uzbek first), Russian since 2026-12-27; keep UI text out of components |
 | Privacy | Each user sees only their own data; dataset contents are not sent to any AI provider |
 | Where Phase 2 is developed | Local Supabase first; no hosted project or paid plan without the owner's approval |
 

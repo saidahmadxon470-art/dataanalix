@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
@@ -55,7 +55,7 @@ beforeAll(async () => {
 afterAll(async () => {
   const page = await owner.browser.get("/datasets");
   for (const [, id] of page.html.matchAll(/href="\/datasets\/([0-9a-f-]{36})"/g)) {
-    await owner.browser.submit(`/datasets/${id}`, "Delete permanently");
+    await owner.browser.submit(`/datasets/${id}`, "Delete for good");
   }
   await deleteUsers([owner.address, other.address]);
 });
@@ -63,27 +63,26 @@ afterAll(async () => {
 describe("verification on a run's page", () => {
   it("has nothing verified before anyone has checked it", async () => {
     expect(run).toMatch(/^[0-9a-f-]{36}$/);
-    const { html } = await owner.browser.get(`/history/${run}`);
-    expect(html).toContain("Verification details");
-    expect(html).toContain("This result has not been checked independently.");
-    expect(html).not.toContain("Verified</span>");
+    const html = seen((await owner.browser.get(`/history/${run}`)).html);
+    expect(html).toContain("How it was checked");
+    expect(html).toContain("This result was not calculated a second time.");
+    expect(html).not.toContain("Checked</span>");
   });
 
   it("checks the run again from the file and shows how, with every check", async () => {
-    const done = await owner.browser.submit(`/history/${run}`, "Verify again");
+    const done = await owner.browser.submit(`/history/${run}`, "Check again");
     expect(done.status).toBeLessThan(400);
-    const { html } = await owner.browser.get(`/history/${run}`);
-    expect(html).toContain("Verified");
-    expect(html).toContain("How it was checked");
-    expect(html).toContain("Traceability");
-    expect(html).toContain("Second calculation");
-    expect(html).toContain("Totals and groups");
-    expect(html).not.toContain("Verification failed");
+    const html = seen((await owner.browser.get(`/history/${run}`)).html);
+    expect(html).toContain("Checked</span>");
+    expect(html).toContain("A separate program, without any AI, read your file again");
+    expect(html).toContain("Second calculation: totals by group");
+    expect(html).toContain("Fingerprint of the file");
+    expect(html).not.toContain("Did not pass the check");
   });
 
   it("keeps earlier checks when it is verified again", async () => {
-    await owner.browser.submit(`/history/${run}`, "Verify again");
-    const { html } = await owner.browser.get(`/history/${run}`);
+    await owner.browser.submit(`/history/${run}`, "Check again");
+    const html = seen((await owner.browser.get(`/history/${run}`)).html);
     expect(html).toContain("Earlier checks");
   });
 

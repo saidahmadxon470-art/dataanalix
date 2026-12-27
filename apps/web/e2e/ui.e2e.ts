@@ -1,4 +1,4 @@
-/** Phase 24: every main page, in both languages and both themes, for a new user and a guest. */
+/** Every main page, in all languages and themes, for a new user and a guest. */
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import { createUser, deleteUsers, loadKeys, logIn } from "./support";
 const address = `e2e-${randomUUID()}@example.test`;
 const PAGES = [
   "/dashboard", "/projects", "/datasets", "/charts", "/analyst", "/reports", "/history",
-  "/usage", "/settings",
+  "/usage", "/settings", "/help", "/feedback",
 ]; // fmt: skip
 const user = new Browser("en-US");
 
@@ -31,7 +31,7 @@ afterAll(async () => {
   await deleteUsers([address]);
 });
 
-async function setLook(locale: "en" | "uz", theme: "light" | "dark" | "system") {
+async function setLook(locale: "en" | "uz" | "ru", theme: "light" | "dark" | "system") {
   await user.submit("/settings", 'name="theme"', { locale, theme });
 }
 
@@ -39,6 +39,7 @@ async function setLook(locale: "en" | "uz", theme: "light" | "dark" | "system") 
 describe.skipIf(process.env.API_DOWN === "1").each([
   ["en", "light"],
   ["uz", "dark"],
+  ["ru", "system"],
 ] as const)("pages in %s with the %s theme", (locale, theme) => {
   beforeAll(() => setLook(locale, theme));
 

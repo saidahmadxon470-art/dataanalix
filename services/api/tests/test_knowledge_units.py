@@ -130,6 +130,8 @@ def test_ranking_orders_by_relevance_and_prefers_the_asked_language():
     assert found[0]["slug"] == "joins"
     assert retrieval.detect_language("Jami savdo qancha?") == "uz"
     assert retrieval.detect_language("What is the total sales?") == "en"
+    assert retrieval.detect_language("Какие товары продаются лучше всего?") == "ru"
+    assert retrieval.detect_language("Қайси маҳсулот кўп сотилди?") == "uz"
 
 
 def test_shown_hides_internal_fields_and_limits_body():

@@ -325,6 +325,15 @@ def test_the_whole_way_from_the_link_to_the_person(api, telegram, secret):
     assert api.get(f"{V1}/userinfo", headers=bearer).status_code == 401  # once
 
 
+@pytest.mark.parametrize(
+    ("locale", "words"),
+    [("uz", "Kirish kodingiz"), ("ru", "Код для входа"), ("en", "Your sign-in code")],
+)
+def test_the_code_is_told_in_the_language_of_the_page(api, telegram, secret, locale, words):
+    text = press_start(api, telegram, secret, locale=locale, language_code="de")
+    assert words in text and digits_in(text)
+
+
 def test_wrong_and_old_codes_are_explained(api, telegram, secret):
     digits = digits_in(press_start(api, telegram, secret, locale="en"))
     wrong = api.post(f"{V1}/code", json={"secret": secret, "code": other_than(digits)})
@@ -355,6 +364,8 @@ def test_other_messages_get_help_in_the_language_of_the_person(api, telegram):
     assert "login page" in telegram.press("/start")
     assert "login page" in telegram.press("/start uz-short", id=7002)
     assert "kirish sahifasida" in telegram.press("salom", id=7003, language_code="uz")
+    assert "странице входа" in telegram.press("привет", id=7004, language_code="ru-RU")
+    assert "login page" in telegram.press("hallo", id=7005, language_code="de")
 
 
 def test_groups_bots_and_floods_get_no_answer(api, telegram):

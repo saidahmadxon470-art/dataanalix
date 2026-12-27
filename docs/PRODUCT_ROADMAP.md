@@ -81,9 +81,9 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 | --- | --- |
 | Wrong totals and wrong conclusions in the sales report, and local shop files read as they are | Approved and built on 2026-12-25 ([reading-files.md](reading-files.md)) |
 | Names in a question looked for in the table, and asked about when they are not there; since 2026-12-26 also when the table has them in another language | Approved and built on 2026-12-25 ([analyst](analyst.md#names-in-a-question)) |
-| An exam of a shop owner's questions, in both Uzbek alphabets and Russian | Approved and built on 2026-12-26 ([the exam](ml-lab.md#the-exam-of-a-shop-owners-questions)); it is being taken ([how far](ml-lab.md#how-far-it-is)) |
+| An exam of a shop owner's questions, in both Uzbek alphabets and Russian | Approved and built on 2026-12-26 ([the exam](ml-lab.md#the-exam-of-a-shop-owners-questions)); all three models have taken it ([results](ml-lab.md#how-far-it-is)) |
 | What was counted, in one line above each result of an AI answer | Approved and built on 2026-12-27 ([analyst](analyst.md#what-was-counted)) |
-| The numbers of an AI answer in plain words, instead of our engine's "totals" and "column 5" | Next, before AI is switched on |
+| The numbers of an AI answer in plain words, instead of our engine's "totals" and "column 5" | Built on 2026-12-27, on the page of an answer and in the calculation log |
 | A word of the question that the table has and the plan forgot: the person is asked | After that |
 | Two or three real files of shop owners, with permission and without customers' names | Now, by the owner |
 | The sales report right after an upload, and profit | Now |

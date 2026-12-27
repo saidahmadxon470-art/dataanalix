@@ -43,12 +43,15 @@ describe("the page for the code", () => {
     expect(page.html).not.toContain(browser.cookies.get("dataanalix-telegram"));
   });
 
-  it("speaks the language of the page, and so does the bot", async () => {
-    const browser = new Browser("uz-UZ,uz;q=0.9");
-    const page = await browser.get((await browser.get("/auth/telegram")).location!);
-    expect(page.html).toContain("Bot yuborgan 6 xonali kodni yozing.");
-    expect(linkOn(page.html)).toContain("start=uz-");
-    expect(await press(linkOn(page.html), meet("Lola"))).toContain("Kirish kodingiz:");
+  it.each([
+    ["uz", "Bot yuborgan 6 xonali kodni yozing.", "Kirish kodingiz:"],
+    ["ru", "Введите 6-значный код, который пришлёт бот.", "Код для входа:"],
+  ])("speaks %s when the page does, and so does the bot", async (locale, page, message) => {
+    const browser = new Browser(locale);
+    const { html } = await browser.get((await browser.get("/auth/telegram")).location!);
+    expect(html).toContain(page);
+    expect(linkOn(html)).toContain(`start=${locale}-`);
+    expect(await press(linkOn(html), meet("Lola"))).toContain(message);
   });
 
   it("opened without the button, says so instead of showing a link that cannot work", async () => {
@@ -109,12 +112,12 @@ describe("typing the code", () => {
     const guest = meet("Guest");
     const { code, type } = await askForCode(browser, guest);
     for (const incomplete of ["", "12", "abcdef", `${code}1`]) {
-      expect(alert((await type(incomplete)).html)).toContain("That code is not right");
+      expect(alert((await type(incomplete)).html)).toContain("The code is not right.");
     }
     for (let i = 1; i <= 5; i++) {
       const page = await type(otherThan(code));
       expect(page.status).toBe(200);
-      expect(alert(page.html)).toContain(i < 5 ? "That code is not right" : "no longer works");
+      expect(alert(page.html)).toContain(i < 5 ? "The code is not right." : "no longer works");
       expect(page.html).toContain(`value="${otherThan(code)}"`);
     }
     expect(alert((await type(code)).html)).toContain("This code no longer works");

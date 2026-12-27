@@ -266,19 +266,57 @@ prints what was asked, planned, calculated and said where it did not pass.
 
 ### How far it is
 
-**The smaller model has finished, the bigger one has not.** The free host is so busy that it refuses most
-of Gemma 4 31B's questions. On 2026-12-26, eleven in the evening:
+All three models have finished (2026-12-27), and every answer that did not pass was read by hand; of
+Gemma 4 31B all 105 answers were read.
 
-| | Answered, of 105 | Passed | Uzbek | Uzbek, Cyrillic | Russian |
-| --- | --- | --- | --- | --- | --- |
-| Gemma 4 31B | 49 | 45 | 19 of 20 | 10 of 13 | 16 of 16 |
-| Gemma 4 26B A4B | 105 | 78 | 25 of 35 | 25 of 35 | 28 of 35 |
-| Gemma 4 31B with the product as it was before these changes | 8 | 5 | | | |
+| Model, at Google's free host | Passed, of 105 | Uzbek | Uzbek, Cyrillic | Russian | The right number | An answer, half of the time within |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Gemini 3.5 Flash-Lite** | **99** | 33 of 35 | 33 of 35 | 33 of 35 | 101 | 2 seconds |
+| Gemma 4 31B | 95 | 32 of 35 | 30 of 35 | 33 of 35 | 97 | 31 seconds |
+| Gemma 4 26B A4B | 78 | 25 of 35 | 25 of 35 | 28 of 35 | 87 | 5 seconds |
 
-Both were judged by the same rule. The judge first gave the smaller model 77: it did not see the total
-that the page shows above the groups, and one right answer rests on it.
+- Both Gemmas were asked with the product as it was before [the changes that the exam
+  brought](#what-the-exam-changed); Flash-Lite, a day later, with those changes. So its lead is partly
+  ours, and for it the exam was no longer quite unseen. In practice it passed 69 of 69.
+- The time is for one request, and most questions need two. Gemma 4 31B is not slow by itself: the free
+  host gives it little room, and refused most requests at first.
+- Every one of the 315 answers was in the language and the letters of its question.
+- **Flash-Lite and both Gemmas are asked by the site at home** ([in turn](ai.md#several-models-one-after-another)),
+  Flash-Lite first. It is not an open model: it can be rented, but not taken home and trained.
 
-What the smaller model missed, each answer read by hand:
+What the person got where Flash-Lite did not pass:
+
+| What the person got | Of 105 |
+| --- | --- |
+| a wrong answer that looks right: all goods sold on credit, given for the telephones among them, in all three ways of writing | 3 |
+| the right numbers in the table, and its words withheld because of a number that is not in the results | 2 |
+| sales of each day and of an average day, when asked "how is it going?", and not whether they grow | 1 |
+
+And where Gemma 4 31B did not pass:
+
+| What the person got | Of 105 |
+| --- | --- |
+| a wrong answer that looks right: the same three about telephones, and once the average sale for the average day | 4 |
+| the right numbers in the table, and its words withheld: two with "минг" (thousand) behind a number that is whole already, one with a number out of nowhere | 3 |
+| the right day and its words withheld by a mistake of our own check | 2 |
+| no answer: a comparison that forgot to say which column has the dates | 1 |
+
+Six of these ten are mended by what we changed afterwards: the average day, the two texts with a word too
+many, the two days, and the comparison without its dates.
+
+- **The telephones are the mistake that all three make.** The question was how many telephones were sold on
+  credit; the table also has cases and headphones, and a column that says which is which. The model is not
+  told what stands in a column, so it cannot know that "telephone" is a word of the table. The page
+  [says what was counted](analyst.md#what-was-counted) above the number ("Товар: all"), and that is all
+  that helps so far.
+- Right numbers can have clumsy words. Among the answers that passed: "10 604 000 суммада", "sold for the
+  sum of 61" said of 61 pieces, a stray bracket or apostrophe, and an answer to "how is it going?" that names
+  two single days. The judge looks for the right number and the right language, not for good style.
+- Asked why profit fell in December, Gemma 4 31B said in Uzbek by how much it fell, and not that the
+  month was not over yet.
+
+What the smaller Gemma missed. The judge first gave it 77: it did not see the total that the page shows
+above the groups, and one right answer rests on it.
 
 | What the person got | Of 105 |
 | --- | --- |
@@ -297,28 +335,18 @@ What the smaller model missed, each answer read by hand:
   shape that we ask for. At this host the bigger model is held to the shape and cannot do that. An
   eleventh was withheld by a mistake of our own check, told below.
 
-What the bigger one shows so far:
+What the product gained before and during the exam, as the bigger Gemma showed it:
 
 - "На сколько продали чая?" (how much did tea sell for) gave 1 008 000 before, because only the goods with
   a Russian name were counted, and nothing told the person so. Now it gives 1 632 000, the whole.
-- Of six Russian questions one was answered in Uzbek before and one in English. Now all 16 are in
-  Russian.
-- What it missed:
-  - Twice, in Cyrillic, it put "минг" (thousand) behind a number that was whole already: "6 660 000 минг
-    сўм". Our check of the numbers saw it, so the person gets the right number from the table and no text.
-  - "Did sales grow in November compared with October?" It forgot to say which column has the dates, and
-    there was no answer. The same question in Russian was answered.
-  - **"How much do we sell on an average day?" got 45 599 in Cyrillic, which is the average sale**; an
-    average day has 244 629. The arithmetic was right, so neither of our checks could see it. Of its 49
-    answers it is the only one that is wrong and looks right.
-- In Latin letters the same question got 244 629, in Russian 244 630 (it is 244 629.41). But 31B had to
-  divide the total by the 85 days itself, because our engine gave no average of days then. The check
-  withholds what is not in the results; it let this number pass only because one day with 244 000 is
-  close to it.
+- Of six Russian questions one was answered in Uzbek before and one in English. Now all are in Russian.
+- **"How much do we sell on an average day?" got 45 599 in Cyrillic, which is the average sale**; an
+  average day has 244 629. The arithmetic was right, so neither of our checks could see it. In Latin
+  letters and in Russian it was right, but the model had to divide the total by the 85 days itself: our
+  engine gave no average of days then.
 - **Our own check was wrong once.** "The best day was 04.12.2026" was withheld although it was right: the
   check knew the days of the results only as `2026-12-04`, and here the table's own way of writing them
-  stood in the results. Corrected on the same day. The exam goes on with the copy of the product that has
-  the mistake, and will be told as it comes out; what the correction changes will be told apart.
+  stood in the results. Corrected on the same day.
 
 ### What the exam changed
 

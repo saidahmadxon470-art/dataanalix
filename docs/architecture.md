@@ -41,15 +41,17 @@ Supabase Auth issues tokens; the API verifies them with the public keys.
 
 ## Web interface
 
-- Design tokens (colour, radius) are in `apps/web/src/app/globals.css`. Light theme with a
-  dark sidebar.
+- Design tokens (colour, radius, translucent panes) are in `apps/web/src/app/globals.css`, with a
+  light and a dark set.
+- Five places in the menu, in the words of a shop: Home, Files, AI assistant, Reports, Settings. What an
+  analyst needs besides (chart builder, calculation log, knowledge base, exams, usage) is folded under
+  "For analysts", and is a tap away on the page of a file.
 - Shared components are in `apps/web/src/components`; the frame around signed-in pages is
   `components/shell`. Pages are Server Components; client code is limited to forms, the
   dialog, the menus and the retry button.
 - Menus and the mobile drawer use the browser's `popover`, the dialog uses `<dialog>`, icons
   are inline SVG. No UI or icon package.
-- Text is in `apps/web/messages`, in English and Uzbek ([i18n.md](i18n.md)).
-
+- Text is in `apps/web/messages`, in Uzbek, Russian and English ([i18n.md](i18n.md)).
 - List pages keep their search, filters and page in the address (a plain GET form), so they
   work without a script and can be reloaded; the API checks every value
   ([workspace.md](workspace.md)).

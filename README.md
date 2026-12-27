@@ -1,36 +1,43 @@
 # DATAANALIX
 
-AI-powered data analytics platform. **Current state: Phase 20 (reports).**
-Users sign in with Google or a Telegram code, create workspaces and projects, upload CSV and Excel files,
-browse their rows with search and sorting, see a profile of each file (missing values, duplicate
-rows, column statistics, quality findings), clean them into new versions (the original is never
-changed), and download or delete them. Files are read the way shops write them: titles, totals,
-`52 000,00 so'm`, a sheet for each month ([how](docs/reading-files.md)). They can draw charts from them (bar, line, area, pie,
-scatter, histogram, box plot, correlation and more), save those and export them as PNG or SVG
-([charts](docs/charts.md)). The API also calculates analyses (statistics, grouping, trends,
-outliers, correlation; see [API](docs/api.md#analysis)); tables of those have no screen yet.
-Projects can be renamed and deleted (after a confirmation that says what goes with them),
-and projects, datasets, charts and the analysis history can be searched, filtered, sorted and
-paged; every stored result can be reopened, and the dashboard shows recent activity
-([workspace](docs/workspace.md)). The server can connect to an AI provider (OpenAI, or an open model at a host of your choice) behind a provider-neutral adapter,
-with limits and usage records, and Settings shows its state and can test it
-([AI](docs/ai.md)). Users can ask a dataset questions in English or Uzbek: the AI chooses the calculations, the
-analytics engine runs them, and the answer shows the verified numbers apart from the AI's
-explanation ([analyst](docs/analyst.md)). It needs a configured provider. Two open
-models have answered its 90 test questions ([results](docs/ml-lab.md#the-exam-at-a-free-host)); no
-customer's question yet. The AI can also quote reviewed guidance about methods, with its source and version, from a knowledge base that only administrators manage ([knowledge base](docs/knowledge-base.md)). An [evaluation system](docs/evaluation.md) measures the analytical workflows on fixed cases, with a scripted model or a real one. [Reports](docs/reports.md) turn a sales file into a PDF and Excel report in English or Uzbek, with every number labelled verified, partly verified or unverified. [Security](docs/security.md) covers the threat model, protections, tests and production requirements. A [Settings page](docs/settings.md) manages profile, picture, language, theme, notification preferences (nothing is sent yet), security and account deletion. A [Usage screen](docs/usage.md) shows each user's limits and what is left; limits are enforced by the server and AI cost is only ever an estimate. [Deployment](docs/deployment.md) describes the two ways prepared to host it (Vercel, free, or one small server; both with hosted Supabase), every production setting, smoke tests, backups, rollback and what is still pending; nothing has been deployed. [Production testing](docs/production-testing.md) records the local production-like tests of Phase 27 and why the app is not yet ready for a beta. The [limited beta](docs/beta.md) is prepared (invitations, Help, feedback) but not launched. [Performance](docs/performance.md) records what was measured and sped up in Phase 25, with benchmark commands and the configurable limits for heavy jobs. [Testing](docs/testing.md) lists the suites, how to run them, coverage and what is not tested. There are no dashboards of charts yet.
+A site that reads a sales file and says in plain words how the business is doing, in Uzbek, Russian and
+English. It is made for the owner of a shop who has never opened a chart, and has the tools of a data
+analyst one step further.
 
-![Dashboard](docs/screenshots/dashboard-en.jpg)
+| | |
+| --- | --- |
+| ![The desk](docs/screenshots/desk-uz.jpg) | ![The desk on a phone, dark](docs/screenshots/desk-ru-phone.jpg) |
 
-![Upload](docs/screenshots/upload-en.jpg)
+The shop in the pictures is invented.
 
-![Data preview](docs/screenshots/preview-en.jpg)
+## What it does
 
-![Data profile](docs/screenshots/profile-en.jpg)
+- **Reads files the way shops write them**: CSV and Excel, titles above the table, totals under it,
+  `52 000,00 so'm`, a sheet for each month ([how](docs/reading-files.md)).
+- **[The desk](docs/dashboard.md)**: sales, profit, growing or falling, the best goods, goods sold at a loss,
+  goods that stopped selling, the best day of the week, the week to come. Without AI, for every file.
+- **[AI assistant](docs/analyst.md)**: a question in the person's own words. The model only plans and words;
+  our engine calculates, a second calculation checks it, and one line says what was counted. It needs a
+  provider: [several models in turn](docs/ai.md), also open ones and free ones
+  ([how well each does](docs/ml-lab.md)).
+- **[Reports](docs/reports.md)** as a page, a PDF and an Excel file: for the whole file, a month or own dates,
+  beside the time before. Each number is labelled verified, partly verified or not verified.
+- **For analysts**: a [chart builder](docs/charts.md), a table with search and sorting, statistics of each
+  column, [cleaning](docs/architecture.md) into a new version (the original is never changed), folders, and
+  the history of every calculation.
+- **Accounts**: people [sign in](docs/auth.md) with Google or with a code from a Telegram bot. They have
+  [settings](docs/settings.md), [limits](docs/usage.md), and can delete everything they have here.
 
-![Cleaning preview](docs/screenshots/cleaning-preview-en.jpg)
+For administrators there are reviewed guidance for the AI ([knowledge base](docs/knowledge-base.md)) and
+fixed cases that measure it ([evaluation](docs/evaluation.md)).
 
-Records in the screenshots are test data.
+## Where it stands
+
+It runs [on the owner's computer](#always-on-on-this-computer). It is **not published**, and nobody but the
+owner uses it. Ready for later: [two ways to host it](docs/deployment.md) and a
+[small beta](docs/beta.md). What is still open is in the [roadmap](docs/PRODUCT_ROADMAP.md) and the
+[decisions](docs/DECISIONS.md); how it is tested, and what is not, in [testing](docs/testing.md);
+threats and protections in [security](docs/security.md); speed in [performance](docs/performance.md).
 
 ## Layout
 
@@ -42,7 +49,7 @@ Records in the screenshots are test data.
 | `packages/shared-types` | TypeScript types generated from the API schema |
 | `supabase` | Local stack config and SQL migrations |
 | `infrastructure` | Docker Compose and development Dockerfiles |
-| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [how files are read](docs/reading-files.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md), [settings](docs/settings.md) |
+| `docs` | [PRD](docs/PRD.md), [vision](docs/PRODUCT_VISION.md), [roadmap](docs/PRODUCT_ROADMAP.md), [decisions](docs/DECISIONS.md), [languages](docs/i18n.md), [the desk](docs/dashboard.md), [architecture](docs/architecture.md), [database](docs/database.md), [API](docs/api.md), [how files are read](docs/reading-files.md), [authentication](docs/auth.md), [knowledge base](docs/knowledge-base.md), [evaluation](docs/evaluation.md), [ML lab](docs/ml-lab.md), [usage and limits](docs/usage.md), [settings](docs/settings.md) |
 
 ## Requirements (Windows)
 
@@ -136,8 +143,14 @@ npm run site:start
 ```
 
 They need no open terminal, start again after a crash, and come back whenever Docker starts. Run the
-command again after changing the code: it rebuilds first. AI stays off. This stops the site and its
-bot, and leaves the database on:
+command again after changing the code: it rebuilds first.
+
+AI is on there with the owner's free Google key (`EXAM_GOOGLE_KEY` in `.env`). Google may read what is sent
+to its free service: the question, the names of the columns, and the calculated results, never the rows
+([what is sent](docs/ai.md)). To switch AI off, or when you have no such key, write `HOME_AI=none` in
+`infrastructure/home.env` before starting the site.
+
+This stops the site and its bot, and leaves the database on:
 
 ```powershell
 npm run site:stop
@@ -147,6 +160,8 @@ npm run site:stop
   of a bot to one program at a time.
 - For the site to come back after the computer restarts, switch on **Start Docker Desktop when you
   sign in to your computer** (Docker Desktop, Settings, General).
+- `npm run site:old` starts the site as it looked before the redesign of 2026-12-27, from saved images, on
+  the same data. `npm run site:start` brings the new one back.
 - While the computer is off or asleep, the site and the bot are off. Always on in the full sense
   needs a host: [Vercel and hosted Supabase](docs/deployment.md#vercel-and-hosted-supabase).
 

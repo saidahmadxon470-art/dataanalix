@@ -7,7 +7,8 @@ import type { DashboardPoint } from "@dataanalix/shared-types";
 
 import type { DeskWords } from "./words";
 
-const HEIGHT = 230;
+/** As drawn on the server; the browser then gives the real room, which is never lower. */
+const SIZE = { width: 720, height: 230 };
 const ROOM = { top: 14, right: 10, bottom: 26, left: 8 };
 
 /**
@@ -24,13 +25,18 @@ export function Trend({
   words: DeskWords;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(720);
+  const [{ width, height }, setSize] = useState(SIZE);
   const [at, setAt] = useState<number | null>(null);
 
   useEffect(() => {
     const element = box.current;
     if (!element) return;
-    const watch = new ResizeObserver(() => setWidth(element.clientWidth || 720));
+    const watch = new ResizeObserver(() =>
+      setSize({
+        width: element.clientWidth || SIZE.width,
+        height: element.clientHeight || SIZE.height,
+      }),
+    );
     watch.observe(element);
     return () => watch.disconnect();
   }, []);
@@ -40,7 +46,7 @@ export function Trend({
   const [least, most] = [lines[0], lines[lines.length - 1]];
   const left = ROOM.left + Math.max(...lines.map((l) => words.short(l).length)) * 7.2 + 8;
   const inner = Math.max(width - left - ROOM.right, 40);
-  const tall = HEIGHT - ROOM.top - ROOM.bottom;
+  const tall = height - ROOM.top - ROOM.bottom;
   const x = (n: number) => left + (points.length === 1 ? inner / 2 : (n / (points.length - 1)) * inner);
   const y = (value: number) => ROOM.top + tall - ((value - least) / (most - least)) * tall;
   const path = (from: number, to: number) =>
@@ -82,8 +88,8 @@ export function Trend({
   return (
     <div
       ref={box}
-      className="relative w-full touch-pan-y rounded-lg select-none"
-      style={{ height: HEIGHT }}
+      className="relative w-full grow touch-pan-y rounded-lg select-none"
+      style={{ minHeight: SIZE.height }}
       role="img"
       aria-label={label}
       tabIndex={0}
@@ -93,7 +99,7 @@ export function Trend({
       onKeyDown={step}
       onBlur={() => setAt(null)}
     >
-      <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
+      <svg width={width} height={height} className="absolute inset-0" aria-hidden="true">
         <defs>
           <linearGradient id="under-line" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="var(--color-mark)" stopOpacity="0.28" />
@@ -118,7 +124,7 @@ export function Trend({
           <text
             key={n}
             x={x(n)}
-            y={HEIGHT - 6}
+            y={height - 6}
             textAnchor={place === marks.length - 1 ? "end" : place === 0 ? "start" : "middle"}
             className="fill-muted text-[12px]"
           >

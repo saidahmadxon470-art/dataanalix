@@ -28,7 +28,6 @@
   "common": {
     "close": "Yopish",
     "retry": "Qayta urinish",
-    "viewAll": "Barchasi",
     "skipToContent": "Asosiy qismga o'tish"
   },
   "fields": {
@@ -382,7 +381,6 @@
     "versionDeleted": "fayli o'chirilgan",
     "runResult": "Qatorlar oldin: {before}, keyin: {after}. O'zgargan kataklar: {cells}.",
     "madeFrom": "Manbasi:",
-    "deleteVersions": "Uning {count, number} ta tozalangan nusxasi ham o'chadi.",
     "suggested": "Nimalar topildi",
     "addSuggested": "Tuzatish: {step}",
     "suggestionWhy": {
@@ -417,7 +415,6 @@
     "deleteConfirm": "Grafikni o'chirish",
     "sheet": "Varaq",
     "type": "Grafik turi",
-    "typeUnavailable": "Faylda bu tur uchun mos ustun yo'q.",
     "columnNumber": "{number}-ustun",
     "xAxis": "Pastki o'q",
     "yAxis": "Yon o'q",
@@ -557,7 +554,6 @@
     "sortName": "Nomi",
     "sourceLine": "{type}, fayl: {dataset}",
     "sourceNotReady": "Fayl tayyor emas",
-    "inProject": "Grafiklar",
     "typeLabel": "Grafik turi",
     "again": "Qayta urinish",
     "hideTable": "Jadvalni yashirish",
@@ -688,10 +684,8 @@
     "lang_en": "Inglizcha",
     "lang_uz": "O'zbekcha",
     "noneTitle": "Hali maqola yo'q",
-    "none": "Birinchisini yozing yoki tayyor to'plamni yuklang (qandayligi docs/knowledge.md da).",
+    "none": "Birinchisini yozing yoki tayyor to'plamni yuklang (qandayligi docs/knowledge-base.md da).",
     "entryLine": "{category}, {language}, {n}-versiya",
-    "notLive": "AI undan foydalanmaydi",
-    "liveVersion": "AI {n}-versiyadan foydalanadi",
     "createTitle": "Yangi maqola",
     "createIntro": "O'z so'zingiz bilan yozing va qayerdan olinganini ko'rsating. Ikkinchi odam tekshirmaguncha qoralama bo'lib turadi.",
     "field_slug": "Qisqa nomi",
@@ -739,7 +733,6 @@
     "changeNote": "Nima o'zgardi",
     "source": "Manba",
     "flagsTitle": "Avtomatik tekshiruv topgani",
-    "flags_none": "Yomon narsa topilmadi.",
     "flag_override_instructions": "AI qoidalarini bekor qilmoqchi",
     "flag_role_takeover": "AI'ga boshqa vazifa bermoqchi",
     "flag_prompt_markers": "AI'ga buyruq belgilari bor",
@@ -773,7 +766,6 @@
     "event_entry_archived": "Maqola arxivga olindi",
     "event_restored": "Maqola qaytarildi",
     "entryArchived": "Bu maqola arxivda.",
-    "entryNotFound": "Bunday maqola yo'q.",
     "selfReviewHint": "Bu versiyani siz yozgansiz, uni boshqa odam tekshirishi kerak.",
     "saved": "Saqlandi.",
     "lang_ru": "Ruscha"
@@ -1123,7 +1115,7 @@
     "delete": "Faylni o'chirish",
     "deleteTitle": "Bu fayl o'chirilsinmi?",
     "deleteBody": "“{name}” va undan qilingan hamma narsa butunlay o'chadi. Qaytarib bo'lmaydi.",
-    "deleteImpact": "U bilan birga o'chadi: {versions} ta tozalangan nusxa, {charts} ta grafik, {analyses} ta hisob-kitob, {conversations} ta suhbat va {reports} ta hisobot.",
+    "deleteImpact": "U bilan birga o'chadi: {list}.",
     "deleteConfirm": "Butunlay o'chirish",
     "cleaned": "Tozalangan",
     "original": "Asl fayl",
@@ -1145,7 +1137,15 @@
     "sourceMissing": "Asl fayl o'chirilgan.",
     "rename": "Nomini o'zgartirish",
     "renameTitle": "Fayl nomini o'zgartirish",
-    "save": "Saqlash"
+    "save": "Saqlash",
+    "goes": {
+      "versions": "{count, number} ta tozalangan nusxa",
+      "charts": "{count, number} ta grafik",
+      "analyses": "{count, number} ta hisob-kitob",
+      "conversations": "{count, number} ta suhbat",
+      "reports": "{count, number} ta hisobot",
+      "files": "{count, number} ta fayl"
+    }
   },
   "history": {
     "title": "Hisob-kitoblar",
@@ -1246,7 +1246,7 @@
     "delete": "Papkani o'chirish",
     "deleteTitle": "Bu papka o'chirilsinmi?",
     "deleteBody": "“{name}” va ichidagi hamma narsa butunlay o'chadi.",
-    "deleteImpact": "U bilan birga {datasets} ta fayl, {charts} ta grafik va {analyses} ta hisob-kitob o'chadi. Qaytarib bo'lmaydi.",
+    "deleteImpact": "U bilan birga o'chadi: {list}. Qaytarib bo'lmaydi.",
     "deleteConfirm": "Butunlay o'chirish",
     "chartsIn": "Saqlangan grafiklar",
     "chartCount": "{count, plural, other {# ta grafik}}",
@@ -1258,8 +1258,6 @@
     "apply": "Qidirish",
     "reset": "Hammasini ko'rsatish",
     "sortBy": "Tartib",
-    "newestFirst": "Avval yangilari",
-    "oldestFirst": "Avval eskilari",
     "noMatchTitle": "Hech narsa topilmadi",
     "noMatchBody": "Boshqa so'z yozib ko'ring yoki hammasini ko'rsating.",
     "results": "{total} tadan {from}–{to}",
@@ -1293,12 +1291,9 @@
       "share": "Ulushi",
       "total": "Jami",
       "name": "Nomi",
-      "value": "Qiymat",
       "change": "O'zgarish",
       "highest": "Eng ko'pi",
       "lowest": "Eng kami",
-      "before": "Oldin",
-      "after": "Keyin",
       "difference": "Farqi",
       "different": "Har xil qiymatlar",
       "repeated": "Takroriy qatorlar",
@@ -1314,14 +1309,10 @@
       "median": "Mediana",
       "filled": "To'ldirilgan",
       "empty": "Bo'sh",
-      "earliest": "Eng oldingisi",
-      "latest": "Eng so'nggisi",
       "mostOften": "Eng ko'p uchragani",
-      "deviation": "Standart og'ish",
       "quarterLow": "Chorak qismi shundan past",
       "quarterHigh": "Chorak qismi shundan yuqori",
-      "points": "Nuqtalar",
-      "others": "Boshqalar"
+      "points": "Nuqtalar"
     },
     "unreadable": "Bu natija eski ko'rinishda saqlangan, uni bu yerda ko'rsatib bo'lmaydi."
   },

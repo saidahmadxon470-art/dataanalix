@@ -75,10 +75,18 @@ def test_status_says_whether_ai_is_configured_and_needs_sign_in(api, make_tree, 
         "available": False,
         "provider": None,
         "model": None,
+        "models": [],
+        "free_service": False,
     }
     use(Fake())
     shown = api.get(f"{V1}/status", headers=tree.user.headers).json()
-    assert shown == {"available": True, "provider": "fake", "model": "fake-1"}
+    assert shown == {
+        "available": True,
+        "provider": "fake",
+        "model": "fake-1",
+        "models": ["fake-1"],
+        "free_service": False,
+    }
 
 
 def test_without_a_provider_the_check_is_unavailable_and_records_nothing(api, admin, make_tree):  # noqa: F811

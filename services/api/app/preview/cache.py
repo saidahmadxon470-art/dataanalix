@@ -66,6 +66,11 @@ class PreviewCache:
         with self._lock:
             return self._failure(key)
 
+    @property
+    def goes_on(self) -> bool:
+        """Whether work started now goes on after the answer is out."""
+        return not self._wait_seconds
+
     def discard(self, file_id: str) -> None:
         for path in self.folder.glob(f"{file_id}-*"):
             _unlink(path)

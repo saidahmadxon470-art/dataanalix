@@ -193,13 +193,18 @@ function described(data: Data, say: Naming): Outcome {
   ];
   const rows = data.columns as Data[];
   const used = facts.filter(([, key]) => rows.some((row) => row[key] !== undefined));
+  // The first and the last moment of a column of dates are told as days.
+  const cell = (row: Data, key: string): Cell =>
+    row.kind === "time" && typeof row[key] === "string"
+      ? say.group(row[key].slice(0, 10), "day")
+      : (row[key] ?? null);
   return {
     figures: [],
     lists: [],
     table: {
       head: [say.word("name"), ...used.map(([word]) => say.word(word))],
       kinds: ["text", ...used.map(() => "number" as const)],
-      rows: rows.map((row) => [say.column(row.column), ...used.map(([, key]) => row[key] ?? null)]),
+      rows: rows.map((row) => [say.column(row.column), ...used.map(([, key]) => cell(row, key))]),
     },
   };
 }

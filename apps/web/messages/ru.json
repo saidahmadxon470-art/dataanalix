@@ -28,7 +28,6 @@
   "common": {
     "close": "Закрыть",
     "retry": "Повторить",
-    "viewAll": "Все",
     "skipToContent": "Перейти к содержанию"
   },
   "fields": {
@@ -382,7 +381,6 @@
     "versionDeleted": "файл удалён",
     "runResult": "Строк было: {before}, стало: {after}. Ячеек изменено: {cells}.",
     "madeFrom": "Очищен из:",
-    "deleteVersions": "{count, plural, one {Его очищенная копия тоже удалится.} few {Его # очищенные копии тоже удалятся.} many {Его # очищенных копий тоже удалятся.} other {Его # очищенной копии тоже удалятся.}}",
     "suggested": "Что мы нашли",
     "addSuggested": "Исправить: {step}",
     "suggestionWhy": {
@@ -417,7 +415,6 @@
     "deleteConfirm": "Удалить график",
     "sheet": "Лист",
     "type": "Вид графика",
-    "typeUnavailable": "В файле нет столбцов для этого вида.",
     "columnNumber": "Столбец {number}",
     "xAxis": "По горизонтали",
     "yAxis": "По вертикали",
@@ -557,7 +554,6 @@
     "sortName": "По названию",
     "sourceLine": "{type}, файл: {dataset}",
     "sourceNotReady": "Файл не готов",
-    "inProject": "Графики",
     "typeLabel": "Вид графика",
     "again": "Попробовать ещё раз",
     "hideTable": "Скрыть таблицу",
@@ -688,10 +684,8 @@
     "lang_en": "Английский",
     "lang_uz": "Узбекский",
     "noneTitle": "Статей пока нет",
-    "none": "Напишите первую или загрузите готовый набор (как это сделать, написано в docs/knowledge.md).",
+    "none": "Напишите первую или загрузите готовый набор (как это сделать, написано в docs/knowledge-base.md).",
     "entryLine": "{category}, {language}, версия {n}",
-    "notLive": "ИИ её не использует",
-    "liveVersion": "ИИ использует версию {n}",
     "createTitle": "Новая статья",
     "createIntro": "Напишите своими словами и укажите, откуда это. Пока не проверит второй человек, статья остаётся черновиком.",
     "field_slug": "Короткое имя",
@@ -739,7 +733,6 @@
     "changeNote": "Что изменилось",
     "source": "Источник",
     "flagsTitle": "Что нашла автоматическая проверка",
-    "flags_none": "Ничего плохого не найдено.",
     "flag_override_instructions": "Пытается отменить правила ИИ",
     "flag_role_takeover": "Пытается дать ИИ другую роль",
     "flag_prompt_markers": "Содержит служебные знаки команд для ИИ",
@@ -773,7 +766,6 @@
     "event_entry_archived": "Статья убрана в архив",
     "event_restored": "Статья возвращена",
     "entryArchived": "Эта статья в архиве.",
-    "entryNotFound": "Такой статьи нет.",
     "selfReviewHint": "Эту версию написали вы, поэтому проверить её должен кто-то другой.",
     "saved": "Сохранено.",
     "lang_ru": "Русский"
@@ -1123,7 +1115,7 @@
     "delete": "Удалить файл",
     "deleteTitle": "Удалить этот файл?",
     "deleteBody": "Файл «{name}» и всё, что из него сделано, будут удалены навсегда. Вернуть их нельзя.",
-    "deleteImpact": "Вместе с ним удалятся: очищенных копий {versions}, графиков {charts}, расчётов {analyses}, бесед {conversations}, отчётов {reports}.",
+    "deleteImpact": "Вместе с ним удалятся: {list}.",
     "deleteConfirm": "Удалить навсегда",
     "cleaned": "Очищенный",
     "original": "Исходный",
@@ -1145,7 +1137,15 @@
     "sourceMissing": "Исходный файл удалён.",
     "rename": "Переименовать",
     "renameTitle": "Переименовать файл",
-    "save": "Сохранить"
+    "save": "Сохранить",
+    "goes": {
+      "versions": "{count, plural, one {# очищенная копия} few {# очищенные копии} many {# очищенных копий} other {# очищенной копии}}",
+      "charts": "{count, plural, one {# график} few {# графика} many {# графиков} other {# графика}}",
+      "analyses": "{count, plural, one {# расчёт} few {# расчёта} many {# расчётов} other {# расчёта}}",
+      "conversations": "{count, plural, one {# беседа} few {# беседы} many {# бесед} other {# беседы}}",
+      "reports": "{count, plural, one {# отчёт} few {# отчёта} many {# отчётов} other {# отчёта}}",
+      "files": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}"
+    }
   },
   "history": {
     "title": "Журнал расчётов",
@@ -1246,7 +1246,7 @@
     "delete": "Удалить папку",
     "deleteTitle": "Удалить эту папку?",
     "deleteBody": "Папка «{name}» и всё в ней будут удалены навсегда.",
-    "deleteImpact": "Вместе с ней удалятся: файлов {datasets}, графиков {charts}, расчётов {analyses}. Вернуть их нельзя.",
+    "deleteImpact": "Вместе с ней удалятся: {list}. Вернуть их нельзя.",
     "deleteConfirm": "Удалить навсегда",
     "chartsIn": "Сохранённые графики",
     "chartCount": "{count, plural, one {# график} few {# графика} many {# графиков} other {# графика}}",
@@ -1258,8 +1258,6 @@
     "apply": "Найти",
     "reset": "Показать все",
     "sortBy": "Порядок",
-    "newestFirst": "Сначала новые",
-    "oldestFirst": "Сначала старые",
     "noMatchTitle": "Ничего не найдено",
     "noMatchBody": "Попробуйте другое слово или покажите все.",
     "results": "{from}–{to} из {total}",
@@ -1293,12 +1291,9 @@
       "share": "Доля",
       "total": "Всего",
       "name": "Название",
-      "value": "Значение",
       "change": "Изменение",
       "highest": "Больше всего",
       "lowest": "Меньше всего",
-      "before": "Было",
-      "after": "Стало",
       "difference": "Разница",
       "different": "Разных значений",
       "repeated": "Повторяющиеся строки",
@@ -1314,14 +1309,10 @@
       "median": "Медиана",
       "filled": "Заполнено",
       "empty": "Пусто",
-      "earliest": "Самое раннее",
-      "latest": "Самое позднее",
       "mostOften": "Чаще всего",
-      "deviation": "Стандартное отклонение",
       "quarterLow": "Четверть ниже",
       "quarterHigh": "Четверть выше",
-      "points": "Точек",
-      "others": "Остальные"
+      "points": "Точек"
     },
     "unreadable": "Этот результат сохранён в старом виде, показать его здесь нельзя."
   },

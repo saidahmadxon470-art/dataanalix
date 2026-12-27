@@ -1,37 +1,35 @@
 # User settings (Phase 22)
 
-One Settings page with five sections: Profile, Preferences, Notifications, Security, Privacy
-and data. Everything is about the signed-in user; no route takes another user's id.
+One Settings page: the name and the picture, language and appearance, the AI assistant, login and
+security, and your data. Everything is about the signed-in user; no route takes another user's id.
 
 ## What is where
 
 | Section | What it does | Where it is stored |
 | --- | --- | --- |
 | Profile | Name, picture. The email is shown when there is one: it comes from Google; Telegram gives none | `profiles.full_name`, `profiles.avatar_updated_at`, private bucket `avatars` |
-| Preferences | Language (`en`, `uz`) and theme (`system`, `light`, `dark`) | `profiles.locale`, `profiles.theme` |
-| Notifications | Choices for usage notices and product updates | `profiles.notify_usage`, `profiles.notify_product` |
-| Security | Sign-in method, last sign-in, sign out of other devices, recent security activity | Supabase Auth; `account_events` |
-| Privacy and data | Delete the account and everything it owns | see below |
+| Language and appearance | Language (`uz`, `ru`, `en`) and theme (`system`, `light`, `dark`) | `profiles.locale`, `profiles.theme` |
+| AI assistant | Whether it is on, what is sent and to whom, which models answer, a real test of the connection | the server's settings ([ai.md](ai.md)) |
+| Login and security | How you log in, the last login, log out on other devices, what happened with the account | Supabase Auth; `account_events` |
+| Your data | Delete the account and everything it owns | see below |
 
 The language and the theme are saved on the account, so they follow the user to every device.
 The server writes `<html lang data-theme>`, so the first paint is already right. Guests (login
 page) use a cookie, then the device. Existing code is reused: `/me`, `rememberLocale`, the
 `ActionForm` and the same design tokens.
 
-## Notifications: what is real
+## Notifications
 
-**No notification is sent by this product yet.** There is no e-mail or push delivery. The
-preferences are stored so they can be honoured once a channel exists, and the page says so
-above the choices. "Account and security notices" is shown on and cannot be switched off. An
-account opened with Telegram has no e-mail, so an e-mail channel could never reach it.
+The product sends none, so since 2026-12-27 the page asks nothing about them: a switch that switches
+nothing only confuses. The columns `profiles.notify_usage` and `profiles.notify_product` stay in the
+database for the day a channel exists.
 
 ## Theme
 
-Dark is a set of design-token overrides in `globals.css` plus a few text colours. Components
-are unchanged. Charts stay on a white panel: their palette was validated against white and
-their text colours are fixed, so inverting them would make them unreadable. Checked in a real
-browser on the Settings page (desktop and phone width), Usage and Dashboard; other screens
-were not visually audited in dark.
+Dark is a set of design-token overrides in `globals.css`; components are unchanged, and charts have a
+second set of colours. Panes are translucent, so a text may lie on any part of the picture behind them:
+`apps/web/tests/contrast.test.ts` counts the contrast of every text colour over the lightest and the
+darkest part of it, in both looks (at least 4.5 to 1).
 
 ## Avatar
 
@@ -45,8 +43,8 @@ dimensions, or that the bytes after the header are a valid image.
 
 - There is no password: people sign in with Google or Telegram ([authentication](auth.md)).
 - Sessions: Supabase Auth offers no list of a user's sessions to the user, so there is none to
-  show. What the page shows is the sign-in method and the last sign-in. **Sign out of other devices** ends every other session (existing refresh tokens stop
-  working). Access tokens already issued stay valid until they expire (about an hour).
+  show. What the page shows is the way of logging in and the last login. **Log out on other devices**
+  ends every other session (existing refresh tokens stop working). Access tokens already issued stay valid until they expire (about an hour).
 - `account_events` records: other devices signed out, picture changed or removed, account deleted
   (older accounts may also have "password link requested"). Append-only, no personal data (a
   SHA-256 of the user id), readable only by its owner while the account exists. Signing out other
@@ -88,12 +86,11 @@ Data API, avatar, events, deletion including the storage-failure path),
 
 ## Known limitations
 
-- No delivery for notifications; preferences only.
+- No notifications of any kind.
 - No list of active sessions (not offered by Supabase Auth).
 - Deletion has no grace period and no data export first.
 - A deleted user's access token keeps passing signature checks until it expires; the API then
   finds no profile. Other devices are not signed out at the moment of deletion.
 - Avatar content is not decoded or resized.
-- Dark theme not audited on every screen.
 - Not done here and still open from earlier phases: Phase 19 real-provider evaluation, Phase 20
   real-provider AI summary validation, Phase 20 large-file and 1 MiB report boundary tests.

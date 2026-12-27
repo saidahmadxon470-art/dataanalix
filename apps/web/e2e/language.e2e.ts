@@ -24,7 +24,8 @@ describe("guests", () => {
   it.each([
     [undefined, "en", "Log in"],
     ["uz-UZ,uz;q=0.9,en;q=0.5", "uz", "Kirish"],
-    ["ru-RU,ru;q=0.9", "en", "Log in"],
+    ["ru-RU,ru;q=0.9", "ru", "Вход"],
+    ["fr-FR,fr;q=0.9", "en", "Log in"],
   ])("with Accept-Language %s get %s", async (header, locale, title) => {
     const page = await new Browser(header).get("/login");
     expect([lang(page.html), heading(page.html)]).toEqual([locale, title]);
@@ -36,12 +37,14 @@ describe("guests", () => {
     for (const [path, title] of [
       ["/login", "Kirish"],
       ["/login", "Kirish"],
-      ["/", "Ma'lumotni qarorga aylantiring."],
+      ["/", "Savdo faylini yuklang va do'koningiz ahvolini ko'ring"],
     ]) {
       const page = await browser.get(path);
       expect([path, lang(page.html), heading(page.html)]).toEqual([path, "uz", title]);
     }
-    await choose(browser, "/login", "en", "Til");
+    await choose(browser, "/login", "ru", "Til");
+    expect(heading((await browser.get("/login")).html)).toBe("Вход");
+    await choose(browser, "/login", "en", "Язык");
     expect(heading((await browser.get("/login")).html)).toBe("Log in");
   });
 
@@ -51,13 +54,16 @@ describe("guests", () => {
     expect(lang((await browser.get("/login")).html)).toBe("en");
   });
 
-  it("see what went wrong, and missing pages, in their language", async () => {
-    const browser = new Browser("uz");
+  it.each([
+    ["uz", "Kirish bekor qilindi.", "Sahifa topilmadi"],
+    ["ru", "Вход отменён.", "Страница не найдена"],
+  ])("see what went wrong, and missing pages, in %s", async (locale, cancelled, notFound) => {
+    const browser = new Browser(locale);
     const { location } = await browser.get("/auth/callback?error=access_denied");
-    expect((await browser.get(location!)).html).toContain("Kirish bekor qilindi.");
+    expect((await browser.get(location!)).html).toContain(cancelled);
     const missing = await browser.get("/no-such-page");
     expect(missing.status).toBe(404);
-    expect(heading(missing.html) ?? missing.html).toContain("Sahifa topilmadi");
+    expect(heading(missing.html) ?? missing.html).toContain(notFound);
   });
 });
 
@@ -83,7 +89,7 @@ describe("signed-in users", () => {
     await choose(laptop, "/dashboard", "en", "Til");
     for (const device of [laptop, phone]) {
       const page = await device.get("/projects");
-      expect([lang(page.html), heading(page.html)]).toEqual(["en", "Projects"]);
+      expect([lang(page.html), heading(page.html)]).toEqual(["en", "Folders"]);
     }
     const settings = await phone.get("/settings");
     expect(settings.html).toMatch(/<option value="en" selected/);

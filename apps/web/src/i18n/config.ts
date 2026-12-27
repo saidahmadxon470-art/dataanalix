@@ -1,7 +1,8 @@
 // Safe to import anywhere, including client code. To add a language: add it here, add
 // messages/<code>.json, and allow the code in the database and the API (docs/i18n.md).
 
-export const LOCALES = ["en", "uz", "ru"] as const;
+/** In the order they are offered. */
+export const LOCALES = ["uz", "ru", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "en";

@@ -68,7 +68,11 @@ class Storage:
             headers={"Authorization": f"Bearer {token}"},
         )
         try:
-            response = self._client.send(request, stream=True)
+            try:
+                response = self._client.send(request, stream=True)
+            except (httpx2.NetworkError, httpx2.RemoteProtocolError):
+                # A connection that was kept open had been closed on the other side.
+                response = self._client.send(request, stream=True)
         except httpx2.HTTPError as exc:
             raise StorageError(f"Storage could not be reached: {type(exc).__name__}") from exc
         if response.is_error:

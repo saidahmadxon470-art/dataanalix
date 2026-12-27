@@ -1,9 +1,9 @@
-/** Project, dataset, history and chart screens, the dashboard feed, and who may see them. */
+/** The screens of folders, files, the log and charts, the home page, and who may see them. */
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import { accessToken, createUser, deleteUsers, loadKeys, logIn, upload } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
@@ -57,30 +57,32 @@ afterAll(async () => {
 });
 
 describe("workspace screens", () => {
-  it("lists the owner's project with its counts, and finds it by search", async () => {
+  it("lists the owner's folder, and finds it by search", async () => {
     const all = await owner.browser.get("/projects");
     expect(all.html).toContain("Quarterly sales");
     const found = await owner.browser.get("/projects?q=quarterly");
     expect(found.html).toContain("Quarterly sales");
     const none = await owner.browser.get("/projects?q=zzz-nothing");
     expect(none.html).not.toContain("Quarterly sales");
-    expect(none.html).toContain("Nothing matches");
+    expect(none.html).toContain("Nothing found");
   });
 
-  it("shows the project page with its dataset, chart and activity", async () => {
-    const { html } = await owner.browser.get(`/projects/${ids.project}`);
+  it("shows a folder with its file, its charts and what can be done with it", async () => {
+    const html = seen((await owner.browser.get(`/projects/${ids.project}`)).html);
     expect(html).toContain("Quarterly sales");
-    expect(html).toContain("shop.csv".replace(".csv", ""));
-    expect(html).toContain("Sales by city");
-    expect(html).toContain("Edit project");
-    expect(html).toContain("Delete project");
+    expect(html).toContain(`href="/datasets/${ids.dataset}"`);
+    expect(html).toContain(`href="/charts?project_id=${ids.project}"`);
+    expect(html).toContain("Change the folder");
+    expect(html).toContain("Delete this folder?");
+    // What goes with it is counted, and nothing is said about what there is none of.
+    expect(html).toMatch(/With it go: 1 file, 1 chart(, \d+ calculations?)?\./);
   });
 
   it("filters datasets, charts and history without breaking on odd values", async () => {
     expect((await owner.browser.get("/datasets?kind=original&q=shop")).html).toContain("shop");
-    expect((await owner.browser.get("/datasets?kind=cleaned")).html).toContain("Nothing matches");
+    expect((await owner.browser.get("/datasets?kind=cleaned")).html).toContain("Nothing found");
     expect((await owner.browser.get("/charts?type=bar")).html).toContain("Sales by city");
-    expect((await owner.browser.get("/charts?type=pie")).html).toContain("Nothing matches");
+    expect((await owner.browser.get("/charts?type=pie")).html).toContain("Nothing found");
     for (const url of [
       "/projects?sort=%27%3Bdrop&offset=-5&q=%25",
       "/datasets?kind=x&status=y&sort=z&offset=abc",
@@ -93,10 +95,12 @@ describe("workspace screens", () => {
     }
   });
 
-  it("puts recent activity on the dashboard", async () => {
-    const { html } = await owner.browser.get("/dashboard");
-    expect(html).toContain("Recent activity");
-    expect(html).toContain("Sales by city");
+  it("draws the newest file on the home page, and says what goes with a file", async () => {
+    const home = seen((await owner.browser.get("/dashboard")).html);
+    expect(home).toContain("600"); // 100 + 300 + 200
+    expect(home).toContain("Tashkent");
+    const file = seen((await owner.browser.get(`/datasets/${ids.dataset}`)).html);
+    expect(file).toMatch(/With it go: 1 chart(, \d+ calculations?)?\./);
   });
 });
 

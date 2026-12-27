@@ -59,7 +59,7 @@ in Phase 24).
 | Reports (PDF, Excel, download, permissions) | `test_reports_api`, `test_reports_units`; + the size limit of a stored report (see Bugs found) |
 | Usage and limits | `test_usage_api` (parallel reservations, settling, caps), `test_usage_units`; + simultaneous uploads, deletes, edits, reports and account deletion (`test_reliability_api`) |
 | Security | `test_security_api`, `test_security_units`, `test_isolation`, `test_tokens`, `security.test.ts`, `security.e2e` |
-| UI in English and Uzbek, light and dark, empty and error states | + every main page in `en`/light and `uz`/dark checked for raw message keys, placeholders and empty shells; + all pages with the API stopped (`ui.e2e`, run with `API_DOWN=1`) |
+| UI in Uzbek, Russian and English, light and dark, empty and error states | + every main page in `en`/light, `uz`/dark and `ru`/system checked for raw message keys, placeholders and empty shells; + all pages with the API stopped (`ui.e2e`, run with `API_DOWN=1`) |
 | Mobile | checked by hand in a browser at 375 px (see below); not automated |
 
 ## Bugs found and fixed in Phase 24
@@ -113,7 +113,8 @@ Least covered API modules: `reports/xlsx.py` 82 %, `reports/collect.py` 84 %, `r
   workspace): e2e tests post forms the way a browser without JavaScript does.
 - Files at 50 MB; more than one API instance; long-running (soak) behaviour. (The first two were
   tested later: Phase 25 and [below](#the-site-the-way-vercel-runs-it).)
-- Accessibility beyond labels and roles: no screen reader or contrast audit.
+- Accessibility beyond labels and roles: no screen reader. (Contrast has a test
+  [since 2026-12-27](#the-new-design-in-three-languages).)
 - Backups, restores, migrations on production data.
 
 ## Phase 25 additions
@@ -254,7 +255,7 @@ No test asks a real model. What a model may answer is played by made-up ones, th
 | `analysis-engine/tests/test_verification.py` | The average counted again in another way, and each figure of it when it is wrong |
 | `apps/web/tests/answer-view.test.tsx` | The average told in words, also when the model said nothing |
 | `services/api/tests/test_counted.py` | [What was counted](analyst.md#what-was-counted), read from what the engine is asked: each kind of step, each condition, the columns that people ask by in three alphabets |
-| `apps/web/tests/counted-line.test.tsx` | The same in words, in both languages; the line above the number, in the plan, and an older answer without it |
+| `apps/web/tests/counted-line.test.tsx` | The same in words, in every language; the line above the number, in the plan, and an older answer without it |
 
 | Run (2026-12-27) | Result |
 | --- | --- |
@@ -280,6 +281,25 @@ account until all three wait.
 
 `apps/web/tests/forms-keep.test.tsx` sends the real forms with their real server actions to an API that
 refuses, and looks at what is left in them: the file, the question, the language, the picks.
+
+## The new design, in three languages
+
+The redesign of 2026-12-27 changed every page, added Russian, [the desk](dashboard.md) and reports for
+chosen days. What was added to the tests:
+
+| Where | What |
+| --- | --- |
+| `apps/web/tests/i18n.test.ts` | The three files of words have the same keys and the same placeholders, and Russian has its three forms of the plural |
+| `apps/web/tests/contrast.test.ts` | Text, marks and the colours of charts against every surface, light and dark, by the numbers of WCAG 2.2 |
+| `apps/web/tests/desk.test.tsx` | The desk of the sample shop in each language, with a missing word taken for an error; days, a pressed bar, a large file that fills up, a file that cannot be shown, columns put right |
+| `apps/web/tests/outcome.test.tsx` | The numbers of an answer in plain words, for one real result of every kind of calculation in each language |
+| `services/api/tests/test_web_results.py` | Those real results (`apps/web/tests/results.json`) are still what the engine gives. After a change of its answers: `services/api/.venv/Scripts/python.exe services/api/scripts/export_results.py` |
+| `apps/web/tests/report-days.test.tsx`, `report-preview.test.tsx` | The months of a file, own dates; the preview of a report in words |
+| `services/api/tests/test_dashboard_units.py`, `integration/test_dashboard_api.py` | The rules of the desk; whole files, a press on a value, somebody else's file |
+| `services/api/tests/test_ai_several.py` | Several models in turn: one that is busy, slow or used up |
+| `apps/web/e2e/*` | The pages as they are now, and errors in Uzbek and Russian. A check looks at what a person sees (`seen`), because the scripts of a page carry the words of others too |
+
+RESULTS_HERE
 
 ## Recommended for Phase 25 (written in Phase 24)
 

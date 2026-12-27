@@ -28,6 +28,7 @@ from app.models import Principal
 from app.preview import index
 from app.preview.cache import PreviewCache
 from app.preview.service import indexed
+from app.profiling import service as profiling
 from app.reports import ai as report_ai
 from app.reports import collect, detect, findings, fmt, pdf, reading, xlsx
 from app.reports.text import Words
@@ -110,9 +111,7 @@ def _source(sheets: list[dict], asked: int | None) -> _Source:
     return _Source(sheets, number, clear)
 
 
-def guess_columns(
-    cache: PreviewCache, build, dataset: Row, sheet: int | None, profile: dict | None = None
-) -> dict:
+def guess_columns(cache: PreviewCache, build, dataset: Row, sheet: int | None) -> dict:
     """What a sales report would use, shown to the user before they make one."""
     path, failure = indexed(cache, build, dataset)
     if failure:
@@ -142,7 +141,7 @@ def guess_columns(
             for i, c in enumerate(info["columns"])
         ],
         "detected": chosen,
-        "days": _known_days(profile, source.number, chosen["date"]),
+        "days": _days(path, source.number, chosen["date"]),
         "amount_is_price": found["amount_is_price"],
         "unsure": found["unsure"],
         # The roles in `unsure` are told apart from the other notes.
@@ -150,15 +149,10 @@ def guess_columns(
     }
 
 
-def _known_days(profile: dict | None, sheet: int, date: int | None) -> dict | None:
-    """The first and the last day of the file, if they were found out when it was examined."""
-    if profile is None or date is None or sheet >= len(profile["sheets"]):
-        return None
-    columns = profile["sheets"][sheet]["columns"]
-    found = (columns[date].get("date") or {}) if date < len(columns) else {}
-    if not found.get("min") or not found.get("max"):
-        return None
-    return {"first": found["min"][:10], "last": found["max"][:10]}
+def _days(path, sheet: int, date: int | None) -> dict | None:
+    """The first and the last day of the file, for choosing among its months."""
+    found = profiling.days(path, sheet, date) if date is not None else None
+    return {"first": found[0], "last": found[1]} if found else None
 
 
 # --- making one ------------------------------------------------------------------------------
@@ -344,7 +338,7 @@ def _content(
     info, chosen = source.info, source.chosen
     days = None
     if body.kind == "sales":
-        profile = stored_profile(database, principal, dataset)
+        profile = profiling.have(database, principal, cache, build, dataset)
         asked = (body.first, body.last) if body.first and body.last else None
         sections, days = collect.sales_sections(collector, chosen, profile, asked)
         names = info["columns"]
@@ -456,12 +450,6 @@ def _ai_text(ai, principal, settings, dataset, body, sections, found) -> tuple[s
         ai, principal, dataset["workspace_id"], language=body.language, kind=body.kind,
         dataset_name=dataset["name"], sections=sections, findings=found,
     )  # fmt: skip
-
-
-def stored_profile(database: Database, principal: Principal, dataset: Row) -> dict | None:
-    from app.analyst.service import _stored_profile as stored  # the stored copy only
-
-    return stored(database, principal, dataset)
 
 
 # --- history ---------------------------------------------------------------------------------

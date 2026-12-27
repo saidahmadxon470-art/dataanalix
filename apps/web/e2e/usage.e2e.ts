@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import { accessToken, createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const API = "http://127.0.0.1:8000/api/v1";
@@ -40,14 +40,15 @@ describe("usage page", () => {
   it("shows the plan, the limits and what is used, in English", async () => {
     const page = await one.browser.get("/usage");
     expect(page.status).toBe(200);
-    expect(page.html).toContain("Usage and limits");
-    expect(page.html).toContain("Plan: Free beta");
-    expect(page.html).toContain("AI requests");
-    expect(page.html).toContain("0 of 30");
-    expect(page.html).toContain("1 of 20"); // the one project this account made
-    expect(page.html).toContain("up to 25 MB");
-    expect(page.html).toContain("UTC");
-    expect(page.html).not.toContain("You have reached a limit");
+    const html = seen(page.html);
+    expect(html).toContain("Usage and limits");
+    expect(html).toContain("Plan: Free beta");
+    expect(html).toContain("Requests to the AI");
+    expect(html).toContain("0 of 30");
+    expect(html).toContain("1 of 20"); // the one folder this account made
+    expect(html).toContain("up to 25 MB");
+    expect(html).toContain("05:00 Tashkent time (midnight UTC)");
+    expect(html).not.toContain("A limit is used up");
   });
 
   it("is in the navigation and in Uzbek on request", async () => {
@@ -57,7 +58,7 @@ describe("usage page", () => {
     await logIn(uzbek, one.address);
     await uzbek.submit("/usage", 'aria-label="Language"', { locale: "uz" });
     const uz = await uzbek.get("/usage");
-    expect(uz.html).toContain("Foydalanish va limitlar");
+    expect(uz.html).toContain("Sarf va limitlar");
     expect(uz.html).toContain("Bepul beta");
     expect(uz.html).toContain("30 dan 0");
   });

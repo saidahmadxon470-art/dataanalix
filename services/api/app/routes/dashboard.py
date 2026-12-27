@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request
 from app.dashboard import service
 from app.dependencies import AccessToken, get_principal
 from app.models import Principal
+from app.profiling import service as profiling
 from app.routes.preview import indexed_file
 from app.schemas.dashboard import Dashboard, DashboardRequest
 
@@ -25,12 +26,13 @@ def dataset_dashboard(
 ):
     """The figures, charts and findings an analyst would begin with, made without AI. Ask again
     while `preparing`, and while `complete` is false."""
-    _, dataset, build = indexed_file(request, principal, token, dataset_id)
+    database, dataset, build = indexed_file(request, principal, token, dataset_id)
     settings = request.app.state.settings
     limits = analytics.Limits(
         seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
     )
     state = request.app.state
-    return {"dataset_id": dataset_id} | service.make(
-        state.previews, build, dataset, body, limits, state.dashboards
-    )
+    desk = service.make(state.previews, build, dataset, body, limits, state.dashboards)
+    if desk["status"] == "ready" and desk["complete"]:
+        profiling.prepare(database, principal, state.previews, build, dataset)
+    return {"dataset_id": dataset_id} | desk

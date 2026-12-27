@@ -15,7 +15,7 @@ See [Blockers](#blockers).
 | Feedback | `/feedback`: seven topics including "Report a problem", optional consent to be contacted, at most 20 a day, deleted with the account |
 | Measurement | [beta-metrics.sql](../scripts/beta-metrics.sql): counts from rows the product already keeps. No new tracking |
 
-English and Uzbek. No payments, no subscriptions, no research data collection, no data used for
+Uzbek, Russian and English. No payments, no subscriptions, no research data collection, no data used for
 model training.
 
 ## Verified, experimental, unavailable

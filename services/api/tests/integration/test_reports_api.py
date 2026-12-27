@@ -1,7 +1,7 @@
 # ruff: noqa: F811
 """Reports against the real local database and Storage, with a scripted model (no network).
 
-What is tested: a shop's CSV becomes a PDF and an Excel report in both languages; every number
+What is tested: a shop's CSV becomes a PDF and an Excel report in every language; every number
 carries the status the independent verifier recorded and nothing unverified reads as verified;
 earlier calculations are reused instead of repeated; no row of the file reaches a report; only
 the owner can make, read, download or delete one; failures leave nothing behind.
@@ -114,18 +114,98 @@ def test_a_shops_csv_becomes_a_verified_sales_report_in_pdf_and_excel(api, shop)
     assert "attachment" in pdf.headers["content-disposition"]
     assert len(pdf.content) == report["pdf_bytes"]
     book = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
-    assert book.sheetnames[0] == "Summary" and "Methods" in book.sheetnames
+    assert book.sheetnames[0] == "In short" and "How calculated" in book.sheetnames
 
 
-def test_the_report_can_be_made_in_uzbek(api, shop):
+@pytest.mark.parametrize(
+    ("language", "first_sheet", "checked", "said"),
+    [
+        ("uz", "Qisqasi", "Tekshirildi", "2026-yil 5-yanvar – 12-mart (butun fayl)"),
+        ("ru", "Коротко", "Проверено", "5 января – 12 марта 2026 (весь файл)"),
+    ],
+)
+def test_the_report_can_be_made_in_the_owners_language(
+    api, shop, language, first_sheet, checked, said
+):
     tree, dataset = shop
-    report = made(api, tree, dataset, language="uz")
-    assert report["language"] == "uz"
+    report = made(api, tree, dataset, language=language)
+    assert report["language"] == language
     book = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
-    assert book.sheetnames[0] == "Xulosa"
+    assert book.sheetnames[0] == first_sheet
     cells = [c.value for sheet in book for row in sheet.iter_rows() for c in row]
-    assert "Tasdiqlangan" in cells
+    assert checked in cells
     assert fetch(api, tree, report["id"], "pdf").content.startswith(b"%PDF-")
+    detail = api.get(f"/api/v1/reports/{report['id']}", headers=tree.user.headers).json()
+    assert detail["outline"]["days"] == said
+
+
+# --- a report about chosen days ---------------------------------------------------------------
+
+
+def test_a_month_can_be_reported_beside_the_month_before_it(api, make_tree):
+    tree = make_tree()
+    # The shop of the other tests, begun on the second of January: a day off is not a lack.
+    dataset = upload(api, tree, DATA.replace(b"2026-01-05", b"2026-01-02"), name="shop.csv")["id"]
+    february = {"first": "2026-02-01", "last": "2026-02-28"}
+    report = made(api, tree, dataset, **february)
+    content = report["content"]
+    assert section(report, "overview")["view"]["columns"][0]["sum"] == 700  # 300 and 400
+    before = section(report, "before")
+    assert before["verification"]["status"] == "verified"
+    assert {k: before["view"][k] for k in ("first", "last", "value", "now", "percent")} == {
+        "first": "2026-01-01", "last": "2026-01-31", "value": 300, "now": 700,
+        "percent": pytest.approx(133.3333, abs=0.001),
+    }  # fmt: skip
+    assert content["days"] == february | {"whole": False}
+    assert "Bukhara" not in json.dumps(content)  # sold in only in March
+
+    detail = api.get(f"/api/v1/reports/{report['id']}", headers=tree.user.headers).json()
+    assert detail["outline"]["days"] == "February 2026"
+    told = {s["id"]: s["before"] for s in detail["outline"]["sections"]}
+    assert told["before"] == "January 2026" and set(told.values()) == {None, "January 2026"}
+
+    # January has no whole month before it in this file: nothing is compared.
+    first = made(api, tree, dataset, first="2026-01-01", last="2026-01-31")
+    assert "before" not in {s["id"] for s in first["content"]["sections"]}
+
+
+def test_a_month_is_not_compared_with_a_part_of_one(api, shop):
+    tree, dataset = shop  # its first day is the fifth of January
+    report = made(api, tree, dataset, first="2026-02-01", last="2026-02-28")
+    assert "before" not in {s["id"] for s in report["content"]["sections"]}
+
+
+def test_days_that_the_file_does_not_have_are_refused(api, shop):
+    tree, dataset = shop
+
+    def code(tree, dataset, **body):
+        response = make(api, tree, dataset, **body)
+        return response.status_code, response.json()["error"]["code"]
+
+    assert code(tree, dataset, first="2027-01-01", last="2027-01-31") == (422, "report_no_rows")
+    assert code(tree, dataset, first="2026-02-11", last="2026-02-12") == (422, "report_no_rows")
+    assert code(tree, dataset, first="2026-02-01") == (422, "validation_error")
+    assert code(tree, dataset, first="2026-02-02", last="2026-02-01")[1] == "validation_error"
+    days = {"first": "2026-02-01", "last": "2026-02-28"}
+    assert code(tree, dataset, columns={"date": None}, **days) == (422, "report_no_dates")
+    guess = api.get(f"/api/v1/datasets/{dataset}/report-columns", headers=tree.user.headers).json()
+    assert guess["days"] == {"first": "2026-01-05", "last": "2026-03-12"}
+
+
+def test_the_first_report_of_a_new_file_lacks_nothing(api, make_tree, admin):
+    """Nobody has looked at its columns yet, so nothing is known of them beforehand."""
+    tree = make_tree()
+    dataset = upload(api, tree, DATA, name="new.csv")["id"]
+    guess = None
+    while guess is None or guess["status"] == "preparing":
+        guess = columns_of(api, tree, dataset)
+    assert guess["days"] == {"first": "2026-01-05", "last": "2026-03-12"}
+    stored = "select count(*) from public.dataset_profiles where dataset_id = :d"
+    assert admin.run(stored, d=dataset)[0][0] == 0
+    report = made(api, tree, dataset)
+    assert section(report, "quality")["view"]["duplicate_rows"] == 1  # the last row, twice
+    assert "no_profile" not in report["content"]["limitations"]
+    assert admin.run(stored, d=dataset)[0][0] == 1  # and it is there for the assistant
 
 
 def test_no_row_of_the_file_reaches_the_report(api, shop):
@@ -202,7 +282,7 @@ def test_a_stored_result_that_was_changed_is_not_reused_and_its_numbers_are_with
     # The PDF and the Excel file say the same thing.
     book = load_workbook(io.BytesIO(fetch(api, tree, second["id"], "xlsx").content))
     cells = [c.value for sheet in book for row in sheet.iter_rows() for c in row]
-    assert "Verification failed" in cells and "99999" not in map(str, cells)
+    assert "Did not pass the check" in cells and "99999" not in map(str, cells)
 
 
 def test_numbers_that_could_not_be_checked_are_labelled_unverified(api, shop):
@@ -592,7 +672,7 @@ def test_the_detail_carries_worded_findings_and_section_statuses(api, shop):
     assert outline["findings"] and all(f["status"] == "verified" for f in outline["findings"])
     assert any("Jami savdo" in f["text"] for f in outline["findings"])
     statuses = {s["id"]: s["status"] for s in outline["sections"]}
-    assert statuses["overview"] == "verified" and statuses["quality"] is None
+    assert statuses["overview"] == "verified" and statuses["quality"] == "verified"
     assert outline["limitations"] and "SECRET-NOTE" not in json.dumps(outline)
     assert not any("{" in text for text in outline["limitations"])  # every placeholder filled
     assert all(s["note"] is None or s["note"][0].isupper() for s in outline["sections"])
@@ -668,7 +748,7 @@ def test_a_sales_report_is_made_from_the_chosen_sheet_of_an_excel_workbook(api, 
     pdf = fetch(api, tree, report["id"], "pdf")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
     out = load_workbook(io.BytesIO(fetch(api, tree, report["id"], "xlsx").content))
-    assert out.sheetnames[0] == "Xulosa"
+    assert out.sheetnames[0] == "Qisqasi"
 
 
 def test_the_notes_sheet_of_the_workbook_has_no_amount_to_report_on(api, book):
@@ -733,7 +813,7 @@ def test_a_sheet_for_each_month_makes_one_report(api, make_tree):
     assert (daily["view"]["average"], daily["view"]["days"]) == (2000, 30)
     assert daily["verification"]["status"] == "verified" and daily["run_id"]
     detail = api.get(f"/api/v1/reports/{whole['id']}", headers=tree.user.headers).json()
-    assert "An average day brings 2,000, over the 30 days that have sales." in [
+    assert "A day brings 2,000 on average. Days that have sales: 30." in [
         found["text"] for found in detail["outline"]["findings"]
     ]
     # One month can still be chosen, and the report says what it leaves out.

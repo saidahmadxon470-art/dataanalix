@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import { createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const address = `e2e-${randomUUID()}@example.test`;
@@ -22,10 +22,10 @@ describe("analyst", () => {
   });
 
   it("asks for a dataset first and offers no question box without one", async () => {
-    const { html } = await browser.get("/analyst");
-    expect(html).toContain("AI Data Analyst");
-    expect(html).toContain("Upload a dataset first");
-    expect(html).toContain("No conversations yet");
+    const html = seen((await browser.get("/analyst")).html);
+    expect(html).toContain("The assistant is switched off on this site.");
+    expect(html).toContain("Add a file first, then ask about it here.");
+    expect(html).toContain("Your questions will be kept here.");
     expect(html).not.toContain('name="question"');
   });
 

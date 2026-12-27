@@ -91,24 +91,24 @@ describe("writing and reviewing", () => {
 
   it("keeps a second administrator's approval as the only way to go live", async () => {
     let page = await writer.browser.get(`/knowledge/${entry}`);
-    expect(page.html).toContain(">No version is live");
+    expect(page.html).toContain(">No version is checked yet");
     await writer.browser.submit(`/knowledge/${entry}`, 'name="versionId"', { step: "submit" });
     page = await writer.browser.get(`/knowledge/${entry}`);
-    expect(page.html).toContain(">Waiting for review<");
-    expect(page.html).toContain(">You wrote this version.");
+    expect(page.html).toContain(">Waiting for a check<");
+    expect(page.html).toContain(">You wrote this version, so someone else must check it.<");
 
     // The author's own approval is refused.
     await writer.browser.submit(`/knowledge/${entry}`, 'name="versionId"', { step: "approve" });
     page = await writer.browser.get(`/knowledge/${entry}`);
-    expect(page.html).toContain(">No version is live");
+    expect(page.html).toContain(">No version is checked yet");
 
     await reviewer.browser.submit(`/knowledge/${entry}`, 'name="versionId"', {
       step: "approve",
       note: "checked",
     });
     page = await reviewer.browser.get(`/knowledge/${entry}`);
-    expect(page.html).toContain(">Approved<");
-    expect(page.html).not.toContain(">No version is live");
+    expect(page.html).toContain(">Checked<");
+    expect(page.html).not.toContain(">No version is checked yet");
   });
 
   it("filters the list and archives an entry for good", async () => {
@@ -117,11 +117,11 @@ describe("writing and reviewing", () => {
     const drafts = await writer.browser.get(`/knowledge?q=${slug}&status=draft`);
     expect(drafts.html).not.toContain(`E2E median advice ${slug}`);
 
-    await writer.browser.submit(`/knowledge/${entry}`, "Archive entry", {});
+    await writer.browser.submit(`/knowledge/${entry}`, "Put in the archive", {});
     const archived = await writer.browser.get(`/knowledge?q=${slug}&status=archived`);
     expect(archived.html).toContain(`E2E median advice ${slug}`);
     const page = await writer.browser.get(`/knowledge/${entry}`);
-    expect(page.html).toContain(">This entry is archived.<");
+    expect(page.html).toContain(">This article is in the archive.<");
   });
 
   it("shows the same screens in Uzbek", async () => {

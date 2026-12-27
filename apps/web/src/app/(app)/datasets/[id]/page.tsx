@@ -30,6 +30,7 @@ import { choice, one } from "@/lib/list-query";
 import type { AnalysisRun, Dataset, DatasetImpact, Page, Project } from "@dataanalix/shared-types";
 
 const TABS = ["charts", "table", "columns", "about"] as const;
+const GOES = ["versions", "charts", "analyses", "conversations", "reports"] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("datasets"))("title") };
@@ -58,6 +59,11 @@ export default async function DatasetPage({
   const hasFile = dataset.status === "ready" && dataset.uploaded_at !== null;
   const tab = hasFile ? choice(raw, "tab", TABS) : "about";
 
+  // What is deleted together with the file: only what there is.
+  const goes = GOES.flatMap((what) => {
+    const count = impact.ok ? impact.data[what] : 0;
+    return count > 0 ? [t(`datasets.goes.${what}`, { count })] : [];
+  });
   const items: MenuItem[] = [
     ...(hasFile
       ? ([
@@ -103,15 +109,9 @@ export default async function DatasetPage({
           <>
             <p className="mb-4 flex flex-col gap-2 text-sm break-words text-muted">
               {t("datasets.deleteBody", { name: dataset.name })}
-              {impact.ok && Object.values(impact.data).some((n) => n > 0) && (
+              {goes.length > 0 && (
                 <strong className="text-red-700">
-                  {t("datasets.deleteImpact", {
-                    versions: impact.data.versions,
-                    charts: impact.data.charts,
-                    analyses: impact.data.analyses,
-                    conversations: impact.data.conversations,
-                    reports: impact.data.reports,
-                  })}
+                  {t("datasets.deleteImpact", { list: goes.join(", ") })}
                 </strong>
               )}
             </p>

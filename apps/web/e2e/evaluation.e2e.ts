@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { Browser } from "./browser";
+import { Browser, seen } from "./browser";
 import { createUser, deleteUsers, loadKeys, logIn } from "./support";
 
 const api = fileURLToPath(new URL("../../../services/api/", import.meta.url));
@@ -42,13 +42,13 @@ describe("evaluation results", () => {
     expect(list.html).toContain(label);
     const page = await owner.browser.get(`/evaluation/${run}?status=all`);
     expect(page.status).toBe(200);
-    expect(page.html).toContain(">Plan validity<");
-    expect(page.html).toContain("A scripted model gave the expected plans");
+    expect(seen(page.html)).toContain("Chooses a possible calculation");
+    expect(seen(page.html)).toContain("The answers here were prepared in advance.");
     expect(page.html).toContain("planner-001");
     const failed = await owner.browser.get(`/evaluation/${run}`);
-    expect(failed.html).toContain("No case matches these filters.");
+    expect(seen(failed.html)).toContain("There are no such questions.");
     const compared = await owner.browser.get(`/evaluation/compare?base=${run}&other=${run}`);
-    expect(compared.html).toContain("Got worse: 0");
+    expect(seen(compared.html)).toContain("Got worse: 0");
   });
 
   it("exports the run as a file", async () => {
@@ -59,7 +59,8 @@ describe("evaluation results", () => {
 
   it("speaks Uzbek", async () => {
     await owner.browser.submit("/dashboard", 'aria-label="Language"', { locale: "uz" });
-    expect((await owner.browser.get(`/evaluation/${run}`)).html).toContain(">Reja to&#x27;g&#x27;riligi<");
+    const { html } = await owner.browser.get(`/evaluation/${run}`);
+    expect(seen(html)).toContain("Bajarsa bo'ladigan hisobni tanlaydi");
   });
 
   it("gives everyone else nothing", async () => {

@@ -8,6 +8,58 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-27, a new site: one desk, glass, Russian, and AI switched on
+
+The owner asked for all of this in one message, for one night, and agreed to everything beforehand: "shop
+owners do not understand how the site is built". They kept the right not to like it, so the old site stays
+([how to go back](../README.md#always-on-on-this-computer)). The work is on the branch `yangi-dizayn`; the
+tag `eski-sayt` is the site before it. Nothing is published, and nothing was bought.
+
+Decisions:
+
+- **The first thing is an answer, not a tool.** A file is told in sentences and a few large figures as soon
+  as it is there ([the desk](dashboard.md)). Five places in the menu are for everybody; the tools of an
+  analyst are one press further and complete.
+- **The desk needs no AI.** Fixed rules read numbers that were calculated and checked. So it costs nothing,
+  works for everybody, and cannot invent.
+- **It says what costs money first**: goods sold at a loss, goods that stopped selling. A chart shows such
+  things only to somebody who looks for them.
+- **Glass that a cheap phone can draw.** The background picture is blurred beforehand, so a pane is only a
+  translucent colour. Real blur stays in the two bars that lie over moving text.
+- **Uzbek, Russian and English say the same**, with one word for one thing in each
+  ([the words](i18n.md#the-words-of-the-site)). A text that is missing in one of them fails a test.
+- **AI is on for the owner's own site, with their free Google key.** This changes the rule that no file or
+  question goes to Google's free service, by the owner's order and for this computer only. The page says who
+  gets what; rows are never sent. With `APP_ENV=production` the API still refuses that service.
+- **Several models stand in line, the best one first** ([ai.md](ai.md#several-models-one-after-another)). In
+  the exam of 105 questions Gemini 3.5 Flash-Lite got 99 right, Gemma 4 31B 95 and Gemma 4 26B 78
+  ([details](ml-lab.md#how-far-it-is)). None of them was trained by us.
+- **A month is set beside the month before only when the file has all of it.** Half a month compared with a
+  whole one always looks like growth.
+- **Removed**: preferences for notices that were never sent, the feed of the last actions on the first page,
+  and the rows of numbered steps. The database was only added to, so the old site works with it.
+- A file's [profile](performance.md#the-profile-is-made-by-itself) is made by itself. Until today a report
+  left out repeated rows, and the assistant knew little about a table, unless somebody had opened the page
+  about its quality.
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| No shop owner has seen the new site, and the rules were tried on invented shops | What we find simple may not be simple | Two or three owners with files of their own, watched for ten minutes each | First of all, proposed |
+| The model is not told what stands in a column. Asked for telephones sold on credit, all three models counted all goods | A wrong number that looks right: 3 of the 105 answers of the best model. The line above it says what was counted | The first idea below | Next, proposed |
+| The free service is busy at times, has a daily allowance, and may read what is sent | An answer can take half a minute or not come; not for other people's files | A paid host with a no-training agreement before anybody else uses AI | Before a beta, proposed |
+| The desk of a very large file takes time (200,000 rows: about half a minute, shown in parts) | A big shop waits at the first look | Keep the answers of a file after the first time | When such a file comes, later |
+| Each file is a world of its own: December's cannot be added to November's | Somebody who exports each month sees no year | The third idea below | After the first owners, proposed |
+| The pages were looked at by eye, and the browser tests run no scripts | A mistake in a press or a drag shows late | Tests that drive a real browser (a new dependency) | Later, needs a yes |
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| A word of the question that the table has and the plan forgot: "You said “telefon”. Only telephones?" | High: it catches the one kind of mistake that all models make | Middle: names are looked for already; ordinary words have to stay out | Trust, without a better model | Next | proposed |
+| Send the file to the Telegram bot, and get the desk back there: the figures, what matters, the PDF | Probably high: people sign in with that bot already, and there would be no site to learn. To be asked of the first owners | Middle: the bot and the accounts are there; it needs a queue and a limit | A file passed on in a chat is how others would hear of us | After the first owners have used the site | proposed |
+| Add a new file to an old one, so that the months become one history | High for who exports every month | Middle to high: columns have to match, and rows must not be counted twice | A reason to come back every month, which is what a subscription is paid for | After that | proposed |
+
+To reject: **a board on which people place charts themselves**. Analysts have other tools for it, shop owners
+will not build one, and it would bring back the site that they did not understand. Proposed.
+
 ## 2026-12-27, what was counted, above each number
 
 The owner said yes to the first idea of [2026-12-26](#2026-12-26-three-errors-that-the-second-exam-showed).
@@ -33,13 +85,13 @@ Decisions:
 | Weakness | Consequence | Recommendation | Status |
 | --- | --- | --- | --- |
 | The line has to be read. Nothing notices a missing condition by itself, and nobody has tried whether shop owners read it | A person in a hurry takes the wrong number | The second idea below, and a look at how two or three owners read an answer | Before AI is switched on for others, proposed |
-| Older than this change, seen while looking at the page: "Show the numbers" speaks our engine's language, "totals", "fn", "column 5", in English on the Uzbek page too. The analysis history shows bare JSON | When the explanation is withheld or cannot be read, that table is the whole answer, and a shop owner cannot read it either | The first idea below | Before AI is switched on for anybody, proposed |
+| Older than this change, seen while looking at the page: "Show the numbers" speaks our engine's language, "totals", "fn", "column 5", in English on the Uzbek page too. The analysis history shows bare JSON | When the explanation is withheld or cannot be read, that table is the whole answer, and a shop owner cannot read it either | The first idea below | **Done** 2026-12-27 |
 | The columns that people ask by are known by their names. One with an unusual name is not mentioned when it has no condition | The line says nothing where it should warn | More words, when real tables show them | With the files of shop owners, later |
 | A table with many such columns makes the line long | It is read less | Eight are named at most, the goods and the time first | - |
 
 | Idea | User value | Complexity | Business potential | Recommendation | Status |
 | --- | --- | --- | --- | --- | --- |
-| The numbers of a result in plain words: the names of the columns, "total", "share", amounts as people write them; the same on the page of the history | High: everybody who opens an answer sees them. Ten of the 105 answers of Gemma 4 26B were right numbers without words | Low to middle: nine kinds of result, no AI | An answer that can be read without AI's words | Next, before AI is switched on for anybody | proposed |
+| The numbers of a result in plain words: the names of the columns, "total", "share", amounts as people write them; the same on the page of the history | High: everybody who opens an answer sees them. Ten of the 105 answers of Gemma 4 26B were right numbers without words | Low to middle: nine kinds of result, no AI | An answer that can be read without AI's words | Next, before AI is switched on for anybody | **Done** 2026-12-27, [above](#2026-12-27-a-new-site-one-desk-glass-russian-and-ai-switched-on) |
 | A word of the question that the table has and the plan forgot: "You said “telefon”. Only telephones?" | High: four of the seven wrong answers had such a word, and the person need not notice anything | Middle: names are looked for already; ordinary words of a question have to stay out | Fewer wrong numbers, without a better model | After that, before AI is switched on for others | proposed |
 | A condition that is changed by pressing it: "Товар: all" becomes "Телефон", and it is counted again without AI | High: a wrong plan is mended in a second, at no cost | Middle to high | What a chat alone cannot do | When people use the answers | proposed |
 

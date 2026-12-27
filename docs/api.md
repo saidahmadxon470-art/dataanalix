@@ -17,7 +17,7 @@ Every endpoint except health and the two for a Telegram code needs
 | POST `/auth/telegram/start` | `{secret, locale}`: the bot, its link for this browser and the link as a QR code (`{size, path}`). 404 without a bot token, 503 while Telegram does not answer |
 | POST `/auth/telegram/code` | `{secret, code}`: a one-time grant for Supabase Auth (`code_wrong` 422, `code_expired` 409). See [auth.md](auth.md#signing-in-with-a-telegram-code) |
 | (every other route) | needs a token; at most `API_REQUESTS_PER_MINUTE` (default 600) calls per user per minute, then `429 rate_limited` with `Retry-After`; every answer carries `nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store` and a `default-src 'none'` policy. See [security.md](security.md) |
-| GET, PATCH `/me` | the signed-in user's profile; `full_name`, `locale` (`uz`, `en`), `theme` (`system`, `light`, `dark`), `notify_product` and `notify_usage` (booleans) can change; anything else is refused |
+| GET, PATCH `/me` | the signed-in user's profile; `full_name`, `locale` (`uz`, `ru`, `en`), `theme` (`system`, `light`, `dark`), `notify_product` and `notify_usage` (booleans) can change; anything else is refused |
 | GET, PUT, DELETE `/me/avatar` | the caller's picture: raw PNG, JPEG or WebP body up to 1 MB (`avatar_too_large` 413, `avatar_type` 415, `avatar_empty` 422) |
 | GET, POST `/me/events` | recent security events of the caller; POST accepts only `other_sessions_signed_out` |
 | POST `/me/deletion` | `{confirmation}`, the account's email or `DELETE` when it has none: irreversibly deletes the account and its data and files (`confirm_mismatch` 422, `deletion_incomplete` 503, retry). See [settings.md](settings.md) |
@@ -288,7 +288,27 @@ reason the file could not be read. 503 `analysis_busy`: two analyses are already
 Every succeeded and failed run is recorded in `analysis_runs` and listed with the history. The
 record of a `rows` analysis keeps what was asked and how many rows matched, not the rows.
 
-The web app has no page for this yet; charts and dashboards are the next phase.
+The desk, the reports and the assistant ask the engine through the same code. The calculation log shows
+what was asked and the result.
+
+## The desk
+
+`POST /datasets/{id}/dashboard` gives the figures, charts and findings that an analyst would begin with,
+made without AI ([how](dashboard.md)).
+
+```json
+{ "days": 30, "filters": [{ "column": 3, "value": "Чиланзар" }] }
+```
+
+All fields may be left out: `sheet`, `columns` (roles such as `date`, `amount`, `product` put right by the
+person; `null` for a column that the file does not have), `days` (the last days of the file) or `first` and
+`last`, `filters` (at most six values that were pressed).
+
+`status` is `preparing` (ask again), `failed` with an `error_code` (`dashboard_empty`,
+`dashboard_bad_columns`, or a reason the file could not be read) or `ready`. While `complete` is false some
+parts are still being calculated: ask again, and what is ready comes from memory. `cards`, `panels` and
+`insights` hold numbers and codes, never sentences; `checks` says how many answers the verifier agreed with.
+Nothing is stored, and nothing is added to the calculation log.
 
 ## Charts
 

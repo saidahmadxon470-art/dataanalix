@@ -58,8 +58,8 @@ cancellation.
 ## Windows and time zones
 
 Days and months are **UTC**, cut from the time the operation was reserved (`created_at`). The
-API tells the web app the exact reset instant. The web app shows it in UTC (`Resets Dec 21,
-00:00 UTC`), so the same moment reads the same everywhere. A server in another time zone gives
+API tells the web app the exact reset instant. The web app tells it by the clock of the product's home,
+like every other time ("Starts again on Dec 28, 2026, 5:00 AM"; midnight UTC is 05:00 in Tashkent). A server in another time zone gives
 the same windows (tested with Asia/Tashkent and Pacific/Kiritimati).
 
 ## Configuration
