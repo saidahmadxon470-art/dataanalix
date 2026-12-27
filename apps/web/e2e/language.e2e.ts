@@ -37,7 +37,7 @@ describe("guests", () => {
     for (const [path, title] of [
       ["/login", "Kirish"],
       ["/login", "Kirish"],
-      ["/", "Savdo faylini yuklang va do'koningiz ahvolini ko'ring"],
+      ["/", "Savdo faylini yuklang va biznesingiz ahvolini ko'ring"],
     ]) {
       const page = await browser.get(path);
       expect([path, lang(page.html), heading(page.html)]).toEqual([path, "uz", title]);
