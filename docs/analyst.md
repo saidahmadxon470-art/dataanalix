@@ -43,13 +43,14 @@ An answer is shown in three kinds of content, kept apart: **verified results** (
 distinct counts), `aggregate` (measures by group, also by period), `ranking` (top and bottom
 categories), `compare` (two categories or two periods), `trend` (over time), `correlation`,
 `distribution`, and duplicate rows (profile). Not available to the AI: `rows` (it would send raw
-cells), `ratio`, `crosstab`, `outliers`. When a question needs something else the answer says so.
+cells), `crosstab`, `outliers`, and `ratio`, which our server puts in for
+[the average receipt](#the-average-receipt). When a question needs something else the answer says so.
 
 ## What is sent to the provider
 
 | Sent | Not sent |
 | --- | --- |
-| Dataset name, version, sheet name, row count | Raw rows and sample cell values |
+| Dataset name, version, sheet name, row count, what one row is if it is not one sale | Raw rows and sample cell values |
 | Column names (cleaned of line breaks, 80 characters), types, positions | The most frequent values of a column, examples of problems |
 | Per column: missing, unique, numeric min, max, mean, median, std, date range | File contents |
 | Where the table tells its costs: the column of [the profit](#profit) that our server works out, by its name, and a fixed sentence about what it is | The cost or the profit of a single sale |
@@ -78,7 +79,7 @@ which the engine and the number check then bound.
 
 | Method and path | Purpose |
 | --- | --- |
-| POST `/conversations` | `{dataset_id, sheet, question}`: starts a conversation and answers (201) |
+| POST `/conversations` | `{dataset_id, sheet, question}`: starts a conversation and answers (201). Without `sheet` it is the likeliest one |
 | POST `/conversations/{id}/messages` | `{question}`: continues it |
 | GET `/conversations` | the user's conversations; `q`, `dataset_id`, `project_id`, paging |
 | GET `/conversations/{id}` | messages with their stored results |
@@ -118,11 +119,15 @@ OPEN_MODEL_API_KEY=x OPEN_MODEL_NAME=fake OPEN_MODEL_BASE_URL=http://127.0.0.1:9
 - A name in another language is found by the other words that the model gives for it, and nobody checks
   these words. Without them the person is asked, and may not see the right name among the ten that are
   offered ([more](#names-in-a-question)).
-- Profit is told in money. As a percentage of the sales of each good or month it cannot be asked for: that
-  needs `ratio`, which is not offered yet. The desk has the percentage for the whole period.
+- Profit is told in money. As a percentage of the sales of each good or month it cannot be asked for: the
+  engine can divide the one by the other (`ratio`), but no plan asks for it yet. The desk has the percentage
+  for the whole period.
 - The notes of a plan are the model's own words. Now and then one names a column by its place ("column 10").
 - One dataset per conversation; no combining datasets.
-- Only the first sheet can be chosen from the screen.
+- A question is about the sheet of [the desk](dashboard.md), or the likeliest one of the file when it is
+  asked elsewhere. Another sheet cannot be chosen on the page of questions; the answer names the one it used.
+- In a sheet whose [days stood side by side](reading-files.md#days-side-by-side) a row is one good's day. The
+  model is told so (`one_row`), because it would call a count of rows the number of sales.
 - Written explanations can be withheld by the number check, which is strict by design.
 
 ## The analysis plan (Phase 15)
@@ -171,9 +176,10 @@ audited later.
 
 ### What is mended in a plan
 
-A model may say the right thing in a slightly wrong place. Six such slips have one possible
-meaning each and are mended before the checks (`planner.StepSpec`, `planner._on_its_date`, `profit.py`);
-all came from the answers of real models. Anything that would need a guess is not mended.
+A model may say the right thing in a slightly wrong place. Eight such slips have one possible
+meaning each and are mended before the checks (`planner.StepSpec`, `planner._on_its_date`, `profit.py`,
+`average.py`, `receipts.py`); all came from the answers of real models. Anything that would need a guess is
+not mended.
 
 - The category of a ranking, comparison, trend, frequency or distribution was written as the only group,
   or as the only column that is not measured: it is the category.
@@ -192,6 +198,12 @@ all came from the answers of real models. Anything that would need a guess is no
 - The question is about profit or loss, the table has [a column of it](#profit), and the plan adds up sales
   and reads the profit nowhere. The profit is put in the place of the sales, or beside them where there is
   room for both. "foydalanuvchi" (a user) is not such a question. A plan that counts something else stays.
+- The question is about [an average day, week or month](#an-average-day) of the sales, the profit or the
+  pieces, and the plan takes the mean of them, which is that of one row. It becomes the sum by that period,
+  and the engine averages the periods. Of a list of branches or goods the best ones come first. Two steps
+  that calculate the same are then one. The average price or wage by months stays what it is.
+- The question is about [the average receipt](#the-average-receipt), and the plan takes the mean of a row, or
+  of the numbers of the receipts.
 
 ### Confirmation
 
@@ -305,9 +317,30 @@ week or a month, for the number of sales, and for each branch apart. The mean of
 one sale. Before, the engine had no average day to give, and a model answered with the average sale:
 a wrong number that no check could see, as its arithmetic was right.
 
-The page tells it above the table in words of our own, "An average day: 1,075,523.26 (over 86 days that
-have data)" (`average-notes.tsx`), so it is there also when the model's text is withheld. More than ten
-of them, and sums of two columns, are read in the table.
+When the question was about it ("What are my average monthly sales?"), the step says so
+(`counted.average`), and the page begins with it: one large figure, or a bar and a row of the table for each
+branch or good, from the biggest, with the number of days it was worked out from. The hundreds of days
+themselves are neither shown nor told to the model, which used to write about those. Until 2026-12-27 a plan
+for such a question took the mean of a row, and a chart of 2 million stood beside a text that rightly said 22.
+
+When the question was about something else, the page tells it below the result in words of our own, "An average
+day: 1,075,523.26 (over 86 days that have data)" (`average-notes.tsx`), so it is there also when the model's
+text is withheld. Sums of two columns are told apart by their names. More than ten of them are read in the
+table. What a day adds up to in prices is told to nobody.
+
+### The average receipt
+
+"How did my average receipt change?" was answered with "from 1 008 to 1 998": the best model had taken the
+mean of the column "Chek", and that holds the numbers of the receipts. The mean of the sales is not it either
+where a receipt has several goods, each in a row of its own. The average receipt is what was sold divided by
+the number of receipts, as [on the desk](dashboard.md#how-it-is-made). For such a question `receipts.py` puts
+that into the plan, whole, by month or by branch, the best first; the verifier divides once more on its own.
+The same for the goods and the profit on a receipt. The line above the answer says what was divided by what.
+
+Whether a column holds the numbers of receipts its name tells ("Chek", "Чек №", "Order ID", "Kassa cheki";
+not "Order status", not "Заказчик", and not "Orders" in a list of customers), or the owner on the desk. The
+model is told what such a column is (`receipts.ABOUT`), and a plan that adds its numbers up or averages them
+is refused. In a file without one a row is a sale, and the average sale is the mean of the rows.
 
 ### Profit
 
@@ -352,10 +385,16 @@ is exactly a result or its rounding, the word goes and the text is shown (`narra
 is changed when a name, a value or the question says that the table is kept in thousands ("Summa, ming
 so'm", "тыс. руб.", "$K"): there the word may be right, and the text is withheld as before.
 
-**After the check the text is put into the reader's own writing** (`fmt.sentence`), the sentences of a plan
-too: `534380000` becomes `534 380 000`, `2026-10-01 dan` becomes "2026-yil 1-oktabrdan", and a word begun in
-one alphabet and ended in the other (`эsa`) is written in one. Names of the table stay as they are: "Cola
-1.5 l" is a name. In Uzbek with Cyrillic letters only the numbers are changed.
+**The text is put into the reader's own writing** (`fmt.sentence`), the sentences of a plan too: `534380000`
+becomes `534 380 000`, `2026-10-01 dan` becomes "2026-yil 1-oktabrdan", and a word begun in one alphabet and
+ended in the other (`эsa`) is written in one. Names of the table stay as they are: "Cola 1.5 l" is a name. In
+Uzbek with Cyrillic letters only the numbers are changed. The numbers are written anew before the check, so
+what is checked is what will be read. A number is written anew as a whole or not at all, and `5.367` stays,
+because it has two meanings. Until this was so, a right average, `22 277 083.333`, was shown as
+`22 277 83,33`. A test now writes numbers in hundreds of ways, and a right one has to stay right.
+
+A good whose name ends in a number is read apart from the amount behind it: "Choy 95 100 000" is 100 000 for
+"Choy 95", and not 95 100 000.
 
 ### Zero or no data
 

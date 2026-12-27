@@ -66,6 +66,13 @@ def test_rows_of_values_are_never_the_header():
     assert layout.header_at([["Hisobot"], *SALES]) == 0  # no row names the columns
 
 
+def test_a_row_that_only_numbers_the_columns():
+    assert layout.numbers_columns(["1", "2", "3", "4", None])
+    assert not layout.numbers_columns(["1", "2", "3"])  # it may be a sale
+    assert not layout.numbers_columns(["1", "Non", "3", "4", "5"])
+    assert not layout.numbers_columns(["2", "3", "4", "5"])
+
+
 def test_a_wide_header_over_short_rows_is_kept():
     assert layout.header_at([HEADER, ["01.12.2026", "Un"], ["02.12.2026", "Choy"]]) == 0
 

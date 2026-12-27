@@ -249,6 +249,41 @@ TEXTS: dict[str, tuple[str, str, str]] = {
         "Chegirmalar hisobga olinmagan.",
         "В файле нет суммы продажи, поэтому она посчитана: {names}. Скидки не учтены.",
     ),
+    "n_unfolded": (
+        "The days or months of this table stand side by side. Its {count} columns, {written} to "
+        "{read}, were read one under another.",
+        "Bu jadvalda kunlar yoki oylar yonma-yon turibdi. {count} ta ustun, {written} dan {read} "
+        "gacha, ostma-ost qilib o'qildi.",
+        "Дни или месяцы в этой таблице стоят рядом. Столбцы ({count}), с {written} по {read}, "
+        "прочитаны один под другим.",
+    ),
+    "n_unfolded_unsure": (
+        "The days or months of this table stand side by side, and their dates are not written in "
+        "full. They were taken for {written} to {read}.",
+        "Bu jadvalda kunlar yoki oylar yonma-yon turibdi, lekin sanasi to'liq yozilmagan. "
+        "{written} dan {read} gacha deb olindi.",
+        "Дни или месяцы в этой таблице стоят рядом, но даты написаны не полностью. Принято: с "
+        "{written} по {read}.",
+    ),
+    "n_taken_as": (
+        "The file does not say what the numbers under the days are. They were taken for “{name}”.",
+        "Kunlar ostidagi sonlar nima ekani faylda yozilmagan. Ular “{name}” deb olindi.",
+        "В файле не написано, что за числа стоят под днями. Они приняты за «{name}».",
+    ),
+    "n_repeated": (
+        "Rows that repeat the goods above in money: {count}. They were not counted twice.",
+        "{count} ta qator yuqoridagi mollarning o'zi, faqat pulda yozilgan. Ular ikki marta "
+        "sanalmadi.",
+        "Строк, которые повторяют товары выше, но в деньгах: {count}. Дважды они не посчитаны.",
+    ),
+    "n_skipped": (
+        "Cells under the days with a word instead of a number: {count}, such as “{written}”. They "
+        "are not counted.",
+        "Kunlar ostidagi {count} ta katakda son o'rnida so'z yozilgan, masalan “{written}”. Ular "
+        "hisobga kirmagan.",
+        "Ячеек под днями, где вместо числа написано слово: {count}, например «{written}». Они не "
+        "учтены.",
+    ),
     "n_chosen": (
         "{role}: the column “{name}” was taken, but another one may fit too.",
         "{role}: “{name}” ustuni olindi, lekin boshqasi ham to'g'ri kelishi mumkin.",
@@ -282,6 +317,7 @@ TEXTS: dict[str, tuple[str, str, str]] = {
         "Jami savdo {total}: {rows}, har biri o'rtacha {mean}.",
         "Всего продано на {total}: {rows}, в среднем по {mean}.",
     ),
+    "f_sum": ("Sales came to {total}.", "Jami savdo {total}.", "Всего продано на {total}."),
     "f_more": (
         "That is {percent} more than the time before ({before}), which brought {value}.",
         "Bu avvalgi davrdan ({before}) {percent} ko'p: o'shanda {value} edi.",
@@ -512,13 +548,21 @@ TEXTS: dict[str, tuple[str, str, str]] = {
         "Jadvallarda {rows} tagacha qator ko'rsatiladi. Excel faylida ko'proq.",
         "В таблицах показано до {rows} строк. В файле Excel больше.",
     ),
-    "l_partial_edge": (
+    "l_partial_edge": (  # in reports made before the one below was there
         "The first or the last week or month may be covered only in part. It is in the chart, but "
         "it was not used to find the weakest one or a change.",
         "Birinchi yoki oxirgi hafta yoxud oy to'liq bo'lmasligi mumkin. U grafikda bor, lekin eng "
         "sust davr va o'zgarishni topishda ishlatilmadi.",
         "Первая или последняя неделя или месяц могут быть неполными. На графике они есть, но при "
         "поиске слабого срока и изменений не учитывались.",
+    ),
+    "l_cut_edge": (
+        "The file does not have all of the first or of the last week or month. It is in the chart, "
+        "but it was not used to find the weakest one or a change.",
+        "Birinchi yoki oxirgi hafta yoxud oy faylda to'liq emas. U grafikda bor, lekin eng sust "
+        "davr va o'zgarishni topishda ishlatilmadi.",
+        "Первая или последняя неделя или месяц есть в файле не полностью. На графике они "
+        "показаны, но при поиске слабого срока и изменений не учитывались.",
     ),
     "l_ai_numbers": (
         "The numbers in the text of the AI were compared with the results. Its conclusions were "

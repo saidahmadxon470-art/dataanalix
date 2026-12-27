@@ -46,7 +46,7 @@ def data(cache: PreviewCache, build, dataset: Row, config: dict, limits: analyti
         return answer | {"status": "failed", "error_code": exc.code, "error_column": exc.column}
 
     outcome = analysis.execute(
-        path, config["sheet"], operation, parameters, config["filters"], limits
+        path, config["sheet"], operation, parameters, config["filters"], limits, dataset=dataset
     )
     if outcome["status"] == "succeeded":
         try:

@@ -446,6 +446,161 @@ def test_the_sheet_of_sales_is_taken_among_others(read):
     assert two.number == 0 and not two.clear
 
 
+# --- days that stand side by side --------------------------------------------------------------
+
+DAYS = [on for on, *_ in SALES]
+PRICES = dict(GOODS)
+SOLD = {(name, on): count for on, name, _, count in SALES}
+PIECES = sum(SOLD.values())
+
+
+def notebook(header=day, days=None, cell=lambda count, price: count) -> list[list]:
+    """The same sales as many people keep them: a row for each good and a column for each day."""
+    days = days or DAYS
+    rows = [["Tovar", "Narx", *map(header, days)]]
+    for name, price in GOODS:
+        sold = [SOLD.get((name, on)) for on in days]
+        rows.append([name, price, *(count and cell(count, price) for count in sold)])
+    return rows
+
+
+def in_money(count: int, price: int) -> int:
+    return count * price
+
+
+def of_each_day(cell) -> list[int]:
+    return [cell(count, price) for _, _, price, count in SALES]
+
+
+@pytest.mark.parametrize("header", [day, dt.date.isoformat, lambda on: on])
+def test_days_side_by_side_are_read_one_under_another(read, header):
+    file = read(book(Savdo=notebook(header)))
+    assert file.total == TOTAL and file.clear
+    assert file.names == ["Sana", "Tovar", "Narx", "Soni", "Narx × Soni"]
+    assert file.info["name"] == "Savdo (kunma-kun)" and file.info["rows"] == len(SALES)
+    assert [values.date_key(cell)[:10] for cell in file.column("Sana")] == [
+        on.isoformat() for on in DAYS
+    ]
+    told = file.note("unfolded")
+    assert (told["count"], told["written"], told["read"], told["sure"]) == (
+        40, day(DAYS[0]), day(DAYS[-1]), True,
+    )  # fmt: skip
+    # Nobody wrote that they are pieces, and both guesses are told.
+    assert not file.note("taken_as")["sure"] and file.found["unsure"] == ["amount"]
+    # The sheet is still there as it is in the file, but not to choose from.
+    assert len(file.sheets[0]["columns"]) == 42 and detect.shown(file.sheets) == [1]
+
+
+@pytest.mark.parametrize("cell", [in_money, lambda count, price: count])
+def test_a_total_below_the_days_is_not_a_sale(read, cell):
+    rows = [*notebook(), ["Jami", None, *of_each_day(cell)]]
+    file = read(book(Savdo=rows))
+    assert file.total == TOTAL and file.note("totals")["agrees"]
+    proven = cell is in_money  # a total of money says what the numbers above it are
+    assert (file.note("taken_as") is None) == proven
+    assert file.found["unsure"] == ([] if proven else ["amount"])
+
+
+def test_the_same_goods_in_money_below_are_not_counted_again(read):
+    _, *money = notebook(cell=in_money)
+    rows = [*notebook(), ["Jami pulda"], *([name, None, *days] for name, _, *days in money)]
+    file = read(book(Savdo=[*rows, ["Jami", None, *of_each_day(in_money)]]))
+    assert file.total == TOTAL and file.names[-2:] == ["Soni", "Summa"]
+    assert file.info["rows"] == len(SALES) and file.found["unsure"] == []
+    assert file.note("repeated")["count"] == 4 and file.note("taken_as") is None
+
+
+def test_the_sums_beside_the_days_are_not_counted_with_them(read):
+    rows = notebook()
+    for row in rows[1:]:
+        sold = sum(filter(None, row[2:]))
+        row += [sold, sold * row[1]]
+    file = read(book(Savdo=[[*rows[0], "Jami soni", "Jami summa"], *rows[1:]]))
+    assert file.total == TOTAL and file.names[-1] == "Narx × Soni"
+    assert file.found["unsure"] == [] and file.note("taken_as") is None  # the last column says so
+
+
+def test_days_already_in_money(read):
+    file = read(book(Savdo=notebook(cell=in_money)))
+    assert file.total == TOTAL and file.amount == "Summa" and file.note("taken_as") is None
+
+
+def test_words_under_the_days_are_told_and_what_is_counted_may_be_written(read):
+    """Four goods: one word in a day is a quarter of its column."""
+    rows = notebook(cell=lambda count, _: f"{count} ta")
+    sold_out = rows[1].index(None)
+    rows[1][sold_out] = "yo'q"
+    file = read(book(Savdo=rows))
+    assert file.total == TOTAL and file.info["rows"] == len(SALES)
+    assert (file.note("skipped")["count"], file.note("skipped")["written"]) == (1, "yo'q")
+    assert file.note("number")["read"] == file.note("number")["written"].removesuffix(" ta")
+    assert len([n for n in file.sheets[0]["notes"] if n["code"] == "number"]) == 1  # not 40
+
+
+def test_a_notebook_saved_as_text(read):
+    rows = [["Dekabr savdosi", *[None] * 5], *notebook(cell=lambda n, p: spaced(n * p))]
+    file = read(csv_file(rows))
+    assert file.total == TOTAL and file.note("title")["written"] == "Dekabr savdosi"
+    assert file.info["name"] == "Kunma-kun"
+
+
+def test_a_sheet_for_each_month_with_its_days_from_1_to_31(read):
+    months = {}
+    for name, first in (
+        ("Oktabr 2026", dt.date(2026, 10, 1)),
+        ("Noyabr 2026", dt.date(2026, 11, 1)),
+        ("Dekabr 2026", dt.date(2026, 12, 1)),
+    ):
+        # November has a column for the 31st too, as such tables do, and nothing in it.
+        days = [first + dt.timedelta(n) for n in range(31)]
+        days = [on if on.month == first.month else None for on in days]
+        months[name] = notebook(str, days)
+        months[name][0][2:] = range(1, 32)
+    file = read(book(**months))
+    assert file.total == TOTAL and file.clear and file.info["sheets"] == [3, 4, 5]
+    assert file.info["name"] == "Oktabr 2026 + Noyabr 2026 + Dekabr 2026"
+    told = file.note("unfolded")
+    assert (told["written"], told["read"], told["sure"]) == (day(DAYS[0]), day(DAYS[-1]), True)
+    assert [values.date_key(cell)[:10] for cell in file.column("Sana")] == [
+        on.isoformat() for on in DAYS
+    ]
+
+
+def test_without_prices_the_pieces_are_known_and_no_money(read):
+    rows = [[name, *days] for name, _, *days in notebook()]
+    file = read(book(Savdo=rows))
+    assert file.total is None and file.names == ["Sana", "Tovar", "Soni"]
+    assert sum(map(int, file.column("Soni"))) == PIECES
+
+
+def test_a_price_beside_the_days_is_never_taken_for_the_money(read):
+    """Prices of other days, and a table that cannot be unfolded: no number is better."""
+    history = [["Tovar", "Narx", "01.10.2026", "01.11.2026", "01.12.2026"]]
+    history += [
+        [name, price, round(price * 0.9), round(price * 0.95), price] for name, price in GOODS
+    ]
+    file = read(book(Narxlar=history))
+    assert file.total is None and file.names[-1] == "Ko'rsatkich"
+    twice = [[*row, *row[2:]] for row in notebook()]
+    assert read(book(Savdo=twice)).total is None
+
+
+def test_the_numbers_of_the_columns_are_no_sale(read):
+    rows = [[*row, "naqd"] for row in table(money=int)]
+    printed = [[*NAMES, "To'lov"], [1, 2, 3, 4, 5, 6], *rows]
+    assert read(book(Savdo=printed)).total == TOTAL
+
+
+def test_a_total_under_prices_with_a_word_among_them(read):
+    """ "Kelishilgan" is no number, and the sum under it is still a total and not a sale."""
+    rows = table(money=int)
+    rows[5][4] = "kelishilgan"
+    known = TOTAL - SALES[5][2] * SALES[5][3]
+    file = read(book(Savdo=[["Sana", "Mahsulot", "Summa"], *([a, b, e] for a, b, _, _, e in rows),
+                            ["Jami", None, known]]))  # fmt: skip
+    assert file.total == known and file.note("totals")["agrees"]
+
+
 # --- what others see of it ---------------------------------------------------------------------
 
 

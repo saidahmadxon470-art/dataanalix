@@ -221,8 +221,13 @@ function StepView({ step, titled }: { step: Step; titled: boolean }) {
         </p>
       ) : (
         <>
-          <Outcome operation={step.operation} data={result?.data} columns={result?.columns ?? []} />
-          <AverageNotes data={result?.data} />
+          <Outcome
+            operation={step.operation}
+            data={result?.data}
+            columns={result?.columns ?? []}
+            average={step.counted?.average}
+          />
+          <AverageNotes data={result?.data} columns={result?.columns} asked={step.counted?.average} />
         </>
       )}
       {step.counted ? (

@@ -103,19 +103,20 @@ class Judge:
     """Fed one column's cells; says its type, and how to read it when it is loosely written.
 
     `kind` is what the column's name says of its numbers (`names.number_kind`). It decides only
-    when the cells themselves can be read in two ways.
+    when the cells themselves can be read in two ways. `counted`: they may be pieces all the same.
     """
 
-    def __init__(self, comma: bool = False, kind: str | None = None):
+    def __init__(self, comma: bool = False, kind: str | None = None, counted: bool = False):
         self._comma, self._kind = comma, kind
-        self._units = kind in (QUANTITY, MEASURE)
+        self._units = counted or kind in (QUANTITY, MEASURE)
         self._strict = values.Detector(comma)
         self._known: dict[str, int] = {}  # what the first different texts were taken for
         self._cells = [0, 0, 0, 0]  # how many are empty, a number, a date or something else
         self._texts = 0  # how many different ones were neither
         self._is_text = False  # clear: there is nothing more to learn
-        # Of the numbers: without a currency, with spaces inside, 1000 or more without a mark.
-        self._bare = self._gaps = self._big = 0
+        # Of the numbers: without a currency, with spaces inside, 1000 or more without a mark, and
+        # from 100 to 999.
+        self._bare = self._gaps = self._big = self._hundreds = 0
         self._currencies: set[str] = set()
         self._groups: set[str] = set()  # marks shown to separate thousands by some cell
         self._decimals: set[str] = set()  # and those shown to begin a fraction
@@ -130,13 +131,15 @@ class Judge:
         return self._strict.result
 
     @property
-    def odd(self) -> tuple[str, int] | None:
-        """The first text that is no number in a column that otherwise holds numbers, and how many
-        cells hold such texts."""
+    def is_number(self) -> bool:
+        """Whether the column holds numbers, but for a few words among them."""
+        return self._kind != CODE and self._mostly(_NUMBER)
+
+    @property
+    def words(self) -> tuple[str, int] | None:
+        """The first text that is neither a number nor a date, and how many cells hold such."""
         others = self._cells[_OTHER]
-        if self._kind == CODE or not others or not self._mostly(_NUMBER):
-            return None
-        return self._example["other"], others
+        return (self._example["other"], others) if others else None
 
     def add(self, cells: Iterable[str | None]) -> None:
         """Some more cells of the column. Counted first: most columns repeat their values."""
@@ -168,6 +171,7 @@ class Judge:
         if value.isdecimal():  # most cells of most number columns
             self._bare += 1
             self._big += len(value) > 3
+            self._hundreds += len(value) == 3
             return _NUMBER
         possible = self._strict.possible
         if possible and self._decimals and "decimal" in possible:
@@ -243,6 +247,7 @@ class Judge:
             example = "groups"
         elif body.isdecimal() and (body == "0" or body[0] != "0"):
             self._big += len(body) > 3
+            self._hundreds += len(body) == 3
             example = "plain"
         else:
             return False
@@ -270,8 +275,10 @@ class Judge:
             if not cells or mark in groups or mark in decimals:
                 continue
             other = "," if mark == "." else "."
-            # Sums of thousands end in zeros; a third decimal place is seldom one.
+            # Sums of thousands end in zeros; a third decimal place is seldom one. And 850 beside
+            # 2,617 is a price without a mark, because it has no thousands.
             round_ones = hundreds * 2 >= cells or tens >= USUAL * cells
+            below = not self._big and self._hundreds * 10 >= cells
             written = shown.get(mark) or shown["currency"]
             if other in groups:
                 decimals.add(mark)  # 1,234,567 beside 1.234
@@ -279,7 +286,9 @@ class Judge:
                 groups.add(mark)  # 1.234 beside 12,50
             elif mark == "." and self._stored_thousandths:
                 return _unclear(written)
-            elif self._kind in MEASURED or not (round_ones or (money and self._kind != PRICE)):
+            elif self._kind in MEASURED or not (
+                round_ones or below or (money and self._kind != PRICE)
+            ):
                 if mark == "," and not self._comma:
                     return _unclear(written)
                 decimals.add(mark)  # 1.250 kg, or 1.459 for a litre
@@ -345,6 +354,22 @@ def is_value(text: str) -> bool:
     if values.number_key(text, True) is not None or _parts(text) is not None:
         return True
     return _moment(text, True) is not None or _moment(text, False) is not None
+
+
+def is_number(text: str) -> bool:
+    """Whether a cell holds a number, perhaps with what is counted: "2 ta"."""
+    text = without_unit(text.strip())
+    return bool(text) and (values.number_key(text, True) is not None or _parts(text) is not None)
+
+
+def day(text: str, day_first: bool = True) -> dt.date | None:
+    """The day a text names, if it names a whole one with its year and no time."""
+    text = text.strip()
+    key = values.date_key(text)
+    if key is None:
+        read = _moment(text, day_first)
+        key = values.date_key(read.standard) if read else None
+    return dt.date.fromisoformat(key[:10]) if key and key.endswith("T00:00:00") else None
 
 
 def without_unit(text: str) -> str:

@@ -16,6 +16,7 @@ from dataanalix_engine.analytics.validation import CATEGORY, KINDS, NUMBER, TIME
 from dataanalix_engine.values import date_key, number_key
 
 from app.analyst.context import clean
+from app.dashboard.columns import names_receipt
 from app.reports import detect
 
 LISTED = 5  # values of one condition that are written out; the rest are counted
@@ -23,11 +24,11 @@ MOST = 8  # columns that are told to be taken whole
 _WHOLE_ROWS = {"operation": "duplicates"}
 # What a question can ask for. Charts have operations of their own, told by the chart itself.
 _ASKED = {
-    "summary", "frequency", "aggregate", "ranking", "compare", "trend", "distribution",
+    "summary", "frequency", "aggregate", "ratio", "ranking", "compare", "trend", "distribution",
     "correlation",
 }  # fmt: skip
 _NOT_A_NUMBER = {None, math.inf, -math.inf}  # 1e400 is more than a number can hold
-_NEEDS_A_NUMBER = {"sum", "mean", "median", "min", "max", "variance", "std_dev"}
+_NEEDS_A_NUMBER = {"sum", "per", "mean", "median", "min", "max", "variance", "std_dev"}
 _LEFT_OUT = {"missing_excluded", "invalid_excluded"}  # warnings of the engine
 
 
@@ -131,6 +132,11 @@ def _measures(request: dict) -> list[tuple[str, list[int]]]:
         return [(operation, [request["column"]])]
     if operation == "duplicates":
         return [(operation, [])]
+    if operation == "ratio":
+        over, under = request["numerator"], request["denominator"]
+        if (over["fn"], under["fn"]) != ("sum", "unique"):
+            raise ValueError("no question is about it")
+        return [("per", [over["column"], under["column"]])]
     asked = request.get("measures") or [request.get("measure", {"fn": "count"})]
     return [(m["fn"], [m["column"]] if "column" in m else []) for m in asked]
 
@@ -161,6 +167,7 @@ def of(request: dict[str, Any] | None, columns: list[dict]) -> dict:
         ],
         "conditions": conditions,
         "whole": [names[matter[0]] for matter in matters if told.isdisjoint(matter)][:MOST],
+        **({"average": "receipt"} if request["operation"] == "ratio" else {}),
     }
 
 
@@ -185,7 +192,11 @@ def of_run(run: dict[str, Any]) -> dict | None:
     try:
         known = {column["index"]: column for column in result["columns"]}
         columns = _Known(known)
-        return of({"operation": run["operation"], **request}, columns) | {"whole": []}
+        told = of({"operation": run["operation"], **request}, columns) | {"whole": []}
+        # Of a stored run only the names of the columns can tell whether it was about receipts.
+        if "average" in told and not names_receipt(told["measures"][0]["columns"][1]):
+            del told["average"]
+        return told
     except (KeyError, IndexError, TypeError, ValueError):  # an operation of another kind
         return None
 

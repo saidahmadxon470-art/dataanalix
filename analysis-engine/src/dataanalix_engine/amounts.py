@@ -33,6 +33,7 @@ SAMPLE = 500
 NEAR = 0.02
 MOST = 0.9
 _SALE = frozenset("savdo sotuv prodaj sale sell chakana rozn retail".split())
+_COST = frozenset(["cost"])
 
 Row = dict[int, float]
 
@@ -44,6 +45,12 @@ def kinds(columns: list[dict]) -> dict[int, str | None]:
         for at, column in enumerate(columns)
         if column["type"] in NUMBER_TYPES
     }
+
+
+def called_cost(name: str) -> bool:
+    """ "Cost" may be what a sale came to. Beside a price, or beside another column with the money
+    of the sales, it is what the shop itself paid."""
+    return number_kind(name) == WORTH and has(words(name), _COST)
 
 
 def price_and_quantity(columns: list[dict]) -> tuple[int, int] | None:
@@ -132,9 +139,11 @@ def choose(
         return Choice(paid[0] if len(paid) == 1 else None, False)
     if lost & {PAID, PRICE, WORTH}:
         return Choice(None, False)
-    if worth := of(WORTH):
+    prices = of(PRICE)
+    worth = [at for at in of(WORTH) if not (prices and called_cost(columns[at]["name"]))]
+    if worth:
         return Choice(worth[0], False)
-    if (prices := of(PRICE)) and not of(QUANTITY):
+    if prices and not of(QUANTITY):
         return Choice(prices[0], False)  # each row is then taken for one item
     return Choice(None, False)
 

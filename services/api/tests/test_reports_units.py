@@ -12,6 +12,8 @@ from openpyxl import load_workbook
 from reportlab.platypus import Image, KeepTogether, Paragraph, Table
 
 from app.errors import ReportRejected
+from app.preview import index
+from app.profiling import service as profiling
 from app.reports import ai as report_ai
 from app.reports import collect, detect, findings, fmt, pdf, view, xlsx
 from app.reports.text import LANGUAGES, NOUNS, STRINGS, TEXTS, Words
@@ -101,7 +103,7 @@ def content(language="en", parts=None, ai=None, kind="sales", overall="verified"
             "errors": sum(p["state"] in ("error", "skipped") for p in parts)}},
         "sections": parts, "findings": findings.build(parts) if kind == "sales" else [],
         "ai": ai or {"state": "off"},
-        "limitations": ["section_cap", "currency", "columns_guessed", "partial_edge"],
+        "limitations": ["section_cap", "currency", "columns_guessed", "cut_edge"],
     }  # fmt: skip
 
 
@@ -206,6 +208,17 @@ def test_days_are_written_as_people_say_them():
 
     assert span("2026-11-01", "2026-11-30") == [
         "November 2026", "2026-yil noyabr", "ноябрь 2026",
+    ]  # fmt: skip
+    assert span("2026-10-01", "2026-11-30") == [
+        "October – November 2026", "2026-yil oktabr – noyabr", "октябрь – ноябрь 2026",
+    ]  # fmt: skip
+    assert span("2026-12-01", "2027-01-31") == [
+        "December 2026 – January 2027", "2026-yil dekabr – 2027-yil yanvar",
+        "декабрь 2026 – январь 2027",
+    ]  # fmt: skip
+    assert span("2026-10-01", "2026-11-29") == [
+        "October 1 – November 29, 2026", "2026-yil 1-oktabr – 29-noyabr",
+        "1 октября – 29 ноября 2026",
     ]  # fmt: skip
     assert span("2026-11-16", "2026-11-22") == [
         "November 16–22, 2026", "2026-yil 16–22-noyabr", "16–22 ноября 2026",
@@ -425,7 +438,8 @@ class Calculating:
         found = analytics.run(self.source, operation, parameters, filters or [], Limits())
         base = {"id": sid, "title": title, "operation": operation, "run_id": None, "reused": False,
                 "verification": {"status": "verified", "reason": None, "id": None},
-                "columns": view.used_columns(found["columns"]), "warnings": [],
+                "columns": view.used_columns(found["columns"]),
+                "warnings": collect._warnings(found["warnings"]),
                 "rows_used": found["rows_used"], "rows_total": found["rows_total"]}  # fmt: skip
         if not found["rows_used"]:
             return base | {"state": "error", "reason": "no_rows"}
@@ -510,6 +524,109 @@ def test_a_time_before_without_sales_is_left_out():
     assert [f["code"] for f in findings.build(parts)][0] == "total"
 
 
+# --- files kept by months, and those with the days side by side --------------------------------
+
+HALF_YEAR = (date(2026, 1, 1), date(2026, 6, 30))
+JUNE = (date(2026, 6, 1), date(2026, 6, 30))
+
+
+def by_months(*money: int) -> MemorySource:
+    rows = [[f"2026-{at:02}-01", str(brought)] for at, brought in enumerate(money, 1)]
+    return MemorySource(["Oy", "Summa"], rows)
+
+
+def of_months(asked=None, months=HALF_YEAR):
+    made = Calculating(by_months(300, 320, 310, 330, 350, 200))
+    parts, days = collect.sales_sections(made, {"date": 0, "amount": 1}, None, asked, months=months)
+    return {part["id"]: part for part in parts}, days
+
+
+def test_the_date_of_a_month_tells_of_all_of_it():
+    parts, days = of_months()
+    assert days == HALF_YEAR and parts["trend"]["view"]["period"] == "month"
+    assert "daily" not in parts  # a month's sales are not a day's
+    [worst] = [f for f in findings.build([*parts.values()]) if f["code"] == "worst_period"]
+    assert worst["params"]["label"] == "2026-06" and worst["params"]["value"] == 200
+    # A spring of three months is not drawn by weeks.
+    spring, _ = of_months((date(2026, 3, 1), date(2026, 5, 31)))
+    assert [p["label"] for p in spring["trend"]["view"]["points"]] == [
+        "2026-03", "2026-04", "2026-05",
+    ]  # fmt: skip
+
+
+def test_a_month_is_told_beside_the_one_before_it_where_each_has_one_date():
+    parts, days = of_months(JUNE)
+    then = parts["before"]["view"]
+    assert days == JUNE and (then["first"], then["last"]) == ("2026-05-01", "2026-05-31")
+    assert (then["value"], then["now"], round(then["percent"])) == (350, 200, -43)
+
+
+def test_a_month_that_was_not_over_is_no_fall():
+    """The file was sent on the 12th of June."""
+    sent = (HALF_YEAR[0], date(2026, 6, 12))
+    parts, days = of_months(JUNE, sent)
+    assert days == (date(2026, 6, 1), date(2026, 6, 12)) and "before" not in parts
+    parts, days = of_months(months=sent)
+    [worst] = [f for f in findings.build([*parts.values()]) if f["code"] == "worst_period"]
+    assert days == sent and worst["params"]["label"] == "2026-01"
+
+
+def test_only_what_the_file_has_a_part_of_is_called_incomplete():
+    def told(part: dict) -> bool:
+        return collect.EDGES in {warning["code"] for warning in part["warnings"]}
+
+    assert not told(of_months()[0]["trend"])  # six whole months
+    assert told(of_months(months=(HALF_YEAR[0], date(2026, 6, 12)))[0]["trend"])
+    columns, year = {"date": 0, "amount": 1}, date(2026, 1, 1)
+    for first, last, period, expected in (
+        ("2026-01-01", "2026-12-31", "month", False),
+        ("2026-01-01", "2026-12-18", "month", True),
+        ("2026-01-05", "2026-04-26", "week", False),  # from a Monday to a Sunday
+        ("2026-01-07", "2026-04-26", "week", True),
+        ("2026-01-07", "2026-01-31", "day", False),  # a day has no part
+    ):
+        days = [(year + timedelta(days=at)).isoformat() for at in range(365)]
+        rows = [[day, "10"] for day in days if first <= day <= last]
+        made = Calculating(MemorySource(["Sana", "Summa"], rows))
+        parts, _ = collect.sales_sections(made, columns, None)
+        [trend] = [part for part in parts if part["id"] == "trend"]
+        assert (trend["view"]["period"], told(trend)) == (period, expected), (first, last)
+
+
+@pytest.mark.parametrize(
+    "cells, sent, expected",
+    [
+        (["2026-01-01", "2026-02-01", "2026-02-01"], None, ("2026-01-01", "2026-02-28", True)),
+        (["31.01.2026", "28.02.2026"], "2026-03-02", ("2026-01-01", "2026-02-28", True)),
+        (["2026-01-01", "2026-02-01"], "2026-02-10", ("2026-01-01", "2026-02-10", True)),
+        (["2026-01-01", "2026-02-01"], "2026-01-10", ("2026-01-01", "2026-02-28", True)),
+        (["2026-01-01", "2026-02-02"], None, ("2026-01-01", "2026-02-02", False)),
+        (["2026-02-01", "2026-02-01"], None, ("2026-02-01", "2026-02-01", False)),
+    ],
+)
+def test_the_days_that_a_file_covers(tmp_path, cells, sent, expected):
+    source, target = tmp_path / "file.csv", tmp_path / "file.sqlite"
+    source.write_text("Sana,Summa\n" + "".join(f"{cell},{at}\n" for at, cell in enumerate(cells)))
+    index.build(source, "csv", target)
+    first, last, monthly = profiling.covered(target, 0, 0, sent and date.fromisoformat(sent))
+    assert (first.isoformat(), last.isoformat(), monthly) == expected
+    assert profiling.covered(target, 0, 1) is None  # a column without dates
+
+
+def test_what_a_good_came_to_in_a_day_is_not_called_a_sale():
+    made = Calculating(two_months())
+    parts, _ = collect.sales_sections(made, {"date": 0, "amount": 2}, None, each="day")
+    told = findings.build(parts)
+    assert [f["code"] for f in told].count("sum") == 1 and "total" not in {f["code"] for f in told}
+    said = [findings.text(told[0], Words(language)) for language in LANGUAGES]
+    said = [text.replace("\N{NO-BREAK SPACE}", " ") for text in said]
+    assert said == ["Sales came to 7,600.", "Jami savdo 7 600.", "Всего продано на 7 600."]
+    labels = [figure["label"] for figure in findings.figures(parts, Words("en"))]
+    assert labels == ["Sales", "Sales on an average day"]
+    [seen] = [s for s in report_ai._sections(parts) if s["id"] == "overview"]
+    assert "in one day, not one sale" in seen["data"]["one_row"]
+
+
 def test_the_change_of_a_part_of_a_week_is_not_told():
     rows = [[(date(2026, 10, 1) + timedelta(days=at)).isoformat(), "10"] for at in range(28)]
     found = analytics.run(
@@ -541,6 +658,18 @@ def test_the_first_page_and_the_first_sheet_say_the_days_and_the_figures():
         "Avvalgi davr bilan solishtirish"].iter_rows(min_row=4)]  # fmt: skip
     assert compared[0][1:3] == ["2026-yil noyabr", "2026-yil oktabr"]
     assert compared[1][:3] == ["Savdo", 4500, 3100] and round(compared[1][3], 3) == 0.452
+
+
+@pytest.mark.parametrize("most", [950, 2_286_227.27, 1_234_567_890.5, 98_765_432_109.75])
+def test_a_large_number_is_not_cut_in_two(most):
+    column = {"name": "Narxi × Soni", "type": "number", "count": 12345, "missing": 0}
+    column |= {"sum": most * 9, "mean": most, "median": most, "min": most / 7, "max": most}
+    page = pdf._Writer(content("uz"), "id")
+    [table] = page.body_stats({"kind": "stats", "columns": [column]})
+    assert sum(table._colWidths) == pytest.approx(page.width)
+    for at, width in enumerate(table._colWidths):
+        for row in table._cellvalues:
+            assert len(row[at].breakLines(width - 10).lines) == 1, plain([row[at]])
 
 
 def test_a_name_is_not_among_the_best_and_the_worst_at_once():
@@ -607,6 +736,16 @@ def test_ai_text_names_periods_and_writes_numbers_as_people_read_them():
     said = "2026 100 000 dan 1 250 000,50 gacha, 12 45 000"
     assert fmt.sentence(said, "uz") == (
         "2026 100\u00a0000 dan 1\u00a0250\u00a0001 gacha, 12 45\u00a0000"
+    )
+    # All of a number or nothing, and nothing that would run into the digits before it.
+    said = "o'rtacha 22 277 083.3333, 22277 083.33, 5.367 ta, Choy 95 100000, Choy 95 1250000"
+    assert fmt.sentence(said, "uz").replace("\u00a0", " ") == (
+        "o'rtacha 22 277 083, 22277 083.33, 5.367 ta, Choy 95 100000, Choy 95 1 250 000"
+    )
+    # A name that is a number stays, and is not taken for the beginning of another one.
+    said = "5 lik 55000000 so'm, 12500 kodli 1.5 lik tovar 5.25 dan"
+    assert fmt.sentence(said, "uz", {"5", "12500", "1.5"}).replace("\u00a0", " ") == (
+        "5 lik 55 000 000 so'm, 12500 kodli 1.5 lik tovar 5,25 dan"
     )
     assert fmt.sentence("a loss of -1274000, -1 274 000 and -0.5; AB-12345", "en") == (
         "a loss of -1,274,000, -1,274,000 and -0.5; AB-12345"

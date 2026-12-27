@@ -76,7 +76,9 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
   const desk = useDeskWords();
   const router = useRouter();
 
+  /** A new chart begins with the sheet that the desk is made from, which the first answer tells. */
   const [sheetNumber, setSheetNumber] = useState(chart?.config.sheet ?? 0);
+  const chosen = useRef(!!chart);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [failure, setFailure] = useState<ErrorKey | null>(null);
@@ -122,6 +124,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
         const body = await patiently<{
           status: string;
           sheets: string[];
+          best: number;
           columns: Column[];
           amount: number | null;
           error_code?: string;
@@ -134,6 +137,10 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
         );
         if (typeof body === "string") return setFailure(body);
         if (body.status === "failed") return setFailure(apiErrorKey(String(body.error_code)));
+        if (!chosen.current) {
+          chosen.current = true;
+          if (body.best !== sheetNumber) return setSheetNumber(body.best);
+        }
         setSheet({ names: body.sheets, columns: body.columns });
         // A saved chart opens as it was, drawn from the file as it is.
         if (chart && (chart.config.sheet ?? 0) === sheetNumber) {

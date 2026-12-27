@@ -159,6 +159,7 @@ def test_a_question_is_planned_calculated_explained_and_saved(api, admin, make_t
     assert answer["status"] == "answered" and answer["explanation_state"] == "written"
     assert answer["dataset"] == {
         "id": dataset["id"], "name": dataset["name"], "version": "original", "sheet": 0,
+        "sheet_name": "",
     }  # fmt: skip
     (calculated,) = answer["steps"]
     assert calculated["status"] == "succeeded" and calculated["operation"] == "aggregate"
@@ -447,6 +448,53 @@ def test_an_average_day_is_kept_with_the_answer(api, make_tree, use):
     assert '"average": 250' in model.calls("explanation")[0].messages[1].content
 
 
+RECEIPTS = (
+    b"Sana,Chek,Mahsulot,Filial,Summa\n"
+    b"2026-10-05,1001,Non,Chilonzor,4000\n"
+    b"2026-10-05,1001,Choy,Chilonzor,6000\n"
+    b"2026-10-06,1002,Non,Yunusobod,30000\n"
+    b"2026-11-02,1003,Sut,Yunusobod,20000\n"
+)
+
+
+def test_an_average_month_and_an_average_receipt_are_what_was_asked(api, make_tree, use):
+    """The models took the mean of a row, and the mean of the numbers of the receipts."""
+    tree = make_tree()
+    dataset = upload(api, tree, RECEIPTS)
+    model = use(Model(explain=AIBadResponse()))
+
+    def asked(question, **planned):
+        model.plan = ready(step(**planned))
+        made = start(api, tree, dataset["id"], question).json()
+        path = f"/api/v1/conversations/{made['conversation']['id']}"
+        answer = api.get(path, headers=tree.user.headers).json()["messages"][-1]["answer"]
+        [done] = answer["steps"]
+        assert done["verification"]["status"] == "verified"
+        run = api.get(f"/api/v1/analysis-runs/{done['run_id']}", headers=tree.user.headers).json()
+        return done, run
+
+    done, _ = asked(
+        "O'rtacha oylik savdo qancha?",
+        kind="trend", column=0, period="month", measures=[{"fn": "mean", "column": 4}],
+    )  # fmt: skip
+    assert done["counted"]["average"] == "month"
+    assert [a["average"] for a in done["result"]["data"]["averages"]] == [30000]
+    assert "The number of a receipt" in model.calls("analysis_plan")[0].messages[1].content
+
+    done, run = asked(
+        "Qaysi filialda o'rtacha chek eng katta?",
+        kind="ranking", column=3, measures=[{"fn": "mean", "column": 1}],
+    )  # fmt: skip
+    data = done["result"]["data"]
+    assert (done["operation"], done["counted"]["average"]) == ("ratio", "receipt")
+    assert data["overall"] == {"numerator": 60000, "denominator": 3, "ratio": 20000}
+    best = [(g["key"], g["ratio"]) for g in data["groups"]]
+    assert best == [(["Yunusobod"], 25000), (["Chilonzor"], 10000)]
+    assert '"per_receipt": 25000' in model.calls("explanation")[1].messages[1].content
+    assert run["counted"]["average"] == "receipt"
+    assert run["counted"]["measures"] == [{"fn": "per", "columns": ["Summa", "Chek"]}]
+
+
 def test_an_answer_says_what_was_counted_whatever_the_model_called_it(api, admin, make_tree, use):
     """The line above each result (counted-line.tsx). It needs no words of the model's."""
     tree = make_tree()
@@ -470,6 +518,7 @@ def test_an_answer_says_what_was_counted_whatever_the_model_called_it(api, admin
     assert everything == {
         "measures": [{"fn": "sum", "columns": ["sales"]}],
         "groups": [], "compared": [], "conditions": [], "whole": ["sold_on", "city"],
+        "average": None,
     }  # fmt: skip
     assert month["conditions"] == [
         {"column": "sold_on", "kind": "date", "op": "between", "count": 2,

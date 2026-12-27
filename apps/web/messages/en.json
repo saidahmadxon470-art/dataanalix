@@ -923,9 +923,9 @@
     "panel_weekdays": "Days of the week",
     "panel_weekdaysNote": "An average day of each kind",
     "panel_movers": "Rising and falling",
-    "panel_moversNote": "Compared with the same length of time before",
+    "panel_moversNote": "{late}, compared with {early}",
     "panel_asleep": "Stopped selling",
-    "panel_asleepNote": "Sold before, not once lately",
+    "panel_asleepNote": "Sold before, not once during {time}",
     "rising": "Sold more",
     "falling": "Sold less",
     "shown": "The first {shown} of {count, number}",
@@ -1051,7 +1051,9 @@
       "weekday": "The busiest day is {strong}, the quietest is {weak}.",
       "unusual_high": "{day} was unusually strong: {value}, when {usual} is usual.",
       "unusual_low": "{day} was unusually weak: {value}, when {usual} is usual.",
-      "forecast": "About {value} can be expected in the next 7 days ({low} to {high})."
+      "forecast": "About {value} can be expected in the next 7 days ({low} to {high}).",
+      "best_pieces": "Most sold: {label}, {percent} of all the pieces.",
+      "forecast_pieces": "About {value} pieces are expected in the next 7 days (from {low} to {high})."
     },
     "advice": {
       "up": "Make sure the goods that sell do not run out.",
@@ -1071,7 +1073,17 @@
     "wasNow": "{before} before, {now} now",
     "quarterOf": "quarter {quarter} of {year}",
     "leftOut": "{count, plural, one {# row of the file has} other {# rows of the file have}} words instead of a number in “{name}”, such as “{written}”. They are not in this sum.",
-    "costUnknown": "without {count, plural, one {# sale} other {# sales}} whose cost is not in the file"
+    "costUnknown": "without {count, plural, one {# sale} other {# sales}} whose cost is not in the file",
+    "moreMonths": "{percent} more than in the {count, plural, =1 {month} one {# month} other {# months}} before",
+    "lessMonths": "{percent} less than in the {count, plural, =1 {month} one {# month} other {# months}} before",
+    "equalMonths": "about the same as in the {count, plural, =1 {month} one {# month} other {# months}} before",
+    "example1Pieces": "Which goods sell the most?",
+    "example2Pieces": "How many were sold each month?",
+    "inMonths": "{count, plural, one {# month} other {# months}}",
+    "columnsMore": "Other columns",
+    "columnsChosen": "Your choice is remembered: {names}. Reports and the AI assistant go by it too.",
+    "columnsForget": "Let the site choose",
+    "daysOf": "{month} {first}–{last}"
   },
   "datasets": {
     "title": "Files",
@@ -1314,9 +1326,25 @@
       "mostOften": "Most often",
       "quarterLow": "A quarter is below",
       "quarterHigh": "A quarter is above",
-      "points": "Points"
+      "points": "Points",
+      "receipts": "Receipts"
     },
-    "unreadable": "This result was kept in an older form and cannot be shown here."
+    "unreadable": "This result was kept in an older form and cannot be shown here.",
+    "average": {
+      "day": "{name} on an average day",
+      "week": "{name} in an average week",
+      "month": "{name} in an average month",
+      "quarter": "{name} in an average quarter",
+      "year": "{name} in an average year",
+      "receipt": "{name} on an average receipt"
+    },
+    "over": {
+      "day": "{name} ({count, plural, one {# day} other {# days}})",
+      "week": "{name} ({count, plural, one {# week} other {# weeks}})",
+      "month": "{name} ({count, plural, one {# month} other {# months}})",
+      "quarter": "{name} ({count, plural, one {# quarter} other {# quarters}})",
+      "year": "{name} ({count, plural, one {# year} other {# years}})"
+    }
   },
   "analyst": {
     "title": "AI assistant",
@@ -1416,6 +1444,7 @@
     "counted_unique": "number of different {names}",
     "counted_sum": "sum of {names}",
     "counted_mean": "average {names} per row",
+    "counted_per": "sum of {column} divided by the number of different {per}",
     "counted_median": "median of {names}",
     "counted_min": "smallest {names}",
     "counted_max": "largest {names}",
@@ -1697,13 +1726,18 @@
       "multiplied": "“{name}” is not in your file. It was calculated from {names}, because the file has no column for the amount of a sale. Discounts are not counted.",
       "sheet": "Only the sheet “{name}” goes into the report. Not included: {names}.",
       "spelling": "“{name}”: “{written}” and “{read}” are counted as one. Names that differ only in capitals or spaces are the same name.",
-      "carried": "“{name}” is written only on the first row of each day. {count, plural, one {# empty cell under it took} other {# empty cells under it took}} the date above."
+      "carried": "“{name}” is written only on the first row of each day. {count, plural, one {# empty cell under it took} other {# empty cells under it took}} the date above.",
+      "unfolded": "The days or months of this table stand side by side. Its {count, plural, one {# column} other {# columns}}, {written} to {read}, were read one under another.",
+      "taken_as": "The file does not say what the numbers under the days are. They were taken for “{name}”.",
+      "repeated": "{count, plural, one {# row repeats} other {# rows repeat}} the goods above in money. They were not counted twice.",
+      "skipped": "Under the days {count, plural, one {# cell has} other {# cells have}} a word instead of a number, such as “{written}”. They are not counted."
     },
     "unsure": {
       "number": "numbers in “{name}”. {written} was read as {read}, but it could mean another number.",
       "date": "dates in “{name}”. {written} was read as {read} (day, month, year), but the month may come first.",
       "totals": "{count, plural, one {# total row was} other {# total rows were}} left out, but a total written in the file differs from the sum of its rows. The first one: {written}.",
-      "sheet": "the sheet “{name}” was taken for the report. Not included: {names}."
+      "sheet": "the sheet “{name}” was taken for the report. Not included: {names}.",
+      "unfolded": "the days or months of this table stand side by side, and their dates are not written in full. They were taken for {written} to {read}."
     }
   },
   "feedback": {

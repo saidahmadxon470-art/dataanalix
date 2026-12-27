@@ -93,7 +93,7 @@ Answer steps carry `verification` (status, checks, lineage fields) and the answe
 
 ## Known limits
 
-- Not independently recalculated: crosstab, ratio, outliers, series, points, boxplot, rows
+- Not independently recalculated: crosstab, outliers, series, points, boxplot, rows
   (they are `unverified: unsupported_operation`).
 - The check reads the table again, so it roughly doubles the time of a large question. The cell
   cap is the guard; sampling was rejected because a sample cannot verify a total.

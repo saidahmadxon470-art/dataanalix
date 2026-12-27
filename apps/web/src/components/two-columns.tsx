@@ -9,9 +9,11 @@ export type Column = {
 
 /**
  * Panes in two columns without holes between them: each goes to the column that is shorter so far.
- * On a phone there is one column, and `order` keeps them in their order.
+ * On a phone there is one column, and `order` keeps them in their order. One pane alone takes the
+ * whole width.
  */
 export function TwoColumns({ items, fill = false }: { items: Column[]; fill?: boolean }) {
+  if (items.length < 2) return items[0]?.node;
   const sides: (Column & { place: number })[][] = [[], []];
   const length = [0, 0];
   items.forEach((item, place) => {

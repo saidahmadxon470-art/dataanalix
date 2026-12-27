@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Icon } from "@/components/icons";
 import { NOTHING } from "@/lib/format";
-import type { DashboardPanel, DashboardRow } from "@dataanalix/shared-types";
+import type { Dashboard, DashboardPanel, DashboardRow } from "@dataanalix/shared-types";
 
 import type { DeskWords } from "./words";
 
@@ -108,7 +108,8 @@ export function Weekdays({ rows, words }: { rows: DashboardRow[]; words: DeskWor
           >
             {/* The room above a column and the column share the height, whatever it is. */}
             <span className="basis-0" style={{ flexGrow: 1 - share }} />
-            <span className={`figure text-[0.72rem] whitespace-nowrap ${row === best ? "font-semibold" : "text-muted"}`}>
+            <span className={`figure text-center text-[0.72rem] leading-tight sm:whitespace-nowrap ${row === best ? "font-semibold" : "text-muted"}`}>
+              {/* On a phone "713 ming" is wider than its column: the word goes under the number. */}
               {words.short(row.value ?? 0)}
             </span>
             <span
@@ -164,10 +165,11 @@ function MoverList({ title, rows, words }: { title: string; rows: DashboardRow[]
 }
 
 export function Movers({ panel, words, most = 5 }: { panel: DashboardPanel; words: DeskWords; most?: number }) {
+  const [up, down] = [panel.up ?? [], panel.down ?? []];
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <MoverList title={words.t("rising")} rows={(panel.up ?? []).slice(0, most)} words={words} />
-      <MoverList title={words.t("falling")} rows={(panel.down ?? []).slice(0, most)} words={words} />
+    <div className={`grid gap-5 ${up.length && down.length ? "sm:grid-cols-2" : ""}`}>
+      <MoverList title={words.t("rising")} rows={up.slice(0, most)} words={words} />
+      <MoverList title={words.t("falling")} rows={down.slice(0, most)} words={words} />
     </div>
   );
 }
@@ -192,19 +194,23 @@ export function RowsTable({
   rows,
   words,
   first,
-  money,
+  measure,
 }: {
   rows: DashboardRow[];
   words: DeskWords;
   first: string;
-  money: boolean;
+  measure: Dashboard["measure"];
 }) {
   const t = words.t;
   const named = (row: DashboardRow) =>
     row.weekday != null ? words.weekday(row.weekday) : words.name(row.label);
   const columns = (
     [
-      ["value", t(money ? "head_value" : "head_rows"), words.number],
+      [
+        "value",
+        t(measure === "money" ? "head_value" : measure === "pieces" ? "head_quantity" : "head_rows"),
+        words.number,
+      ],
       ["share", t("head_share"), words.percent],
       ["before", t("head_before"), words.number],
       ["percent", t("head_change"), (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${words.percent(v)}`],
@@ -215,7 +221,7 @@ export function RowsTable({
     ] as [keyof DashboardRow, string, (value: number) => string][]
   )
     .filter(([key]) => rows.some((row) => row[key] != null))
-    .filter(([key]) => money || key !== "rows");
+    .filter(([key]) => measure !== "count" || key !== "rows");
   return (
     <div className="max-h-96 overflow-auto rounded-lg border border-line">
       <table className="figure w-full text-left text-sm">

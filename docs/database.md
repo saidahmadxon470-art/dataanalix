@@ -42,7 +42,9 @@ RLS is on for all tables (the reports table and its private `reports` bucket are
 `status`, `storage_path`, `content_sha256`, `uploaded_at`, `column_names`, `row_count` and
 `column_count` are system-written for the same reason, as is `parent_id`. The last three are filled when a file
 is first previewed, from its first sheet. `owner_id` is set by a trigger from the
-workspace, so it cannot be chosen by anyone.
+workspace, so it cannot be chosen by anyone. `desk_choice` is what the owner set right on the desk
+(the sheet, and the column of each role with its name): the API writes it after checking that the columns can
+be used that way.
 
 ## Roles
 
@@ -128,11 +130,11 @@ workspaces; users can only read them.
 
 ## Analysis runs
 
-Each analysis is stored once it has finished: `operation`, `operation_version`, `parameters`
-(with filters and sheet), `status`, `result` (the data, the columns used and the source file's
-checksum), `warnings` (codes) and `error_message` (a code). Results quote values from the
-file; only the owner can read them, and they are removed with the dataset. Nothing removes old
-runs yet.
+Each analysis is stored once it has finished: `operation`, `operation_version` (of the engine and of the
+rules that files are read by, such as `5.6`), `parameters` (with filters and sheet), `status`,
+`result` (the data, the columns used and the source file's checksum), `warnings` (codes) and
+`error_message` (a code). Results quote values from the file; only the owner can read them, and they
+are removed with the dataset. Nothing removes old runs yet.
 
 ## Charts
 

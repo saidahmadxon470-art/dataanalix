@@ -1054,6 +1054,17 @@
             "title": "Sheet",
             "type": "integer"
           },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
           "version": {
             "enum": [
               "original",
@@ -3115,6 +3126,26 @@
       "Counted": {
         "description": "What a step counts, read from its request to the engine and never from the model's words.",
         "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "quarter",
+                  "year",
+                  "receipt"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The question asked what this period comes to on average: the `averages` of the result are the answer, and its groups what they were made of. Of the average `receipt` the ratio is the answer",
+            "title": "Average"
+          },
           "compared": {
             "description": "The two sides of a comparison, else empty",
             "items": {
@@ -3254,6 +3285,7 @@
         "type": "object"
       },
       "CountedMeasure": {
+        "description": "`per` is the sum of the first column by how many different values the second one has.",
         "properties": {
           "columns": {
             "description": "None for a number of rows",
@@ -3277,7 +3309,8 @@
               "summary",
               "distribution",
               "correlation",
-              "duplicates"
+              "duplicates",
+              "per"
             ],
             "title": "Fn",
             "type": "string"
@@ -3367,6 +3400,15 @@
               }
             ]
           },
+          "chosen": {
+            "default": [],
+            "description": "What the user chose, now or before",
+            "items": {
+              "type": "string"
+            },
+            "title": "Chosen",
+            "type": "array"
+          },
           "columns": {
             "default": [],
             "items": {
@@ -3410,6 +3452,7 @@
               {
                 "enum": [
                   "money",
+                  "pieces",
                   "count"
                 ],
                 "type": "string"
@@ -3419,6 +3462,12 @@
               }
             ],
             "title": "Measure"
+          },
+          "monthly": {
+            "default": false,
+            "description": "One date for each month: no days to tell of",
+            "title": "Monthly",
+            "type": "boolean"
           },
           "notes": {
             "default": [],
@@ -3939,6 +3988,16 @@
             ],
             "title": "Down"
           },
+          "early": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardDates"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -3953,6 +4012,16 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "late": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardDates"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "anyOf": [
@@ -4041,8 +4110,15 @@
             "type": "boolean"
           },
           "rows": {
-            "title": "Rows",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
           },
           "value": {
             "title": "Value",
@@ -4052,7 +4128,6 @@
         "required": [
           "label",
           "value",
-          "rows",
           "partial"
         ],
         "title": "DashboardPoint",
@@ -4117,6 +4192,18 @@
               }
             ],
             "title": "Last"
+          },
+          "remember": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "true: keep this sheet and these columns for the file, for its reports and the assistant too. false: forget what was kept",
+            "title": "Remember"
           },
           "sheet": {
             "anyOf": [
@@ -8261,6 +8348,11 @@
             ],
             "title": "Amount"
           },
+          "best": {
+            "default": 0,
+            "title": "Best",
+            "type": "integer"
+          },
           "columns": {
             "default": [],
             "items": {
@@ -8861,9 +8953,27 @@
                 "$ref": "#/components/schemas/GroupKey"
               },
               {
+                "items": {
+                  "anyOf": [
+                    {
+                      "description": "Column position, from 0",
+                      "maximum": 999.0,
+                      "minimum": 0.0,
+                      "type": "integer"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GroupKey"
+                    }
+                  ]
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
                 "type": "null"
               }
             ],
+            "description": "Of a list, the `key` of a group is a list too",
             "title": "Group By"
           },
           "limit": {
@@ -8880,6 +8990,22 @@
             "const": "ratio",
             "title": "Operation",
             "type": "string"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "By the ratio; else by the names",
+            "title": "Order"
           },
           "sheet": {
             "default": 0,
@@ -8939,6 +9065,10 @@
               "maybe_total",
               "joined",
               "multiplied",
+              "unfolded",
+              "taken_as",
+              "repeated",
+              "skipped",
               "sheet"
             ],
             "title": "Code",
@@ -10363,11 +10493,18 @@
             "type": "boolean"
           },
           "sheet": {
-            "default": 0,
-            "maximum": 49.0,
-            "minimum": 0.0,
-            "title": "Sheet",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 49.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Without one, the sheet that the desk is made from",
+            "title": "Sheet"
           }
         },
         "required": [

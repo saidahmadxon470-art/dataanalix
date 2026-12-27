@@ -4,11 +4,14 @@ The numbers come from `dataanalix_engine.profiling`; this module only feeds it a
 says. The original file is never opened here, only the index built from a copy of it.
 """
 
+import datetime as dt
 import json
 from contextlib import closing
 from pathlib import Path
+from typing import NamedTuple
 
-from dataanalix_engine import profiling
+from dataanalix_engine import profiling, values
+from dataanalix_engine.months import month, one_for_each
 
 from app.db.database import Database, Row
 from app.models import Principal
@@ -17,6 +20,8 @@ from app.preview.cache import PreviewCache
 from app.preview.service import indexed
 
 WAIT_SECONDS = 15  # for a file of a million rows; most take less than one
+# A profile is of the sheets as the index has them: when either has other rules, it is made again.
+VERSION = f"{profiling.VERSION}.{index.VERSION}"
 
 
 def compute(path: Path) -> dict:
@@ -47,12 +52,26 @@ def _column(db, sheet: int, info: dict, at: int) -> dict:
     )
 
 
-def days(path: Path, sheet: int, at: int) -> tuple[str, str] | None:
-    """The first and the last day in a column of dates."""
+class Covered(NamedTuple):
+    first: dt.date
+    last: dt.date
+    monthly: bool  # one date for each month
+
+
+def covered(path: Path, sheet: int, at: int, sent: dt.date | None = None) -> Covered | None:
+    """The first and the last day that a column of dates tells of. In a file kept by months a date
+    stands for all of its month, or for what had gone of it when the file was sent."""
     with closing(index.open_readonly(path)) as db:
-        found = _column(db, sheet, index.read_meta(path)[sheet], at).get("date") or {}
-    first, last = found.get("min"), found.get("max")
-    return (first[:10], last[:10]) if first and last else None
+        cells = db.execute(f"select distinct c{at:d} from sheet{sheet:d}")
+        found = [values.date_key(cell) for (cell,) in cells if cell]
+    days = [dt.date.fromisoformat(moment[:10]) for moment in found if moment]
+    if not days:
+        return None
+    first, last = min(days), max(days)
+    if not one_for_each(days):
+        return Covered(first, last, False)
+    begun, over = month(last)
+    return Covered(month(first)[0], sent if sent and begun <= sent < over else over, True)
 
 
 def profile(
@@ -98,7 +117,7 @@ def _stored(database: Database, principal: Principal, dataset: Row) -> dict | No
             "select profile from public.dataset_profiles where dataset_id = :id"
             " and version = :version and content_sha256 = :sha256",
             id=dataset["id"],
-            version=profiling.VERSION,
+            version=VERSION,
             sha256=dataset["content_sha256"],
         )
     return row and row["profile"]
@@ -115,7 +134,7 @@ def _store(database: Database, principal: Principal, dataset: Row, result: dict)
             " created_at = now()",
             id=dataset["id"],
             workspace=dataset["workspace_id"],
-            version=profiling.VERSION,
+            version=VERSION,
             sha256=dataset["content_sha256"],
             profile=json.dumps(result, allow_nan=False),
         )

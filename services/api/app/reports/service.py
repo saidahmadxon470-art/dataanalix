@@ -21,6 +21,8 @@ from dataanalix_engine import verification as verifier
 from pg8000.exceptions import DatabaseError
 
 from app.ai.service import AIService
+from app.analysis import service as analysis
+from app.dashboard import choice
 from app.db.database import Database, Row, Session
 from app.db.listing import Conditions, direction, fetch
 from app.errors import NotFound, ReportRejected, ServiceUnavailable, sqlstate
@@ -81,6 +83,7 @@ class _Source:
     clear: bool  # whether it is clear that this is the sheet to take
     chosen: dict = field(default_factory=dict)  # the column of each role
     guessed: list[str] = field(default_factory=list)  # roles whose column is only the likeliest
+    picked: bool = False  # the user chose columns, for this report or on the desk
     runs: list[Row] = field(default_factory=list)
 
     @property
@@ -103,9 +106,9 @@ def _sheets(cache: PreviewCache, build, dataset: Row) -> list[dict]:
     return index.read_meta(path)
 
 
-def _source(sheets: list[dict], asked: int | None) -> _Source:
-    """The sheet the user asked for, or else the likeliest one of the file."""
-    number, clear = (asked, True) if asked is not None else detect.best_sheet(sheets)
+def _source(sheets: list[dict], asked: int | None, dataset: Row) -> _Source:
+    """The sheet the user asked for, or else the one of the desk."""
+    number, clear = (asked, True) if asked is not None else choice.sheet(dataset, sheets)
     if number >= len(sheets) or not sheets[number]["columns"]:
         raise ReportRejected("report_bad_columns")
     return _Source(sheets, number, clear)
@@ -118,41 +121,49 @@ def guess_columns(cache: PreviewCache, build, dataset: Row, sheet: int | None) -
         raise ReportRejected("report_nothing_to_show")
     if path is None:
         return {"status": "preparing"}
-    source = _source(index.read_meta(path), sheet)
+    source = _source(index.read_meta(path), sheet, dataset)
     info = source.info
     found = detect.detect(info)
-    chosen = {role: found[role] for role in detect.ROLES}
+    given = choice.columns(dataset, source.number, info)
+    chosen = {role: given[role] if role in given else found[role] for role in detect.ROLES}
+    unsure = [role for role in found["unsure"] if role not in given]
     # Also why a column that seems to hold numbers could not be taken.
     lost = {n["column"] for n in info.get("notes", ()) if n["code"] in ("unclear", "not_number")}
     told = reading.notes(
         source.sheets, source.number, lost | set(chosen.values()) - {None},
-        chosen=chosen, guessed=found["unsure"], sheet_sure=source.clear,
+        chosen=chosen, guessed=unsure, sheet_sure=source.clear,
     )  # fmt: skip
     return {
         "status": "ready",
         "sheet": source.number,
         "sheets": [
-            {"index": i, "name": str(s["name"])[:80]}
-            for i, s in enumerate(source.sheets)
-            if s["rows"] or i == source.number
+            {"index": i, "name": str(source.sheets[i]["name"])[:80]}
+            for i in detect.shown(source.sheets, source.number)
         ],
         "columns": [
             {"index": i, "name": str(c["name"])[:80], "type": c["type"]}
             for i, c in enumerate(info["columns"])
         ],
         "detected": chosen,
-        "days": _days(path, source.number, chosen["date"]),
-        "amount_is_price": found["amount_is_price"],
-        "unsure": found["unsure"],
+        "days": _days(path, source.number, chosen["date"], dataset),
+        "amount_is_price": detect.is_price(info, chosen["amount"]),
+        "unsure": unsure,
         # The roles in `unsure` are told apart from the other notes.
         "notes": [note for note in told if note["code"] != "chosen"],
     }
 
 
-def _days(path, sheet: int, date: int | None) -> dict | None:
+def _days(path, sheet: int, date: int | None, dataset: Row) -> dict | None:
     """The first and the last day of the file, for choosing among its months."""
-    found = profiling.days(path, sheet, date) if date is not None else None
-    return {"first": found[0], "last": found[1]} if found else None
+    found = _covered(path, sheet, date, dataset)
+    return found and {"first": found.first.isoformat(), "last": found.last.isoformat()}
+
+
+def _covered(path, sheet: int, date: int | None, dataset: Row) -> profiling.Covered | None:
+    if path is None or date is None:
+        return None
+    sent = dataset.get("created_at")
+    return profiling.covered(path, sheet, date, sent and sent.date())
 
 
 # --- making one ------------------------------------------------------------------------------
@@ -218,14 +229,17 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
     words = Words(body.language)
     sheets = _sheets(cache, build, dataset)
     if body.kind == "sales":
-        source = _source(sheets, body.sheet)
+        source = _source(sheets, body.sheet, dataset)
         columns = source.info["columns"]
         found = detect.detect(source.info)
-        given = body.columns.model_dump(exclude_unset=True) if body.columns else {}
+        given = choice.columns(dataset, source.number, source.info)
+        if body.columns:
+            given |= body.columns.model_dump(exclude_unset=True)
         source.chosen = {
             role: given[role] if role in given else found[role] for role in detect.ROLES
         }
         source.guessed = [role for role in found["unsure"] if role not in given]
+        source.picked = bool(given)
         problem = detect.check(columns, source.chosen)
         if problem == "amount" and source.chosen["amount"] is None:
             raise ReportRejected("report_no_amount_column")
@@ -237,7 +251,7 @@ def _generate(database, principal, token, storage, cache, build, ai, settings, d
     else:
         with database.session(principal) as db:
             runs = _load_runs(db, dataset, body.run_ids or [])
-        source = _source(sheets, _sheet_of(runs[0]) if body.sheet is None else body.sheet)
+        source = _source(sheets, _sheet_of(runs[0]) if body.sheet is None else body.sheet, dataset)
         source.runs = runs
         names = [c["name"] for run in runs for c in run["result"]["columns"]]
     if not body.allow_sensitive and collect.sensitive_columns(names):
@@ -340,20 +354,25 @@ def _content(
     if body.kind == "sales":
         profile = profiling.have(database, principal, cache, build, dataset)
         asked = (body.first, body.last) if body.first and body.last else None
-        sections, days = collect.sales_sections(collector, chosen, profile, asked)
+        path, _ = indexed(cache, build, dataset)
+        covered = _covered(path, source.number, chosen["date"], dataset)
+        sections, days = collect.sales_sections(
+            collector, chosen, profile, asked, each=info.get("each"),
+            months=covered and covered.monthly and (covered.first, covered.last) or None,
+        )  # fmt: skip
         names = info["columns"]
         columns_used = {
             role: (str(names[at]["name"])[:80] if at is not None else None)
             for role, at in chosen.items()
         }
-        if body.columns is None and not body.confirmed:
+        if not source.picked and not body.confirmed:
             limitations.append("columns_guessed")
         if detect.is_price(info, chosen["amount"]):
             limitations.append("amount_is_price")
         if chosen["date"] is None:
             limitations.append("no_date")
-        if any(s["id"] == "trend" and s["state"] == "ok" for s in sections):
-            limitations.append("partial_edge")
+        if any(w["code"] == collect.EDGES for s in sections for w in s.get("warnings", [])):
+            limitations.append("cut_edge")
         if any(s["id"] == "quality" and s.get("reason") == "profile_missing" for s in sections):
             limitations.append("no_profile")
     else:
@@ -405,7 +424,7 @@ def _content(
             "counts": counts,
             "reading": reading.only_guessed(sections),
         },
-        "verifier": {"version": verifier.VERSION, "engine": analytics.VERSION},
+        "verifier": {"version": verifier.VERSION, "engine": analysis.VERSION},
         "calculation": {"calculated": collector.calculated, "reused": collector.reused},
         "sections": sections,
         "findings": found,

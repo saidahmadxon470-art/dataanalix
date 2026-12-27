@@ -14,9 +14,11 @@ import {
   addressOf,
   askDesk,
   findings,
+  inMonths,
   lengthOf,
   panelOf,
   PERIODS,
+  questions,
   ROLES,
   type DeskQuery,
   type Role,
@@ -27,6 +29,7 @@ import type { Dashboard, DashboardCard, DashboardPanel, DashboardRoles } from "@
 import { Change, Pane, RowsTable } from "./marks";
 import { ListPane, Segments } from "./panels";
 import { ShareButton } from "./share-button";
+import { OnDesk } from "./sheet";
 import { Trend } from "./trend";
 import { useDeskWords, type DeskWords } from "./words";
 
@@ -55,7 +58,9 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
   const words = useDeskWords();
   const { t } = words;
   const errors = useTranslations("errors");
-  const [query, setQuery] = useState(given);
+  const [asking, setAsking] = useState(given);
+  // A choice is kept once, when it is made: what is asked after it only looks.
+  const query: DeskQuery = { ...asking, remember: undefined };
   const [desk, setDesk] = useState(first);
   const [problem, setProblem] = useState<ErrorKey | null>(refused);
   const [busy, setBusy] = useState(!ready(first) && !refused && first?.status !== "failed");
@@ -70,7 +75,7 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
     let again: ReturnType<typeof setTimeout> | undefined;
     let left = 120;
     const ask = async () => {
-      const found = await askDesk(dataset.id, query, stop.signal);
+      const found = await askDesk(dataset.id, asking, stop.signal);
       if (stop.signal.aborted) return;
       if ("problem" in found) {
         setProblem(found.problem);
@@ -89,15 +94,15 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
       stop.abort();
       clearTimeout(again);
     };
-  }, [query, dataset.id, canned]);
+  }, [asking, dataset.id, canned]);
 
   function change(next: DeskQuery) {
     if (canned) {
       setDesk(canned[String(next.days ?? "all")] ?? desk);
-      setQuery(next);
+      setAsking(next);
       return;
     }
-    setQuery(next);
+    setAsking(next);
     setProblem(null);
     setBusy(true);
     const { pathname, search } = window.location;
@@ -157,7 +162,6 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
   }
 
   const full = mode === "full";
-  const money = desk.measure === "money";
   const told = findings(desk, full ? 20 : 4);
   const filters = query.filters ?? [];
   const columnName = (at: number) => desk.columns.find((c) => c.index === at)?.name ?? "";
@@ -172,7 +176,8 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
     <ListPane
       panel={panel}
       words={words}
-      money={money}
+      measure={desk.measure}
+      monthly={desk.monthly}
       most={full ? undefined : 6}
       tables={full}
       onPick={panel.column != null && !canned ? (label) => pick(panel.column, label) : undefined}
@@ -220,7 +225,7 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
           <Hero desk={desk} words={words} className="lg:col-span-2" />
           <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
             <Attention told={told} words={words} />
-            {aside}
+            <OnDesk value={{ sheet: desk.sheet ?? null, questions: questions(desk) }}>{aside}</OnDesk>
           </div>
         </div>
       )}
@@ -292,9 +297,9 @@ function Periods({
   const length = lengthOf(desk.span);
   if (!desk.span || length < 2) return null;
   const options = [
-    ...PERIODS.filter((days) => days < length).map((days) => ({
+    ...PERIODS.filter((days) => days < length && (days > 7 || !desk.monthly)).map((days) => ({
       value: String(days),
-      label: t("days", { count: days }),
+      label: desk.monthly ? t("inMonths", { count: inMonths(days) }) : t("days", { count: days }),
     })),
     { value: "all", label: t("all") },
     ...(dates ? [{ value: "dates", label: t("dates") }] : []),
@@ -350,6 +355,14 @@ function Periods({
   );
 }
 
+/** What the big figure is without. */
+const LeftOut = ({ children }: { children: ReactNode }) => (
+  <p className="mt-2 flex max-w-prose gap-2 text-sm text-muted">
+    <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
+    <span className="min-w-0 break-words">{children}</span>
+  </p>
+);
+
 const cardName = (card: DashboardCard, all: DashboardCard[], words: DeskWords) =>
   card.id === "mean"
     ? words.t("card_mean", { name: card.name ?? "" })
@@ -369,6 +382,7 @@ function Hero({
   className?: string;
 }) {
   const { t } = words;
+  const reading = useTranslations("reading.note");
   const trend = panelOf(desk, "trend");
   const steps = Object.keys(trend?.series ?? {});
   const [step, setStep] = useState<string | null>(null);
@@ -377,9 +391,13 @@ function Hero({
   if (!main) return null;
   const period = step && steps.includes(step) ? step : (trend?.period ?? "day");
   const points = trend?.series?.[period] ?? [];
-  const days = lengthOf(desk.window);
+  const length = lengthOf(desk.window);
+  const months = desk.monthly ? "Months" : "";
+  const count = desk.monthly ? inMonths(length) : length;
   /** Rows with a word where the price should be: the sum above is without them. */
   const left = desk.measure === "money" ? desk.notes.filter((n) => n.code === "not_number") : [];
+  /** The same where the days stand side by side: a word under a day. */
+  const skipped = desk.notes.find((n) => n.code === "skipped");
   const figures = full
     ? rest
     : [...rest].sort((a, b) => HOME_FIGURES.indexOf(a.id) - HOME_FIGURES.indexOf(b.id)).slice(0, 4);
@@ -388,8 +406,8 @@ function Hero({
     change == null
       ? null
       : Math.abs(change) < 1
-        ? t("equal", { count: days })
-        : t(change > 0 ? "more" : "less", { count: days, percent: words.percent(change) });
+        ? t(`equal${months}`, { count })
+        : t(`${change > 0 ? "more" : "less"}${months}`, { count, percent: words.percent(change) });
 
   return (
     <section className={`glass flex min-w-0 flex-col gap-5 rounded-card p-5 sm:p-7 ${className}`}>
@@ -398,7 +416,7 @@ function Hero({
           <h2 className="flex flex-wrap items-baseline gap-x-2.5 text-lg font-semibold">
             {cardName(main, desk.cards, words)}
             {desk.window && (
-              <span className="text-base font-normal text-muted">{words.range(desk.window)}</span>
+              <span className="text-base font-normal text-muted">{words.range(desk.window, desk.monthly)}</span>
             )}
           </h2>
           <p className="figure text-[2.6rem] leading-tight font-bold break-words sm:text-6xl">
@@ -421,17 +439,19 @@ function Hero({
             </p>
           )}
           {left.map((note) => (
-            <p key={note.column} className="mt-2 flex max-w-prose gap-2 text-sm text-muted">
-              <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
-              <span className="min-w-0 break-words">
-                {t("leftOut", {
-                  count: note.count ?? 0,
-                  name: desk.columns.find((c) => c.index === note.column)?.name ?? "",
-                  written: note.written ?? "",
-                })}
-              </span>
-            </p>
+            <LeftOut key={note.column}>
+              {t("leftOut", {
+                count: note.count ?? 0,
+                name: desk.columns.find((c) => c.index === note.column)?.name ?? "",
+                written: note.written ?? "",
+              })}
+            </LeftOut>
           ))}
+          {skipped && (
+            <LeftOut>
+              {reading("skipped", { count: skipped.count ?? 0, written: skipped.written ?? "" })}
+            </LeftOut>
+          )}
         </div>
         {full && steps.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -465,7 +485,7 @@ function Hero({
           <RowsTable
             rows={points.map((p) => ({ label: words.point(p.label, period), value: p.value, rows: p.rows }))}
             words={words}
-            money={desk.measure === "money"}
+            measure={desk.measure}
             first={t("head_day")}
           />
         ))}
@@ -558,7 +578,12 @@ function Columns({
   words: DeskWords;
 }) {
   const { t } = words;
+  const [more, setMore] = useState(false);
   const roles = (desk.roles ?? {}) as DashboardRoles;
+  const named = (some: string[]) => some.map((role) => t(`role_${role}` as "role_date")).join(", ");
+  // Asked first is only what the site is not sure of.
+  const doubtful = ROLES.filter((role) => desk.unsure.includes(role));
+  const shown = more || doubtful.length === 0 ? ROLES : doubtful;
   const fits = (role: Role) => (column: Dashboard["columns"][number]) =>
     NUMBERS.includes(role)
       ? ["integer", "decimal", "number"].includes(column.type)
@@ -567,14 +592,17 @@ function Columns({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const columns = Object.fromEntries(
-      ROLES.map((role) => {
-        const value = String(form.get(role) ?? "");
-        return [role, value === "" ? null : Number(value)];
-      }),
-    ) as DashboardRoles;
+    const columns: Partial<Record<Role, number | null>> = {};
+    for (const role of ROLES) {
+      const now = roles[role] ?? null;
+      const value = form.get(role);
+      const picked = value === null ? now : value === "" ? null : Number(value);
+      // What nobody corrected or confirmed is left to the site.
+      const said = picked !== now || desk.unsure.includes(role) || desk.chosen.includes(role);
+      if (said) columns[role] = picked;
+    }
     // Values that were clicked on may be of a column that is no longer looked at.
-    onChange({ ...query, columns, filters: [] });
+    onChange({ ...query, sheet: desk.sheet, columns, remember: true, filters: [] });
   }
 
   return (
@@ -585,10 +613,10 @@ function Columns({
       >
         <p className="mb-4 text-sm text-muted">
           {desk.unsure.length > 0
-            ? t("columnsUnsure", {
-                names: desk.unsure.map((role) => t(`role_${role}` as "role_date")).join(", "),
-              })
-            : t("columnsBody")}
+            ? t("columnsUnsure", { names: named(desk.unsure) })
+            : desk.chosen.length > 0
+              ? t("columnsChosen", { names: named(desk.chosen) })
+              : t("columnsBody")}
         </p>
         <form onSubmit={submit} className="flex flex-col gap-4 pb-3">
           {desk.sheets.length > 1 && (
@@ -598,7 +626,7 @@ function Columns({
                 defaultValue={desk.sheet ?? 0}
                 className={fieldClass}
                 onChange={(event) =>
-                  onChange({ sheet: Number(event.target.value), days: query.days })
+                  onChange({ sheet: Number(event.target.value), days: query.days, remember: true })
                 }
               >
                 {desk.sheets.map((sheet) => (
@@ -610,7 +638,7 @@ function Columns({
             </label>
           )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {ROLES.map((role) => (
+            {shown.map((role) => (
               <label key={role} className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
                 {t(`role_${role}`)}
                 <select
@@ -629,8 +657,30 @@ function Columns({
               </label>
             ))}
           </div>
-          <div>
+          <div className="flex flex-wrap gap-2">
             <button className={buttonClass("primary")}>{t("columnsApply")}</button>
+            {shown !== ROLES && (
+              <button type="button" className={buttonClass("ghost")} onClick={() => setMore(true)}>
+                {t("columnsMore")}
+              </button>
+            )}
+            {desk.chosen.length > 0 && (
+              <button
+                type="button"
+                className={buttonClass("ghost")}
+                onClick={() =>
+                  onChange({
+                    ...query,
+                    sheet: undefined,
+                    columns: undefined,
+                    remember: false,
+                    filters: [],
+                  })
+                }
+              >
+                {t("columnsForget")}
+              </button>
+            )}
           </div>
         </form>
       </Fold>

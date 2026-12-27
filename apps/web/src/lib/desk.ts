@@ -5,6 +5,7 @@ import { apiErrorKey, type ErrorKey } from "./api-errors";
 
 /** Lengths of time an owner thinks in. Those as long as the file itself are not offered. */
 export const PERIODS = [7, 30, 90] as const;
+const MONTH = 30.4; // days
 
 export const ROLES = [
   "date",
@@ -71,6 +72,8 @@ const daysBetween = (first: string, last: string) =>
 export const lengthOf = (dates: { first: string; last: string } | null | undefined) =>
   dates ? daysBetween(dates.first, dates.last) : 0;
 
+export const inMonths = (days: number) => Math.max(Math.round(days / MONTH), 1);
+
 /** What a shop owner should read first: what loses money, then what to do, then what is so. */
 const ORDER = [
   "loss",
@@ -78,7 +81,9 @@ const ORDER = [
   "down",
   "mover_down",
   "best",
+  "best_pieces",
   "forecast",
+  "forecast_pieces",
   "up",
   "mover_up",
   "weekday",
@@ -100,6 +105,25 @@ export function findings(desk: Dashboard, most: number): DashboardInsight[] {
     .filter(({ code }) => !(compared && ["up", "down", "same"].includes(code)))
     .sort((a, b) => ORDER.indexOf(a.code) - ORDER.indexOf(b.code))
     .slice(0, most);
+}
+
+const QUESTIONS = {
+  money: { goods: "example1", months: "example2", last: "example3" },
+  pieces: { goods: "example1Pieces", months: "example2Pieces", last: "example3" },
+  count: { goods: "example1Count", months: "example2Count", last: "example3Count" },
+} as const;
+type Asked = (typeof QUESTIONS)[keyof typeof QUESTIONS];
+export type Question = Asked[keyof Asked];
+
+/** Questions to begin with, which this file has the columns for. */
+export function questions({ measure, roles }: Dashboard): Question[] {
+  const { goods, months, last } = QUESTIONS[measure ?? "count"];
+  const named = roles?.product != null;
+  return [
+    ...(named ? [goods] : []),
+    ...(roles?.date != null ? [months] : []),
+    ...(named || measure === "count" ? [last] : []),
+  ];
 }
 
 export const panelOf = (desk: Dashboard, id: string): DashboardPanel | undefined =>

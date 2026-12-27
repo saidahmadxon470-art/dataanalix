@@ -1,15 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { use, useActionState } from "react";
 
 import { askAnalyst } from "@/actions/analyst";
 
 import { buttonClass, fieldClass } from "./button";
+import { OnDesk } from "./desk/sheet";
 import { Icon } from "./icons";
 import { LocalizedForm } from "./localized-form";
-
-const EXAMPLES = ["example1", "example2", "example3"] as const;
 
 /** A question about the file on the desk; the answer opens on the assistant's page. */
 export function AskBox({ datasetId }: { datasetId: string }) {
@@ -17,6 +16,13 @@ export function AskBox({ datasetId }: { datasetId: string }) {
   const errors = useTranslations("errors");
   const analyst = useTranslations("analyst");
   const [state, submit, pending] = useActionState(askAnalyst, {});
+  const { sheet, questions } = use(OnDesk);
+  const about = (
+    <>
+      <input type="hidden" name="datasetId" value={datasetId} />
+      {sheet !== null && <input type="hidden" name="sheet" value={sheet} />}
+    </>
+  );
   return (
     <section className="glass flex min-w-0 flex-col gap-3 rounded-card p-5 sm:p-6">
       <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
@@ -24,7 +30,7 @@ export function AskBox({ datasetId }: { datasetId: string }) {
         {t("ask")}
       </h2>
       <LocalizedForm action={submit} className="flex gap-2">
-        <input type="hidden" name="datasetId" value={datasetId} />
+        {about}
         <input
           name="question"
           required
@@ -54,8 +60,8 @@ export function AskBox({ datasetId }: { datasetId: string }) {
         </p>
       ) : (
         <form action={submit} className="flex flex-col items-start gap-1">
-          <input type="hidden" name="datasetId" value={datasetId} />
-          {EXAMPLES.map((key) => (
+          {about}
+          {questions.map((key) => (
             <button
               key={key}
               name="question"

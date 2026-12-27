@@ -83,6 +83,9 @@ class FrequencyRequest(_Request):
     limit: int = Field(default=20, ge=1, le=1000)
 
 
+GroupKeys = Annotated[list[Position | GroupKey], Field(max_length=3)]
+
+
 class AggregateRequest(_Request):
     operation: Literal["aggregate"]
     group_by: list[Position | GroupKey] = Field(default=[], max_length=3)
@@ -96,7 +99,10 @@ class RatioRequest(_Request):
     operation: Literal["ratio"]
     numerator: Measure
     denominator: Measure
-    group_by: Position | GroupKey | None = None
+    group_by: Position | GroupKey | GroupKeys | None = Field(
+        default=None, description="Of a list, the `key` of a group is a list too"
+    )
+    order: Order | None = Field(default=None, description="By the ratio; else by the names")
     limit: int = Field(default=100, ge=1, le=1000)
 
 

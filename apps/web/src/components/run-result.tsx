@@ -39,8 +39,13 @@ export function RunResult({ run }: { run: AnalysisRun }) {
   }
   return (
     <>
-      <Outcome operation={run.operation} data={result.data} columns={result.columns ?? []} />
-      <AverageNotes data={result.data} />
+      <Outcome
+        operation={run.operation}
+        data={result.data}
+        columns={result.columns ?? []}
+        average={run.counted?.average}
+      />
+      <AverageNotes data={result.data} columns={result.columns} />
       {run.counted && <CountedLine counted={run.counted} />}
       {typeof result.rows_used === "number" && (
         <p className="text-sm text-muted">

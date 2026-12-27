@@ -12,7 +12,7 @@ from dataanalix_engine import analytics
 from app.analysis import service as analysis
 from app.analysis.sheet import open_sheet
 from app.analyst import counted
-from app.dashboard import columns, derive, service, source
+from app.dashboard import choice, columns, derive, service, source
 from app.preview import index
 from app.schemas.dashboard import Dashboard, DashboardRequest
 from app.verification import service as verifying
@@ -33,14 +33,20 @@ def desk(tmp_path, monkeypatch):
     """Makes the desk of a file without a database: only finding the kept index is left out."""
     limits, memory = analytics.Limits(), service.Memory()
 
-    def make(content: bytes, seconds: float = 60, **body) -> dict:
+    def make(
+        content: bytes, seconds: float = 60, sent: str = "2027-02-01", kept: dict | None = None,
+        **body,
+    ) -> dict:  # fmt: skip
         path, target = tmp_path / "file.csv", tmp_path / f"{hash(content)}.sqlite"
+        when = dt.datetime.fromisoformat(sent).replace(tzinfo=dt.UTC)
         if not target.exists():
             path.write_bytes(content)
-            index.build(path, "csv", target)
+            index.build(path, "csv", target, sent=when.date())
         monkeypatch.setattr(service, "indexed", lambda *_: (target, None))
         made = service.make(
-            None, None, {"id": "a", "content_sha256": str(hash(content))},
+            None, None,
+            {"id": "a", "content_sha256": str(hash(content)), "created_at": when,
+             "desk_choice": kept},
             DashboardRequest(**body), limits, memory, seconds,
         )  # fmt: skip
         Dashboard(dataset_id=NOBODY, **made)  # what the API may answer
@@ -287,6 +293,19 @@ def test_the_cost_of_the_whole_sale_is_not_multiplied_again(desk):
     assert card(desk(content), "profit")["value"] == sum(n * 1000 for n in range(2, 9))
 
 
+def test_cost_beside_the_money_of_the_sale_is_what_the_goods_cost(desk):
+    rows = [["2026-10-05", "Tea", n, 4000, 3000, n * 4000] for n in range(2, 9)]
+    content = table(*rows, header=["Date", "Product", "Qty", "Price", "Cost", "Total"])
+    made = desk(content)
+    assert card(made, "sales")["value"] == sum(n * 4000 for n in range(2, 9))
+    assert card(made, "profit")["value"] == sum(n * 1000 for n in range(2, 9))
+    # But where price times quantity is the cost, that is the money of the sale.
+    rows = [["2026-10-05", "Tea", n, 4000, n * 4000] for n in range(2, 9)]
+    made = desk(table(*rows, header=["Date", "Product", "Qty", "Price", "Cost"]))
+    assert card(made, "sales")["value"] == sum(n * 4000 for n in range(2, 9))
+    assert card(made, "profit") is None
+
+
 def test_a_cost_that_cannot_be_true_gives_no_profit(desk):
     rows = [["2026-10-05", "Non", n, n * 4000, 90000 * n] for n in range(2, 9)]
     content = table(*rows, header=["Sana", "Mahsulot", "Soni", "Summa", "Tannarx"])
@@ -406,3 +425,192 @@ def test_memory_forgets_the_oldest():
     assert memory.get("a") is None and memory.get("c") == {"n": "c"}
     memory.put("b", {"n": "b"})  # written again, it takes its room once
     assert memory.get("b") == {"n": "b"} and memory.get("c") == {"n": "c"}
+
+
+# --- lists of goods, days side by side, months -------------------------------------------------
+
+PRICES = {"Non": 4000, "Sut": 12000, "Choy": 45000}
+MONTHS = [f"{name} 2026" for name in ("Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun")]
+
+
+def notebook(names, sold=lambda n, good: (n * 7 + good) % 5) -> bytes:
+    """A row for each good and a column for each day or month, with the pieces that were sold."""
+    rows = [
+        [name, price, *(sold(n, good) or "" for n in range(len(names)))]
+        for good, (name, price) in enumerate(PRICES.items())
+    ]
+    return table(*rows, header=["Tovar", "Narx", *names])
+
+
+def growing(n: int, good: int) -> int:
+    return 40 + 9 * n + good
+
+
+def counted_by_hand(content: bytes) -> tuple[int, int]:
+    _, *rows = csv.reader(io.StringIO(content.decode()))
+    pieces = {name: sum(int(cell or 0) for cell in cells) for name, _, *cells in rows}
+    return sum(pieces.values()), sum(PRICES[name] * count for name, count in pieces.items())
+
+
+def test_goods_without_prices_are_told_in_pieces(desk):
+    sold = [n % 7 + 1 for n in range(70)]
+    rows = [[MONDAY + n * DAY, name, count] for n, count in enumerate(sold) for name in "AB"]
+    made = desk(table(*rows, header=["Sana", "Mahsulot", "Soni"]))
+    assert made["measure"] == "pieces"
+    assert [c["id"] for c in made["cards"]] == ["quantity", "rows", "day"]
+    assert card(made, "quantity")["value"] == sum(row[2] for row in rows)
+    assert [row["value"] for row in panel(made, "product")["rows"]] == [sum(sold)] * 2
+    assert "best_pieces" in told(made) and "best" not in told(made)
+    assert told(made)["forecast_pieces"]["value"] == 2 * sum(sold[:7])
+
+
+def test_days_side_by_side_make_a_desk_like_any_other(desk):
+    content = notebook([f"{MONDAY + n * DAY:%d.%m.%Y}" for n in range(28)])
+    made = desk(content)
+    pieces, money = counted_by_hand(content)
+    assert made["measure"] == "money" and made["span"] == {
+        "first": MONDAY.isoformat(), "last": (MONDAY + 27 * DAY).isoformat(),
+    }  # fmt: skip
+    assert (card(made, "sales")["value"], card(made, "quantity")["value"]) == (money, pieces)
+    assert made["checks"]["failed"] == made["checks"]["unverified"] == 0
+    # A row is what came of one good on one day: how many sales that were, nobody knows.
+    assert card(made, "rows") is card(made, "average") is None
+    points = panel(made, "trend")["series"]["day"]
+    assert len(points) == 28 and {point["rows"] for point in points} == {None}
+    assert {row["rows"] for row in panel(made, "product")["rows"]} == {None}
+    assert panel(made, "weekdays") is not None
+    # The sheet as it is in the file is not offered: nothing in it is the money.
+    assert made["sheet"] == 1 and [s["index"] for s in made["sheets"]] == [1]
+
+
+def test_a_file_by_months_says_nothing_of_days(desk):
+    content = notebook(MONTHS, growing)
+    made = desk(content, sent="2026-07-03")
+    assert card(made, "sales")["value"] == counted_by_hand(content)[1]
+    assert made["span"] == {"first": "2026-01-01", "last": "2026-06-30"}
+    trend = panel(made, "trend")
+    assert list(trend["series"]) == ["month"] and len(trend["series"]["month"]) == 6
+    assert not any(point["partial"] for point in trend["series"]["month"])
+    assert card(made, "day") is None and panel(made, "weekdays") is None
+    assert not told(made).keys() & {"weekday", "unusual_high", "unusual_low", "forecast"}
+    assert panel(made, "movers") is not None  # June beside May
+
+
+def test_the_last_months_are_put_beside_as_many_before(desk):
+    made = desk(notebook(MONTHS, growing), sent="2026-07-03", days=90)
+    assert made["window"] == {"first": "2026-04-01", "last": "2026-06-30"}
+    assert made["before"] == {"first": "2026-01-01", "last": "2026-03-31"}
+    now, before = (
+        sum(price * growing(n, good) for n in months for good, price in enumerate(PRICES.values()))
+        for months in (range(3, 6), range(3))
+    )
+    assert card(made, "sales")["value"] == now and card(made, "sales")["before"] == before
+
+
+def test_a_month_that_has_not_ended_is_not_put_beside_a_whole_one(desk):
+    content = notebook(MONTHS, growing)
+    made = desk(content, sent="2026-06-12")
+    assert [p["partial"] for p in panel(made, "trend")["series"]["month"]] == [False] * 5 + [True]
+    may = next(row for row in panel(made, "movers")["up"] if row["label"] == "Choy")
+    assert (may["value"], may["before"]) == tuple(45000 * growing(n, 2) for n in (4, 3))
+    assert desk(content, sent="2026-06-12", days=30)["before"] is None
+
+
+def test_goods_that_stopped_selling_are_told_by_months_too(desk):
+    # Bread has not sold since March, and milk not in May, but again in the days of June.
+    empty = {(n, 0) for n in range(3, 6)} | {(4, 1)}
+    content = notebook(MONTHS, lambda n, good: 0 if (n, good) in empty else growing(n, good))
+    made = desk(content, sent="2026-06-12")
+    assert [row["label"] for row in panel(made, "asleep")["rows"]] == ["Non"]
+    assert told(made)["asleep"]["labels"] == ["Non"]
+
+
+def test_of_a_month_a_file_by_months_knows_only_all_of_it(desk):
+    made = desk(notebook(MONTHS, growing), sent="2026-07-03", first="2026-04-20", last="2026-05-03")
+    assert made["window"] == {"first": "2026-04-01", "last": "2026-05-31"}
+    assert made["before"] == {"first": "2026-02-01", "last": "2026-03-31"}
+    assert card(made, "sales")["value"] == sum(
+        price * growing(n, good) for n in (3, 4) for good, price in enumerate(PRICES.values())
+    )
+
+
+def test_numbers_that_the_file_does_not_name_are_asked_about(desk):
+    rows = [["Kreditlar", 1234567.89, 2234567.91], ["Mijozlar", 1203, 1310], ["NPL, %", 2.1, 3.4]]
+    content = table(*rows, header=["Ko'rsatkich", "Yanvar 2026", "Fevral 2026"])
+    made = desk(content)
+    assert made["measure"] == "count" and made["unsure"] == ["amount"]
+    names = {column["index"]: column["name"] for column in made["columns"]}
+    assert names[2] == "Natija"  # what the user may choose
+    chosen = desk(content, columns={"amount": 2})
+    assert chosen["measure"] == "money" and chosen["unsure"] == []
+
+
+# --- what the owner chose -----------------------------------------------------------------------
+
+OWED = ["Sana", "Mahsulot", "Summa", "Qarz summasi"]
+KEPT = {
+    "sheet": 0,
+    "columns": {"0": {"amount": {"at": 3, "name": "Qarz summasi"}, "product": None}},
+}
+
+
+def test_columns_that_were_chosen_before_are_taken_again(desk):
+    rows = [[MONDAY + n * DAY, "Non", 1000 + n, 500 + n] for n in range(20)]
+    content = table(*rows, header=OWED)
+    assert desk(content)["roles"]["amount"] == 2 and desk(content)["chosen"] == []
+    made = desk(content, kept=KEPT)
+    assert made["roles"]["amount"] == 3 and made["chosen"] == ["amount", "product"]
+    assert card(made, "sales")["value"] == sum(row[3] for row in rows)
+    assert panel(made, "product") is None
+    # What is asked for now goes before it, and what is to be forgotten is not used.
+    assert desk(content, kept=KEPT, columns={"amount": 2})["roles"]["product"] == 1
+    forgotten = desk(content, kept=KEPT, remember=False)
+    assert forgotten["roles"]["amount"] == 2 and forgotten["chosen"] == []
+
+
+def test_a_choice_follows_its_column_and_never_breaks_the_desk():
+    info = {
+        "columns": [
+            {"name": "Sana", "type": "date"},
+            {"name": "Izoh", "type": "text"},
+            {"name": "Summa", "type": "integer"},
+        ]
+    }
+    chosen = {
+        "amount": {"at": 1, "name": "Summa"},  # read by newer rules, it stands elsewhere
+        "cost": {"at": 1, "name": "Izoh"},  # holds words now
+        "profit": {"at": 5, "name": "Foyda"},  # is gone
+        "seller": None,
+    }
+    dataset = {"desk_choice": {"sheet": 7, "columns": {"0": chosen}}}
+    assert choice.columns(dataset, 0, info) == {"amount": 2, "seller": None}
+    assert choice.columns(dataset, 1, info) == choice.columns({}, 0, info) == {}
+    sheets = [info | {"name": "Savdo", "rows": 9}, info | {"name": "Bo'sh", "rows": 0}]
+    assert choice.sheet(dataset, sheets) == choice.sheet({}, sheets) == (0, True)
+    assert choice.sheet({"desk_choice": {"sheet": 1}}, sheets) == (0, True)  # nothing is in it
+
+
+def test_a_column_that_was_named_is_nothing_else_any_more():
+    names = ["Sana", "Mahsulot", "Summa", "Foyda"]
+    kinds = ["date", "text", "integer", "integer"]
+    info = {"columns": [{"name": n, "type": k} for n, k in zip(names, kinds, strict=True)]}
+    assert columns.find(info)[0]["profit"] == 3
+    roles, _ = columns.find(info, {"amount": 3, "seller": 1})
+    assert (roles["amount"], roles["profit"]) == (3, None)
+    assert (roles["seller"], roles["product"]) == (1, None)
+
+
+def test_the_profit_goes_by_the_cost_that_was_chosen(tmp_path):
+    path, target = tmp_path / "file.csv", tmp_path / "file.sqlite"
+    bread, milk = (4500, 3000), (12000, 10000)  # what a piece is sold for, and what it cost
+    sold = [("Non", 2, bread), ("Non", 3, bread), ("Non", 1, bread), ("Sut", 1, milk),
+            ("Sut", 4, milk)]  # fmt: skip
+    rows = [[name, count, count * price, cost] for name, count, (price, cost) in sold]
+    path.write_bytes(table(*rows, header=["Mahsulot", "Soni", "Summa", "Zavodga"]))
+    index.build(path, "csv", target)
+    assert open_sheet(target, 0).profit is None  # nothing says that "Zavodga" is a cost
+    cost = {"cost": {"at": 3, "name": "Zavodga"}}
+    dataset = {"desk_choice": {"sheet": 0, "columns": {"0": cost}}}
+    asked = {"group_by": [], "measures": [{"fn": "sum", "column": 4}]}
+    done = analysis.execute(target, 0, "aggregate", asked, [], analytics.Limits(), dataset=dataset)
+    assert done["data"]["totals"] == [sum(count * (p - c) for _, count, (p, c) in sold)]

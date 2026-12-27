@@ -11,7 +11,7 @@ import { Card, Section } from "@/components/card";
 import { Icon } from "@/components/icons";
 import { Menu } from "@/components/menu";
 import { ErrorState } from "@/components/states";
-import { TwoColumns, type Column } from "@/components/two-columns";
+import { TwoColumns } from "@/components/two-columns";
 import { BackLink, Fold } from "@/components/ui";
 import { ReportPreview, type PreviewSection } from "@/components/report-preview";
 import { VerificationBadge } from "@/components/verification-view";
@@ -303,30 +303,32 @@ export default async function ReportPage({
 
       {outline && (
         <Section title={t("reports.sections")}>
-          {inRows(sections.filter((section) => !quiet(section))).map((row) => (
-            <TwoColumnsOrOne
-              key={row[0].id}
-              items={row.map((section) => ({ key: section.id, tall: tall(section), node: pane(section) }))}
-            />
-          ))}
-          {sections.some(quiet) && (
-            <Card>
-              <Fold label={t("reports.moreFigures")}>
-                <TwoColumns
-                  items={sections.filter(quiet).map((section) => ({
-                    key: section.id,
-                    tall: tall(section),
-                    node: (
-                      <div className="flex min-w-0 flex-col gap-3">
-                        <h3 className="font-semibold break-words">{section.title}</h3>
-                        <ReportPreview view={viewOf(section)!} />
-                      </div>
-                    ),
-                  }))}
-                />
-              </Fold>
-            </Card>
-          )}
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+            {inRows(sections.filter((section) => !quiet(section))).map((row) => (
+              <TwoColumns
+                key={row[0].id}
+                items={row.map((section) => ({ key: section.id, tall: tall(section), node: pane(section) }))}
+              />
+            ))}
+            {sections.some(quiet) && (
+              <Card>
+                <Fold label={t("reports.moreFigures")}>
+                  <TwoColumns
+                    items={sections.filter(quiet).map((section) => ({
+                      key: section.id,
+                      tall: tall(section),
+                      node: (
+                        <div className="flex min-w-0 flex-col gap-3">
+                          <h3 className="font-semibold break-words">{section.title}</h3>
+                          <ReportPreview view={viewOf(section)!} />
+                        </div>
+                      ),
+                    }))}
+                  />
+                </Fold>
+              </Card>
+            )}
+          </div>
           <p className="px-1 text-sm text-muted">{t("reports.preview.shown")}</p>
         </Section>
       )}
@@ -408,8 +410,4 @@ function Findings({ items }: { items: Finding[] }) {
       ))}
     </ul>
   );
-}
-
-function TwoColumnsOrOne({ items }: { items: Column[] }) {
-  return items.length > 1 ? <TwoColumns items={items} /> : items[0].node;
 }

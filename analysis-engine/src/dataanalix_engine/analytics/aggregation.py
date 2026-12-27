@@ -70,9 +70,15 @@ def _known(value) -> bool:
     return value is not None and value == value  # not NaN
 
 
-def averages(context: Context, keys: list[Field], measures: list[Measure], most: int) -> dict:
+def averages(
+    context: Context, keys: list[Field], measures: list[Measure], most: int,
+    order: tuple[int, bool] | None = None,
+) -> dict:  # fmt: skip
     """What a day, a week or a month comes to on average, over those that have rows; for each of the
-    other categories (`most` of them), if the rows are grouped by any. Nothing without a period."""
+    other categories (`most` of them), if the rows are grouped by any. Nothing without a period.
+    An `order` is the place of a measure and whether its highest is first: the categories then come
+    by their averages of it, not by name, so that the few that are told are the best ones.
+    `averages_count` is how many of them there are in all."""
     dated = [at for at, key in enumerate(keys) if key.period]
     wanted = list(dict.fromkeys((OF_A_PERIOD[f], x) for f, x in measures if f in OF_A_PERIOD))
     if len(dated) != 1 or not wanted:
@@ -88,6 +94,10 @@ def averages(context: Context, keys: list[Field], measures: list[Measure], most:
         if row[at] is not None:  # a row without a date is in no period
             others = row[:at] + row[at + 1 : len(keys)]
             found.setdefault(others, []).append(row[len(keys) :])
+    first = None  # the measure that the categories are put in order by
+    if order and len(keys) > 1 and measures[order[0]][0] in OF_A_PERIOD:
+        function, field = measures[order[0]]
+        first = describe(OF_A_PERIOD[function], field)
     told = []
     for others in sorted(found, key=lambda key: [(k is None, k or "") for k in key]):
         of_these = []
@@ -100,9 +110,20 @@ def averages(context: Context, keys: list[Field], measures: list[Measure], most:
                 )
         if of_these:
             told.append(of_these)
-        if len(told) == most:
-            break
-    return {"averages": [item for of_these in told for item in of_these]} if told else {}
+    if not told:
+        return {}
+    if first:
+
+        def place(of_these: list[dict]) -> tuple[bool, float]:
+            own = [item["average"] for item in of_these if first.items() <= item.items()]
+            return (not own, (-own[0] if order[1] else own[0]) if own else 0)
+
+        told.sort(key=place)
+    return {
+        "averages": [item for of_these in told[:most] for item in of_these],
+        **({"averages_order": "desc" if order[1] else "asc"} if first else {}),
+        **({"averages_count": len(told)} if len(keys) > 1 else {}),
+    }
 
 
 def aggregate(context: Context, params: dict) -> dict:
@@ -116,10 +137,11 @@ def aggregate(context: Context, params: dict) -> dict:
     measures = [measure_field(context, spec) for spec in wanted]
     limit = whole(params.get("limit", 100), 1, context.limits.groups)
     sort_by = params.get("sort_by")
-    order = None
+    order = by_average = None
     if sort_by is not None:
         at = whole(sort_by, 0, len(measures) - 1)
-        order = (len(keys) + at, choice(params.get("order", "desc"), ("asc", "desc")) == "desc")
+        by_average = (at, choice(params.get("order", "desc"), ("asc", "desc")) == "desc")
+        order = (len(keys) + at, by_average[1])
 
     backend = prepare(context, keys, measures)
     asked = [as_measure(*m) for m in measures]
@@ -146,7 +168,7 @@ def aggregate(context: Context, params: dict) -> dict:
                 context.similar(key.column, [g["key"][at] for g in groups])
         if count > len(groups):
             context.warn("result_truncated", count=count - len(groups))
-    mean_of = averages(context, keys, measures, limit)
+    mean_of = averages(context, keys, measures, limit, by_average)
     for key in keys:
         if mean_of and key.period and key.period != "day":
             context.warn("edge_periods_may_be_partial", key.column)
@@ -183,12 +205,20 @@ def frequency(context: Context, params: dict) -> dict:
 
 
 def ratio(context: Context, params: dict) -> dict:
-    """One measure divided by another, overall and per group."""
+    """One measure divided by another, overall and per group. Of a list of keys a group has a list
+    of labels, as in `aggregate`; of one that stands alone, its label. The groups come by their
+    names, or by the ratio when an `order` is asked for: then the best ones are not cut off."""
     over = measure_field(context, params.get("numerator"))
     under = measure_field(context, params.get("denominator"))
     group_by = params.get("group_by")
-    keys = [] if group_by is None else [key_field(context, group_by)]
+    several = isinstance(group_by, list)
+    if several and len(group_by) > MAX_KEYS:
+        raise bad()
+    specs = group_by if several else [] if group_by is None else [group_by]
+    keys = [key_field(context, spec) for spec in specs]
     limit = whole(params.get("limit", 100), 1, context.limits.groups)
+    order = params.get("order")
+    descending = order is not None and choice(order, ("asc", "desc")) == "desc"
     backend = prepare(context, keys, [over, under])
     asked = [as_measure(*over), as_measure(*under)]
     zero = 0
@@ -204,13 +234,21 @@ def ratio(context: Context, params: dict) -> dict:
 
     top, bottom = backend.group([], asked)[0][0]
     overall = {"numerator": top, "denominator": bottom, "ratio": divide(top, bottom)}
-    groups = []
+    groups, count = [], 0
     if keys:
-        rows, count = backend.group([k.name for k in keys], asked, None, limit)
-        groups = [
-            {"key": key, "numerator": a, "denominator": b, "ratio": divide(a, b)}
-            for key, a, b in rows
-        ]
+        found, count = backend.group([k.name for k in keys], asked, None, None if order else limit)
+        for *labels, a, b in found:
+            told = {"numerator": a, "denominator": b, "ratio": divide(a, b)}
+            groups.append({"key": labels if several else labels[0]} | told)
+        if order:
+            unknown = [g for g in groups if g["ratio"] is None]
+            known = [g for g in groups if g["ratio"] is not None]
+            known.sort(key=lambda g: -g["ratio"] if descending else g["ratio"])
+            groups = [*known, *unknown][:limit]
+        for at, key in enumerate(keys):
+            if not key.period:
+                labels = [g["key"][at] if several else g["key"] for g in groups]
+                context.similar(key.column, labels)
         if count > len(groups):
             context.warn("result_truncated", count=count - len(groups))
     if zero:
@@ -220,6 +258,7 @@ def ratio(context: Context, params: dict) -> dict:
         "denominator": describe(*under),
         "group_by": [{"column": k.column, "period": k.period} for k in keys],
         "overall": overall,
+        "group_count": count,
         "groups": groups,
     }
 

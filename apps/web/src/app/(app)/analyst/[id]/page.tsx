@@ -46,7 +46,8 @@ export default async function ConversationPage({ params }: PageProps<"/analyst/[
               t("history.fileGone")
             )}
             {c.dataset_is_cleaned && `, ${t("analyst.cleaned")}`}
-            {c.sheet > 0 && `, ${t("analyst.sheet", { number: c.sheet + 1 })}`}
+            {c.sheet > 0 &&
+              `, ${lastAnswer?.answer?.dataset.sheet_name || t("analyst.sheet", { number: c.sheet + 1 })}`}
           </p>
         </div>
         <Menu

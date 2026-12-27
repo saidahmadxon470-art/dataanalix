@@ -25,7 +25,8 @@ def _stems(text: str) -> frozenset[str]:
 # Words in Uzbek (any alphabet), Russian and English, as `letters.words` spells them.
 PEOPLE = _stems(
     "mijoz xaridor klient pokupat kontragent customer client buyer sotuvchi kassir prodavets xodim"
-    " seller cashier employee firma kompaniya company postavshik supplier taminotchi"
+    " seller cashier employee firma kompaniya company postavshik supplier taminotchi buyurtmachi"
+    " zakazchik"
 )
 _CATEGORY = _stems(
     "kategori categor tur turi type toifa tip vid guruh gruppa group bolim otdel department"
@@ -167,16 +168,42 @@ def detect(info: dict) -> dict:
     for role in ("product", "category", "location"):
         found[role] = _text(columns, used, role)
         used.add(found[role])
+    if "each" in info and not any(found[role] is not None for role in _TEXTS):
+        found["product"] = _first_name(columns)
     found["quantity"] = counted[0] if counted else None
     sure = {"amount": choice.sure, "date": date_sure, "quantity": len(counted) < 2}
     unsure = [role for role, clear in sure.items() if not clear and found[role] is not None]
     return found | {"amount_is_price": is_price(info, choice.at), "unsure": unsure}
 
 
+def _first_name(columns: list[dict]) -> int | None:
+    """Where the days stand side by side, a row is about what its first words name, and in many a
+    notebook nothing is written above them."""
+    return next(
+        (
+            at
+            for at, column in enumerate(columns[1:], start=1)  # after the day
+            if column["type"] == "text"
+            and not has(words(column["name"]), PEOPLE | ABOUT_SOMEONE | CODE_WORDS | WAY_OF_PAYING)
+        ),
+        None,
+    )
+
+
+def shown(sheets: list[dict], chosen: int | None = None) -> list[int]:
+    """The sheets to choose among: those with rows. One whose days stand side by side is there by
+    its other form, where they are one under another."""
+    return [
+        at
+        for at, info in enumerate(sheets)
+        if at == chosen or (info["rows"] and info.get("across") is None)
+    ]
+
+
 def best_sheet(sheets: list[dict]) -> tuple[int, bool]:
     """The sheet a report is about unless another is chosen, and whether that is clear: the one
     that joins the periods, else the first that has the money of sales, by its name if it can."""
-    filled = [at for at, info in enumerate(sheets) if info["rows"] and "sheets" not in info]
+    filled = [at for at in shown(sheets) if "sheets" not in sheets[at]]
     selling = []
     for at in filled:
         found = detect(sheets[at])

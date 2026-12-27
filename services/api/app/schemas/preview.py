@@ -26,6 +26,10 @@ class ReadingNote(BaseModel):
         "maybe_total",  # `count` rows were kept, but may be such totals
         "joined",  # this sheet holds the rows of the sheets in `names`
         "multiplied",  # `column` was calculated from the two columns in `names`
+        "unfolded",  # `count` columns of days, `written` to `read`, were read one under another
+        "taken_as",  # what the numbers under the days are is not written: `column` is a guess
+        "repeated",  # `count` rows only repeat others in money, the first being `row`
+        "skipped",  # `count` cells like `written` under the days are no numbers
         "sheet",  # only of a report: it is about this sheet, and not about those in `names`
     ]
     sure: bool  # False when the file allows another reading
@@ -50,6 +54,7 @@ class Preview(BaseModel):
     error_code: str | None = None
     sheets: list[str] = []
     sheet: int = 0
+    best: int = 0  # the sheet that the desk is made from, unless another is chosen
     columns: list[PreviewColumn] = []
     made: int | None = None  # the column that was calculated and is not in the file
     amount: int | None = None  # the column with the money of sales, when there is one

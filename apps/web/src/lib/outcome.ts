@@ -20,12 +20,23 @@ export type Naming = {
   group: (key: string | null, period?: string | null) => string;
   range: (from: number, to: number) => string;
   word: (key: OutcomeWord) => string;
+  /** What is told of an average day, month or receipt: "Sales on an average day". */
+  average: (measure: Measure, period: string) => string;
+  /** A name with the days or months that its average is made of: "Center (169 days)". */
+  over: (name: string, count: number, period: string) => string;
+};
+/** What a day, a week or a month comes to, for each of the other names if there are any. */
+export type Average = Measure & {
+  key?: (string | null)[];
+  per: string;
+  periods: number;
+  average: number;
 };
 export type OutcomeWord =
   | "rows" | "share" | "total" | "name" | "change" | "highest" | "lowest" | "difference"
   | "different" | "repeated" | "matching" | "unusual" | "usualFrom" | "usualTo" | "row"
   | "together" | "pair" | "ratio" | "average" | "median" | "filled" | "empty" | "mostOften"
-  | "quarterLow" | "quarterHigh" | "points";
+  | "quarterLow" | "quarterHigh" | "points" | "receipts";
 
 type Kind = "number" | "percent" | "change";
 export type Figure = { label: string; value: number | null; kind?: Kind; note?: "ofAll"; part?: number };
@@ -73,10 +84,9 @@ type Data = any;
 /** Whether these can be told as parts of a whole. With a loss among them they cannot. */
 const areParts = (values: (number | null)[]) => values.every((value) => (value ?? 0) >= 0);
 
-function grouped(data: Data, say: Naming): Outcome {
+function grouped(data: Data, say: Naming, names: string[] = data.measures.map(say.measure)): Outcome {
   const measures: Measure[] = data.measures;
   const keys: { column: number; period: string | null }[] = data.group_by;
-  const names = measures.map(say.measure);
   if (keys.length === 0) {
     return { figures: names.map((label, n) => ({ label, value: data.totals[n] })), lists: [] };
   }
@@ -122,6 +132,64 @@ function grouped(data: Data, say: Naming): Outcome {
     share: shares ? group.shares[0] : null,
   }));
   return { figures, lists: [{ bars, left }], table };
+}
+
+/** One measure by another: the average receipt is what was sold by the number of receipts. */
+function divided(data: Data, say: Naming, ofReceipt: boolean): Outcome {
+  const { numerator, denominator } = data as { numerator: Measure; denominator: Measure };
+  const names = ofReceipt
+    ? [say.average(numerator, "receipt"), say.measure(numerator), say.word("receipts")]
+    : [say.word("ratio"), say.measure(numerator), say.measure(denominator)];
+  const values = ({ ratio, numerator: over, denominator: under }: Data) => [
+    ofReceipt && Math.abs(ratio ?? 0) >= 1000 ? Math.round(ratio) : ratio, over, under,
+  ];
+  const figures = values(data.overall).map((value, n) => ({ label: names[n], value }));
+  if (data.group_by.length === 0) return { figures, lists: [] };
+  const groups = data.groups.map((group: Data) => ({ key: [group.key].flat(), values: values(group) }));
+  const measures = [{ fn: "ratio", column: null }, numerator, denominator];
+  const count = data.group_count ?? groups.length;
+  return { ...grouped({ ...data, measures, groups, group_count: count }, say, names), figures };
+}
+
+/**
+ * The question was about an average day or month, so that comes first. For each branch or good it
+ * takes the place of its days, of which there are hundreds and which nobody asked for.
+ */
+function asAsked(outcome: Outcome, data: Data, say: Naming, period: string): Outcome {
+  const told = ((data.averages ?? []) as Average[]).filter((one) => one.per === period);
+  if (told.length === 0) return outcome;
+  // A hundredth of a sum says nothing in an average of thousands.
+  const value = ({ average }: Average) => (Math.abs(average) < 1000 ? average : Math.round(average));
+  if (told.some((one) => !one.key)) {
+    const figures = told.map((one) => ({ label: say.average(one, period), value: value(one) }));
+    return { ...outcome, figures: [...figures, ...outcome.figures] };
+  }
+  const same = (a: Average, b: Average) => a.fn === b.fn && a.column === b.column;
+  const measures = told.filter((one, n) => told.findIndex((other) => same(one, other)) === n);
+  const names = new Map<string, Average[]>();
+  for (const one of told) {
+    const key = JSON.stringify(one.key);
+    names.set(key, [...(names.get(key) ?? []), one]);
+  }
+  const label = (one: Average) =>
+    say.over(one.key!.map((key) => say.group(key)).join(", "), one.periods, period);
+  const others = (data.group_by as { column: number; period: string | null }[]).filter((key) => !key.period);
+  return {
+    figures: [],
+    lists: measures.map((measure) => ({
+      title: say.average(measure, period),
+      bars: told.filter((one) => same(one, measure)).map((one) => ({ label: label(one), value: value(one) })),
+    })),
+    table: {
+      head: [others.map((key) => say.column(key.column)).join(", "), ...measures.map((one) => say.average(one, period))],
+      kinds: ["text", ...measures.map(() => "number" as const)],
+      rows: [...names.values()].map((of) => [
+        label(of[0]),
+        ...measures.map((measure) => of.find((one) => same(one, measure))?.average ?? null),
+      ]),
+      left: (data.averages_count ?? names.size) - names.size,
+    },
+  };
 }
 
 function ranked(data: Data, say: Naming): Outcome {
@@ -266,8 +334,18 @@ function charted(data: Data, say: Naming): Outcome {
 const facts = (pairs: [string, number | null][]): Figure[] =>
   pairs.filter(([, value]) => value != null).map(([label, value]) => ({ label, value }));
 
-export function outcomeOf(operation: string | null | undefined, data: Data, say: Naming): Outcome | null {
+/** `average` is the period that the question asked the average of, if it did. */
+export function outcomeOf(
+  operation: string | null | undefined,
+  data: Data,
+  say: Naming,
+  average?: string | null,
+): Outcome | null {
   if (!data || typeof data !== "object") return null;
+  if (average && operation !== "ratio") {
+    const outcome = outcomeOf(operation, data, say);
+    return outcome && asAsked(outcome, data, say, average);
+  }
   const word = say.word;
   switch (operation) {
     case "aggregate":
@@ -309,23 +387,7 @@ export function outcomeOf(operation: string | null | undefined, data: Data, say:
         ],
       };
     case "ratio":
-      return {
-        figures: [
-          { label: word("ratio"), value: data.overall.ratio },
-          { label: say.measure(data.numerator), value: data.overall.numerator },
-          { label: say.measure(data.denominator), value: data.overall.denominator },
-        ],
-        lists: [],
-        table: data.groups.length
-          ? {
-              head: [say.column(data.group_by[0].column), say.measure(data.numerator), say.measure(data.denominator), word("ratio")],
-              kinds: ["text", "number", "number", "number"],
-              rows: data.groups.map((group: Data) => [
-                say.group(group.key, data.group_by[0].period), group.numerator, group.denominator, group.ratio,
-              ]),
-            }
-          : undefined,
-      };
+      return divided(data, say, average === "receipt");
     case "outliers":
       return {
         figures: facts([

@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 from uuid import UUID
 
+from app.dashboard import choice
 from app.db.database import Database, Row
 from app.models import Principal
 from app.preview import index
@@ -37,8 +38,11 @@ def builder(database: Database, principal: Principal, token: str, storage: Stora
             if digest != dataset["content_sha256"]:
                 raise SourceUnavailable("The stored file does not match its checksum.")
             # A cleaned copy was written by us, in the standard form already.
-            standard = dataset["parent_id"] is not None
-            meta = index.build(source, dataset["source_format"], target, standard=standard)
+            standard, sent = dataset["parent_id"] is not None, dataset.get("created_at")
+            meta = index.build(
+                source, dataset["source_format"], target, standard=standard,
+                name=dataset.get("original_filename") or "", sent=sent and sent.date(),
+            )  # fmt: skip
         _record(database, principal, dataset["id"], meta["sheets"][0])
 
     return build
@@ -116,6 +120,7 @@ def page(
         "status": "ready",
         "sheets": [s["name"] for s in sheets],
         "sheet": sheet,
+        "best": choice.sheet(dataset, sheets)[0],
         "columns": info["columns"],
         "made": info.get("made"),
         "amount": index.money(info).at,

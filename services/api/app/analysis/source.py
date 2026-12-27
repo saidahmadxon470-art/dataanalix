@@ -10,9 +10,12 @@ from app.preview import index
 
 
 class IndexSource:
-    # Where the money of the sales and the profit are, for a sheet that was opened for a question.
+    # Where the money of the sales, the profit, the pieces and the numbers of the receipts are, for
+    # a sheet that was opened for a question.
     sales: int | None = None
     profit: int | None = None
+    quantity: int | None = None
+    receipt: int | None = None
 
     def __init__(self, path: Path, sheet: int, info: dict):
         self.path = path

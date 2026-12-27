@@ -51,11 +51,11 @@ export function CountedLine({
     return words.t("weekOf", { day: words.day(mondayOf(value), true) }).replace(/^./, (letter) => letter.toLowerCase());
   };
 
-  const measures = counted.measures.map(({ fn, columns }) =>
-    fn === "count" && columns.length === 0
-      ? t("counted_rows")
-      : t(`counted_${fn}`, { names: all(cut(columns.slice(0, LISTED), columns.length)) }),
-  );
+  const measures = counted.measures.map(({ fn, columns }) => {
+    if (fn === "count" && columns.length === 0) return t("counted_rows");
+    if (fn === "per") return t("counted_per", { column: columns[0], per: columns[1] });
+    return t(`counted_${fn}`, { names: all(cut(columns.slice(0, LISTED), columns.length)) });
+  });
   const [first, second] = counted.compared;
   const groups = counted.groups.map(({ column, period }) =>
     second !== undefined

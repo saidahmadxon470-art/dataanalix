@@ -145,6 +145,48 @@ describe("an average day", () => {
     expect(told([])).toEqual([]);
   });
 
+  it("is told by the name of the column when pieces and money are both counted", () => {
+    const answer = calculated([day, { ...day, column: 4, average: 12.5 }]);
+    const [step] = answer.steps;
+    const columns = [{ index: 3, name: "Foyda (Summa − Tannarx)" }, { index: 4, name: "Soni" }];
+    const shown = { ...answer, steps: [{ ...step, result: { ...step.result, columns } }] };
+    const lines = [...view(shown, "uz").container.querySelectorAll("li")].map((li) => li.textContent);
+    expect(lines.map((line) => line?.replace(/[\u00a0\u202f]/g, " ").split(" (")[0])).toEqual([
+      "Foyda: Kuniga o'rtacha: 1 075 523,26", "Soni: Kuniga o'rtacha: 12,5",
+    ]);
+  });
+
+  it("is not told of prices, which nobody adds up", () => {
+    const lines = (fns: string[]) => {
+      const answer = calculated([day]);
+      const [step] = answer.steps;
+      const data = { ...step.result.data, measures: fns.map((fn) => ({ fn, column: 3 })) };
+      const shown = { ...answer, steps: [{ ...step, result: { ...step.result, data } }] };
+      const { container } = view(shown);
+      const found = container.textContent!.includes("An average day");
+      cleanup();
+      return found;
+    };
+    expect([lines(["mean"]), lines(["mean", "sum"]), lines(["sum"])]).toEqual([false, true, true]);
+  });
+
+  it("comes first when it was asked for, and is not told twice", () => {
+    const answer = (averages: object[]) => {
+      const made = calculated(averages);
+      const counted = { measures: [], groups: [], compared: [], conditions: [], whole: [], average: "day" };
+      const data = { ...made.steps[0].result.data, group_by: [{ column: 1, period: null }, { column: 0, period: "day" }], measures: [{ fn: "sum", column: 3 }], group_count: 0 };
+      const result = { rows_used: 330, data, columns: [{ index: 3, name: "Summa" }, { index: 1, name: "Filial" }] };
+      return { ...made, steps: [{ ...made.steps[0], operation: "aggregate", counted, result }] };
+    };
+    const branch = (name: string, average: number, periods: number) => ({ ...day, key: [name], average, periods });
+    const { container } = view(answer([branch("Chilonzor", 1540130.18, 169), branch("Onlayn", 851672.41, 116)]), "uz");
+    const text = container.textContent!.replace(/[\u00a0\u202f]/g, " ");
+    expect(text).toContain("Summa, kuniga o'rtacha");
+    expect(text).toContain("Chilonzor (169 kun)");
+    expect(text).toContain("1 540 130");
+    expect(text).not.toContain("ma'lumoti bor 169 kun");
+  });
+
   it("is not shown when the check failed", () => {
     expect(told([day], "en", "failed").join()).not.toContain("average day");
   });

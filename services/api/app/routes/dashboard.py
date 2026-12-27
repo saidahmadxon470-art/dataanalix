@@ -4,7 +4,7 @@ from uuid import UUID
 from dataanalix_engine import analytics
 from fastapi import APIRouter, Depends, Request
 
-from app.dashboard import service
+from app.dashboard import choice, service
 from app.dependencies import AccessToken, get_principal
 from app.models import Principal
 from app.profiling import service as profiling
@@ -32,7 +32,11 @@ def dataset_dashboard(
         seconds=settings.analysis_max_seconds, memory_mb=settings.analysis_memory_mb
     )
     state = request.app.state
+    if body.remember is False:
+        choice.forget(database, principal, dataset)
     desk = service.make(state.previews, build, dataset, body, limits, state.dashboards)
+    if desk["status"] == "ready" and body.remember:
+        choice.keep(database, principal, dataset, desk, body.columns)
     if desk["status"] == "ready" and desk["complete"]:
         profiling.prepare(database, principal, state.previews, build, dataset)
     return {"dataset_id": dataset_id} | desk

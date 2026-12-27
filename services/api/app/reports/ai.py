@@ -64,6 +64,8 @@ SCHEMA = {
 def _named(view: dict, language: str) -> dict:
     """Periods by their names: a code such as "2026-W48" would get into the sentences."""
     kind, period = view["kind"], view.get("period")
+    if "each" in view:
+        return view | {"one_row": dataset_context.ONE_ROW.format(each=view["each"])}
     if kind == "series":
         points = [p | {"label": fmt.period(p["label"], period, language)} for p in view["points"]]
         return view | {"points": points}
@@ -148,16 +150,8 @@ def write(
         raw = json.loads(answer.text)
     except (AIRejected, ValueError):
         return "unavailable", None
-    state, text = check(raw, results, report["findings"])
-    if text is None:
-        return state, None
     names = narrative.texts([dataset_name, results, report["findings"]])
-    return state, {
-        part: fmt.sentence(said, language, names)
-        if isinstance(said, str)
-        else [fmt.sentence(line, language, names) for line in said]
-        for part, said in text.items()
-    }
+    return check(raw, results, report["findings"], language, names)
 
 
 def _named_finding(params: dict, language: str) -> dict:
@@ -166,8 +160,11 @@ def _named_finding(params: dict, language: str) -> dict:
     return params | {"label": fmt.period(params["label"], params["period"], language)}
 
 
-def check(raw, results: list[dict], findings: list[dict]) -> tuple[str, dict | None]:
-    """The text, unless it holds a number that is in neither the results nor the findings."""
+def check(
+    raw, results: list[dict], findings: list[dict], language: str = "en", names=()
+) -> tuple[str, dict | None]:
+    """The text with numbers and dates as people write them, unless it holds a number that is in
+    neither the results nor the findings."""
     try:
         text = {
             "summary": str(raw["summary"]).strip()[:3000],
@@ -178,8 +175,15 @@ def check(raw, results: list[dict], findings: list[dict]) -> tuple[str, dict | N
         return "unavailable", None
     if not text["summary"]:
         return "unavailable", None
-    texts = [text["summary"], *text["recommendations"], *text["caveats"]]
-    if narrative.unverified(texts, [results, findings], ""):
-        logger.warning("Report text withheld: it held numbers that are not in the results")
-        return "withheld", None
+    for dates in (False, True):  # the numbers are checked as they will be read
+        text = {
+            part: fmt.sentence(said, language, names, dates=dates)
+            if isinstance(said, str)
+            else [fmt.sentence(line, language, names, dates=dates) for line in said]
+            for part, said in text.items()
+        }
+        texts = [text["summary"], *text["recommendations"], *text["caveats"]]
+        if not dates and narrative.unverified(texts, [results, findings], ""):
+            logger.warning("Report text withheld: it held numbers that are not in the results")
+            return "withheld", None
     return "written", text

@@ -127,7 +127,7 @@ last. Dataset metadata (name, format, size, dates, counts) comes from `GET /data
 
 ```json
 {
-  "status": "ready", "sheets": [""], "sheet": 0,
+  "status": "ready", "sheets": [""], "sheet": 0, "best": 0,
   "columns": [{ "name": "sales", "type": "integer" }], "made": null, "amount": 0,
   "notes": [{ "code": "number", "sure": true, "column": 0, "written": "52.000", "read": "52000" }],
   "rows": [{ "n": 1, "values": ["52000"] }],
@@ -139,7 +139,7 @@ last. Dataset metadata (name, format, size, dates, counts) comes from `GET /data
 and totals left out, sheets joined. `sure` is false where the file allows another reading. `made` is
 the position of a column that was calculated and is not in the file, `amount` that of the column with
 the money of sales, if there is one. `n` counts the lines below the column names in the file, so it
-skips what was left out.
+skips what was left out. `best` is the sheet that the desk and a report are made from.
 
 The first request for a file waits up to `PREVIEW_WAIT_SECONDS` (default 0) for it to be read, then
 answers `{"status": "preparing"}`; ask again. A question to the analyst waits up to 25 seconds.
@@ -234,8 +234,8 @@ and operations are refused with 422.
 |---|---|---|
 | `summary` | `columns` (1-20) | per column: count, missing, invalid, unique; numbers: sum, mean, median, min, max, variance, std_dev, q1, q3; dates: range; text: most frequent |
 | `frequency` | `column`, `limit` | values with counts and percentages, and how many are in the rest |
-| `aggregate` | `group_by` (0-3, a column or `{column, period}`), `measures` (1-8), `sort_by`, `order`, `limit` | groups and totals; shares of the total for count and sum; `averages` when one of the groups is a day, week, month, quarter or year |
-| `ratio` | `numerator`, `denominator` (measures), `group_by` | overall and per group |
+| `aggregate` | `group_by` (0-3, a column or `{column, period}`), `measures` (1-8), `sort_by`, `order`, `limit` | groups and totals; shares of the total for count and sum; `averages` when one of the groups is a day, week, month, quarter or year, with `averages_count` (how many other groups there are) and, when an order was asked for, `averages_order` |
+| `ratio` | `numerator`, `denominator` (measures), `group_by` (a column, `{column, period}`, or a list of up to 3), `order` (by the ratio), `limit` | overall and per group, with `group_count`. Of a list, the `key` of a group is a list too |
 | `ranking` | `category`, `measure`, `n` | top and bottom categories, with shares |
 | `compare` | `column`, `first`, `second`, `measure`, `period` | two categories, or two periods: difference, percent change, ratio |
 | `rows` | `columns`, `sort`, `limit` (up to 200) | filtered and sorted rows |
@@ -261,13 +261,13 @@ mind capital letters. In a column of dates with times a value without a time is 
 | text used as numbers or dates | at least 90% of filled cells must be readable, else `analysis_wrong_type`; the rest are left out (`invalid_excluded`). Numbers with leading zeros are codes, not numbers |
 | numbers | 64-bit floating point, results rounded to 12 significant digits; `precision_limited` above 2^53; beyond 1e150 a value is left out as unreadable |
 | sum of nothing | `null`, not 0 (in `trend`, a period with no rows at all counts and sums as 0) |
-| average day, week or month (`averages`) | the sum, the number of rows or the number of different values of each period, added up and divided by the periods that have any (`periods`). A day without a sale is not one of them, and a row without a date is in none. Asked for the `mean`, which is that of one row, it is the average of the sums. For each other group apart. Left out for `min`, `max`, `median`, `variance` and `std_dev`, when the rows are grouped by two periods, and above 50,000 groups |
+| average day, week or month (`averages`) | the sum, the number of rows or the number of different values of each period, added up and divided by the periods that have any (`periods`). A day without a sale is not one of them, and a row without a date is in none. Asked for the `mean`, which is that of one row, it is the average of the sums. For each other group apart, by their names; with `sort_by` the groups come by their averages, the best (or with `asc` the smallest) first, before the list is cut at `limit`. Left out for `min`, `max`, `median`, `variance` and `std_dev`, when the rows are grouped by two periods, and above 50,000 groups |
 | variance, std_dev | sample (n - 1); `null` for one value |
 | median, quantiles | linear interpolation |
 | skewness | adjusted Fisher-Pearson; `null` below 3 values or when all are equal |
 | percentages | 4 decimals; of a zero or unknown total: `null` |
 | division by zero | `null` and `division_by_zero` |
-| ratio | each side is calculated on its own, over the rows where it has a value |
+| ratio | each side is calculated on its own, over the rows where it has a value. With an `order` the groups come by it, those without one last, before the list is cut at `limit` |
 | periods | ISO: weeks start on Monday; the first and last period may be partial |
 | `iqr` outliers | below q1 - k x IQR or above q3 + k x IQR; k = 3 by default, as in profiling (1.5 is the looser usual one) |
 | `mad` outliers | modified z-score 0.6745 x (x - median) / MAD beyond 3.5 |
@@ -303,13 +303,18 @@ made without AI ([how](dashboard.md)).
 
 All fields may be left out: `sheet`, `columns` (roles such as `date`, `amount`, `product` put right by the
 person; `null` for a column that the file does not have), `days` (the last days of the file) or `first` and
-`last`, `filters` (at most six values that were pressed).
+`last`, `filters` (at most six values that were pressed). `remember: true` keeps the sheet and the columns of
+this request for the file, `false` forgets them; without it nothing is kept. `chosen` in the answer lists the
+roles whose column the person chose, `unsure` those that are only the likeliest.
 
 `status` is `preparing` (ask again), `failed` with an `error_code` (`dashboard_empty`,
 `dashboard_bad_columns`, or a reason the file could not be read) or `ready`. While `complete` is false some
 parts are still being calculated: ask again, and what is ready comes from memory. `cards`, `panels` and
 `insights` hold numbers and codes, never sentences; `checks` says how many answers the verifier agreed with.
-Nothing is stored, and nothing is added to the calculation log.
+`measure` says what is added up: `money`, `pieces` where the file has no prices, or `count`, the rows.
+`monthly` is true for a file that has one date for each month. `rows` of a point or a bar is null where a row
+is not a sale ([why](reading-files.md#days-side-by-side)).
+Apart from that choice nothing is stored, and nothing is added to the calculation log.
 
 ## Charts
 

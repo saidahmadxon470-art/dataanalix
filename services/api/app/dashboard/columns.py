@@ -21,9 +21,29 @@ def _stems(text: str) -> frozenset[str]:
 _SELLER = _stems(
     "sotuvchi kassir prodavets xodim seller cashier employee menejer manager operator hodim"
 )
-_CUSTOMER = _stems("mijoz xaridor klient pokupat kontragent customer client buyer haridor")
+_WHO_ORDERS = _stems("buyurtmachi zakazchik")
+_CUSTOMER = _WHO_ORDERS | _stems(
+    "mijoz xaridor klient pokupat kontragent customer client buyer haridor"
+)
 _RECEIPT = _stems("chek check receipt order buyurtma zakaz nakladn faktura invoice tranzaksiya"
                   " transaction")  # fmt: skip
+# One of them, as these words are written. "Orders" and "Buyurtmalar" in a list of customers say how
+# many each has made.
+_ONE_RECEIPT = _stems("chek check receipt order buyurtma zakaz nakladnaya faktura invoice"
+                      " tranzaksiya tranzaktsiya transaction")  # fmt: skip
+# "Kassa cheki" and "Hisob-faktura" are one too, "Order status" and "Check in" are not.
+_BESIDE = _stems("kassa kassov kkm savdo sotuv prodaj sale fiskal hisob schet schyot rasxod")
+
+
+def names_receipt(name: str) -> bool:
+    """Whether a column of this name has the numbers of the receipts or of the orders."""
+    found = words(name)
+    if has(found, _WHO_ORDERS) or not has(found, _RECEIPT):
+        return False
+    if number_kind(name) == CODE:
+        return True
+    named = [word for word in found if not has([word], _BESIDE)]
+    return len(named) == 1 and (named[0] in _ONE_RECEIPT or named[0] == "cheki" != found[0])
 
 
 def find(info: dict, given: dict | None = None) -> tuple[dict, list[str]]:
@@ -35,7 +55,8 @@ def find(info: dict, given: dict | None = None) -> tuple[dict, list[str]]:
         roles["amount"] = None  # prices beside quantities do not add up to what was sold
     used = {at for at in roles.values() if at is not None}
     roles["profit"] = source.profit_column(columns)
-    roles["cost"] = None if roles["profit"] is not None else source.cost_column(columns)
+    amount = given.get("amount", roles["amount"])
+    roles["cost"] = None if roles["profit"] is not None else source.cost_column(columns, amount)
 
     def text(wanted: frozenset[str], unwanted: frozenset[str]) -> int | None:
         for at, column in enumerate(columns):
@@ -57,15 +78,19 @@ def find(info: dict, given: dict | None = None) -> tuple[dict, list[str]]:
             for at, column in enumerate(columns)
             if at not in used
             and column["type"] in ("text", "integer")
-            and has(words(column["name"]), _RECEIPT)
-            and number_kind(column["name"]) in (CODE, None)
+            and names_receipt(column["name"])
         ),
         None,
     )
     unsure = [role for role in found["unsure"] if role not in given]
-    for role, at in given.items():
-        if role in ROLES:
-            roles[role] = at
+    if "each" in info and "amount" not in given and roles["amount"] is roles["quantity"] is None:
+        unsure.append("amount")  # numbers under the days that only the user can name
+    taken = {at for at in given.values() if at is not None}
+    for role, at in roles.items():
+        if role in given:
+            roles[role] = given[role]
+        elif at in taken:
+            roles[role] = None  # the user said what this column is
     return roles, unsure
 
 

@@ -237,6 +237,12 @@ def _one(value) -> list[int]:
     return [value] if isinstance(value, int) and not isinstance(value, bool) else []
 
 
+def _keys(params: dict) -> list:
+    """The keys of a ratio: none, one, or a list of them."""
+    asked = params.get("group_by")
+    return asked if isinstance(asked, list) else [] if asked is None else [asked]
+
+
 def needs(operation: str, params: dict) -> list[int]:
     """The columns an operation reads, or Unsupported."""
     if operation in ("summary", "correlation"):
@@ -246,6 +252,10 @@ def needs(operation: str, params: dict) -> list[int]:
     if operation == "aggregate":
         keys = [k["column"] if isinstance(k, dict) else k for k in params.get("group_by", [])]
         return keys + [m["column"] for m in params["measures"] if m.get("column") is not None]
+    if operation == "ratio":
+        keys = [k["column"] if isinstance(k, dict) else k for k in _keys(params)]
+        sides = (params["numerator"], params["denominator"])
+        return keys + [m["column"] for m in sides if m.get("column") is not None]
     if operation == "ranking":
         return _one(params["category"]) + _one(params["measure"].get("column"))
     if operation in ("compare", "trend"):
@@ -317,9 +327,13 @@ def frequency(table: Table, params: dict, data: dict, parts: dict) -> None:
     part.same("other_count", data["other_count"], len(cells) - sum(v["count"] for v in listed))
 
 
-def _averages(table: Table, part: Part, data: dict, asked: list, specs: list, most: int) -> None:
+def _averages(
+    table: Table, part: Part, data: dict, asked: list, specs: list, most: int,
+    sort: tuple[int, str] | None = None,
+) -> None:  # fmt: skip
     """What an average period comes to, for each of the other keys: a result of an older engine does
-    not have it. `asked` are the keys, `specs` the measures, `most` how many categories are told."""
+    not have it. `asked` are the keys, `specs` the measures, `most` how many categories are told,
+    `sort` the measure and the order that were asked for."""
     if "averages" not in data:
         return
     listed = data["averages"]
@@ -345,7 +359,9 @@ def _averages(table: Table, part: Part, data: dict, asked: list, specs: list, mo
             if known := [value for value in of_each if value is not None]:
                 expected[others, fn, spec.get("column")] = len(known), stats.mean(known)
     shown = {tuple(item.get("key", ())) for item in listed}
-    part.same("averages.keys", len(shown), min(most, len({others for others, *_ in expected})))
+    every = len({others for others, *_ in expected})
+    part.same("averages.keys", len(shown), min(most, every))
+    part.same("averages.count", data.get("averages_count", every), every)
     due = sum(others in shown for others, *_ in expected)
     part.same("averages.length", len(listed), due)
     for i, item in enumerate(listed):
@@ -356,6 +372,18 @@ def _averages(table: Table, part: Part, data: dict, asked: list, specs: list, mo
         part.same(f"averages[{i}].per", item["per"], asked[dated[0]]["period"])
         part.same(f"averages[{i}].periods", item["periods"], found[0])
         part.check(f"averages[{i}].average", item["average"], found[1])
+    if "averages_order" in data:  # older ones came by name, and did not say so
+        part.same("averages.order", data["averages_order"], sort and sort[1])
+        by = specs[sort[0] if sort else 0]
+        of = "sum" if by["fn"] == "mean" else by["fn"], by.get("column")
+        best = sorted(
+            (mean for (_, *what), (_, mean) in expected.items() if tuple(what) == of),
+            reverse=data["averages_order"] == "desc",
+        )[:most]
+        told = [item["average"] for item in listed if (item["fn"], item["column"]) == of]
+        part.same("averages.best", len(told), len(best))
+        for i, (one, rank) in enumerate(zip(told, best, strict=False)):
+            part.check(f"averages.rank[{i}]", one, rank)
 
 
 def aggregate(table: Table, params: dict, data: dict, parts: dict) -> None:
@@ -399,7 +427,54 @@ def aggregate(table: Table, params: dict, data: dict, parts: dict) -> None:
         part.same("groups.order", shown == sorted(shown, reverse=descending), True)
         for at, (a, b) in enumerate(zip(shown, every, strict=False)):
             part.check(f"groups.rank[{at}]", a, b)
-    _averages(table, part, data, params["group_by"], specs, params.get("limit", 100))
+    sort = None if sort_by is None else (sort_by, params.get("order", "desc"))
+    _averages(table, part, data, params["group_by"], specs, params.get("limit", 100), sort)
+
+
+def ratio(table: Table, params: dict, data: dict, parts: dict) -> None:
+    part = parts.setdefault("ratio", Part("ratio"))
+    specs = [params["numerator"], params["denominator"]]
+    values = [_column_values(table, spec) for spec in specs]
+
+    def divided(rows) -> dict:
+        over, under = (
+            measure(spec["fn"], _pick(v, rows), len(rows))
+            for spec, v in zip(specs, values, strict=True)
+        )
+        known = over is not None and under
+        found = float(over) / float(under) if known else None
+        return {"numerator": over, "denominator": under, "ratio": found}
+
+    def same(where: str, told: dict, want: dict) -> None:
+        for name, value in want.items():
+            part.check(f"{where}.{name}", told[name], value)
+
+    same("overall", data["overall"], divided(range(len(table))))
+    asked, listed = _keys(params), data["groups"]
+    if not asked:
+        part.same("groups.length", len(listed), 0)
+        return
+    keys = [_key_values(table, key) for key in asked]
+    expected = {
+        tuple(map(_stored, key)): divided(rows) for key, rows in _groups(keys, len(table)).items()
+    }
+    part.same("group_count", data.get("group_count", len(expected)), len(expected))
+    part.same("groups.length", len(listed), min(params.get("limit", 100), len(expected)))
+    for at, group in enumerate(listed):
+        key = group["key"] if isinstance(group["key"], list) else [group["key"]]
+        if want := expected.get(tuple(key)):
+            same(f"groups[{at}]", group, want)
+        else:
+            part.same(f"groups[{at}].key", "a group of the file", "not in the file")
+    if params.get("order"):
+        best = sorted(
+            (v["ratio"] for v in expected.values() if v["ratio"] is not None),
+            reverse=params["order"] == "desc",
+        )
+        told = [group["ratio"] for group in listed if group["ratio"] is not None]
+        part.same("groups.best", len(told), min(len(listed), len(best)))
+        for at, (a, b) in enumerate(zip(told, best, strict=False)):
+            part.check(f"groups.rank[{at}]", a, b)
 
 
 def ranking(table: Table, params: dict, data: dict, parts: dict) -> None:
@@ -568,6 +643,7 @@ OPERATIONS = {
     "summary": summary,
     "frequency": frequency,
     "aggregate": aggregate,
+    "ratio": ratio,
     "ranking": ranking,
     "compare": compare,
     "trend": trend,

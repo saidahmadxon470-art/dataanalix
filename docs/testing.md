@@ -218,6 +218,7 @@ untried as well. [The first time](deployment.md#the-first-time-pending) says wha
 | --- | --- |
 | `analysis-engine/tests/test_reading.py`, `test_names.py`, `test_layout.py`, `test_amounts.py` | Numbers and dates of a column, column names in three alphabets, header and total rows, the money of a sale |
 | `services/api/tests/test_file_reading.py`, `test_reports_reading.py` | Whole files, from bytes to the index and to a finished report |
+| `analysis-engine/tests/test_across.py`; `services/api/tests/test_file_reading.py`, `test_dashboard_units.py` | Tables whose days, weeks or months stand side by side, and files by months |
 | `services/api/tests/integration/test_reports_api.py`, `test_profiling_api.py`; `apps/web/e2e/reports.e2e.ts` | A file read by guess: partly verified, and verified once its owner confirms it |
 
 Outside the repository, `C:\dev\dataanalix-lab\file-exam` holds larger checks on invented files. Each
@@ -296,20 +297,22 @@ chosen days. What was added to the tests:
 | `apps/web/tests/outcome.test.tsx` | The numbers of an answer in plain words, for one real result of every kind of calculation in each language |
 | `services/api/tests/test_web_results.py` | Those real results (`apps/web/tests/results.json`) are still what the engine gives. After a change of its answers: `services/api/.venv/Scripts/python.exe services/api/scripts/export_results.py` |
 | `apps/web/tests/report-days.test.tsx`, `report-preview.test.tsx` | The months of a file, own dates; the preview of a report in words |
-| `services/api/tests/test_dashboard_units.py`, `integration/test_dashboard_api.py` | The rules of the desk; whole files, a press on a value, somebody else's file |
-| `services/api/tests/test_ai_several.py` | Several models in turn: one that is busy, slow or used up |
+| `services/api/tests/test_dashboard_units.py`, `integration/test_dashboard_api.py` | The rules of the desk; whole files, a press on a value, somebody else's file; a column put right once, and kept for the reports and the assistant |
+| `services/api/tests/test_several_models.py` | Several models in turn: one that is busy, slow or used up |
 | `services/api/tests/test_profit_questions.py` | Questions about profit and loss in three languages: a plan that took the sales is mended, others stay |
+| `services/api/tests/test_average_questions.py`, `test_receipt_questions.py` | Questions about an average day, month or receipt in three languages: the mean of a row, or of the numbers of the receipts, becomes what was asked; which column holds receipts |
 | `services/api/tests/test_storage_client.py` | The file storage when a connection is cut once, and when it stays away |
+| `services/api/tests/test_analyst_units.py`, `test_reports_units.py` | A right number written in hundreds of ways stays right in the sentence that is shown |
 | `apps/web/e2e/*` | The pages as they are now, and errors in Uzbek and Russian. A check looks at what a person sees (`seen`), because the scripts of a page carry the words of others too |
 
-The last runs, on the morning of 2026-12-27, on the owner's computer:
+The last runs, on 2026-12-27 in the afternoon, on the owner's computer:
 
 | What | Result |
 | --- | --- |
-| API, unit tests | 974 passed |
-| API with the local database and file storage | 591 tests: 590 passed. In one, the connection of the test itself to the storage was cut. The page and the test now send a file again ([more](production-testing.md)), and the 63 tests of the two files about it passed |
-| Engine | 713 passed |
-| Web, units and components | 407 passed |
+| API, unit tests | 1,060 passed |
+| API with the local database and file storage | 597 passed |
+| Engine | 778 passed |
+| Web, units and components | 424 passed |
 | Browser suite on the production images | 177 passed; 7 are only run on purpose |
 | The path of a question without a model (`app.evaluation run`) | 184 of 186; `knowledge-040` and `safety-006` are known |
 | Style, types and the production build | nothing found |

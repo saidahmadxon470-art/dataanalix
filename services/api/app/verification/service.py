@@ -17,8 +17,9 @@ import threading
 import time
 from collections.abc import Callable
 
-from dataanalix_engine import analytics, verification
+from dataanalix_engine import verification
 
+from app.analysis.service import VERSION
 from app.analysis.sheet import open_sheet
 from app.analysis.source import IndexSource
 from app.config import get_settings
@@ -96,7 +97,7 @@ def _unavailable(code: str, started: float, dataset: Row, rhash: str | None = No
 
 def _finish(report: dict, dataset: Row, rhash: str | None) -> dict:
     report = report | {
-        "engine_version": analytics.VERSION,
+        "engine_version": VERSION,
         "dataset_sha256": dataset["content_sha256"],
         "result_sha256": rhash,
     }
@@ -158,7 +159,7 @@ def verify_run(
         return _unavailable("file_not_ready", started, dataset, rhash)
 
     def job() -> dict:
-        source = open_sheet(path, sheet)
+        source = open_sheet(path, sheet, dataset)
         if source is None:
             return _unavailable("sheet_unreadable", started, dataset, rhash)
         parameters = {k: v for k, v in run["parameters"].items() if k not in ("filters", "sheet")}

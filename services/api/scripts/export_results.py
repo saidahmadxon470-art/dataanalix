@@ -28,6 +28,7 @@ SALES = [
 DAY, GOOD, COUNT, AMOUNT, PAID = range(5)
 TOTAL = {"fn": "sum", "column": AMOUNT}
 ROWS = {"fn": "count", "column": None}
+EACH = {"fn": "unique", "column": GOOD}  # as if they were the numbers of receipts
 MONTH = {"column": DAY, "period": "month"}
 
 ASKED = [
@@ -48,6 +49,18 @@ ASKED = [
     ("by two", "aggregate", {"group_by": [MONTH, PAID], "measures": [TOTAL]}),
     ("ratio", "ratio", {"numerator": TOTAL, "denominator": ROWS}),
     ("ratio by name", "ratio", {"numerator": TOTAL, "denominator": ROWS, "group_by": PAID}),
+    ("a receipt", "ratio", {"numerator": TOTAL, "denominator": EACH, "group_by": []}),
+    ("a receipt by month", "ratio", {"numerator": TOTAL, "denominator": EACH, "group_by": [MONTH]}),
+    (
+        "a receipt by name",
+        "ratio",
+        {"numerator": TOTAL, "denominator": EACH, "group_by": [PAID], "order": "desc"},
+    ),
+    (
+        "a receipt by two",
+        "ratio",
+        {"numerator": TOTAL, "denominator": EACH, "group_by": [MONTH, PAID]},
+    ),
     ("few in order", "ranking", {"category": PAID, "measure": TOTAL}),
     ("many in order", "ranking", {"category": GOOD, "measure": TOTAL, "n": 2}),
     (

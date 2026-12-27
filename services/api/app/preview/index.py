@@ -7,9 +7,10 @@ original. A later engine (DuckDB, Polars) would replace this module, not its cal
 This is the one place where a file's way of writing is understood. Money and dates written loosely
 are kept in the standard form, titles and total rows are left out of the table, and each such
 conclusion is a note, so everything that reads the index agrees and can say how the file was read.
-The rules are in `dataanalix_engine` (`reading`, `layout`, `amounts`).
+The rules are in `dataanalix_engine` (`reading`, `layout`, `amounts`, `across`).
 """
 
+import datetime as dt
 import json
 import sqlite3
 from collections.abc import Iterator
@@ -17,17 +18,19 @@ from contextlib import closing
 from itertools import chain, islice, zip_longest
 from pathlib import Path
 
-from dataanalix_engine import amounts, layout, names
+from dataanalix_engine import across, amounts, layout, names
 from dataanalix_engine import values as types
 from dataanalix_engine.letters import same, words
 from dataanalix_engine.reading import Judge, Reading
 
 from app.errors import FileRejected
+from app.preview import together, unfold
 from app.preview.readers import MAX_SHEETS, Row, Sheet, open_sheets
+from app.preview.together import MAX_WRITTEN
 from app.uploads import validation
 
 # Part of the name of an index: one made by other rules is never used again.
-VERSION = "4"
+VERSION = "6"
 BATCH = 2000
 # The last rows of a sheet, where a total and the signatures under it are found.
 TAIL = 10
@@ -35,7 +38,8 @@ TAIL = 10
 # many number columns have sums that they are compared with.
 MAX_HELD = 5000
 MAX_SUMMED = 20
-MAX_WRITTEN = 40
+MAX_ABOUT = 200  # cells of a title that are looked at
+MAX_TOTALS = 50  # and rows with a total
 # A column with more different texts than this holds remarks or people, not kinds of something.
 MAX_NAMES = 5000
 MAX_NAMED = 40  # so many columns of kinds are looked at
@@ -46,17 +50,31 @@ NUMBERS = ("integer", "decimal")
 Line = tuple[int, Row, str]  # position after the header, cells, and the text that is searched
 
 
-def build(source: Path, file_format: str, target: Path, *, standard: bool = False) -> dict:
+def build(
+    source: Path,
+    file_format: str,
+    target: Path,
+    *,
+    standard: bool = False,
+    name: str = "",
+    sent: dt.date | None = None,
+) -> dict:
     """Writes the index to `target` and returns what it learned about each sheet. A `standard`
-    file is one this product wrote, a cleaned copy: its cells are taken exactly as they are."""
+    file is one this product wrote, a cleaned copy: its cells are taken exactly as they are. The
+    `name` of the file and the day it was `sent` may tell of which month its days are."""
     with closing(sqlite3.connect(target)) as db:
         db.executescript("pragma journal_mode=off; pragma synchronous=off;")
-        sheets = []
+        sheets, around = [], []
         with open_sheets(source, file_format) as opened:
             for number, sheet in enumerate(opened):
-                sheets.append(_Table(db, number, sheet, standard).load())
+                table = _Table(db, number, sheet, standard)
+                sheets.append(table.load())
+                around.append(table.around)
         if not sheets:
             raise FileRejected("empty_file")
+        for about in around:
+            about.about.append(across.without_date(name))
+        unfold.unfold(db, sheets, around, sent)
         _join_alike(db, sheets)
         for number, info in enumerate(sheets):
             _find_money(db, f"sheet{number}", info)
@@ -76,12 +94,17 @@ class _Table:
         self.comma = sheet.delimiter not in (None, ",")
         self.names: list[str] = []
         self.judges: list[Judge] = []
+        self.days: frozenset[int] = frozenset()  # columns of days that stand side by side
+        self.of_days = Judge(self.comma, counted=True)  # all their cells
         self.notes: list[dict] = []
         self.unjudged = 0  # rows labelled like totals that were too many to look at
         self.count = 0
+        self.around = unfold.Around([str(sheet.name)])
 
     def load(self) -> dict:
         header, rows = self._header()
+        if not self.standard and (run := across.find(header)):
+            self.days = frozenset(run.columns)
         self.db.execute(f"create table {self.table} (n integer primary key, search text)")
         self._widen(len(header), header)
         held: list[Line] = []
@@ -109,12 +132,23 @@ class _Table:
         first = list(islice(self.sheet.rows, 1 if self.standard else layout.HEAD_ROWS))
         if not first:
             return [], iter(())
-        at = 0 if self.standard else layout.header_at([cells for _, cells in first])
-        if at:
-            self._note("title", count=at, written=_first(first[0][1]))
-        start, header = first[at]
-        rows = chain(first[at + 1 :], self.sheet.rows)
-        return header, ((n - start, cells) for n, cells in rows if self.standard or cells != header)
+        lines = [cells for _, cells in first]
+        at = 0 if self.standard else layout.header_at(lines)
+        start, written = first[at]
+        header, above, under = written, at, at + 1
+        if not self.standard and across.header_at(lines) == at:
+            header, above = across.names_at(lines, at)
+            under += under < len(lines) and across.is_weekdays(lines[under])
+        elif not self.standard:
+            under += under < len(lines) and layout.numbers_columns(lines[under])
+        if above:
+            self._note("title", count=above, written=_first(first[0][1]))
+        said = [cell for cells in lines[:at] for cell in cells if not layout.blank(cell)]
+        self.around.about += said[:MAX_ABOUT]
+        rows = chain(first[under:], self.sheet.rows)
+        return header, (
+            (n - start, cells) for n, cells in rows if self.standard or cells != written
+        )
 
     def _ordinary(self, lines: list[Line], held: list[Line], end: bool = False) -> list[Line]:
         """The rows of the table. Those that may only add others up go to `held`: any with a
@@ -148,8 +182,10 @@ class _Table:
             return
         self._widen(max(len(cells) for _, cells, _ in lines))
         columns = zip_longest(*(cells for _, cells, _ in lines))
-        for judge, cells in zip(self.judges, columns, strict=False):
+        for at, (judge, cells) in enumerate(zip(self.judges, columns, strict=False)):
             judge.add(cells)
+            if at in self.days:
+                self.of_days.add(cells)
         width = len(self.judges)
         into, marks = "".join(f", c{i}" for i in range(width)), ", ?" * width
         self.db.executemany(
@@ -166,7 +202,14 @@ class _Table:
             self.db.execute(f"alter table {self.table} add column c{at} text")
             name = (header[at] or "") if at < len(header) else ""
             self.names.append(str(name))
-            self.judges.append(Judge(self.comma, names.number_kind(name)))
+            kind = names.number_kind(name)
+            self.judges.append(Judge(self.comma, kind, counted=at in self.days))
+
+    def _judge(self, at: int) -> Judge:
+        """Who says how the cells of a column are read. Days side by side are one column of
+        numbers in truth: one word in a short table makes no text of a day."""
+        whole = at in self.days and self.of_days.is_number
+        return self.of_days if whole else self.judges[at]
 
     # --- total rows ------------------------------------------------------------------------
 
@@ -176,13 +219,20 @@ class _Table:
             goods = layout.goods_among([cells for _, cells, _ in held])
             self._keep([held[at] for at in goods])
             held = [line for at, line in enumerate(held) if at not in goods]
-        verdicts = [(layout.ROW, None)] * len(held)
+        verdicts, numbers = [(layout.ROW, None)] * len(held), {}
         if held and self.count:
-            verdicts = layout.judge_totals([cells for _, cells, _ in held], self._around(held))
+            sheet = self._around(held)
+            verdicts = layout.judge_totals([cells for _, cells, _ in held], sheet)
+            numbers = sheet.numbers
         kept, left_out, doubts = [], [], []
         for line, (verdict, agrees) in zip(held, verdicts, strict=True):
             if verdict == layout.TOTAL:
                 left_out.append((line, agrees))
+                if len(self.around.totals) < MAX_TOTALS:
+                    self.around.totals.append(
+                        {at: number for at, cell in enumerate(line[1])
+                         if cell and at in numbers and (number := numbers[at](cell))}
+                    )  # fmt: skip
                 continue
             kept.append(line)
             if verdict == layout.DOUBT:
@@ -202,7 +252,8 @@ class _Table:
 
     def _around(self, held: list[Line]) -> layout.Around:
         numbers, sums = {}, []
-        for at, seen in enumerate(self.judges):
+        for at in range(len(self.judges)):
+            seen = self._judge(at)
             # The total may be the only number of its column that is long enough to have marks.
             judge = seen.having_seen(cells[at] for _, cells, _ in held if at < len(cells))
             if judge.reading() is None and judge.type not in NUMBERS:
@@ -212,7 +263,7 @@ class _Table:
                 self._define(at, reading)
                 numbers[at] = lambda cell, r=reading: types.number_key(r.standard(cell), self.comma)
                 cell = f"std{at}(c{at})"
-            elif judge.type in NUMBERS:
+            elif judge.type in NUMBERS or judge.is_number:
                 numbers[at] = lambda cell: types.number_key(cell, self.comma)
             else:
                 continue
@@ -251,7 +302,8 @@ class _Table:
         """Rewrites the cells of loosely written columns, and says what was concluded."""
         found: dict[int, Reading] = {}
         kinds = [judge.type for judge in self.judges]
-        for at, judge in enumerate(self.judges):
+        judges = [self._judge(at) for at in range(len(self.judges))]
+        for at, judge in enumerate(judges):
             reading = None if self.standard else judge.reading()
             if reading and reading.kind != "unclear":
                 found[at] = reading
@@ -263,20 +315,23 @@ class _Table:
             # What was written stays searchable beside what was read.
             search = "".join(f" || char(31) || ifnull(std{at}(c{at}), '')" for at in some)
             self.db.execute(f"update {self.table} set {', '.join(cells)}, search = search{search}")
-        for at, judge in enumerate(self.judges):
+        told = set()
+        for at, judge in enumerate(judges):
             reading = None if self.standard else judge.reading()
             if at in found:
                 detector = types.Detector(self.comma)
                 for (value,) in self.db.execute(f"select c{at} from {self.table}"):
                     detector.add(value)
                 kinds[at] = detector.result
-            if reading:
+            if reading and id(judge) not in told:  # once for all the days
+                told.add(id(judge))
                 read = reading.standard(reading.written)
                 self._note(reading.kind, column=at, written=reading.written, read=read,
                            sure=reading.sure)  # fmt: skip
-                if reading.kind == "unclear":  # "text", so that it is not added up by mistake
-                    kinds[at] = "text"
-            if not self.standard and kinds[at] == "text" and (odd := judge.odd):
+            if reading and reading.kind == "unclear":  # so that it is not added up by mistake
+                kinds[at] = "text"
+            odd = self.judges[at].words
+            if not self.standard and kinds[at] == "text" and judge.is_number and odd:
                 self._note("not_number", column=at, written=odd[0], count=odd[1], sure=False)
         return [{"name": name, "type": kind} for name, kind in zip(self.names, kinds, strict=True)]
 
@@ -329,21 +384,26 @@ def _first(cells: Row) -> str:
 # --- sheets with the same columns --------------------------------------------------------------
 
 
+def title(sheets: list[dict], number: int) -> str:
+    """The name a sheet has in the file, also where its days were written one under another."""
+    return str(sheets[sheets[number].get("source", number)]["name"])
+
+
 def alike(sheets: list[dict], number: int) -> list[int]:
     """The filled sheets with the same columns as this one, itself included, but for a sheet of
-    totals and the copy of another."""
+    totals and the copy of another. Sheets with days side by side are here by their other form."""
 
     def shape(info: dict) -> list[str]:
         return [" ".join(words(column["name"])) for column in info["columns"]]
 
-    wanted, titles = shape(sheets[number]), [info["name"] for info in sheets]
+    wanted, titles = shape(sheets[number]), [title(sheets, at) for at in range(len(sheets))]
     return [
         at
         for at, info in enumerate(sheets)
         if info["rows"]
-        and "sheets" not in info
+        and not info.keys() & {"sheets", "across"}
         and shape(info) == wanted
-        and not names.repeats(info["name"], titles)
+        and not names.repeats(titles[at], titles)
     ]
 
 
@@ -359,21 +419,30 @@ def _join_alike(db: sqlite3.Connection, sheets: list[dict]) -> None:
     db.execute(f"create table {table} (n integer primary key, search, {', '.join(cells)})")
     before = 0
     for at in group:
-        name = sheets[at]["name"]
+        name = title(sheets, at)
         db.execute(
             f"insert into {table} select n + ?, search || char(31) || ?,"
             f" {', '.join(cells[:-1])}, ? from sheet{at}",
             (before, name.casefold(), name),
         )
         before = db.execute(f"select max(n) from {table}").fetchone()[0]
-    titles = [str(sheets[at]["name"])[:MAX_WRITTEN] for at in group]
+    titles = [title(sheets, at)[:MAX_WRITTEN] for at in group]
     shown = titles if len(titles) < 4 else [titles[0], "…", titles[-1]]
     columns = [
-        {"name": alike_ones[0]["name"], "type": _common([column["type"] for column in alike_ones])}
+        {
+            "name": alike_ones[0]["name"],
+            "type": together.kind([column["type"] for column in alike_ones]),
+        }
         for alike_ones in zip(*(sheets[at]["columns"] for at in group), strict=True)
     ]
+    parts = [sheets[at] for at in group]
+    unfolded = {
+        "each": parts[0].get("each"),
+        "proven": all(part.get("proven") for part in parts),
+    }
     sheets.append(
-        {
+        (unfolded if any("each" in part for part in parts) else {})
+        | {
             "name": " + ".join(shown),
             "rows": sum(sheets[at]["rows"] for at in group),
             "columns": [*columns, {"name": SHEET_COLUMN, "type": "text"}],
@@ -382,37 +451,10 @@ def _join_alike(db: sqlite3.Connection, sheets: list[dict]) -> None:
             "periods": names.are_periods(titles),
             "notes": [
                 {"code": "joined", "sure": True, "count": len(group), "names": titles[:12]},
-                *_common_notes([sheets[at].get("notes", []) for at in group]),
+                *together.notes([sheets[at].get("notes", []) for at in group]),
             ],
         }
     )
-
-
-def _common(kinds: list[str]) -> str:
-    """One type for a column that has a type on each sheet."""
-    found = set(kinds) - {"empty"}
-    if len(found) <= 1:
-        return found.pop() if found else "empty"
-    if found == {"integer", "decimal"}:
-        return "decimal"
-    return "datetime" if found == {"date", "datetime"} else "text"
-
-
-def _common_notes(notes: list[list[dict]]) -> list[dict]:
-    """What was concluded on several sheets, told once."""
-    found: dict[tuple, dict] = {}
-    for note in chain.from_iterable(notes):
-        key = note["code"], note.get("column")
-        if key not in found:
-            found[key] = dict(note)
-            continue
-        kept = found[key]
-        kept["sure"] = kept["sure"] and note["sure"]
-        if note["code"] in ("title", "totals", "not_number", "carried"):
-            kept["count"] += note["count"]
-            if note.get("agrees") is not None:
-                kept["agrees"] = note["agrees"] and kept.get("agrees") is not False
-    return list(found.values())
 
 
 # --- the money of a sale -----------------------------------------------------------------------
@@ -439,7 +481,7 @@ def _find_money(db: sqlite3.Connection, table: str, info: dict) -> None:
     shown = amounts.proven(mostly, rows)
     if clean := [at for at in shown if at not in odd]:
         info["money"] = clean
-    if len(columns) >= validation.MAX_COLUMNS:
+    if len(columns) >= validation.MAX_COLUMNS or "across" in info:
         return
     chosen = amounts.choose(mostly, shown, unread=_unclear(info)).at
     if chosen in odd:
@@ -457,7 +499,12 @@ def _find_money(db: sqlite3.Connection, table: str, info: dict) -> None:
     name = " × ".join(part.strip() for part in parts)
     _add_column(db, table, info, name, list(pair), lambda p, q: amounts.product(p, q, comma))
     info.setdefault("notes", []).append(
-        {"code": "multiplied", "sure": False, "column": info["made"], "names": parts}
+        {
+            "code": "multiplied",
+            "sure": info.get("proven", False),
+            "column": info["made"],
+            "names": parts,
+        }
     )
 
 
@@ -493,8 +540,9 @@ def _mostly(info: dict) -> list[dict]:
 
 def _guessed(note: dict) -> bool:
     """Whether "5.565" was taken for 5.565 though it may be 5565: too wide a guess to multiply."""
-    same = note["written"].replace(",", ".") == note.get("read", "").replace(",", ".")
-    return same and not note["sure"]
+    if note["code"] != "number" or note["sure"]:
+        return False
+    return note["written"].replace(",", ".") == note["read"].replace(",", ".")
 
 
 # --- one name written in several ways ----------------------------------------------------------
@@ -573,12 +621,24 @@ def own_columns(info: dict) -> list[dict]:
 
 
 def money(info: dict) -> amounts.Choice:
-    """The column of a sheet that holds the money of its sales, as far as can be told."""
+    """The column of a sheet that holds the money of its sales, as far as can be told. Where the
+    days stand side by side it is in no one column, and a price beside them is not it."""
     known, unread = info.get("money", ()), _unclear(info)
+    if "across" in info and not known:
+        return amounts.Choice(None, False)
+    if info.get("proven") and "made" in info:  # the file's own totals agree with it
+        return amounts.Choice(info["made"], True)
     if len(info.get("made_of", ())) == 1 and not known:  # the numbers of the likeliest column
         return amounts.Choice(info["made"], amounts.choose(_mostly(info), unread=unread).sure)
     unread |= odd_numbers(info) - set(info.get("made_of", ()))
-    return amounts.choose(info["columns"], known, info.get("made"), unread)
+    columns = info["columns"]
+    if "each" in info:  # the price of one piece is not what a day of them came to
+        kinds = [names.number_kind(column["name"]) for column in columns]
+        columns = [
+            column | {"type": "text" if kind == names.PRICE else column["type"]}
+            for column, kind in zip(columns, kinds, strict=True)
+        ]
+    return amounts.choose(columns, known, info.get("made"), unread)
 
 
 def _unclear(info: dict) -> set[int]:

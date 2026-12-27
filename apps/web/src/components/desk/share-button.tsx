@@ -14,7 +14,7 @@ export function summaryOf(desk: Dashboard, name: string, words: DeskWords): stri
   const { t } = words;
   const [main, ...rest] = desk.cards;
   const time = desk.window ?? desk.span;
-  const lines = [time ? `${name}, ${words.range(time)}` : name];
+  const lines = [time ? `${name}, ${words.range(time, desk.monthly)}` : name];
   if (main) lines.push(`${t(`card_${main.id}` as "card_sales")}: ${words.number(main.value)}`);
   for (const card of rest) {
     if (card.id === "profit" || card.id === "receipts") {

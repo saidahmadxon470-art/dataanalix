@@ -421,10 +421,12 @@ class _Writer:
             reason = w.reason(section.get("reason"))
             return [KeepTogether([*head, _p(w(key, reason=reason), s["base"])])]
         body = self.body(section["view"])
-        # The heading, status, notes and the chart, or else the first table, stay together; a
-        # long table may then run over pages.
-        first = next((at for at, part in enumerate(body) if isinstance(part, Drawing | Table)), 0)
-        return [KeepTogether([*head, *self.notes(section), *body[: first + 1]]), *body[first + 1 :]]
+        # The heading, status, notes and the chart, or else the first table, stay together, with
+        # the lines right below; a long table may then run over pages.
+        end = next((at for at, part in enumerate(body) if isinstance(part, Drawing | Table)), 0) + 1
+        while end < len(body) and isinstance(body[end], Paragraph):
+            end += 1
+        return [KeepTogether([*head, *self.notes(section), *body[:end]]), *body[end:]]
 
     def notes(self, section: dict) -> list:
         w, s = self.words, self.styles
@@ -440,24 +442,44 @@ class _Writer:
     def body(self, v: dict) -> list:
         return getattr(self, f"body_{v['kind']}")(v)
 
-    def edge(self, col: dict, key: str) -> str:
+    def edge(self, col: dict, key: str, write) -> str:
         """The smallest or largest value of a column: a number, or a date shortened to the day."""
         if col["type"] == "number":
-            return self.n(col.get(key))
+            return write(col.get(key))
         return fmt.period(str(col.get(key, "-"))[:10], "day", self.words.language)
 
     def body_stats(self, v: dict) -> list:
-        w = self.words
-        rows = [[w(key) for key in ("column", "total", "mean", "median", "min", "max", "count",
-                                    "missing")]]  # fmt: skip
-        for col in v["columns"]:
-            rows.append([
-                col["name"], self.n(col.get("sum")), self.n(col.get("mean")),
-                self.n(col.get("median")), self.edge(col, "min"), self.edge(col, "max"),
-                self.n(col.get("count"), 0), self.n(col.get("missing"), 0),
-            ])  # fmt: skip
-        widths = self.share(0.17, 0.16, 0.12, 0.12, 0.12, 0.12, 0.1, 0.09)
-        return [_table(rows, widths, self.styles, numeric=range(1, 8))]
+        """Many numbers side by side. If there is no room for them, the cents go first and then the
+        size of the letters, so that no number is cut in two."""
+        w, s = self.words, self.styles
+        head = [w(key) for key in ("column", "total", "mean", "median", "min", "max", "count",
+                                   "missing")]  # fmt: skip
+
+        def about(value) -> str:
+            return fmt.amount(value, w.language)
+
+        beside = 11 * (len(head) - 1)  # the space around the numbers
+        most = self.width * 0.85 - beside  # the rest is for the name
+        for write in (self.n, about):
+            rows = [head]
+            for col in v["columns"]:
+                rows.append([
+                    col["name"], write(col.get("sum")), about(col.get("mean")),
+                    about(col.get("median")), self.edge(col, "min", write),
+                    self.edge(col, "max", write), self.n(col.get("count"), 0),
+                    self.n(col.get("missing"), 0),
+                ])  # fmt: skip
+            long = [
+                max(pdfmetrics.stringWidth(safe(row[at]), "Roboto", 9) for row in rows)
+                for at in range(1, len(head))
+            ]
+            if sum(long) <= most:
+                break
+        smaller = min(most / sum(long), 1)
+        spare = max(self.width * 0.78 - beside - sum(long), 0) / len(long)
+        widths = [width * smaller + 11 + spare for width in long]
+        cell = ParagraphStyle("stats", parent=s["cellr"], fontSize=9 * smaller)
+        return [_table(rows, [self.width - sum(widths), *widths], s | {"cellr": cell}, range(1, 8))]
 
     def body_before(self, v: dict) -> list:
         w, language = self.words, self.words.language

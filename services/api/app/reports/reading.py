@@ -56,12 +56,12 @@ def notes(
 
 
 def _others(sheets: list[dict], number: int) -> list[str]:
-    """The filled sheets of the file that are not in this one."""
-    inside = {number, *sheets[number].get("sheets", ())}
+    """The filled sheets of the file that are not in this one, by their names in the file."""
+    inside = {sheets[at].get("source", at) for at in (number, *sheets[number].get("sheets", ()))}
     return [
         view.label(info["name"])
         for at, info in enumerate(sheets)
-        if info["rows"] and at not in inside and "sheets" not in info
+        if info["rows"] and at not in inside and not info.keys() & {"sheets", "source"}
     ]
 
 

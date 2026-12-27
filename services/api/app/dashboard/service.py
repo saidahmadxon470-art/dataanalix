@@ -15,10 +15,11 @@ import time
 from collections import OrderedDict
 
 from dataanalix_engine import analytics
+from dataanalix_engine.months import month
 
 from app.analysis import service as analysis
+from app.dashboard import choice, derive
 from app.dashboard import columns as picking
-from app.dashboard import derive
 from app.dashboard.source import ProfitSource, with_profit
 from app.db.database import Row
 from app.errors import AnalysisRejected
@@ -31,6 +32,7 @@ from app.verification import service as verifying
 
 SECONDS = 8.0  # for one request; what is left is calculated when the page asks again
 MOST_GOODS = 1000  # what one question may list
+MONTH = 30.4  # days
 SHOWN = 10  # bars of a chart
 TRUSTED = ("verified", "partially_verified")
 DIMENSIONS = ("category", "location", "payment", "seller", "customer")
@@ -118,11 +120,17 @@ def make(
     if path is None:
         return {"status": "preparing"}
     sheets = index.read_meta(path)
-    number, clear = (body.sheet, True) if body.sheet is not None else detect.best_sheet(sheets)
+    if body.remember is False:
+        dataset = dataset | {"desk_choice": None}
+    number, clear = (body.sheet, True) if body.sheet is not None else choice.sheet(dataset, sheets)
     if number >= len(sheets) or not sheets[number]["columns"] or not sheets[number]["rows"]:
         return {"status": "failed", "error_code": "dashboard_empty"}
     info = sheets[number]
-    given = body.columns.model_dump(exclude_unset=True) if body.columns else {}
+    given = (
+        body.columns.model_dump(exclude_unset=True)
+        if body.columns
+        else choice.columns(dataset, number, info)
+    )
     roles, unsure = picking.find(info, given)
     if picking.bad(info["columns"], roles):
         return {"status": "failed", "error_code": "dashboard_bad_columns"}
@@ -134,7 +142,7 @@ def make(
                       source.columns[profit].name if profit is not None else "",
                       roles if isinstance(source, ProfitSource) else None])  # fmt: skip
     ask = _Asker(path, number, source, key, memory, limits, seconds)
-    desk = _Desk(ask, info, roles, profit, body)
+    desk = _Desk(ask, info, roles, profit, body, dataset.get("created_at"))
     made = desk.make()
     used = {at for at in roles.values() if at is not None}
     return {
@@ -142,9 +150,7 @@ def make(
         "complete": ask.complete,
         "sheet": number,
         "sheets": [
-            {"index": i, "name": str(s["name"])[:80]}
-            for i, s in enumerate(sheets)
-            if s["rows"] or i == number
+            {"index": i, "name": str(sheets[i]["name"])[:80]} for i in detect.shown(sheets, number)
         ],
         "columns": [
             {"index": i, "name": str(c["name"])[:80], "type": c["type"]}
@@ -152,6 +158,7 @@ def make(
         ],
         "roles": roles,
         "unsure": unsure,
+        "chosen": [role for role in picking.ROLES if role in given],
         "notes": reading.notes(sheets, number, used, chosen=_reported(roles), guessed=[],
                                sheet_sure=clear),
         "rows": info["rows"],
@@ -164,8 +171,12 @@ def _reported(roles: dict) -> dict:
 
 
 class _Desk:
-    def __init__(self, ask: _Asker, info: dict, roles: dict, profit, body: DashboardRequest):
+    def __init__(
+        self, ask: _Asker, info: dict, roles: dict, profit, body: DashboardRequest,
+        sent: dt.datetime | None = None,
+    ):  # fmt: skip
         self.ask, self.info, self.roles, self.body = ask, info, roles, body
+        self.sent = sent.date() if sent else None
         self.columns = info["columns"]
         self.clicked = [
             {"column": f.column, "op": "is_missing"}
@@ -173,14 +184,24 @@ class _Desk:
             else {"column": f.column, "op": "eq", "value": f.value}
             for f in body.filters
         ]
-        amount = roles["amount"]
+        amount, quantity = roles["amount"], roles["quantity"]
+        # Where the days stood side by side, a row is a good's day and not a sale: none are counted.
+        self.unfolded = "each" in info
         self.money = amount is not None
-        self.total = {"fn": "sum", "column": amount} if self.money else {"fn": "count"}
+        # A list of goods without prices still tells how many of each were sold.
+        self.pieces = (
+            not self.money and quantity is not None
+            and (self.unfolded or roles["product"] is not None)
+        )  # fmt: skip
+        self.selling = self.money or self.pieces
+        summed = amount if self.money else quantity
+        self.total = {"fn": "sum", "column": summed} if self.selling else {"fn": "count"}
+        self.monthly = False  # one date for each month
         wanted = [
             ("value", self.total),
             ("rows", {"fn": "count"}),
-            ("quantity", roles["quantity"] is not None and self.money
-             and {"fn": "sum", "column": roles["quantity"]}),
+            ("quantity", quantity is not None and self.money
+             and {"fn": "sum", "column": quantity}),
             ("profit", profit is not None and {"fn": "sum", "column": profit}),
             ("priced", profit is not None and self.money and {"fn": "count", "column": amount}),
             ("costed", profit is not None and self.money and {"fn": "count", "column": profit}),
@@ -236,28 +257,32 @@ class _Desk:
         whole = self.by(product, window)
         # Beside the time that was picked, as much time before it; without one, the file's last
         # weeks beside those before them.
-        late = early = None
-        if window and before:
-            late, early = whole, self.by(product, before)
-        elif window is None and span and (n := derive.stretch(*span)):
-            middle = span[1] - (n - 1) * derive.DAY
-            late = self.by(product, (middle, span[1]))
-            early = self.by(product, (middle - n * derive.DAY, middle - derive.DAY))
+        late = early = moved = asleep = None
+        times = (window, before) if window else self._lately(*span) if span else None
+        if times and times[1]:
+            late = whole if window else self.by(product, times[0])
+            early = self.by(product, times[1])
+            moved = self._movers(late, early, times)
+            # What sold since then, in a month that is not over yet too, did not stop selling.
+            since = (times[0][0], window[1] if window else span[1])
+            lately = late if since == times[0] else self.by(product, since)
+            asleep = self._asleep(lately, early if window else whole, since)
         seen = derive.between(daily, *(window or span)) if daily and span else {}
         panels = [
             self._trend(seen),
             self._goods(whole),
             *(self._dimension(role, window) for role in DIMENSIONS),
             self._weekdays(seen),
-            self._movers(late, early),
-            self._asleep(whole, late, early, window),
+            moved,
+            asleep,
         ]
-        if not self.money or not any(self.roles[role] is not None for role in DIMENSIONS):
+        if not self.selling or not any(self.roles[role] is not None for role in DIMENSIONS):
             panels += self._others(window)
         cards = self._cards(whole, early if before else None, seen)
-        self._insights(whole, late, early, seen, daily, window)
+        self._insights(whole, moved, asleep, seen, daily, window)
         return {
-            "measure": "money" if self.money else "count",
+            "measure": "money" if self.money else "pieces" if self.pieces else "count",
+            "monthly": self.monthly,
             "span": _dates(span),
             "window": _dates(window or span),
             "before": _dates(before),
@@ -277,10 +302,14 @@ class _Desk:
         first, last = (
             dt.date.fromisoformat(str(span["columns"][0][key])[:10]) for key in ("min", "max")
         )
-        data = self.ask(
-            "trend", {"column": date, "period": "day", "measure": self.total}, self.clicked
-        )
+        asked = {"column": date, "period": "day", "measure": self.total}
+        data = self.ask("trend", asked, self.clicked)
         daily = derive.days(data["series"]) if data else {}
+        # One good may have been sold on a single day: what the dates are, the whole file tells.
+        whole = self.ask("trend", asked, []) if self.clicked else data
+        self.monthly = bool(whole) and derive.by_months(derive.days(whole["series"]))
+        if self.monthly:
+            first, last = month(first)[0], month(last)[1]
         if daily:  # the days before the first sale of what was picked count as days without sales
             for day in (first, last):
                 daily.setdefault(day, (0.0, 0))
@@ -297,6 +326,11 @@ class _Desk:
         first, last = span
         if self.body.first or self.body.last:
             window = (max(self.body.first or first, first), min(self.body.last or last, last))
+            if self.monthly:  # of a month such a file knows only all of it
+                window = month(window[0])[0], month(window[1])[1]
+        elif self.body.days and self.monthly:
+            months = max(round(self.body.days / MONTH), 1)
+            window = (max(month(last, months - 1)[0], first), last)
         elif self.body.days:
             window = (max(last - (self.body.days - 1) * derive.DAY, first), last)
         else:
@@ -305,7 +339,26 @@ class _Desk:
             return None, None
         length = (window[1] - window[0]).days + 1
         before = (window[0] - length * derive.DAY, window[0] - derive.DAY)
-        return window, before if before[0] >= first else None
+        if self.monthly:
+            before = (month(window[0], round(length / MONTH))[0], before[1])
+        fits = before[0] >= first and self._is_over(window[1])
+        return window, before if fits else None
+
+    def _lately(self, first: dt.date, last: dt.date):
+        """The file's last weeks, or its last whole month, and as much time before."""
+        if self.monthly:
+            back = 0 if self._is_over(last) else 1
+            parts = month(last, back), month(last, back + 1)
+            return parts if parts[1][0] >= first else None
+        if n := derive.stretch(first, last):
+            middle = last - (n - 1) * derive.DAY
+            return (middle, last), (middle - n * derive.DAY, middle - derive.DAY)
+        return None
+
+    def _is_over(self, last: dt.date) -> bool:
+        """Half a month beside a whole one would only frighten. Whether the last one of a file by
+        months had ended, the day tells on which the file was sent."""
+        return not self.monthly or self.sent is None or last < self.sent
 
     # --- figures and charts ------------------------------------------------------------------
 
@@ -325,8 +378,8 @@ class _Desk:
         def ratio(found: dict, below: str):
             return found["value"] / found[below] if found.get(below) and self.money else None
 
-        if self.money:
-            card("sales", now["value"], past.get("value"))
+        if self.selling:
+            card("sales" if self.money else "quantity", now["value"], past.get("value"))
         if now.get("profit") is not None:
             unknown, whole_past = _without_cost(now), not _without_cost(past)
             margin = now["profit"] / now["value"] * 100 if self.money and now["value"] else None
@@ -338,14 +391,15 @@ class _Desk:
                 missing=unknown,
             )
         count = "receipts" if now.get("receipts") else "rows"
-        card(count, now[count], past.get(count))
-        card("average", ratio(now, count), ratio(past, count) if past else None)
+        if count == "receipts" or not (self.unfolded and self.selling):
+            card(count, now[count], past.get(count))
+            card("average", ratio(now, count), ratio(past, count) if past else None)
         if now.get("quantity") is not None:
             card("quantity", now["quantity"], past.get("quantity"))
         sold = [value for value, rows in seen.values() if rows]
-        if self.money and len(sold) > 1:
+        if self.selling and len(sold) > 1 and not self.monthly:
             card("day", sum(sold) / len(sold))
-        if not self.money:
+        if not self.selling and not self.unfolded:
             for at in picking.figures(self.columns, self.roles)[:2]:
                 data = self.ask("summary", {"columns": [at]}, self._in(None))
                 if data and data["columns"][0].get("mean") is not None:
@@ -353,14 +407,23 @@ class _Desk:
         return cards
 
     def _trend(self, seen: derive.Daily) -> dict | None:
-        steps, usual = derive.periods(seen)
+        steps, usual = self._periods(seen)
         if len(seen) < 2 or not steps:
             return None
         return {
             "id": "trend", "kind": "line", "name": self._name(self.roles["date"]),
             "column": self.roles["date"], "period": usual,
-            "series": {step: derive.series(seen, step) for step in steps},
+            "series": {step: self._series(seen, step) for step in steps},
         }  # fmt: skip
+
+    def _periods(self, seen: derive.Daily) -> tuple[list[str], str]:
+        return (["month"], "month") if self.monthly else derive.periods(seen)
+
+    def _series(self, seen: derive.Daily, step: str) -> list[dict]:
+        points = derive.series(seen, step)
+        if points and not self._is_over(max(seen)):
+            points[-1]["partial"] = True
+        return [point | {"rows": None} for point in points] if self.unfolded else points
 
     def _goods(self, whole) -> dict | None:
         product = self.roles["product"]
@@ -369,9 +432,12 @@ class _Desk:
         return self._bars("product", product, whole)
 
     def _bars(self, role: str, column: int, found: dict) -> dict:
+        rows = found["rows"][:SHOWN]
+        if self.unfolded:
+            rows = [row | {"rows": None} for row in rows]
         return {
             "id": role, "kind": "bars", "name": self._name(column), "column": column,
-            "count": found["count"], "rows": found["rows"][:SHOWN],
+            "count": found["count"], "rows": rows,
         }  # fmt: skip
 
     def _dimension(self, role: str, window) -> dict | None:
@@ -402,52 +468,55 @@ class _Desk:
         return found
 
     def _weekdays(self, seen: derive.Daily) -> dict | None:
-        rows = derive.weekdays(seen)
+        rows = [] if self.monthly else derive.weekdays(seen)
         return {"id": "weekdays", "kind": "weekdays", "rows": rows} if rows else None
 
-    def _movers(self, late, early) -> dict | None:
+    def _movers(self, late, early, times) -> dict | None:
         if self.roles["product"] is None or late is None or early is None:
             return None
         found = derive.movers(_values(late), _values(early))
         if not found["up"] and not found["down"]:
             return None
-        return {"id": "movers", "kind": "movers", **found}
+        late, early = (_dates(time) for time in times)
+        return {"id": "movers", "kind": "movers", "late": late, "early": early, **found}
 
-    def _asleep(self, whole, late, early, window) -> dict | None:
+    def _asleep(self, lately, earlier, since) -> dict | None:
         """Goods that stopped selling. Only when the whole list is known, not its first part."""
-        earlier = whole if window is None else early
-        if self.roles["product"] is None or late is None or earlier is None:
+        if self.roles["product"] is None or lately is None or earlier is None:
             return None
-        if late["count"] > len(late["rows"]) or earlier["count"] > len(earlier["rows"]):
+        if lately["count"] > len(lately["rows"]) or earlier["count"] > len(earlier["rows"]):
             return None
-        rows = derive.asleep(_values(late), _values(earlier))
+        rows = derive.asleep(_values(lately), _values(earlier))
         if not rows:
             return None
-        return {"id": "asleep", "kind": "asleep", "count": len(rows), "rows": rows[:SHOWN]}
+        return {"id": "asleep", "kind": "asleep", "late": _dates(since), "count": len(rows),
+                "rows": rows[:SHOWN]}  # fmt: skip
 
     # --- what stands out ----------------------------------------------------------------------
 
     def _tell(self, code: str, tone: str = "info", **facts) -> None:
         self.told.append({"code": code, "tone": tone, "facts": facts})
 
-    def _insights(self, whole, late, early, seen, daily, window) -> None:
+    def _insights(self, whole, moved, asleep, seen, daily, window) -> None:
         if whole is None or not whole["totals"]["value"]:
             return
         self._tell_change(seen)
         self._tell_profit(whole)
-        if self.roles["product"] is not None and self.money:
-            self._tell_goods(whole, late, early, window)
+        if self.roles["product"] is not None and self.selling:
+            self._tell_goods(whole, moved, asleep)
+        if self.monthly:
+            return
         self._tell_days(seen)
-        if window is None and not self.clicked and self.money:
+        if window is None and not self.clicked and self.selling:
             if coming := derive.forecast(daily):
-                self._tell("forecast", **coming)
+                self._tell("forecast" if self.money else "forecast_pieces", **coming)
 
     def _tell_change(self, seen: derive.Daily) -> None:
-        steps, _ = derive.periods(seen)
+        steps, _ = self._periods(seen)
         for period in ("week", "month", "day"):
             if period not in steps:
                 continue
-            points = [p for p in derive.series(seen, period) if not p["partial"]]
+            points = [p for p in self._series(seen, period) if not p["partial"]]
             if lately := change.lately(points, period):
                 code = "same" if not lately.clear else "up" if lately.percent > 0 else "down"
                 tone = {"up": "good", "down": "bad"}.get(code, "info")
@@ -470,21 +539,21 @@ class _Desk:
             self._tell("loss", "bad", count=len(losing), label=losing[0]["label"],
                        value=sum(r["profit"] for r in losing))  # fmt: skip
 
-    def _tell_goods(self, whole, late, early, window) -> None:
+    def _tell_goods(self, whole, moved, asleep) -> None:
         best = next((r for r in whole["rows"] if r["label"] is not None), None)
         if best and whole["count"] > 1 and best["share"] is not None:
-            self._tell("best", label=best["label"], value=best["value"], percent=best["share"])
+            code = "best" if self.money else "best_pieces"
+            self._tell(code, label=best["label"], value=best["value"], percent=best["share"])
         if whole["count"] <= len(whole["rows"]):
             split = derive.abc([r["value"] or 0 for r in whole["rows"]])
             if split and split["a"] <= split["goods"] / 2:
                 self._tell("pareto", count=split["a"], goods=split["goods"])
-        if (panel := self._asleep(whole, late, early, window)) and panel["count"]:
-            first = [r["label"] for r in panel["rows"][:3] if r["label"] is not None]
-            self._tell("asleep", "bad", count=panel["count"], labels=first,
-                       value=sum(r["value"] for r in panel["rows"]))  # fmt: skip
-        moved = self._movers(late, early) or {"up": [], "down": []}
+        if asleep:
+            first = [r["label"] for r in asleep["rows"][:3] if r["label"] is not None]
+            self._tell("asleep", "bad", count=asleep["count"], labels=first,
+                       value=sum(r["value"] for r in asleep["rows"]))  # fmt: skip
         for way, tone in (("up", "good"), ("down", "bad")):
-            if moved[way] and moved[way][0]["label"] is not None:
+            if moved and moved[way] and moved[way][0]["label"] is not None:
                 self._tell(f"mover_{way}", tone, label=moved[way][0]["label"],
                            percent=abs(moved[way][0]["percent"]))  # fmt: skip
 

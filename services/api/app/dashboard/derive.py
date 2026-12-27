@@ -10,6 +10,7 @@ from statistics import fmean, median
 
 from dataanalix_engine.analytics.loading import period_key
 from dataanalix_engine.analytics.timeseries import next_period
+from dataanalix_engine.months import one_for_each
 
 DAY = dt.timedelta(days=1)
 # How long the later part of a file is that is compared with as much before it: whole weeks, so
@@ -39,6 +40,10 @@ def stretch(first: dt.date, last: dt.date) -> int | None:
     """How many days at the end can be compared with as many before them."""
     length = (last - first).days + 1
     return next((n for n in STRETCHES if 2 * n <= length), None)
+
+
+def by_months(daily: Daily) -> bool:
+    return one_for_each(day for day, (_, rows) in daily.items() if rows)
 
 
 def series(daily: Daily, period: str) -> list[dict]:

@@ -140,7 +140,8 @@ def test_every_note_is_worded_in_each_language():
     facts = {"written": "52.000", "read": "52000", "count": 14, "row": 7, "name": "Summa",
              "names": ["Oktabr", "Noyabr"], "role": "amount"}  # fmt: skip
     codes = ("number", "date", "moment", "unclear", "not_number", "spelling", "carried", "title",
-             "totals", "maybe_total", "joined", "multiplied", "chosen", "sheet")  # fmt: skip
+             "totals", "maybe_total", "joined", "multiplied", "chosen", "sheet", "unfolded",
+             "taken_as", "repeated", "skipped")  # fmt: skip
     for language in ("en", "uz", "ru"):
         words = Words(language)
         for sure in (True, False):

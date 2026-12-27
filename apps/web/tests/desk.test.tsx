@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AskBox } from "@/components/ask-box";
 import { Desk } from "@/components/desk/desk";
 import english from "@/components/desk/sample/en.json";
 import russian from "@/components/desk/sample/ru.json";
@@ -12,6 +13,7 @@ import en from "../messages/en.json";
 import ru from "../messages/ru.json";
 import uz from "../messages/uz.json";
 
+vi.mock("@/actions/analyst", () => ({ askAnalyst: vi.fn(async () => ({})) }));
 // jsdom does not measure anything.
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 
@@ -152,16 +154,72 @@ describe("the desk of a file", () => {
     await waitFor(() => expect(page()).toContain("534,380,000"));
   });
 
-  it("asks about the columns it is not sure of, and takes the person's word", async () => {
+  it("asks only about the columns it is not sure of, and remembers the person's word", async () => {
     show({ first: { ...desk(), unsure: ["amount"] } });
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
     const chosen = screen.getByLabelText<HTMLSelectElement>(en.desk.role_amount);
     expect(chosen.value).toBe(String(desk().roles!.amount));
     fireEvent.change(chosen, { target: { value: "" } });
-    answers(desk());
+    answers({ ...desk(), chosen: ["amount"] });
     fireEvent.submit(chosen.closest("form")!);
+    const said = { sheet: desk().sheet, columns: { amount: null }, filters: [] };
+    await waitFor(() => expect(asked()).toEqual([{ ...said, remember: true }]));
+    // It is kept once: what is asked after that only looks.
+    fireEvent.click(screen.getByRole("button", { name: "30 days" }));
+    await waitFor(() => expect(asked()).toHaveLength(2));
+    expect(asked()[1]).toEqual({ ...said, days: 30 });
+  });
+
+  it("shows the other columns when asked to, and leaves to the site what nobody touched", async () => {
+    const [amount, other] = [desk().roles!.amount!, desk().roles!.location!];
+    show({ mode: "full", first: { ...desk(), unsure: ["amount"], chosen: ["product"] } });
+    fireEvent.click(screen.getByRole("button", { name: en.desk.columnsMore }));
+    expect(screen.getAllByRole("combobox")).toHaveLength(12);
+    const goods = desk().roles!.product;
+    fireEvent.change(screen.getByLabelText(en.desk.role_category), { target: { value: String(other) } });
+    answers(desk());
+    fireEvent.click(screen.getByRole("button", { name: en.desk.columnsApply }));
     await waitFor(() => expect(asked()).toHaveLength(1));
-    expect(asked()[0].columns.amount).toBeNull();
-    expect(asked()[0].columns.date).toBe(desk().roles!.date);
+    expect(asked()[0].columns).toEqual({ amount, product: goods, category: other });
+  });
+
+  it("tells what was chosen, and gives the choice back to the site", async () => {
+    show({ mode: "full", first: { ...desk(), chosen: ["amount", "cost"] } });
+    expect(page()).toContain(`${en.desk.role_amount}, ${en.desk.role_cost}`);
+    answers(desk());
+    fireEvent.click(screen.getByRole("button", { name: en.desk.columnsForget }));
+    await waitFor(() => expect(asked()).toEqual([{ remember: false, filters: [] }]));
+    await waitFor(() => expect(page()).not.toContain(en.desk.columnsForget));
+  });
+
+  it.each([
+    ["uz", "oktabr – dekabr", "2026-yil dekabr (2026-yil noyabr bilan solishtirganda)"],
+    ["ru", "октябрь – декабрь", "Сравниваются: декабрь 2026 и ноябрь 2026"],
+    ["en", "October – December", "December 2026, compared with November 2026"],
+  ] as const)("names only months for a file that knows no days: %s", (language, window, compared) => {
+    const found = desk("90", language);
+    found.monthly = true;
+    found.window = { first: "2026-10-01", last: "2026-12-31" };
+    const movers = found.panels.find((panel) => panel.kind === "movers")!;
+    movers.late = { first: "2026-12-01", last: "2026-12-31" };
+    movers.early = { first: "2026-11-01", last: "2026-11-30" };
+    show({ mode: "full", first: found }, language);
+    expect(page()).toContain(window);
+    expect(page()).toContain(compared);
+  });
+
+  it.each([
+    ["uz", "1–26-dekabr", "28-noyabr – 26-dekabr"],
+    ["ru", "1–26 декабря", "28 ноября – 26 декабря"],
+    ["en", "December 1–26", "November 28 – December 26"],
+  ] as const)("says the month of two days once: %s", (language, within, across) => {
+    for (const [first, said] of [["2026-12-01", within], ["2026-11-28", across]]) {
+      const found = desk("90", language);
+      found.window = { first, last: "2026-12-26" };
+      show({ first: found }, language);
+      expect(page()).toContain(said);
+      cleanup();
+    }
   });
 
   it.each(Object.keys(LANGUAGES) as Language[])(
@@ -207,5 +265,101 @@ describe("the desk of a file", () => {
     expect(page()).toContain(desk("7").cards[0].value.toLocaleString("en"));
     expect(fetch).not.toHaveBeenCalled();
     expect(screen.queryByRole("link", { name: en.desk.report })).toBeNull();
+  });
+});
+
+describe("the desk of a file kept in another way", () => {
+  /** A list of goods without prices. */
+  const inPieces = (language: Language): Dashboard => {
+    const { cards, ...rest } = desk("all", language);
+    return {
+      ...rest,
+      measure: "pieces",
+      cards: [{ ...cards[0], id: "quantity", value: 4321, percent: null, before: null }],
+      insights: [
+        { code: "best_pieces", tone: "good", facts: { label: "Choy", value: 2100, percent: 48.6 } },
+        { code: "forecast_pieces", tone: "info", facts: { value: 310, low: 250, high: 380 } },
+      ],
+    };
+  };
+  const byMonths = (language: Language, first: string, percent: number): Dashboard => {
+    const whole = desk("all", language);
+    return {
+      ...whole,
+      monthly: true,
+      span: { first: "2026-01-01", last: "2026-06-30" },
+      window: { first, last: "2026-06-30" },
+      cards: [{ ...whole.cards[0], percent, before: 1000 }],
+    };
+  };
+
+  it.each(Object.keys(LANGUAGES) as Language[])("tells goods without prices in pieces: %s", (language) => {
+    const words = LANGUAGES[language].messages.desk;
+    show({ first: inPieces(language) }, language);
+    expect(screen.getByRole("heading", { name: new RegExp(`^${words.card_quantity}`) })).toBeTruthy();
+    const said = page();
+    expect(said).toContain("Choy");
+    expect(said).toMatch(/49\s?%/);
+    expect(said).not.toContain(words.card_sales);
+    cleanup();
+
+    show({ first: inPieces(language), mode: "full" }, language);
+    fireEvent.click(screen.getAllByRole("button", { name: words.table })[0]);
+    expect(screen.getAllByRole("columnheader", { name: words.head_quantity }).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["en" as const, "12% more than in the 3 months before", "about the same as in the month before"],
+    ["uz" as const, "oldingi 3 oydan 12% ko'p", "oldingi 1 oy bilan deyarli bir xil"],
+    ["ru" as const, "на 12% больше, чем за предыдущие 3 месяца", "почти столько же, сколько за предыдущий месяц"],
+  ])("speaks of months where the file has no days: %s", async (language, three, one) => {
+    const { desk: words } = LANGUAGES[language].messages;
+    show({ first: byMonths(language, "2026-04-01", 12) }, language);
+    expect(page().replace(/ %/g, "%")).toContain(three);
+    const names = { en: ["1 month", "3 months"], uz: ["1 oy", "3 oy"], ru: ["1 месяц", "3 месяца"] };
+    const lengths = within(screen.getByRole("group", { name: words.period }));
+    expect(lengths.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      ...names[language],
+      words.all,
+    ]);
+    answers(byMonths(language, "2026-06-01", 0.4));
+    fireEvent.click(lengths.getByRole("button", { name: names[language][0] }));
+    await waitFor(() => expect(asked()).toEqual([{ days: 30 }]));
+    await waitFor(() => expect(page()).toContain(one));
+  });
+
+  it("says which words under the days are not in the sum", () => {
+    const first = desk();
+    first.notes = [{ code: "skipped", sure: true, count: 3, written: "yo'q", names: [] }];
+    show({ first });
+    expect(page()).toContain("Under the days 3 cells have a word instead of a number, such as “yo'q”.");
+  });
+
+  it("offers questions that the file can answer, about the sheet that is shown", () => {
+    const box = <AskBox datasetId="a1" />;
+    const offered = () =>
+      screen
+        .getAllByRole("button")
+        .filter((button) => button.getAttribute("name") === "question")
+        .map((button) => button.textContent);
+    const { example1, example2, example3, example3Count } = en.desk;
+
+    show({ aside: box, first: { ...desk(), sheet: 2 } });
+    expect(offered()).toEqual([example1, example2, example3]);
+    const sheets = document.querySelectorAll<HTMLInputElement>('input[name="sheet"]');
+    expect([...sheets].map((input) => input.value)).toEqual(["2", "2"]);
+    cleanup();
+
+    show({ aside: box, first: inPieces("en") });
+    expect(offered()).toEqual([en.desk.example1Pieces, en.desk.example2Pieces, example3]);
+    cleanup();
+
+    show({ aside: box, first: { ...desk(), measure: "count", roles: {} } });
+    expect(offered()).toEqual([example3Count]);
+    cleanup();
+
+    // The days are known and the goods are not: only what has an answer.
+    show({ aside: box, first: { ...desk(), roles: { date: 0, amount: 4 } } });
+    expect(offered()).toEqual([example2]);
   });
 });

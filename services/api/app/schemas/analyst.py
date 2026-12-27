@@ -12,7 +12,9 @@ Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 
 class StartConversation(Input):
     dataset_id: UUID = Field(description="An original or a cleaned version: each is a dataset")
-    sheet: int = Field(default=0, ge=0, le=49)
+    sheet: int | None = Field(
+        default=None, ge=0, le=49, description="Without one, the sheet that the desk is made from"
+    )
     question: Question
     review: bool = Field(
         default=False, description="Show the plan first and calculate only after confirmation"
@@ -39,6 +41,7 @@ class AnswerDataset(BaseModel):
     name: str
     version: Literal["original", "cleaned"]
     sheet: int
+    sheet_name: str | None = None  # not known of older answers
 
 
 class NameRead(BaseModel):
@@ -60,9 +63,11 @@ class NameRead(BaseModel):
 
 
 class CountedMeasure(BaseModel):
+    """`per` is the sum of the first column by how many different values the second one has."""
+
     fn: Literal[
         "count", "unique", "sum", "mean", "median", "min", "max", "variance", "std_dev",
-        "summary", "distribution", "correlation", "duplicates",
+        "summary", "distribution", "correlation", "duplicates", "per",
     ]  # fmt: skip
     columns: list[str] = Field(description="None for a number of rows")
 
@@ -95,6 +100,12 @@ class Counted(BaseModel):
     whole: list[str] = Field(
         description="Columns that people ask by (goods, time, place, payment, people...) and that"
         " no measure, group or condition has: all of each was counted"
+    )
+    average: Literal["day", "week", "month", "quarter", "year", "receipt"] | None = Field(
+        default=None,
+        description="The question asked what this period comes to on average: the `averages` of"
+        " the result are the answer, and its groups what they were made of. Of the average"
+        " `receipt` the ratio is the answer",
     )
 
 

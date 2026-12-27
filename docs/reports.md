@@ -55,6 +55,10 @@ Days that the file does not have are refused (`report_no_rows`), and so are days
 date column (`report_no_dates`). The stored report keeps the days it is about (`content.days`). The
 rules are `covered` and `time_before` in `app/reports/collect.py`.
 
+A file kept by months has one date for each, and that date stands for the whole month: June is compared with
+May, and the chart goes by months, however short the time is. If the file was sent before June ended, June is
+a part of a month like any other.
+
 ## "Growing" and "falling"
 
 No two weeks are alike, so comparing the first with the last always finds a change. The report
@@ -62,7 +66,8 @@ compares the later half of the weeks (months, quarters, years) with as many befo
 whole weeks. It says that sales grow or fall only when the difference is at least 5 % and chance alone would
 seldom make it (once in fifty cases); otherwise it says that there is no clear change. With fewer than
 five periods it says nothing about a change. A first or last period that the file covers only in part
-is left out of this, and is never called the weakest. The rules are in `app/reports/change.py`.
+is left out of this, and is never called the weakest; only then does the report say that the first or the
+last one is not complete. The rules are in `app/reports/change.py`.
 
 Of 5,400 invented shops in which nothing changed, 80 (1.5 %) were told that sales rose or fell; before,
 every one was.
@@ -82,11 +87,15 @@ of the days come within three days of the one before them (`average_day` in `app
 which looks at the first 50). A market that opens at weekends has such days, and so has a file in
 which a year was typed wrong.
 
+Where the days of the file [stood side by side](reading-files.md#days-side-by-side), the report tells the sum
+of the sales and not how many there were: a row is then what came of one good on one day.
+
 ## No recalculation
 
 For each section the existing analysis history is searched for a run with the same operation,
-parameters, filters, sheet and engine version on the same file. A run is reused only with a valid
-verification record (same verifier and engine version, same file hash, result hash still matches,
+parameters, filters, sheet and version on the same file. The version is that of the engine and of
+[the rules that the file was read by](reading-files.md#code). A run is reused only with a valid
+verification record (same verifier, same version, same file hash, result hash still matches,
 not a transient `busy`/`timeout`). Otherwise the engine runs once and the result is verified and
 recorded like any analyst answer. A stored result that was edited after verification fails the hash
 check, is re-verified and is shown as failed. `content.calculation` says how many were reused.

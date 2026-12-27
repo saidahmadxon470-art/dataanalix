@@ -107,6 +107,24 @@ CASES = [
         "aggregate",
         {"group_by": [{"column": DAY, "period": "day"}, CITY], "measures": [SUM], "limit": 2},
     ),
+    (
+        "aggregate",
+        {
+            "group_by": [CITY, {"column": DAY, "period": "day"}],
+            "measures": [NOTHING, {"fn": "mean", "column": SALES}],
+            "sort_by": 1,
+            "limit": 1,
+        },
+    ),
+    (
+        "aggregate",
+        {
+            "group_by": [CITY, PRODUCT, {"column": DAY, "period": "month"}],
+            "measures": [SUM],
+            "sort_by": 0,
+            "order": "asc",
+        },
+    ),
     ("correlation", {"columns": [QTY, PRICE, SALES]}),
     ("correlation", {"columns": [QTY, SALES], "method": "spearman"}),
     ("distribution", {"column": QTY}),
@@ -248,6 +266,36 @@ def test_a_changed_number_fails_verification_and_names_the_place(
     assert any(path in p for p in paths), paths
 
 
+BEST_DAYS = {"group_by": [CITY, {"column": DAY, "period": "day"}], "measures": [SUM], "sort_by": 0}
+
+
+def test_an_average_that_is_not_among_the_best_is_no_answer_to_which_is_best():
+    # Each number is right, only the best city is missing.
+    others = run(shop(), "aggregate", BEST_DAYS)["data"]["averages"]
+    for limit, shown in ((1, others[1:2]), (100, others[::-1])):
+        report = corrupted(
+            "aggregate",
+            BEST_DAYS | {"limit": limit},
+            lambda s, a=shown: s["data"].update(averages=a),
+        )
+        assert report["status"] == "failed"
+        [found] = failing(report)
+        assert {m["path"].split("[")[0] for m in found["mismatches"]} == {"averages.rank"}
+    for said, path in (({"averages_order": "asc"}, "order"), ({"averages_count": 9}, "count")):
+        report = corrupted("aggregate", BEST_DAYS, lambda s, said=said: s["data"].update(said))
+        assert f"averages.{path}" in [m["path"] for m in failing(report)[0]["mismatches"]]
+
+
+def test_an_older_engine_told_the_averages_by_name_and_is_still_right():
+    every = run(shop(), "aggregate", BEST_DAYS)["data"]["averages"]
+
+    def by_name(stored):
+        stored["data"].pop("averages_order")
+        stored["data"]["averages"] = sorted(every, key=lambda one: one["key"])[:1]
+
+    assert corrupted("aggregate", BEST_DAYS | {"limit": 1}, by_name)["status"] == "verified"
+
+
 def test_a_result_of_an_older_engine_has_no_averages_and_is_still_right():
     for operation, parameters in (
         ("aggregate", {"group_by": [BY_MONTH], "measures": [SUM]}),
@@ -346,6 +394,51 @@ def test_malformed_results_and_parameters_fail_safely():
     assert verify(source, "summary", {"columns": [SALES]}, not_a_number)["status"] == "failed"
 
 
+PER_PRODUCT = {"numerator": SUM, "denominator": {"fn": "unique", "column": PRODUCT}}
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {},
+        {"group_by": CITY},
+        {"group_by": BY_MONTH},
+        {"group_by": [CITY], "order": "desc", "limit": 2},
+        {"group_by": [BY_MONTH, CITY], "order": "asc"},
+        {"denominator": {"fn": "sum", "column": PRICE}, "group_by": [PRODUCT]},
+        {"denominator": NOTHING, "group_by": [CITY]},
+    ],
+)
+def test_one_measure_by_another_is_divided_again(parameters):
+    source, parameters = shop(), PER_PRODUCT | parameters
+    stored = run(source, "ratio", parameters)
+    assert verify(source, "ratio", parameters, stored)["status"] == "verified"
+    for change in (
+        lambda data: data["overall"].update(ratio=data["overall"]["ratio"] + 1),
+        lambda data: data["overall"].update(denominator=7),
+        lambda data: data["groups"] and data["groups"][0].update(ratio=1),
+        lambda data: data["groups"] and data["groups"].pop(),
+        lambda data: data["groups"] and data.update(group_count=99),
+    ):
+        broken = copy.deepcopy(stored)
+        change(broken["data"])
+        if broken != stored:
+            assert verify(source, "ratio", parameters, broken)["status"] == "failed"
+    older = copy.deepcopy(stored)  # one that did not say how many groups there are
+    del older["data"]["group_count"]
+    assert verify(source, "ratio", parameters, older)["status"] == "verified"
+
+
+def test_a_ratio_that_is_not_among_the_best_is_found():
+    source = shop()
+    best = PER_PRODUCT | {"group_by": [CITY], "order": "desc", "limit": 1}
+    by_name = run(source, "ratio", PER_PRODUCT | {"group_by": [CITY], "limit": 1})
+    assert by_name["data"]["groups"][0]["key"] == ["Bukhara"]
+    report = verify(source, "ratio", best, by_name)
+    assert report["status"] == "failed"
+    assert run(source, "ratio", best)["data"]["groups"][0]["key"] == [None]  # 600 without a city
+
+
 # --- what cannot be checked is never reported as checked --------------------------------------
 
 
@@ -353,7 +446,6 @@ def test_malformed_results_and_parameters_fail_safely():
     ("operation", "parameters"),
     [
         ("crosstab", {"rows": CITY, "columns": PRODUCT}),
-        ("ratio", {"numerator": SUM, "denominator": {"fn": "sum", "column": QTY}}),
         ("outliers", {"column": SALES}),
         ("rows", {"columns": [CITY]}),
     ],

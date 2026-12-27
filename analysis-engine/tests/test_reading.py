@@ -71,6 +71,20 @@ def test_a_price_such_as_1_459_may_be_either():
     assert cells == ["1.459", "1.501", "1.467"] and not sure
 
 
+def test_plain_hundreds_beside_them_show_that_they_are_thousands():
+    # 202 and 525 have no mark because they have no thousands. Of a litre they would be a fortune.
+    prices = ["2,617", "202", "5,451", "525", "8,287"]
+    cells, sure = read(prices, names.PRICE, comma=False)
+    assert cells == ["2617", "202", "5451", "525", "8287"] and not sure
+    few = ["1.459", "1.501", "1.467", "3", "12"]  # but three and twelve may stand for 3.000
+    assert read(few, names.PRICE, comma=False)[0] == few
+    # Were there thousands without a mark, the hundreds would show nothing.
+    mixed = ["2.617", "202", "52000", "8.287"]
+    assert read(mixed, names.PRICE, comma=False)[0] == mixed
+    weights = ["1.250", "202", "0.345"]
+    assert read(weights, names.MEASURE, comma=False)[0] == weights
+
+
 def test_thousands_beside_long_plain_numbers_are_doubtful():
     cells, sure = read(["52000", "13.500", "20.000"])
     assert cells == ["52000", "13500", "20000"] and not sure
@@ -93,8 +107,10 @@ def test_a_dash_is_a_cell_without_a_value():
 
 def test_a_few_words_do_not_make_a_column_text_but_are_told():
     found = judge(["5 000"] * 19 + ["bepul"])
-    assert found.reading().standard("bepul") == "bepul" and found.odd == ("bepul", 1)
-    assert judge(["5 000", "bepul"]).reading() is None
+    assert found.reading().standard("bepul") == "bepul"
+    assert found.is_number and found.words == ("bepul", 1)
+    few = judge(["5 000", "bepul"])
+    assert few.reading() is None and not few.is_number
 
 
 @pytest.mark.parametrize(
@@ -111,12 +127,18 @@ def test_a_quantity_may_be_written_with_what_it_is_counted_in(cells, standard):
 
 def test_grams_beside_kilograms_are_not_read_as_kilograms():
     found = judge(["2 kg"] * 19 + ["500 g"], names.MEASURE)
-    assert found.reading().standard("500 g") == "500 g" and found.odd == ("500 g", 1)
+    assert found.reading().standard("500 g") == "500 g" and found.words == ("500 g", 1)
 
 
 def test_a_unit_is_read_only_in_a_quantity():
     assert judge(["2 ta", "3 ta"], names.CODE).reading() is None
     assert judge(["2 xona", "3 xona"], names.QUANTITY).reading() is None  # rooms: a name
+
+
+def test_a_unit_is_read_where_pieces_may_stand_under_a_day():
+    day = Judge(True, None, counted=True)
+    day.add(["2 ta", "3", "1.500"])
+    assert [day.reading().standard(cell) for cell in ("2 ta", "3")] == ["2", "3"]
 
 
 def test_numbers_a_workbook_stores_are_taken_as_they_are():

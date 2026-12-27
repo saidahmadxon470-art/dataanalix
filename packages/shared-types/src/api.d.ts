@@ -1819,6 +1819,8 @@ export interface components {
             name: string;
             /** Sheet */
             sheet: number;
+            /** Sheet Name */
+            sheet_name?: string | null;
             /**
              * Version
              * @enum {string}
@@ -2600,6 +2602,11 @@ export interface components {
          */
         Counted: {
             /**
+             * Average
+             * @description The question asked what this period comes to on average: the `averages` of the result are the answer, and its groups what they were made of. Of the average `receipt` the ratio is the answer
+             */
+            average?: ("day" | "week" | "month" | "quarter" | "year" | "receipt") | null;
+            /**
              * Compared
              * @description The two sides of a comparison, else empty
              */
@@ -2657,7 +2664,10 @@ export interface components {
             /** Period */
             period?: ("day" | "week" | "month" | "quarter" | "year") | null;
         };
-        /** CountedMeasure */
+        /**
+         * CountedMeasure
+         * @description `per` is the sum of the first column by how many different values the second one has.
+         */
         CountedMeasure: {
             /**
              * Columns
@@ -2668,7 +2678,7 @@ export interface components {
              * Fn
              * @enum {string}
              */
-            fn: "count" | "unique" | "sum" | "mean" | "median" | "min" | "max" | "variance" | "std_dev" | "summary" | "distribution" | "correlation" | "duplicates";
+            fn: "count" | "unique" | "sum" | "mean" | "median" | "min" | "max" | "variance" | "std_dev" | "summary" | "distribution" | "correlation" | "duplicates" | "per";
         };
         /** CrosstabRequest */
         CrosstabRequest: {
@@ -2708,6 +2718,12 @@ export interface components {
             cards: components["schemas"]["DashboardCard"][];
             checks?: components["schemas"]["DashboardChecks"] | null;
             /**
+             * Chosen
+             * @description What the user chose, now or before
+             * @default []
+             */
+            chosen: string[];
+            /**
              * Columns
              * @default []
              */
@@ -2731,7 +2747,13 @@ export interface components {
              */
             insights: components["schemas"]["DashboardInsight"][];
             /** Measure */
-            measure?: ("money" | "count") | null;
+            measure?: ("money" | "pieces" | "count") | null;
+            /**
+             * Monthly
+             * @description One date for each month: no days to tell of
+             * @default false
+             */
+            monthly: boolean;
             /**
              * Notes
              * @default []
@@ -2893,6 +2915,7 @@ export interface components {
             count?: number | null;
             /** Down */
             down?: components["schemas"]["DashboardRow"][] | null;
+            early?: components["schemas"]["DashboardDates"] | null;
             /** Id */
             id: string;
             /**
@@ -2900,6 +2923,7 @@ export interface components {
              * @enum {string}
              */
             kind: "line" | "bars" | "weekdays" | "movers" | "asleep";
+            late?: components["schemas"]["DashboardDates"] | null;
             /** Name */
             name?: string | null;
             /** Period */
@@ -2923,7 +2947,7 @@ export interface components {
              */
             partial: boolean;
             /** Rows */
-            rows: number;
+            rows?: number | null;
             /** Value */
             value: number;
         };
@@ -2944,6 +2968,11 @@ export interface components {
             first?: string | null;
             /** Last */
             last?: string | null;
+            /**
+             * Remember
+             * @description true: keep this sheet and these columns for the file, for its reports and the assistant too. false: forget what was kept
+             */
+            remember?: boolean | null;
             /** Sheet */
             sheet?: number | null;
         };
@@ -4565,6 +4594,11 @@ export interface components {
             /** Amount */
             amount?: number | null;
             /**
+             * Best
+             * @default 0
+             */
+            best: number;
+            /**
              * Columns
              * @default []
              */
@@ -4807,8 +4841,11 @@ export interface components {
              * @default []
              */
             filters: components["schemas"]["Filter"][];
-            /** Group By */
-            group_by?: number | components["schemas"]["GroupKey"] | null;
+            /**
+             * Group By
+             * @description Of a list, the `key` of a group is a list too
+             */
+            group_by?: number | components["schemas"]["GroupKey"] | (number | components["schemas"]["GroupKey"])[] | null;
             /**
              * Limit
              * @default 100
@@ -4820,6 +4857,11 @@ export interface components {
              * @enum {string}
              */
             operation: "ratio";
+            /**
+             * Order
+             * @description By the ratio; else by the names
+             */
+            order?: ("asc" | "desc") | null;
             /**
              * Sheet
              * @default 0
@@ -4845,7 +4887,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "number" | "date" | "moment" | "unclear" | "not_number" | "spelling" | "carried" | "title" | "totals" | "maybe_total" | "joined" | "multiplied" | "sheet";
+            code: "number" | "date" | "moment" | "unclear" | "not_number" | "spelling" | "carried" | "title" | "totals" | "maybe_total" | "joined" | "multiplied" | "unfolded" | "taken_as" | "repeated" | "skipped" | "sheet";
             /** Column */
             column?: number | null;
             /** Count */
@@ -5404,9 +5446,9 @@ export interface components {
             review: boolean;
             /**
              * Sheet
-             * @default 0
+             * @description Without one, the sheet that the desk is made from
              */
-            sheet: number;
+            sheet?: number | null;
         };
         /** StepOutcome */
         StepOutcome: {

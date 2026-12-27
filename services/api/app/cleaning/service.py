@@ -12,6 +12,7 @@ from pathlib import Path
 from dataanalix_engine import cleaning
 
 from app.cleaning import engine
+from app.dashboard import choice
 from app.db import crud
 from app.db.database import Database, Row
 from app.errors import AppError, CleanRejected
@@ -117,6 +118,7 @@ def apply(
                 name=name,
                 parent_id=dataset["id"],
             )
+            choice.hand_on(database, principal, dataset, sheet, created)
     except Exception as exc:
         code = exc.code if isinstance(exc, AppError) else "internal_error"
         if code not in ("clean_busy", "clean_no_change"):

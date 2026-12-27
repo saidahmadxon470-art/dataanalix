@@ -39,7 +39,8 @@ def upload(api, tree, content=CSV, name="sales.csv", content_type="text/csv"):
 def preview(api, user, dataset_id, **params):
     """Asks until the file has been read."""
     url = f"/api/v1/datasets/{dataset_id}/preview"
-    for _ in range(100):
+    until = time.monotonic() + 60  # a laptop on its battery reads a large file slowly
+    while time.monotonic() < until:
         response = api.get(url, params=params, headers=user.headers)
         assert response.status_code == 200, response.text
         if response.json()["status"] != "preparing":

@@ -26,9 +26,13 @@ _ENGLISH = frozenset("cost purchase expense".split())
 MAX_NAME = 80  # as much as the model and the pages show of a name
 
 
-def cost_column(columns: list[dict]) -> int | None:
-    """The one column that says what the goods cost the shop. Two of them: not clear which."""
-    found = [at for at, kind in amounts.kinds(columns).items() if kind == COST]
+def cost_column(columns: list[dict], amount: int | None = None) -> int | None:
+    """The one column that says what the goods cost the shop. Two of them: not clear which.
+    `amount` holds the money of the sales."""
+    kinds = amounts.kinds(columns)
+    found = [at for at, kind in kinds.items() if kind == COST]
+    if not found and amount is not None:
+        found = [at for at in kinds if at != amount and amounts.called_cost(columns[at]["name"])]
     return found[0] if len(found) == 1 else None
 
 

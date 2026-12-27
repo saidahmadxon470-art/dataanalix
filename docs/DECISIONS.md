@@ -51,14 +51,39 @@ Decisions:
   rows are left out, and the desk says how many. A date written once a day counts for the whole day, `2 ta`
   is two, and "Non" and "non" are one kind of bread. Nothing is changed in the file, and each of these is
   told.
+- **A table with its days side by side is read by its rows** ([the rules](reading-files.md#days-side-by-side)).
+  A row for each good and a column for each day is how many people keep their sales, and the owner's own file
+  is such a one. Until now it had no answer, or a wrong one: the prices of the goods were added up as if they
+  were sales. The sheet is written out once more, a row for each good's day, and the file stays as it is. What
+  the numbers under the days are is proven by the file's own totals; if nothing proves it, the desk asks.
+- **What the file does not know is not said.** Such a row is not a sale, so there is no number of sales and no
+  average sale. A file by months gets no weekdays and no average day, and a list without prices is told in
+  pieces.
+- **A stored calculation belongs to the rules that read the file, too.** A report used results from its history
+  again whenever the engine was the same. After a change in how files are read, the same sheet may hold other
+  numbers, so both versions now have to match.
+- **Everything begins with the same sheet.** The desk, a report, a new chart and a question used to choose for
+  themselves, and the last two took the first sheet, which may be a price list.
+- **A correction is made once.** A column that the owner put right on the desk was forgotten by the next visit,
+  and neither the reports nor the assistant heard of it. Now it is kept with the file, and all of them go by it
+  ([how](dashboard.md#how-it-is-made)). Asked about are only the columns that the site is not sure of. What is
+  changed in the form of a report stays with that report.
 - **A cut connection does not lose a file.** The page sends it again by itself, up to three times, before it
   asks anybody ([why](production-testing.md)). Shops are on the internet of a phone.
 - **What a model writes is put into the reader's own numbers**: `534380000` becomes `534 380 000`, and a week
-  is told by its days. The numbers are still checked first.
+  is told by its days. What is checked is the text as it will be read. On the last day an answer of the real
+  model showed why: its average was right, and our own rewriting lost a digit of it after the check
+  ([more](analyst.md#numbers-in-an-answer)).
 - **A question about profit gets the profit.** Tried on the last evening: asked for the goods with the most
   profit, the best model ranked them by sales and called the sales profit; asked for goods sold at a loss, it
   listed everything that was sold. Now the profit that the desk works out is a column that a plan can use, the
   model is told what it is, and our server corrects a plan that forgets it ([how](analyst.md#profit)).
+- **An average is that of what was asked.** The same evening of trying found two more answers whose arithmetic
+  was right and whose meaning was not. "Average monthly sales" showed the average of one row, and "the average
+  receipt" the average of the receipts' numbers. Both have one meaning, so our server puts it into the plan:
+  the sum of each month, averaged ([how](analyst.md#an-average-day)), and the sales divided by the number of
+  receipts ([how](analyst.md#the-average-receipt)). The desk counted receipts by "Order status" too, and does
+  not any more.
 
 | Weakness | Consequence | Recommendation | Status |
 | --- | --- | --- | --- |
@@ -68,6 +93,8 @@ Decisions:
 | The desk of a very large file takes time (200,000 rows: about half a minute, shown in parts) | A big shop waits at the first look | Keep the answers of a file after the first time | When such a file comes, later |
 | Each file is a world of its own: December's cannot be added to November's | Somebody who exports each month sees no year | The third idea below | After the first owners, proposed |
 | Profit needs one clean column of costs. A few words in it ("bilmayman"), or two such columns, and there is none | The desk says nothing of profit, and the assistant asks back | The rule for words among prices, used for costs as well | Next, small, proposed |
+| Some tables with days side by side are still not read: two columns under each day, or rows "Kirim, Chiqim, Qoldiq" for each good | No amount, and the person has to rearrange the table | Learn them from real files, one kind at a time | With the first owners' files, proposed |
+| A table of indicators by months (a bank's loans, deposits, clients) has no sum, so its desk has little to say | A bank employee sees a count of rows | Choose one indicator, and the desk tells its months | After that, proposed |
 | "Non" and "NON" are counted as one, but stay two spellings in the file | Another program that reads the cleaned file sees two goods | One press in cleaning: write the same names in the same way | Later, proposed |
 | The pages were looked at by eye, and the browser tests run no scripts | A mistake in a press or a drag shows late | Tests that drive a real browser (a new dependency) | Later, needs a yes |
 

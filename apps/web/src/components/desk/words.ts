@@ -56,11 +56,7 @@ export function useDeskWords() {
     return withYear ? t("dayYear", { ...named, year }) : t("dayOf", named);
   };
 
-  /** Two days as one stretch of time; the years only where they are needed to tell them apart. */
-  const range = (dates: { first: string; last: string }) => {
-    const years = dates.first.slice(0, 4) !== dates.last.slice(0, 4);
-    return t("range", { first: day(dates.first, years), last: day(dates.last, years) });
-  };
+  const monthName = (iso: string) => t(`monthNames.${month(`m${Number(iso.split("-")[1])}`)}`);
 
   /** A point of the line: a day, a week or a month. */
   const point = (label: string, period: string) => {
@@ -69,12 +65,32 @@ export function useDeskWords() {
     if (period === "year") return label;
     const [year, m] = label.split("-");
     if (period === "quarter") return t("quarterOf", { quarter: m.slice(1), year });
-    return t("monthOf", { month: t(`monthNames.${month(`m${Number(m)}`)}`), year });
+    return t("monthOf", { month: monthName(label), year });
+  };
+
+  /**
+   * Two days as one stretch of time; the years only where they are needed to tell them apart. Of a
+   * file that knows no days, `inMonths`, only the months are named.
+   */
+  const range = ({ first, last }: { first: string; last: string }, inMonths = false) => {
+    const years = first.slice(0, 4) !== last.slice(0, 4);
+    if (inMonths) {
+      if (first.slice(0, 7) === last.slice(0, 7)) return point(first, "month");
+      const named = years ? (iso: string) => point(iso, "month") : monthName;
+      return t("range", { first: named(first), last: named(last) });
+    }
+    if (first === last) return day(first);
+    if (first.slice(0, 7) === last.slice(0, 7)) {
+      const [from, to] = [first, last].map((iso) => String(Number(iso.slice(8, 10))));
+      const month = t(`months.${`m${Number(first.slice(5, 7))}` as "m1"}`);
+      return t("daysOf", { month, first: from, last: to });
+    }
+    return t("range", { first: day(first, years), last: day(last, years) });
   };
 
   const tick = (label: string, period: string) =>
     period === "month"
-      ? t(`monthNames.${month(`m${Number(label.split("-")[1])}`)}`)
+      ? monthName(label)
       : period === "day" || period === "week"
         ? day(period === "week" ? mondayOf(label) : label)
         : point(label, period);
@@ -113,8 +129,9 @@ export function useDeskWords() {
         return { text, advice: t("advice.loss") };
       }
       case "best":
+      case "best_pieces":
         return {
-          text: t("told.best", { label, percent: percent(is("percent")) }),
+          text: t(`told.${code}`, { label, percent: percent(is("percent")) }),
           advice: t("advice.best"),
         };
       case "pareto":
@@ -153,8 +170,9 @@ export function useDeskWords() {
           advice: t(`advice.${code}`),
         };
       case "forecast":
+      case "forecast_pieces":
         return {
-          text: t("told.forecast", {
+          text: t(`told.${code}`, {
             value: short(is("value")),
             low: short(is("low")),
             high: short(is("high")),

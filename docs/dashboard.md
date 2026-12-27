@@ -19,14 +19,28 @@ page). Address: `POST /datasets/{id}/dashboard` ([API](api.md#the-desk)).
 A press on a bar shows the whole desk for that branch, kind or product. The time can be chosen: all, the
 last 7, 30 or 90 days, or own dates. A report takes the same days with it.
 
+A list of goods without prices is told in **pieces**: how many were sold, which goods the most, how many to
+expect in the week to come. Where the days or months of the file
+[stood side by side](reading-files.md#days-side-by-side), nothing is said about the number of sales or an
+average sale, because the file does not know them. A file kept by **months** speaks of months: one, three or
+all of them, each beside as many before, and no weekdays, no average day and no week to come. If its last
+month had not ended when the file was sent, that month is drawn as a part and compared with nothing.
+
 A file that is not about sales gets a desk too: how many rows, the averages of its main numbers, and its
 kinds of rows.
+
+A question typed on the desk is about the sheet that the desk shows, and the ready questions under the box
+are those that the file has the columns for.
 
 ## How it is made
 
 1. The columns that matter are found by what stands in them and what they are called
    ([how](reading-files.md#which-column-is-the-money)), in Uzbek, Russian and English. The person can put
-   them right under "Which columns are taken".
+   them right at the bottom of the desk, where only the doubtful ones are asked about first. What they say
+   is kept with the file (`dashboard/choice.py`, `datasets.desk_choice`): the desk, the reports, the
+   assistant, calculations with a profit and a cleaned copy all go by it, until the choice is given back to
+   the site. Only what was corrected or confirmed is kept. Each column is kept with its name, so that newer
+   rules for reading a file cannot put another column in its place.
 2. A handful of questions goes to the analytics engine: totals for each day, and for each product, branch
    and so on. **Each answer is calculated once more by the independent verifier**
    ([verification.md](verification.md)); one that fails is not shown. The page says how many were checked.
@@ -57,6 +71,10 @@ Nothing is stored. Answers are kept in the server's memory for a while, by the c
 
 Where a file is too short for a rule, nothing is said. A first or last week that the file covers in part is
 left out of comparisons.
+
+A file kept by months is compared by whole months. If the last one had not ended when the file was sent, the
+two before it are set side by side, and goods that sold in it are not called asleep. The panes say which
+months they are about: "November 2026, compared with October 2026".
 
 ## Limits
 

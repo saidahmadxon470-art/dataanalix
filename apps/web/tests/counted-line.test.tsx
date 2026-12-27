@@ -58,6 +58,16 @@ const narrowed = (...conditions: Condition[]) =>
   inBoth({ conditions }, (text) => text.slice(text.indexOf("; ") + 2));
 
 describe("the line that says what was counted", () => {
+  it("says that a sum was divided by the receipts", () => {
+    const measures: Measure[] = [{ fn: "per", columns: ["Summa", "Chek"] }];
+    const told = (["en", "uz", "ru"] as const).map((locale) => beginning(line({ measures }, locale)));
+    expect(told).toEqual([
+      "sum of Summa divided by the number of different Chek",
+      "Summa yig'indisi turli Chek soniga bo'lingan",
+      "сумма «Summa», делённая на количество разных «Chek»",
+    ]);
+  });
+
   it("ends with the rows that have no number", () => {
     const told = (locale: Locale, count: number, column = "Foyda") => {
       const text = plain(

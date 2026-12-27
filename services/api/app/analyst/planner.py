@@ -15,7 +15,7 @@ Nothing here calculates. Calculating is `analyst.service`, through the Phase 10 
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Annotated, Any, Literal
 
@@ -28,7 +28,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.analyst import counted, matching
+from app.analyst import average, counted, matching, receipts
 from app.analyst import plan as forms
 from app.analyst import profit as profits
 from app.analyst.context import clean
@@ -113,6 +113,9 @@ class StepSpec(BaseModel):
     first: str | None = Field(default=None, max_length=200)
     second: str | None = Field(default=None, max_length=200)
     filters: Annotated[list[_Filter], _NullIsEmpty] = Field(default=[], max_length=10)
+    # The sum is divided by how many different values this column has. The form that the model fills
+    # in has no such field: `receipts` puts it in.
+    per: StrictInt | None = Field(default=None, ge=0, le=10_000)
 
     @model_validator(mode="after")
     def _column_from_its_neighbour(self):
@@ -205,8 +208,7 @@ def used_columns(request: dict) -> list[int]:
 def _references(spec: StepSpec) -> list[int]:
     refs = [*spec.columns, *(g.column for g in spec.group_by), *(f.column for f in spec.filters)]
     refs += [m.column for m in spec.measures if m.column is not None]
-    if spec.column is not None:
-        refs.append(spec.column)
+    refs += [at for at in (spec.column, spec.per) if at is not None]
     return list(dict.fromkeys(refs))
 
 
@@ -237,7 +239,9 @@ def check(spec: StepSpec, columns: list[dict], stats: list[dict], has_profile: b
     if k in NEEDS_COLUMN:
         need(spec.column is not None, "missing_column")
     for fn, i in _measured(spec):
-        need(fn not in NEEDS_NUMBER or kind_of(i) in NUMERIC, "not_numeric")
+        # The number of a receipt is a name: 1 008 and 1 010 do not make 1 009 on average.
+        number = kind_of(i) in NUMERIC and columns[i].get("role") != "receipt"
+        need(fn not in NEEDS_NUMBER or number, "not_numeric")
     for g in spec.group_by:
         need(g.period is None or kind_of(g.column) in DATES, "not_date")
     if k == "trend" and spec.column is not None:
@@ -297,12 +301,12 @@ def step_from(
     look: matching.Look | None = None,
     picks: matching.Picks | None = None,
     others: matching.Others | None = None,
-    mend: Callable[[StepSpec], None] | None = None,
+    mends: Sequence[Callable[[StepSpec], None]] = (),
 ):
     """One planned step, with the reasons it cannot run (if any) in `issues`, what its names were
     read as in `names`, and those that the table does not have in `missing`. A step that waits for
     the person is kept as the model wrote it (`spec`), and is read once more with what is picked:
-    before that nobody can say what it will count (`counted`). `mend` corrects what the question
+    before that nobody can say what it will count (`counted`). `mends` put in what the question
     tells and the step forgot."""
     if not isinstance(raw, dict) or raw.get("kind") not in forms.KINDS:
         return _blocked(raw, n, ["unsupported_kind"])
@@ -311,7 +315,7 @@ def step_from(
     except ValidationError:
         return _blocked(raw, n, ["invalid_step"])
     _on_its_date(spec, columns, stats)
-    if mend:
+    for mend in mends:
         mend(spec)
     names = [clean(c["name"]) for c in columns]
     issues = check(spec, columns, stats, profile)
@@ -368,6 +372,49 @@ def _validation(issues: set[str], limits: list[str]) -> list[dict]:
     return [*checks, {"check": "within_limits", "ok": "steps_cut" not in limits}]
 
 
+def _forgotten(question: str, steps: list[dict], columns: list[dict]) -> list:
+    """What the question tells and the steps forgot, each as something that puts it in."""
+    mends = []
+    if at := profits.forgotten(question, steps, columns):
+        mends.append(partial(profits.put_in, at=at, losing=profits.only_loss(question)))
+    if asked := average.asked(question):
+        own = average.of_rows(columns)
+        date, *others = [i for i, c in enumerate(columns) if c["type"] in DATES] or [None]
+        date = None if others else date
+        mends.append(partial(average.put_in, asked=asked, own=own, date=date))
+    roles = {column.get("role"): at for at, column in enumerate(columns)}
+    if "receipt" in roles and receipts.asked(question):
+        money = receipts.of_money(question)
+        sold = average.of_rows(columns) if money else {roles.get("quantity")} - {None}
+        mends.append(
+            partial(
+                receipts.put_in, receipt=roles["receipt"], sold=sold,
+                sales=roles.get("sales") if money else None,
+            )
+        )  # fmt: skip
+    return mends
+
+
+def _once(steps: list[dict]) -> list[dict]:
+    """The steps without those that calculate the same as another. Of an average that was asked
+    for, "the best one" is the same as all of them, put in order: the longer list is kept."""
+
+    def wanted(step: dict) -> tuple | None:
+        given = step["parameters"]
+        if (step["counted"] or {}).get("average"):
+            given = {k: v for k, v in given.items() if k != "limit"}
+        return None if step["issues"] else (step["operation"], given, step["filters"])
+
+    kept: list[dict] = []
+    for step in steps:
+        same = [at for at, s in enumerate(kept) if wanted(s) and wanted(s) == wanted(step)]
+        if not same:
+            kept.append(step)
+        elif step["parameters"].get("limit", 0) > kept[same[0]]["parameters"].get("limit", 0):
+            kept[same[0]] = step
+    return [step | {"n": n} for n, step in enumerate(kept, start=1)]
+
+
 def build(
     *, question: str, chosen: forms.Plan, dataset: dict, version: str, sheet: int,
     columns: list[dict], stats: list[dict], profile: bool, review: bool,
@@ -380,15 +427,15 @@ def build(
     synonyms = matching.synonyms(chosen.names)
     others = matching.others_of(synonyms)
 
-    def read(mend: Callable[[StepSpec], None] | None = None) -> list[dict]:
+    def read(*mends: Callable[[StepSpec], None]) -> list[dict]:
         return [
-            step_from(raw, n, sheet, columns, stats, profile, look, others=others, mend=mend)
+            step_from(raw, n, sheet, columns, stats, profile, look, others=others, mends=mends)
             for n, raw in enumerate(chosen.steps[:MAX_STEPS], start=1)
         ]
 
     steps = read()
-    if at := profits.forgotten(question, steps, columns):
-        steps = read(partial(profits.put_in, at=at, losing=profits.only_loss(question)))
+    if mends := _forgotten(question, steps, columns):
+        steps = _once(average.mark(question, read(*mends)))
     missing = [item for s in steps for item in s["missing"]]
     if len({(item["at"], item["key"]) for item in missing}) > matching.MAX_CHOICES:
         for s in steps:  # nobody answers so many questions
@@ -460,4 +507,4 @@ def confirmed(
             # The names of a step that did not wait were settled when the plan was made.
             step = again if waited else again | {"names": step.get("names", [])}
         steps.append(step)
-    return steps
+    return average.mark(saved["question"], steps)

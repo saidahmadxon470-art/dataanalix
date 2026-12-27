@@ -6,9 +6,13 @@ from datetime import date
 import pytest
 from dataanalix_engine import analytics
 from dataanalix_engine.analytics import MemorySource
+from openpyxl import Workbook
 
 from app.analyst import context, narrative, plan, prompts, service
 from app.analyst.service import check_explanation
+from app.errors import AnalystRejected
+from app.preview import index
+from app.reports import fmt
 
 
 def step(kind, **fields):
@@ -18,6 +22,54 @@ def step(kind, **fields):
         "second": None, "filters": [],
     }  # fmt: skip
     return base | fields
+
+
+# --- the sheet that a question is about ---------------------------------------------------
+
+
+@pytest.fixture
+def prepared(tmp_path, monkeypatch):
+    """What is known of a workbook before a question, without a database."""
+
+    def prepare(sheet=None, **sheets):
+        workbook = Workbook()
+        workbook.remove(workbook.active)
+        for name, rows in sheets.items():
+            page = workbook.create_sheet(name)
+            for row in rows:
+                page.append(row)
+        source, target = tmp_path / "file.xlsx", tmp_path / "file.sqlite"
+        workbook.save(source)
+        target.unlink(missing_ok=True)
+        index.build(source, "xlsx", target)
+        monkeypatch.setattr(service, "indexed", lambda *_: (target, None))
+        monkeypatch.setattr(service.profiling, "have", lambda *_: None)
+        return service.Prepared(None, None, None, None, {"name": "Savdo"}, sheet)
+
+    return prepare
+
+
+SALES = [["Sana", "Mahsulot", "Summa"], *([f"{n:02d}.12.2026", "Non", 8000] for n in range(1, 9))]
+PRICES = [["Mahsulot", "Narx"], ["Non", 4000], ["Sut", 12000]]
+
+
+def test_a_question_is_about_the_sheet_of_the_desk_unless_another_is_named(prepared):
+    found = prepared(Narxlar=PRICES, Savdo=SALES)
+    assert found.sheet == 1 and found.context["dataset"]["sheet"] == "Savdo"
+    assert "one_row" not in found.context["dataset"]
+    assert prepared(sheet=0, Narxlar=PRICES, Savdo=SALES).sheet == 0
+    with pytest.raises(AnalystRejected):
+        prepared(sheet=7, Narxlar=PRICES, Savdo=SALES)
+
+
+@pytest.mark.parametrize("sheet", [None, 0, 1])  # 0: a conversation from before days were rows
+def test_days_side_by_side_are_asked_about_one_under_another(prepared, sheet):
+    days = [f"{n:02d}.12.2026" for n in range(1, 9)]
+    found = prepared(sheet=sheet, Savdo=[["Tovar", "Narx", *days], ["Non", 4000, *range(1, 9)]])
+    assert found.sheet == 1 and [c["name"] for c in found.context["columns"]][:2] == [
+        "Sana", "Tovar",
+    ]  # fmt: skip
+    assert "in one day, not one sale" in found.context["dataset"]["one_row"]
 
 
 # --- the plan form ------------------------------------------------------------------------
@@ -214,6 +266,7 @@ SHOP = [
         "24.12 kuni, 24-dekabr, 24 декабря",
         "11.2026 da 624 ming, 30.11.2026 gacha",  # the last day of a month that is there
         "Choy Toshkent 95 – 624 000 so'm",
+        "Choy Toshkent 95 624 000 so'm keltirdi",  # and not 95 624 000
     ],
 )
 def test_numbers_in_thousands_and_millions_and_dates_are_read_as_people_write_them(text):
@@ -235,6 +288,7 @@ def test_numbers_in_thousands_and_millions_and_dates_are_read_as_people_write_th
         ("25.12.2026 kuni", "25.12.2026"),
         ("24.11.2026 kuni", "24.11.2026"),
         ("12.2025 da", "12.2025"),
+        ("Choy Toshkent 95 725 000 so'm", "725 000"),
     ],
 )
 def test_an_invented_number_is_caught_with_its_unit(text, said):
@@ -393,6 +447,38 @@ def test_a_mended_answer_is_shown_and_an_invented_number_in_it_is_still_caught()
 
     raw["assumptions"].append("Сентябрда 5 100 000 сўм эди.")
     assert check_explanation(raw, {"items": []}, TOTALS, "қанча?") == (None, "withheld")
+
+
+def test_the_text_that_is_read_holds_the_numbers_that_were_checked():
+    """A model wrote an average as "22 277 083.333". It was right, and was shown as 22 277 83,33."""
+    results = [{"data": {"averages": [22277083.333333332]}}]
+    raw = {"answer": "O'rtacha savdo 22 277 083.333 ga teng.", "method": "Oylar bo'yicha.",
+           "assumptions": [], "follow_ups": [], "domain_notes": []}  # fmt: skip
+    parts, state = check_explanation(raw, {"items": []}, results, "qancha?")
+    assert state == "written"
+    assert parts["answer"].replace("\u00a0", " ") == "O'rtacha savdo 22 277 083 ga teng."
+
+
+GROUPED = [f"{{:{mark}.{digits}f}}" for mark in ("", ",") for digits in (0, 1, 2, 3, 6)]
+
+
+@pytest.mark.parametrize("language", ["uz", "ru", "en"])
+@pytest.mark.parametrize("value", [
+    83.0333, 1005, 1083.05, 12005.5, 100000.009, 100083.083, 999999.995, 1000000, 1234567.891,
+    20000083, 22277083.333333332, 98765432109.75,
+])  # fmt: skip
+def test_a_right_number_stays_right_however_it_was_written(value, language):
+    seen = 0
+    for form in GROUPED:
+        for gap in (" ", "\u00a0", "\u202f", "\u2009", ",", "."):
+            for point in ".,":
+                written = form.format(value).replace(".", "P").replace(",", gap).replace("P", point)
+                for frame in ("Jami {} so'm.", "2026 {}", "top 3 {}", "({})", "{}, {} va {}%"):
+                    said = frame.format(*[written] * frame.count("{}"))
+                    if not narrative.unverified([said], [value], "2026"):
+                        told, seen = fmt.sentence(said, language), seen + 1
+                        assert not narrative.unverified([told], [value], "2026"), (said, told)
+    assert seen > 100
 
 
 def test_a_plan_is_told_in_words():

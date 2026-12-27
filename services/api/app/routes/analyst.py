@@ -119,7 +119,7 @@ def _with_results(db, rows: list[dict], context: list[dict] | None = None) -> li
 
 def _ask(
     request: Request, principal: Principal, token: str, dataset_id: UUID, conversation,
-    sheet: int, question: str, review: bool = False,
+    sheet: int | None, question: str, review: bool = False,
 ) -> dict:  # fmt: skip
     database, dataset, build = indexed_file(request, principal, token, dataset_id)
     settings = request.app.state.settings

@@ -202,6 +202,14 @@ def to_request(step: dict, sheet: int) -> dict | None:
         body |= {"operation": "frequency", "column": column}
         if limit:
             body["limit"] = limit
+    elif kind == "aggregate" and step.get("per") is not None:
+        body |= {
+            "operation": "ratio",
+            "numerator": _measure(step),
+            "denominator": {"fn": "unique", "column": step["per"]},
+            "group_by": [_key(g) for g in step.get("group_by") or []],
+        }
+        body |= {name: step[name] for name in ("order", "limit") if step.get(name)}
     elif kind == "aggregate":
         body |= {
             "operation": "aggregate",

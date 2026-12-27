@@ -70,11 +70,14 @@ def short(value: float, language: str, units: tuple[str, str, str]) -> str:
     return number(value, language, 0 if size >= 100 else 1)
 
 
-# "534380000", "534 380 000" and "48.7", but no part of a date, a time, a code or a number with
-# marks of its own.
+# "534380000", "534 380 000.25" and "48.7", all of it or nothing: no part of a date, a time, a code,
+# a number with marks of its own, or digits that are grouped as nobody does ("22277 083.33"). And
+# not "5.367", which is five thousand to one reader and five to another.
+_GAP = "[ \u00a0\u202f\u2009]"
 _BARE = (
-    r"(?<![\w.,/:])(?<![\w.,/:-]-)(?P<bare>[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?"
-    r"|[1-9]\d{4,}|\d+\.\d+)(?![\w/:-]|[.,]\d)"
+    rf"(?<![\w.,/:])(?<![\w.,/:-]-)(?P<bare>[1-9]\d{{0,2}}(?:{_GAP}\d{{3}}(?!\d))++(?:[.,]\d++)?+"
+    rf"|[1-9]\d{{4,}}+(?:[.,]\d++)?+(?!{_GAP}\d{{3}}(?!\d))"
+    r"|(?![1-9]\d{0,2}\.\d{3}(?!\d))(?:0|[1-9]\d*+)\.\d++)(?![\w/:-]|[.,]\d)"
 )
 # "2026-10-31", "2026-10", "2026-W44", "2026-Q4", with the Uzbek ending that may follow.
 _CODE = r"\d{4}-(?:(?:0[1-9]|1[0-2])(?:-\d{2})?|W\d{2}|Q[1-4])"
@@ -106,20 +109,27 @@ def _one_alphabet(text: str, names: Iterable[str]) -> str:
     return _MIXED.sub(written, text)
 
 
-def sentence(text: str, language: str, names: Iterable[str] = (), latin: bool = True) -> str:
+def sentence(
+    text: str, language: str, names: Iterable[str] = (), latin: bool = True, dates: bool = True
+) -> str:
     """A model's sentence with its bare numbers, days, weeks and months written as they are
     elsewhere. The `names` in it stay as they are: a good may be called "Cola 1.5 l". Uzbek in
-    Cyrillic is not `latin`: its dates stay, for the names of months here are in Latin letters."""
+    Cyrillic is not `latin`: its dates stay, for the names of months here are in Latin letters.
+    Without `dates` only the numbers are written anew. That is what gets checked: a number that
+    is spoiled here must not be shown either."""
     names = set(names)
     if latin and language != "ru":
         text = _one_alphabet(text, names)
     kept = {name for name in names if re.search(r"\d", name) and not re.fullmatch(_CODE, name)}
-    longest = sorted(kept, key=len, reverse=True)[:500]
-    pattern = "|".join([*map(re.escape, longest), _WHEN, _BARE])
+    before = re.compile(rf"(\d+){_GAP}$")
+    longest = "|".join(map(re.escape, sorted(kept, key=len, reverse=True)[:500]))
+    # A name may be a number too: "5" is not the beginning of 55000000 or of 5.25.
+    own = [rf"(?<!\w)(?:{longest})(?!\d|[.,]\d)"] if kept else []
+    pattern = "|".join([*own, _WHEN, _BARE])
 
     def written(match: re.Match) -> str:
         if code := match["when"]:
-            if not latin:
+            if not latin or not dates:
                 return match[0]
             kind = {"W": "week", "Q": "quarter"}.get(code[5], "day" if code[7:] else "month")
             return period(code, kind, language) + (match["end"] or "")
@@ -129,7 +139,11 @@ def sentence(text: str, language: str, names: Iterable[str] = (), latin: bool = 
         value = float(bare) if "." in bare else int(bare)
         if value < 1:  # a share or a rate: each of its digits counts
             return bare if language == "en" else bare.replace(".", ",")
-        return amount(value, language)
+        told = amount(value, language)
+        # Behind other digits it would be read with them ("Choy 95 100 000"), but not behind a year.
+        if (digits := before.search(text, 0, match.start())) and re.match(r"\d{3}(?!\d)", told):
+            return told if re.fullmatch("(19|20)..", digits[1]) else match[0]
+        return told
 
     return re.sub(pattern, written, text)
 
@@ -159,23 +173,35 @@ def month(year: int, number: int, language: str = "en") -> str:
 
 
 def span(first: dt.date, last: dt.date, language: str = "en") -> str:
-    """Two days as one stretch of time, without saying anything twice."""
+    """Two days as one stretch of time, without saying anything twice. Whole months go by name."""
     if first == last:
         return day(first, language)
+    if first.day == 1 and (last + dt.timedelta(days=1)).day == 1:
+        return _months(first, last, language)
     if first.year != last.year:
         return f"{day(first, language)} – {day(last, language)}"
     if first.month != last.month:
         if language == "uz":
             return f"{day(first, language)} – {day(last, language, year=False)}"
         return f"{day(first, language, year=False)} – {day(last, language)}"
-    if first.day == 1 and (last + dt.timedelta(days=1)).day == 1:
-        return month(first.year, first.month, language)
     name = _MONTHS[language][first.month - 1]
     if language == "en":
         return f"{name} {first.day}–{last.day}, {first.year}"
     if language == "uz":
         return f"{first.year}-yil {first.day}–{last.day}-{name}"
     return f"{first.day}–{last.day} {name} {first.year}"
+
+
+def _months(first: dt.date, last: dt.date, language: str) -> str:
+    begin, end = (month(date.year, date.month, language) for date in (first, last))
+    if begin == end:
+        return begin
+    if first.year == last.year:  # the year is said once, where the language puts it
+        if language == "uz":
+            end = _ALONE[language][last.month - 1]
+        else:
+            begin = _ALONE[language][first.month - 1]
+    return f"{begin} – {end}"
 
 
 def days(found: dict | None, language: str, whole: str) -> str | None:

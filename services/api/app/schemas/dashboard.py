@@ -41,6 +41,11 @@ class DashboardRequest(Input):
     first: dt.date | None = None
     last: dt.date | None = None
     filters: list[DashboardFilter] = Field(default=[], max_length=6)
+    remember: bool | None = Field(
+        default=None,
+        description="true: keep this sheet and these columns for the file, for its reports and the"
+        " assistant too. false: forget what was kept",
+    )
 
     @model_validator(mode="after")
     def _one_time(self):
@@ -84,7 +89,7 @@ class DashboardCard(BaseModel):
 class DashboardPoint(BaseModel):
     label: str
     value: float
-    rows: int
+    rows: int | None = None  # not counted where a row is no sale of its own
     partial: bool = Field(description="The file covers only a part of this week or month")
 
 
@@ -115,6 +120,8 @@ class DashboardPanel(BaseModel):
     rows: list[DashboardRow] | None = None
     up: list[DashboardRow] | None = None
     down: list[DashboardRow] | None = None
+    late: DashboardDates | None = None  # the time that is looked at, for goods that rose or slept
+    early: DashboardDates | None = None  # and the one beside it
 
 
 class DashboardInsight(BaseModel):
@@ -143,9 +150,12 @@ class Dashboard(BaseModel):
     columns: list[DashboardColumn] = []
     roles: DashboardColumns | None = None
     unsure: list[str] = []
+    chosen: list[str] = Field(default=[], description="What the user chose, now or before")
     notes: list[ReadingNote] = []  # how the columns that were taken are written
     rows: int | None = None
-    measure: Literal["money", "count"] | None = None
+    # What is added up: the money, the pieces where no money is known, or only the rows counted.
+    measure: Literal["money", "pieces", "count"] | None = None
+    monthly: bool = Field(default=False, description="One date for each month: no days to tell of")
     span: DashboardDates | None = None
     window: DashboardDates | None = None
     before: DashboardDates | None = None

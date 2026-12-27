@@ -80,6 +80,10 @@ def test_a_price_and_a_quantity_to_multiply(names, expected):
         (["Qiymati"], {}, (0, False)),
         (["Narx"], {}, (0, False)),
         (["Narx", "Soni"], {}, (None, False)),  # prices beside a quantity do not add up to it
+        (["Cost"], {}, (0, False)),
+        (["Cost", "Price"], {}, (1, False)),  # what the shop itself paid
+        (["Cost", "Price", "Qty"], {}, (None, False)),
+        (["Cost", "Unit price", "Unit price × Qty"], {"made": 2}, (2, False)),
         (["Kelish narxi", "Foyda", "Qoldiq"], {}, (None, False)),
         (["Shtrix-kod", "Telefon"], {}, (None, False)),
     ],

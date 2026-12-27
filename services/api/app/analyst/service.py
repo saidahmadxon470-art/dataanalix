@@ -23,8 +23,19 @@ from app.ai.base import CompletionRequest, Message
 from app.ai.service import AIService
 from app.analysis import service as analysis
 from app.analysis.sheet import open_sheet
+from app.analyst import (
+    average,
+    counted,
+    language,
+    matching,
+    narrative,
+    plan,
+    planner,
+    prompts,
+    receipts,
+)
 from app.analyst import context as dataset_context
-from app.analyst import counted, language, matching, narrative, plan, planner, prompts
+from app.dashboard import choice
 from app.db.database import Database, Row
 from app.errors import AIRejected, AnalysisRejected, AnalystRejected
 from app.knowledge import context as knowledge
@@ -155,18 +166,24 @@ def _run_step(database, principal, cache, build, dataset, sheet, limits, step, p
 class Prepared:
     """What planning needs about one dataset sheet: structure and stored summaries, no rows.
 
-    `look` reads the names in a column, for this server only: the model is not shown them."""
+    Without a `sheet` it is the one that the desk is made from: the first sheet of a file may be a
+    price list, or one month of twelve. `look` reads the names in a column, for this server only:
+    the model is not shown them."""
 
-    def __init__(self, database, principal, cache, build, dataset, sheet):
+    def __init__(self, database, principal, cache, build, dataset, sheet: int | None):
         path, failure = indexed(cache, build, dataset, READING_SECONDS)
         if failure:
             raise AnalystRejected("analyst_unreadable_file")
         if path is None:
             raise AnalystRejected("analyst_not_ready")
-        source = open_sheet(path, sheet)
+        sheets = index.read_meta(path)
+        if sheet is None:
+            sheet, _ = choice.sheet(dataset, sheets)
+        elif sheet < len(sheets) and sheets[sheet].get("across"):
+            sheet = sheets[sheet]["across"]  # the same days, one under another
+        source = open_sheet(path, sheet, dataset)
         if source is None:
             raise AnalystRejected("analyst_bad_sheet")
-        sheets = index.read_meta(path)
         self.sheet = sheet
         self.look = matching.reader(source)
         self.profile = profiling.have(database, principal, cache, build, dataset)
@@ -245,7 +262,10 @@ def execute(
     if status == "answered" and explain and not usable:
         state = "blocked"  # every result failed verification: nothing is explained
     elif status == "answered" and explain:
-        results = [_for_model(step) for step in steps]
+        results = [
+            _for_model(step, told["counted"])
+            for step, told in zip(steps, planned["steps"], strict=True)
+        ]
         explanation, state = _explain(
             ai, principal, dataset, prepared.context, question, results, guidance,
             planned["objective"],
@@ -282,6 +302,7 @@ def _metadata(dataset, prepared, planned, outcome, limitation: str) -> dict:
             "name": dataset_context.clean(dataset["name"], 120),
             "version": prepared.version,
             "sheet": prepared.sheet,
+            "sheet_name": prepared.context["dataset"]["sheet"],
         },
         "plan": planned,
         "steps": [
@@ -338,7 +359,7 @@ def ask(
     principal: Principal,
     dataset: Row,
     conversation: Row | None,
-    sheet: int,
+    sheet: int | None,
     question: str,
     limits: analytics.Limits,
     explain: bool,
@@ -371,7 +392,7 @@ def ask(
     metadata = _metadata(dataset, prepared, planned, outcome, limitation)
     with database.session(principal) as db, db.writer():
         conversation_id, user, assistant = conversations.save_exchange(
-            db, conversation=conversation, dataset=dataset, sheet=sheet, title=title,
+            db, conversation=conversation, dataset=dataset, sheet=prepared.sheet, title=title,
             question=question, answer=outcome["content"], metadata=metadata,
         )  # fmt: skip
         _store_verifications(db, dataset, assistant, outcome)
@@ -439,19 +460,31 @@ def confirm(
     return {"conversation_id": conversation["id"], "assistant": assistant}
 
 
-def _for_model(step: dict) -> dict:
+def _for_model(step: dict, counted: dict | None = None) -> dict:
     """What the model reads of a result. How it was checked is left out: the page says so, and a
-    model told people that a verified result had not been checked."""
+    model told people that a verified result had not been checked. Asked for the average day of
+    each branch it is not shown the hundreds of days: it wrote about those, or about nothing."""
     if step["status"] != "succeeded":
         return {"title": step["title"], "failed": step.get("error_code")}
     if step["verification"]["status"] == "failed":  # numbers that did not survive the check
         return {"title": step["title"], "failed": "verification_failed"}
+    data = narrative.without_parts_of_a_loss(step.get("data"))
+    if (counted or {}).get("average") == "receipt":
+        data = receipts.for_model(data)
+    if told := data.get("averages"):
+        if not (counted or {}).get("average"):
+            rows = average.of_a_row(data)
+            data = data | {
+                "averages": [a for a in told if a["fn"] != "sum" or a["column"] not in rows]
+            }
+        elif any("key" in a for a in told):
+            data = {k: v for k, v in data.items() if k not in ("groups", "group_count")}
     return {
         "title": step["title"],
         "operation": step.get("operation"),
         "columns": step.get("columns", []),
         "request": step.get("request"),
-        "data": narrative.without_parts_of_a_loss(step.get("data")),
+        "data": data,
         "warnings": step.get("warnings", []),
         "rows_used": step.get("rows_used"),
         "no_rows_matched": bool(step.get("empty")),
@@ -495,6 +528,7 @@ def check_explanation(raw, guidance: dict, told: list, question: str) -> tuple[d
     if mended != texts:
         logger.info("Explanation mended: a word for thousand stood behind a whole number")
         parts["answer"], parts["method"], *parts["assumptions"] = texts = mended
+    texts = _in_words(texts, question, told, dates=False)
     if narrative.unverified(texts, told, question):
         logger.warning("Explanation withheld: it held numbers that are not in the results")
         return None, "withheld"
@@ -502,14 +536,15 @@ def check_explanation(raw, guidance: dict, told: list, question: str) -> tuple[d
     return parts, "written"
 
 
-def _in_words(texts: list[str], question: str, known: Any) -> list[str]:
+def _in_words(texts: list[str], question: str, known: Any, dates: bool = True) -> list[str]:
     """A model's sentences with numbers and dates as people write them in that language. `known`
     holds the names of the table, which stay as they are."""
     spoken = language.of(" ".join(texts)) or language.of(question)
     if spoken is None:
         return texts
     names = narrative.texts([known, question])
-    return [fmt.sentence(text, spoken[:2], names, latin=spoken != "uzc") for text in texts]
+    latin = spoken != "uzc"
+    return [fmt.sentence(text, spoken[:2], names, latin, dates) for text in texts]
 
 
 def _plan_in_words(planned: dict, message: str, columns: list[dict]) -> str:

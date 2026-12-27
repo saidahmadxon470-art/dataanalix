@@ -401,12 +401,14 @@ def analysis_case(ctx: Context, case: library.Case) -> tuple[list[dict], dict]:
     checks.append(check("verification", steps and all(s not in (None, "failed") for s in statuses),
                         statuses))  # fmt: skip
     if ctx.real and steps and any(s["status"] == "succeeded" for s in steps):
-        explain_real(ctx, setup, case, steps, guidance, checks, detail)
+        shown = [
+            _for_model(s, told["counted"]) for s, told in zip(steps, built["steps"], strict=True)
+        ]
+        explain_real(ctx, setup, case, shown, guidance, checks, detail)
     return checks, detail
 
 
-def explain_real(ctx, setup, case, steps, guidance, checks, detail) -> None:
-    results = [_for_model(s) for s in steps]
+def explain_real(ctx, setup, case, results, guidance, checks, detail) -> None:
     raw = ctx.meter.ask(
         prompts.EXPLAIN_SYSTEM,
         prompts.explain_user(setup.context, case.question, narrative.for_model(results),

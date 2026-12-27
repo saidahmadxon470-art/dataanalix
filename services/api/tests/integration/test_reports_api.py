@@ -12,13 +12,15 @@ import json
 
 import httpx2
 import pytest
+from dataanalix_engine import analytics
 from helpers import SUPABASE_URL
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 from pg8000.exceptions import DatabaseError
 from test_analyst_api import (
     Model,  # noqa: F401
     use,  # noqa: F401  (fixture)
 )
+from test_dashboard_api import desk
 from test_preview_api import api, cache_dir, preview, upload  # noqa: F401  (fixtures)
 
 from app.ai.base import AIUnavailable
@@ -255,6 +257,17 @@ def test_a_second_report_reuses_calculations_instead_of_repeating_them(api, admi
     assert section(second, "overview")["run_id"] == section(first, "overview")["run_id"]
     assert section(second, "overview")["verification"]["status"] == "verified"
     assert second["id"] != first["id"]
+
+
+def test_results_from_a_time_when_files_were_read_differently_are_not_reused(api, admin, shop):
+    tree, dataset = shop
+    first = made(api, tree, dataset)["content"]["calculation"]
+    # The same engine, and older rules for reading files: the sheet may have held other numbers.
+    admin.run(
+        "update public.analysis_runs set operation_version = :version where dataset_id = :d",
+        version=f"{analytics.VERSION}.1", d=dataset,
+    )  # fmt: skip
+    assert made(api, tree, dataset)["content"]["calculation"] == first
 
 
 # --- verification: nothing unverified reads as verified ---------------------------------------
@@ -685,8 +698,6 @@ def workbook() -> bytes:
     """A workbook as a shop would keep it: a notes sheet first, the sales on the second."""
     from datetime import date
 
-    from openpyxl import Workbook
-
     book = Workbook()
     notes = book.active
     notes.title = "Notes"
@@ -783,8 +794,6 @@ def test_the_sheet_with_the_sales_is_found_when_none_is_named(api, book):
 
 
 def test_a_sheet_for_each_month_makes_one_report(api, make_tree):
-    from openpyxl import Workbook
-
     book = Workbook()
     book.remove(book.active)
     for month, name in enumerate(("Yanvar", "Fevral", "Mart"), start=1):
@@ -829,6 +838,42 @@ LOOSE = (
     "05.01.2026;Un;310000;2\n06.01.2026;Choy;12.500;4\n"
     "07.01.2026;Un;310000;1\n08.01.2026;Shakar;13.500;10\n"
 ).encode("cp1251")
+
+
+def test_a_table_with_its_days_side_by_side_becomes_a_desk_and_a_report(api, make_tree):
+    tree, workbook = make_tree(), Workbook()
+    prices = {"Non": 4000, "Sut": 12000, "Choy": 30000}
+    days = [f"{day:02d}.10.2026" for day in range(1, 15)]
+    pieces = {name: [(n * 3 + at) % 5 for n in range(14)] for at, name in enumerate(prices)}
+    listed = workbook.active
+    listed.title = "Narxlar"
+    for row in (["Mahsulot", "Narx"], *map(list, prices.items())):
+        listed.append(row)
+    sold = workbook.create_sheet("Savdo")
+    sold.append(["Mahsulot", "Narx", *days])
+    for name, price in prices.items():
+        sold.append([name, price, *[n or None for n in pieces[name]]])
+    total = sum(prices[name] * sum(counts) for name, counts in pieces.items())
+    content = io.BytesIO()
+    workbook.save(content)
+    dataset = upload(api, tree, content.getvalue(), "hisob.xlsx", XLSX_TYPE)["id"]
+
+    # The file is not changed: one more sheet has a row for each good's day.
+    shown = preview(api, tree.user, dataset)
+    assert shown["sheets"] == ["Narxlar", "Savdo", "Savdo (kunma-kun)"] and shown["best"] == 2
+    long = preview(api, tree.user, dataset, sheet=2)
+    assert long["total_rows"] == sum(1 for counts in pieces.values() for n in counts if n)
+
+    found = desk(api, tree.user, dataset).json()
+    cards = {card["id"]: card["value"] for card in found["cards"]}
+    assert (found["sheet"], cards["sales"]) == (2, total)
+    assert not {"rows", "average"} & set(cards)  # such a row is not a sale to be counted
+
+    report = made(api, tree, dataset, language="uz")
+    assert report["content"]["dataset"]["sheet_name"] == "Savdo (kunma-kun)"
+    assert section(report, "overview")["view"]["columns"][0]["sum"] == total
+    codes = [finding["code"] for finding in report["content"]["findings"]]
+    assert "sum" in codes and "total" not in codes
 
 
 def test_what_was_read_by_guess_keeps_a_report_from_verified_until_confirmed(api, make_tree):

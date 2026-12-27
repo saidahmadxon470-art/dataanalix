@@ -190,6 +190,37 @@ def test_the_average_of_each_category(run):
     assert averages(run("aggregate", asked | {"limit": 1})) == found[:1]
 
 
+def test_the_best_category_on_an_average_day_is_told_first(run):
+    # A city's sales by day. Bukhara sells most in all, on four days; Tashkent most on a day.
+    table = [[city, "", "1", "", str(n), f"2026-01-0{day}"] for city, day, n in (
+        ("Bukhara", 1, 100), ("Bukhara", 2, 100), ("Bukhara", 3, 100), ("Bukhara", 4, 100),
+        ("Samarkand", 1, 150), ("Samarkand", 1, 20), ("Tashkent", 2, 300), ("Urgench", 3, ""),
+    )]  # fmt: skip
+    source = MemorySource(NAMES, table)
+    asked = {"group_by": [CITY, OF_DAYS], "measures": [SUM], "sort_by": 0}
+    told = {"Tashkent": 300, "Samarkand": 170, "Bukhara": 100}
+
+    def of(**more):
+        data = run("aggregate", asked | more, source=source)["data"]
+        assert data["averages_count"] == (4 if ROWS in more.get("measures", []) else 3)
+        return {a["key"][0]: a["average"] for a in data["averages"]}, data["averages_order"]
+
+    assert of() == (told, "desc") and list(of()[0]) == list(told)
+    assert list(of(order="asc")[0]) == list(told)[::-1]
+    assert of(limit=1) == ({"Tashkent": 300}, "desc")  # by name it would have been Bukhara
+    assert of(limit=1, order="asc")[0] == {"Bukhara": 100}
+    assert of(measures=[MEAN], limit=1)[0] == {"Tashkent": 300}
+    # The city without a known sum comes last, and is there when something else of it is known.
+    by_rows = of(measures=[SUM, ROWS])[0]
+    assert list(by_rows) == ["Tashkent", "Samarkand", "Bukhara", "Urgench"]
+    one_key = run("aggregate", asked | {"group_by": [OF_DAYS]}, source=source)["data"]
+    assert "averages" in one_key and "averages_count" not in one_key  # nothing to put in order
+    assert "averages_order" not in one_key
+    highest = {"measures": [{"fn": "max", "column": SALES}, SUM]}
+    unsorted = run("aggregate", asked | highest, source=source)["data"]
+    assert "averages_order" not in unsorted and unsorted["averages"][0]["key"] == ["Bukhara"]
+
+
 @pytest.mark.parametrize(
     "parameters",
     [
@@ -233,6 +264,33 @@ def test_ratio(run):
         ("apple", pytest.approx(400 / 9)),
         ("banana", 100),
     ]
+
+
+def test_the_average_receipt_is_what_was_sold_by_the_receipts(run):
+    """Two goods on one receipt are two rows and one purchase."""
+    names = ["receipt", "branch", "day", "sum"]
+    rows = [
+        ["1", "A", "2026-01-05", "100"], ["1", "A", "2026-01-05", "300"],
+        ["2", "B", "2026-01-07", "900"], ["3", "B", "2026-02-01", "100"],
+        ["4", "C", "2026-02-02", ""], ["5", "a", "2026-02-02", "50"],
+    ]  # fmt: skip
+    source = MemorySource(names, rows)
+    each = {"numerator": {"fn": "sum", "column": 3}, "denominator": {"fn": "unique", "column": 0}}
+    whole = run("ratio", each, source=source)["data"]
+    assert whole["overall"] == {"numerator": 1450, "denominator": 5, "ratio": 290}
+    assert whole["groups"] == [] and whole["group_count"] == 0
+    best = run("ratio", each | {"group_by": [1], "order": "desc", "limit": 3}, source=source)
+    told = [(g["key"], g["ratio"]) for g in best["data"]["groups"]]
+    assert told == [(["B"], 500), (["A"], 400), (["a"], 50)]  # nobody knows it of C: it is last
+    assert best["data"]["group_count"] == 4 and codes(best)["result_truncated"] == 1
+    assert "similar_categories" in codes(best)  # "A" and "a"
+    worst = run("ratio", each | {"group_by": [1], "order": "asc", "limit": 1}, source=source)
+    assert [g["key"] for g in worst["data"]["groups"]] == [["a"]]
+    month = {"column": 2, "period": "month"}
+    by_both = run("ratio", each | {"group_by": [month, 1]}, source=source)["data"]["groups"]
+    assert [(g["key"], g["ratio"]) for g in by_both][:2] == [
+        (["2026-01", "A"], 400), (["2026-01", "B"], 900),
+    ]  # fmt: skip
 
 
 def test_division_by_zero_gives_no_number(run):

@@ -13,7 +13,7 @@ from app.reports.text import Words
 TRUSTED = ("verified", "partially_verified")
 KEY = 6  # so many are told at once; the others stand apart from them
 ORDER = (
-    "total", "more", "less", "as_before", "trend_up", "trend_down", "trend_maybe_up",
+    "total", "sum", "more", "less", "as_before", "trend_up", "trend_down", "trend_maybe_up",
     "trend_maybe_down", "trend_same", "best_period", "top_item", "average_day", "top3",
     "worst_period", "missing", "duplicates", "same_rows",
 )  # fmt: skip
@@ -39,7 +39,9 @@ def build(sections: list[dict]) -> list[dict]:
     overview = by_id.get("overview")
     if _ok(overview):
         stat = overview["view"]["columns"][0]
-        if stat.get("sum") is not None and stat.get("count"):
+        if stat.get("sum") is not None and overview["view"].get("each"):
+            add("sum", overview, total=stat["sum"])  # how many sales it was, nobody knows
+        elif stat.get("sum") is not None and stat.get("count"):
             add("total", overview, total=stat["sum"], rows=stat["count"], mean=stat.get("mean"))
         if stat.get("missing"):
             add("missing", overview, count=stat["missing"])
@@ -156,7 +158,7 @@ def figures(sections: list[dict], words: Words) -> list[dict]:
     quantity = by_id.get("quantity")
     if _ok(quantity) and quantity["view"]["columns"][0].get("sum") is not None:
         add(words("s_quantity"), quantity["view"]["columns"][0]["sum"])
-    if stat.get("count"):
+    if stat.get("count") and not overview["view"].get("each"):
         mean = stat.get("mean")
         add(words("records"), stat["count"],
             None if mean is None else words("each", value=fmt.amount(mean, language)))  # fmt: skip

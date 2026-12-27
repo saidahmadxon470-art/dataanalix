@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import type { ReadingNote } from "@dataanalix/shared-types";
 
 /** These say something else when the file allows another reading. */
-const OTHER_WORDS = ["number", "date", "totals", "sheet"] as const;
+const OTHER_WORDS = ["number", "date", "totals", "sheet", "unfolded"] as const;
 type OtherWords = (typeof OTHER_WORDS)[number];
 
 const reworded = (code: string): code is OtherWords =>

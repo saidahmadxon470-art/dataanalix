@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { DashboardPanel } from "@dataanalix/shared-types";
+import type { Dashboard, DashboardPanel } from "@dataanalix/shared-types";
 
 import { Asleep, Bars, Movers, Pane, RowsTable, Weekdays } from "./marks";
 import type { DeskWords } from "./words";
@@ -56,14 +56,16 @@ export function Segments<T extends string>({
 export function ListPane({
   panel,
   words,
-  money,
+  measure,
+  monthly = false,
   onPick,
   most,
   tables,
 }: {
   panel: DashboardPanel;
   words: DeskWords;
-  money: boolean;
+  measure: Dashboard["measure"];
+  monthly?: boolean;
   onPick?: (label: string | null) => void;
   most?: number;
   tables?: boolean;
@@ -75,10 +77,19 @@ export function ListPane({
   const rows = panel.kind === "movers" ? [...(panel.up ?? []), ...(panel.down ?? [])] : (panel.rows ?? []);
   const listed = most ? rows.slice(0, most) : rows;
   const count = panel.count ?? rows.length;
+  const [late, early] = [panel.late, panel.early].map((time) => time && words.range(time, monthly));
+  const note =
+    special === "weekdays"
+      ? t("panel_weekdaysNote")
+      : special === "movers" && late && early
+        ? t("panel_moversNote", { late, early })
+        : special === "asleep" && late
+          ? t("panel_asleepNote", { time: late })
+          : null;
   return (
     <Pane
       title={title}
-      note={special ? t(`panel_${special}Note` as "panel_moversNote") : null}
+      note={note}
       tools={
         tables && (
           <Segments
@@ -98,7 +109,7 @@ export function ListPane({
         <RowsTable
           rows={rows}
           words={words}
-          money={money}
+          measure={measure}
           first={special === "weekdays" ? t("head_day") : (panel.name ?? t("head_name"))}
         />
       ) : panel.kind === "weekdays" ? (

@@ -7,10 +7,16 @@ the most frequent values and examples of problems are left out on purpose.
 import re
 from typing import Any
 
-from app.analyst import profit
+from app.analyst import profit, receipts
 
 MAX_COLUMNS = 100
 MAX_NAME = 80
+# Of a table whose days stood side by side in the file, now one under another.
+ONE_ROW = (
+    "What one item came to in one {each}, not one sale. How many sales there were cannot be told: "
+    "a count of rows is not it."
+)
+_ABOUT = {"profit": profit.ABOUT, "receipt": receipts.ABOUT}
 _CONTROL = re.compile(r"[\x00-\x1f\x7f  ]+")
 
 
@@ -25,10 +31,10 @@ def _number(value: Any) -> Any:
 
 def columns(source) -> list[dict]:
     """The columns of a sheet as it is read for a question, with a profit that was worked out. The
-    `role` of the sales and of the profit is for this server."""
+    `role` of the sales, of the profit, of the pieces and of the receipts is for this server."""
     found = [{"name": column.name, "type": column.type} for column in source.columns]
-    for role, at in (("sales", source.sales), ("profit", source.profit)):
-        if at is not None:
+    for role in ("receipt", "sales", "profit", "quantity"):
+        if (at := getattr(source, role)) is not None:
             found[at]["role"] = role
     return found
 
@@ -51,8 +57,8 @@ def build(
             "name": clean(column["name"]),
             "type": column["type"],
         }
-        if column.get("role") == "profit":
-            entry["about"] = profit.ABOUT
+        if about := _ABOUT.get(column.get("role")):
+            entry["about"] = about
         if index < len(stats):
             found = stats[index]
             entry |= {
@@ -74,7 +80,8 @@ def build(
             "version": "cleaned" if dataset.get("parent_id") else "original",
             "sheet": clean(info.get("name", ""), 60),
             "rows": info.get("rows"),
-        },
+        }
+        | ({"one_row": ONE_ROW.format(each=info["each"])} if "each" in info else {}),
         "columns": told,
         "columns_omitted": max(0, len(known) - MAX_COLUMNS),
         "duplicates": duplicates,

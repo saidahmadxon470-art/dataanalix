@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+from dataanalix_engine import across
 from dataanalix_engine.names import (
     AMOUNT,
     CODE,
@@ -73,7 +74,9 @@ def once_a_day(days: Iterable[str | None]) -> bool:
 
 def header_at(rows: list[Cells]) -> int:
     """The position of the header among the first rows of a sheet. That is the first one, unless
-    it is clearly narrower than the table and a later row names the columns."""
+    it is clearly narrower than the table and a later row names the columns, or its days."""
+    if (at := across.header_at(rows)) is not None:
+        return at
     filled = [sum(not blank(cell) for cell in row) for row in rows]
     usual = max((n for n in filled if filled.count(n) > 1), default=max(filled, default=0))
     if not rows or filled[0] * 2 > usual:
@@ -88,6 +91,13 @@ def header_at(rows: list[Cells]) -> int:
         ):
             return at
     return 0
+
+
+def numbers_columns(cells: Cells) -> bool:
+    """Whether a row under the header only numbers the columns, "1, 2, 3, 4", as printed forms do.
+    A sale is not written so."""
+    filled = [cell.strip() for cell in cells if not blank(cell)]
+    return len(filled) > 3 and filled == [str(n) for n in range(1, len(filled) + 1)]
 
 
 def may_be_total(text: str) -> bool:

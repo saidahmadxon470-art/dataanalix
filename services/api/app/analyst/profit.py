@@ -51,7 +51,7 @@ def only_loss(question: str) -> bool:
 def forgotten(question: str, steps: list[dict], columns: list[dict]) -> dict[str, int] | None:
     """Where the sales and the profit are, if the question is about profit and no step reads it."""
     at = {column["role"]: i for i, column in enumerate(columns) if "role" in column}
-    if len(at) < 2 or not asked(question):
+    if not {"sales", "profit"} <= at.keys() or not asked(question):
         return None
     read = {name for step in steps for name in step["columns"]}
     return None if columns[at["profit"]]["name"] in read else at

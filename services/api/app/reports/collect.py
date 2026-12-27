@@ -23,7 +23,7 @@ from app.db.database import Database, Row
 from app.errors import AnalysisRejected, ReportRejected
 from app.models import Principal
 from app.preview.cache import PreviewCache
-from app.reports import view
+from app.reports import change, view
 from app.verification import service as verifying
 
 logger = logging.getLogger("dataanalix.reports")
@@ -187,7 +187,7 @@ class Collector:
                 " and operation = :operation and operation_version = :version"
                 " and status = 'succeeded' and result is not null"
                 " and parameters = cast(:parameters as jsonb) order by created_at desc limit 1",
-                dataset=self.dataset["id"], operation=operation, version=analytics.VERSION,
+                dataset=self.dataset["id"], operation=operation, version=analysis.VERSION,
                 parameters=stored,
             )  # fmt: skip
         if run is None:
@@ -246,7 +246,7 @@ class Collector:
                 return None
             ok = (
                 found["verifier_version"] == verifier.VERSION
-                and found["engine_version"] == analytics.VERSION
+                and found["engine_version"] == analysis.VERSION
                 and found["dataset_sha256"] == self.dataset["content_sha256"]
                 and verifying.integrity(db, run_id, found["result_sha256"]) is True
                 and (found["status"] != "unverified" or found["reason"] not in _TRANSIENT)
@@ -340,21 +340,37 @@ def _closed(days: Days) -> int:
     return _length(days) // 15
 
 
+# What the engine says of any weeks or months: "the first and the last may not be complete".
+EDGES = "edge_periods_may_be_partial"
+
+
 def sales_sections(
-    collector: Collector, columns: dict, profile: dict | None, asked: Days | None = None
-) -> tuple[list[dict], Days | None]:
+    collector: Collector, columns: dict, profile: dict | None, asked: Days | None = None,
+    months: Days | None = None, each: str | None = None,
+) -> tuple[list[dict], Days | None]:  # fmt: skip
     """The fixed set of questions a small shop wants answered, from the columns found, and the
-    days they are about. With `asked`, only the sales of those days are looked at."""
+    days they are about. With `asked`, only the sales of those days are looked at. `months` are
+    the days of a file that has one date for each month, and `each` is what a row is where days
+    stood side by side: one good's day, and not a sale."""
     amount, date = columns["amount"], columns.get("date")
     total = {"fn": "sum", "column": amount}
-    file = _file_days(collector, date) if date is not None else None
+    file = (months or _file_days(collector, date)) if date is not None else None
     days = covered(asked, file)
     filters = [_between(date, days)] if asked and days else []
 
     def section(*args, shape=None, only=filters) -> dict:
         return collector.section(*args, only, shape)
 
-    sections = [section("overview", "s_overview", "summary", {"columns": [amount]})]
+    def overview(data: dict, names: list[dict]) -> dict:
+        return view.normalize("summary", data, names) | ({"each": each} if each else {})
+
+    def trend(data: dict, names: list[dict]) -> dict:
+        shown = view.normalize("trend", data, names)
+        if months and days:  # its last date is the first of a month, and tells of all of it
+            shown |= {"first": days[0].isoformat(), "last": days[1].isoformat()}
+        return shown
+
+    sections = [section("overview", "s_overview", "summary", {"columns": [amount]}, shape=overview)]
     before = time_before(days, file) if asked and days else None
     if before and sections[0]["state"] == "ok":
         now = sections[0]["view"]["columns"][0]
@@ -369,12 +385,16 @@ def sales_sections(
             section("quantity", "s_quantity", "summary", {"columns": [columns["quantity"]]})
         )
     if date is not None:
-        period = sales_period(*days) if days else "month"
-        sections.append(
-            section(
-                "trend", "s_trend", "trend", {"column": date, "period": period, "measure": total}
-            )
-        )
+        period = sales_period(*days) if days and not months else "month"
+        over_time = section(
+            "trend", "s_trend", "trend", {"column": date, "period": period, "measure": total},
+            shape=trend,
+        )  # fmt: skip
+        if over_time["state"] == "ok":  # the engine cannot tell whether the file has all of them
+            shown = over_time["view"]
+            if len(change.whole(shown)) == len(shown["points"]):
+                over_time["warnings"] = [w for w in over_time["warnings"] if w["code"] != EDGES]
+        sections.append(over_time)
         daily = section(
             "daily", "s_daily", "aggregate",
             {

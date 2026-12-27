@@ -110,7 +110,7 @@ def answer(exam: Exam, ctx: runner.Context, question: dict) -> dict:
         s["status"] == "succeeded" and s["verification"]["status"] != "failed" for s in done
     ):
         return seen | {"status": "no result"}
-    results = [_for_model(s) for s in done]
+    results = [_for_model(s, told["counted"]) for s, told in zip(done, steps, strict=True)]
     try:
         raw = ctx.meter.ask(
             prompts.EXPLAIN_SYSTEM,

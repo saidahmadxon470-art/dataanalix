@@ -7,6 +7,7 @@ import { ReportForm } from "@/components/report-form";
 import type { ReadingNote, SalesColumnsGuess } from "@dataanalix/shared-types";
 
 import en from "../messages/en.json";
+import ru from "../messages/ru.json";
 import uz from "../messages/uz.json";
 
 const router = { replace: vi.fn() };
@@ -112,13 +113,14 @@ describe("report form", () => {
 
 describe("reading notes", () => {
   const codes = [
-    "number", "date", "moment", "unclear", "not_number", "title", "totals", "maybe_total",
-    "joined", "multiplied", "sheet",
+    "number", "date", "moment", "unclear", "not_number", "spelling", "carried", "title", "totals",
+    "maybe_total", "joined", "multiplied", "sheet", "unfolded", "taken_as", "repeated", "skipped",
   ] satisfies ReadingNote["code"][];
 
   it.each([
     ["en" as const, en],
     ["uz" as const, uz],
+    ["ru" as const, ru],
   ])("words every note in %s", (locale, messages) => {
     const facts = { column: 0, written: "52.000", read: "52000", count: 14, row: 7 };
     const names = ["Oktabr", "Noyabr"];

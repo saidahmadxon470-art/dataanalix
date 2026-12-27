@@ -14,15 +14,17 @@ import type { AnalystExchange } from "@dataanalix/shared-types";
 const MAX_QUESTION = 1000;
 
 /**
- * Asks one question, in a new conversation (a dataset is given) or an existing one. The API
- * does the work and saves the exchange only when it succeeded, so on any failure nothing has
- * been stored and the form keeps what was filled in for another try.
+ * Asks one question, in a new conversation (a dataset is given, and perhaps the sheet that was
+ * looked at) or an existing one. The API does the work and saves the exchange only when it
+ * succeeded, so on any failure nothing has been stored and the form keeps what was filled in for
+ * another try.
  */
 export async function askAnalyst(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const question = field(form, "question").trim();
   const conversation = field(form, "conversationId");
   const dataset = field(form, "datasetId");
+  const sheet = field(form, "sheet");
   const review = field(form, "review") === "on";
   const values = { question, datasetId: dataset, review: review ? "on" : "" };
   if (question.length === 0 || question.length > MAX_QUESTION) {
@@ -41,7 +43,12 @@ export async function askAnalyst(_: FormState, form: FormData): Promise<FormStat
     if (!isUuid(dataset)) return { error: "invalidValue", values };
     result = await api<AnalystExchange>("/conversations", {
       method: "POST",
-      body: { dataset_id: dataset, question, review },
+      body: {
+        dataset_id: dataset,
+        question,
+        review,
+        ...(/^\d{1,2}$/.test(sheet) && { sheet: Number(sheet) }),
+      },
       timeout: 120_000,
     });
   }

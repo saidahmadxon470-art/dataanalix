@@ -223,11 +223,24 @@ def _without_dates(text: str, dates: set[tuple]) -> tuple[str, list[str]]:
     return _DOTTED.sub(read, text), unknown
 
 
+def _named(value: Any) -> re.Pattern | None:
+    """Finds the names there that end in digits, with other digits behind them: a good called
+    "Choy 95" brought 100 000, and "Choy 95 100 000" holds no 95 100 000."""
+    names = {name for name in texts(value) if re.search(r"[^\W\d_].*\d$", name)}
+    if not names:
+        return None
+    longest = "|".join(map(re.escape, sorted(names, key=len, reverse=True)[:500]))
+    return re.compile(rf"(?<!\w)(?:{longest})(?=\s[1-9])")
+
+
 def unverified(texts: list[str], results: list[Any], question: str) -> list[str]:
     """Numbers in the model's text that are in neither the results nor the question."""
     known, dates = _numbers([results, question]), _dates([results, question])
+    named = _named(results)
     bad = []
     for text in texts:
+        if named:
+            text = named.sub(" ", text)
         text, unknown = _without_dates(text, dates)
         bad += unknown
         at = 0

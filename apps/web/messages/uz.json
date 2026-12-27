@@ -923,9 +923,9 @@
     "panel_weekdays": "Hafta kunlari",
     "panel_weekdaysNote": "Har bir kunning o'rtachasi",
     "panel_movers": "O'sgan va kamaygan",
-    "panel_moversNote": "Oldingi xuddi shuncha kunga nisbatan",
+    "panel_moversNote": "{late} ({early} bilan solishtirganda)",
     "panel_asleep": "Sotilmay qolganlar",
-    "panel_asleepNote": "Oldin sotilgan, keyingi paytda bir marta ham yo'q",
+    "panel_asleepNote": "Oldin sotilgan, {time} davomida bir marta ham yo'q",
     "rising": "Ko'paydi",
     "falling": "Kamaydi",
     "shown": "{count, number} tadan birinchi {shown} tasi",
@@ -1051,7 +1051,9 @@
       "weekday": "Eng gavjum kun {strong}, eng tinchi {weak}.",
       "unusual_high": "{day} kuni savdo kutilmaganda ko'p: {value}. Odatda {usual} bo'ladi.",
       "unusual_low": "{day} kuni savdo juda kam: {value}. Odatda {usual} bo'ladi.",
-      "forecast": "Keyingi 7 kunda taxminan {value} savdo kutiladi ({low} dan {high} gacha)."
+      "forecast": "Keyingi 7 kunda taxminan {value} savdo kutiladi ({low} dan {high} gacha).",
+      "best_pieces": "Eng ko'p sotilgani {label}: hamma donaning {percent}.",
+      "forecast_pieces": "Keyingi 7 kunda taxminan {value} dona sotilishi kutiladi ({low} dan {high} gacha)."
     },
     "advice": {
       "up": "Yaxshi ketayotgan mollar tugab qolmasin.",
@@ -1071,7 +1073,17 @@
     "wasNow": "{before} edi, {now} bo'ldi",
     "quarterOf": "{year}-yil {quarter}-chorak",
     "leftOut": "Faylning {count, number} ta qatorida “{name}” o'rnida so'z yozilgan, masalan “{written}”. Ular bu pulga qo'shilmagan.",
-    "costUnknown": "tannarxi yozilmagan {count, number} ta savdosiz"
+    "costUnknown": "tannarxi yozilmagan {count, number} ta savdosiz",
+    "moreMonths": "oldingi {count, number} oydan {percent} ko'p",
+    "lessMonths": "oldingi {count, number} oydan {percent} kam",
+    "equalMonths": "oldingi {count, number} oy bilan deyarli bir xil",
+    "example1Pieces": "Qaysi tovar eng ko'p sotilyapti?",
+    "example2Pieces": "Har oyda nechta sotildi?",
+    "inMonths": "{count, number} oy",
+    "columnsMore": "Boshqa ustunlar",
+    "columnsChosen": "Tanlaganingiz eslab qolindi: {names}. Hisobot va AI yordamchi ham shunga qaraydi.",
+    "columnsForget": "Sayt o'zi tanlasin",
+    "daysOf": "{first}–{last}-{month}"
   },
   "datasets": {
     "title": "Fayllar",
@@ -1314,9 +1326,25 @@
       "mostOften": "Eng ko'p uchragani",
       "quarterLow": "Chorak qismi shundan past",
       "quarterHigh": "Chorak qismi shundan yuqori",
-      "points": "Nuqtalar"
+      "points": "Nuqtalar",
+      "receipts": "Cheklar soni"
     },
-    "unreadable": "Bu natija eski ko'rinishda saqlangan, uni bu yerda ko'rsatib bo'lmaydi."
+    "unreadable": "Bu natija eski ko'rinishda saqlangan, uni bu yerda ko'rsatib bo'lmaydi.",
+    "average": {
+      "day": "{name}, kuniga o'rtacha",
+      "week": "{name}, haftasiga o'rtacha",
+      "month": "{name}, oyiga o'rtacha",
+      "quarter": "{name}, choragiga o'rtacha",
+      "year": "{name}, yiliga o'rtacha",
+      "receipt": "{name}, bitta chekka o'rtacha"
+    },
+    "over": {
+      "day": "{name} ({count, number} kun)",
+      "week": "{name} ({count, number} hafta)",
+      "month": "{name} ({count, number} oy)",
+      "quarter": "{name} ({count, number} chorak)",
+      "year": "{name} ({count, number} yil)"
+    }
   },
   "analyst": {
     "title": "AI yordamchi",
@@ -1416,6 +1444,7 @@
     "counted_unique": "turli {names} soni",
     "counted_sum": "{names} yig'indisi",
     "counted_mean": "bitta qatorga o'rtacha {names}",
+    "counted_per": "{column} yig'indisi turli {per} soniga bo'lingan",
     "counted_median": "{names} medianasi",
     "counted_min": "eng kichik {names}",
     "counted_max": "eng katta {names}",
@@ -1697,13 +1726,18 @@
       "multiplied": "“{name}” ustuni faylingizda yo'q. Faylda savdo summasi ustuni bo'lmagani uchun u shulardan hisoblandi: {names}. Chegirmalar hisobga olinmagan.",
       "sheet": "Hisobotga faqat “{name}” varag'i kiradi. Kirmaydigan varaqlar: {names}.",
       "spelling": "“{name}” ustunida “{written}” va “{read}” bitta nom deb olindi. Faqat katta-kichik harfi yoki bo'sh joyi boshqacha yozilgan nomlar birga hisoblanadi.",
-      "carried": "“{name}” faqat har kunning birinchi qatorida yozilgan. Tagidagi {count, number} ta bo'sh katakka tepasidagi sana olindi."
+      "carried": "“{name}” faqat har kunning birinchi qatorida yozilgan. Tagidagi {count, number} ta bo'sh katakka tepasidagi sana olindi.",
+      "unfolded": "Bu jadvalda kunlar yoki oylar yonma-yon turibdi. {count, plural, other {# ta ustun}}, {written} dan {read} gacha, ostma-ost qilib o'qildi.",
+      "taken_as": "Kunlar ostidagi sonlar nima ekani faylda yozilmagan. Ular “{name}” deb olindi.",
+      "repeated": "{count, plural, other {# ta qator}} yuqoridagi mollarning o'zi, faqat pulda yozilgan. Ular ikki marta sanalmadi.",
+      "skipped": "Kunlar ostidagi {count, number} ta katakda son o'rnida so'z bor, masalan “{written}”. Ular hisobga kirmaydi."
     },
     "unsure": {
       "number": "“{name}” ustunidagi sonlar. {written} yozuvi {read} deb o'qildi, lekin u boshqa sonni bildirishi ham mumkin.",
       "date": "“{name}” ustunidagi sanalar. {written} yozuvi {read} deb o'qildi (kun, oy, yil), lekin oy oldin yozilgan bo'lishi ham mumkin.",
       "totals": "{count, plural, other {# ta jami qatori}} olinmadi, lekin faylda yozilgan jami o'z qatorlarining yig'indisiga teng emas. Birinchisi: {written}.",
-      "sheet": "hisobot uchun “{name}” varag'i olindi. Kirmaydigan varaqlar: {names}."
+      "sheet": "hisobot uchun “{name}” varag'i olindi. Kirmaydigan varaqlar: {names}.",
+      "unfolded": "bu jadvalda kunlar yoki oylar yonma-yon turibdi, lekin sanasi to'liq yozilmagan. {written} dan {read} gacha deb olindi."
     }
   },
   "feedback": {

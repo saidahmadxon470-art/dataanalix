@@ -56,6 +56,11 @@ function useNaming(columns: Column[]) {
     group,
     range: (from: number, to: number) => t("range", { from: exact(from), to: exact(to) }),
     word: (key: OutcomeWord) => t(`words.${key}`),
+    average: (of: Measure, period: string) =>
+      t(`average.${period as "day"}`, {
+        name: of.fn === "sum" && of.column !== null ? column(of.column) : measure(of),
+      }),
+    over: (name: string, count: number, period: string) => t(`over.${period as "day"}`, { name, count }),
   };
   return { t, words, exact, say };
 }
@@ -68,13 +73,16 @@ export function Outcome({
   operation,
   data,
   columns,
+  average,
 }: {
   operation: string | null | undefined;
   data: unknown;
   columns: Column[];
+  /** The period whose average was asked for. */
+  average?: string | null;
 }) {
   const { t, words, exact, say } = useNaming(columns);
-  const outcome = readable(() => outcomeOf(operation, data, say));
+  const outcome = readable(() => outcomeOf(operation, data, say, average));
   if (!outcome) return data ? <p className="text-muted">{t("unreadable")}</p> : null;
   const { figures, line, lists, table } = outcome;
   const write = (cell: Cell, kind: string) =>
