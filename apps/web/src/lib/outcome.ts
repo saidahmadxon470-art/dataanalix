@@ -65,6 +65,9 @@ function edges(period: string, first?: string | null, last?: string | null) {
 /* eslint-disable @typescript-eslint/no-explicit-any -- results are stored JSON of many shapes */
 type Data = any;
 
+/** Whether these can be told as parts of a whole. With a loss among them they cannot. */
+const areParts = (values: (number | null)[]) => values.every((value) => (value ?? 0) >= 0);
+
 function grouped(data: Data, say: Naming): Outcome {
   const measures: Measure[] = data.measures;
   const keys: { column: number; period: string | null }[] = data.group_by;
@@ -75,7 +78,10 @@ function grouped(data: Data, say: Naming): Outcome {
   const adds = ADDS_UP.includes(measures[0].fn);
   const figures: Figure[] = adds ? [{ label: names[0], value: data.totals[0] }] : [];
   const left = data.group_count - data.groups.length;
-  const shares = adds && data.groups.some((group: Data) => group.shares?.[0] != null);
+  const shares =
+    adds &&
+    areParts(data.groups.map((group: Data) => group.values[0])) &&
+    data.groups.some((group: Data) => group.shares?.[0] != null);
   const table: Outcome["table"] = {
     head: [...keys.map((key) => say.column(key.column)), ...names, ...(shares ? [say.word("share")] : [])],
     kinds: [...keys.map(() => "text" as const), ...names.map(() => "number" as const), ...(shares ? ["percent" as const] : [])],
@@ -108,14 +114,17 @@ function grouped(data: Data, say: Naming): Outcome {
   const bars: Bar[] = data.groups.map((group: Data) => ({
     label: say.group(group.key[0], period),
     value: group.values[0],
-    share: group.shares?.[0],
+    share: shares ? group.shares[0] : null,
   }));
   return { figures, lists: [{ bars, left }], table };
 }
 
 function ranked(data: Data, say: Naming): Outcome {
+  const parts = areParts([...data.top, ...data.bottom].map((row: Data) => row.result));
   const side = (rows: Data[]): Bar[] =>
-    rows.map((row) => ({ label: say.group(row.value), value: row.result, share: row.share }));
+    rows.map((row) => ({
+      label: say.group(row.value), value: row.result, share: parts ? row.share : null,
+    }));
   const top = side(data.top);
   // With few names the two ends are the same list read from both sides.
   const whole = data.categories <= data.top.length;

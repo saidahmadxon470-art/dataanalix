@@ -6,6 +6,7 @@ index. The engine and its independent verifier read the same source, so what is 
 is checked like any other number.
 """
 
+import re
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
@@ -15,10 +16,14 @@ from dataanalix_engine.letters import has, words
 from dataanalix_engine.names import COST, OTHER_MONEY, QUANTITY, number_kind
 
 from app.analysis.source import IndexSource
+from app.analyst import language
 
 _PROFIT = frozenset("foyda pribil pribyl profit marja marzh margin".split())
 _WHOLE = frozenset("jami summ sum total itog vsego umumiy obsh".split())
 SAMPLE = 500
+_NAMES = {"uz": "Foyda", "uzc": "Фойда", "ru": "Прибыль", "en": "Profit"}
+_ENGLISH = frozenset("cost purchase expense".split())
+MAX_NAME = 80  # as much as the model and the pages show of a name
 
 
 def cost_column(columns: list[dict]) -> int | None:
@@ -35,6 +40,35 @@ def profit_column(columns: list[dict]) -> int | None:
         if kind == OTHER_MONEY and has(words(columns[at]["name"]), _PROFIT)
     ]
     return found[0] if len(found) == 1 else None
+
+
+def with_profit(path: Path, sheet: int, info: dict, roles: dict) -> tuple[IndexSource, int | None]:
+    """The sheet, and the position of its profit: a column of the file, or one worked out here."""
+    plain, columns = IndexSource(path, sheet, info), info["columns"]
+    if roles["profit"] is not None:
+        return plain, roles["profit"]
+    if roles["cost"] is None or roles["amount"] is None:
+        return plain, None
+    each = per_item(plain, columns, roles)
+    if each is None:
+        return plain, None
+    of = {"amount": roles["amount"], "cost": roles["cost"]}
+    of["quantity"] = roles["quantity"] if each else None
+    made = ProfitSource(path, sheet, info, **of, name=_named(columns, **of))
+    return made, made.profit
+
+
+def _named(columns: list[dict], amount: int, cost: int, quantity: int | None) -> str:
+    """ "Foyda (Summa − Tannarxi × Soni)": what it is and how it is worked out, in the language of
+    the file."""
+    names = [column["name"].strip() for column in columns]
+    spoken = language.of(" ".join(names))
+    if spoken is None and re.search("[а-яё]", names[cost].casefold()):
+        spoken = "ru"
+    word = _NAMES[spoken or ("en" if has(words(names[cost]), _ENGLISH) else "uz")]
+    times = "" if quantity is None else f" × {names[quantity]}"
+    full = f"{word} ({names[amount]} − {names[cost]}{times})"
+    return full if len(full) <= MAX_NAME else word
 
 
 class ProfitSource(IndexSource):

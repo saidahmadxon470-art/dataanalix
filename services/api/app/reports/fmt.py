@@ -2,6 +2,8 @@
 
 import datetime as dt
 import math
+import re
+from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal
 
 TASHKENT = dt.timezone(dt.timedelta(hours=5))
@@ -66,6 +68,70 @@ def short(value: float, language: str, units: tuple[str, str, str]) -> str:
             text = number(value / by, language, 0 if size / by >= 100 else 1)
             return f"{text}{'' if language == 'en' else SPACE}{unit}"
     return number(value, language, 0 if size >= 100 else 1)
+
+
+# "534380000", "534 380 000" and "48.7", but no part of a date, a time, a code or a number with
+# marks of its own.
+_BARE = (
+    r"(?<![\w.,/:])(?<![\w.,/:-]-)(?P<bare>[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?"
+    r"|[1-9]\d{4,}|\d+\.\d+)(?![\w/:-]|[.,]\d)"
+)
+# "2026-10-31", "2026-10", "2026-W44", "2026-Q4", with the Uzbek ending that may follow.
+_CODE = r"\d{4}-(?:(?:0[1-9]|1[0-2])(?:-\d{2})?|W\d{2}|Q[1-4])"
+_WHEN = (
+    rf"(?<![\w.,/:-])(?P<when>{_CODE})"
+    r"(?:[ -]?(?P<end>dan|gacha|dagi|da|ga|ning|ni)(?!\w)|(?![\w:-]|[.,/]\d))"
+)
+
+
+# A word begun in one alphabet and ended in the other, as models sometimes write: "ойidagi".
+_MIXED = re.compile(r"[^\W\d_]*(?:[A-Za-z][\u0400-\u04ff]|[\u0400-\u04ff][A-Za-z])[^\W\d_]*")
+_LATIN = dict(zip("абвгдезийклмнопрстуфхэқҳ", "abvgdeziyklmnoprstufxeqh", strict=True)) | {
+    "ё": "yo", "ж": "j", "ц": "ts", "ч": "ch", "ш": "sh", "ъ": "'", "ы": "i", "ь": "",
+    "ю": "yu", "я": "ya", "ў": "o'", "ғ": "g'",
+}  # fmt: skip
+_LATIN = str.maketrans(
+    _LATIN | {letter.upper(): own.capitalize() for letter, own in _LATIN.items()}
+)
+
+
+def _one_alphabet(text: str, names: Iterable[str]) -> str:
+    """Latin words without Cyrillic letters among theirs. A name of the table that has them stays,
+    also with an ending: "Шакарning"."""
+
+    def written(match: re.Match) -> str:
+        own = {part for name in names for part in re.findall(r"[^\W\d_]*[\u0400-\u04ff]\w*", name)}
+        return match[0] if match[0].startswith(tuple(own)) else match[0].translate(_LATIN)
+
+    return _MIXED.sub(written, text)
+
+
+def sentence(text: str, language: str, names: Iterable[str] = (), latin: bool = True) -> str:
+    """A model's sentence with its bare numbers, days, weeks and months written as they are
+    elsewhere. The `names` in it stay as they are: a good may be called "Cola 1.5 l". Uzbek in
+    Cyrillic is not `latin`: its dates stay, for the names of months here are in Latin letters."""
+    names = set(names)
+    if latin and language != "ru":
+        text = _one_alphabet(text, names)
+    kept = {name for name in names if re.search(r"\d", name) and not re.fullmatch(_CODE, name)}
+    longest = sorted(kept, key=len, reverse=True)[:500]
+    pattern = "|".join([*map(re.escape, longest), _WHEN, _BARE])
+
+    def written(match: re.Match) -> str:
+        if code := match["when"]:
+            if not latin:
+                return match[0]
+            kind = {"W": "week", "Q": "quarter"}.get(code[5], "day" if code[7:] else "month")
+            return period(code, kind, language) + (match["end"] or "")
+        if (bare := match["bare"]) is None:
+            return match[0]
+        bare = re.sub(r"\s", "", bare).replace(",", ".")
+        value = float(bare) if "." in bare else int(bare)
+        if value < 1:  # a share or a rate: each of its digits counts
+            return bare if language == "en" else bare.replace(".", ",")
+        return amount(value, language)
+
+    return re.sub(pattern, written, text)
 
 
 def percent(value, language: str = "en", signed: bool = False) -> str:

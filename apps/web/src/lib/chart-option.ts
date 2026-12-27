@@ -50,6 +50,8 @@ export type Words = {
   max: string;
   outliers: string;
   format: (value: number) => string;
+  /** A week or a month by its name, when the names are dates; `year` when it has to be told. */
+  period?: (code: string, year: boolean) => string;
   /** What it is drawn on; a downloaded picture is always light. */
   look?: Look;
   /** On a phone: names under the columns stand steeper, or they would lie on each other. */
@@ -170,6 +172,15 @@ const zoom = (axis: "xAxisIndex" | "yAxisIndex") => [
   { type: "inside", [axis]: 0, zoomOnMouseWheel: "ctrl", moveOnMouseWheel: false },
 ];
 
+/** The names of columns and slices. The year of a period is left out where all are of one year. */
+function namesOf({ categories: codes }: SeriesData, words: Words, withYears = false): string[] {
+  const known = codes.filter((code) => code !== null);
+  const years = withYears || new Set(known.map((code) => code.slice(0, 4))).size > 1;
+  return codes.map((code) =>
+    code === null ? words.empty : words.period ? words.period(code, years) : code,
+  );
+}
+
 function categories(
   config: Extract<ChartConfig, { type: "bar" | "hbar" | "line" | "area" | "stacked" }>,
   data: SeriesData,
@@ -182,8 +193,10 @@ function categories(
   const split = config.split != null;
   // The rest, added up by the API, is one more bar: the chart then shows the whole.
   const rest = !line && data.other !== null;
-  const names = data.categories.map((name) => name ?? words.empty);
+  const names = namesOf(data, words);
   if (rest) names.push(words.other);
+  const inTable = namesOf(data, words, true);
+  if (rest) inTable.push(words.other);
   const series = data.series.map((item) => ({
     name: split ? (item.name ?? words.empty) : words.measure,
     values: rest ? [...item.values, data.other] : item.values,
@@ -254,7 +267,7 @@ function categories(
     empty: series.every((s) => s.values.every((v) => v === null)),
     table: {
       head: [xName, ...series.map((s) => s.name)],
-      rows: names.map((name, at) => [
+      rows: inTable.map((name, at) => [
         name,
         ...series.map((s) => (s.values[at] === null ? NOTHING : words.format(s.values[at]!))),
       ]),
@@ -269,8 +282,8 @@ function shares(
 ): Drawing {
   const look = lookOf(words);
   const values = data.series[0]?.values ?? [];
-  const slices = data.categories.map((name, at) => ({
-    name: name ?? words.empty,
+  const slices = namesOf(data, words).map((name, at) => ({
+    name,
     value: values[at] ?? null,
     itemStyle: undefined as { color: string } | undefined,
   }));

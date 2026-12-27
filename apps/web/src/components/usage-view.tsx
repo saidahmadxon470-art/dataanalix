@@ -1,4 +1,4 @@
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Badge, type Tone } from "@/components/badge";
 import { Card } from "@/components/card";
@@ -29,8 +29,9 @@ const BAR: Record<Tone, string> = {
 /** A number of the unit a limit is counted in (bytes become KB or MB). */
 export function useAmount() {
   const format = useFormatter();
+  const locale = useLocale();
   return (value: number, unit: string) =>
-    unit === "bytes" ? fileSize(format, value) : format.number(value);
+    unit === "bytes" ? fileSize(format, value, locale) : format.number(value);
 }
 
 /** When a limit starts again, by the clock of the site's home, as every other time here. */

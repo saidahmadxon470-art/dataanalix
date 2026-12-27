@@ -70,6 +70,13 @@ describe("report preview", () => {
     expect(screen.getByText("86")).toBeTruthy();
   });
 
+  it("tells what part of all sales a shop brought, where that is known", () => {
+    const rows = [{ key: ["Chilonzor"], values: [300], shares: [75] }, { key: ["Onlayn"], values: [100], shares: [null] }];
+    const { container } = show({ kind: "groups", group_count: 2, rows });
+    expect(container.textContent).toContain("Chilonzor30075%");
+    expect(container.textContent).toMatch(/Onlayn100(?!\d*%)/);
+  });
+
   it("never renders markup from a label", () => {
     const { container } = show({
       kind: "groups",

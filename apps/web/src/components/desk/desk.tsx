@@ -378,6 +378,8 @@ function Hero({
   const period = step && steps.includes(step) ? step : (trend?.period ?? "day");
   const points = trend?.series?.[period] ?? [];
   const days = lengthOf(desk.window);
+  /** Rows with a word where the price should be: the sum above is without them. */
+  const left = desk.measure === "money" ? desk.notes.filter((n) => n.code === "not_number") : [];
   const figures = full
     ? rest
     : [...rest].sort((a, b) => HOME_FIGURES.indexOf(a.id) - HOME_FIGURES.indexOf(b.id)).slice(0, 4);
@@ -418,6 +420,18 @@ function Hero({
               <span className="text-muted">{t("wasBefore", { value: words.number(main.before ?? 0) })}</span>
             </p>
           )}
+          {left.map((note) => (
+            <p key={note.column} className="mt-2 flex max-w-prose gap-2 text-sm text-muted">
+              <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0 break-words">
+                {t("leftOut", {
+                  count: note.count ?? 0,
+                  name: desk.columns.find((c) => c.index === note.column)?.name ?? "",
+                  written: note.written ?? "",
+                })}
+              </span>
+            </p>
+          ))}
         </div>
         {full && steps.length > 0 && (
           <div className="flex flex-wrap gap-2">

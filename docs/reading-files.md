@@ -22,7 +22,10 @@ Three rules stand above the others:
 | CSV in UTF-8, or in Windows-1251 as a Russian-language Excel saves it; `;`, `,`, tab or `\|`; a first line `sep=;` | Read. Other old encodings are refused (`not_utf8`) |
 | Lines above the table: a shop's name, a period, empty lines | Left out. The row that names the columns is looked for among the first 30 |
 | `52 000`, `52 000,00`, `52'000`, `52,000.00`, `52.000`, `1.234,50`, `52 000 so'm`, `$12.50`, `-` for nothing | Read as numbers when nine of ten filled cells allow the same reading |
-| A few cells of a number column hold something else ("yo'q", "3 dona") | The column stays text, and the note shows such a cell. Cleaning can convert it |
+| A few prices or sums are words: "kelishilgan", "qarz" | The column stays text, as it is in the file. The money is counted from its numbers, in a column of its own (`Narx × Soni`, or `Summa (123)`), so only the rows with a word are left out. How many they are, and what one of them says, stands under the sum on the desk and in the report |
+| `2 ta`, `10ta`, `1,5 kg`, `3 шт.` in a column of quantities | The number. Only units that goods are counted or weighed in, and only under a name such as "Soni" or "Kg"; `500 g` beside kilograms stays text |
+| The date stands only on the first row of its day, or in merged cells | The empty cells under it get that date, and the note asks. Only when a third or more are empty, the first is not, the dates follow one another without being repeated, and there is no other date in the table. In a sorted sheet the sales without a date come last: those stay empty |
+| `Non`, `non` and `NON `, `yogʻ` and `yog'` in one column | One name in every calculation: the one written most often. The table shows the cells as they are, and a filter by any of them finds all. Not for codes, nor for a column of more than 5,000 different texts |
 | `52.000` or `52,000`, which may be fifty-two | Decided for the whole column: by its other cells, by its name (money, weight, quantity) and by whether the numbers end in zeros. Thousands of pieces of money are likely, thousandths are not. If something still speaks against it, the note asks |
 | Two currencies in one column | Left as text: they must not be added up |
 | `24.12.2026`, `24/12/2026`, `4.12.26`, `24.12.2026 14:35`, `12/24/2026`, `24 dekabr 2026`, `24 дек. 2026 г.` | Read as a date. Whether the day or the month comes first is decided for the whole column; when no day is above 12, the day is taken first and the note asks |
@@ -73,7 +76,8 @@ Single analyses and answers to questions still say only that the arithmetic matc
 | Groups of an accounting program whose own row has no word such as "Jami" | Counted as a sale. Noticed only if the file has a total at the end: it then disagrees, and the note asks |
 | Notes in the middle of a table | They stay as rows without numbers |
 | A CSV cell that starts with a quoted word and goes on after it, `"Baraka" do'koni`. Excel saves it as `"""Baraka"" do'koni"`, which is read | The file is refused, with a sentence about its quotes: guessing could join rows |
-| `5 kg`, `12 %`, `52 ming`, dates kept as Excel's day numbers | Stay text, or a plain number for the dates |
+| `12 %`, `52 ming`, `5 kg` under a name that says nothing of a quantity; dates kept as Excel's day numbers | Stay text, or a plain number for the dates |
+| A few words among the dates or in the cost of the goods | The column stays text: there is no line by days, or no profit. Cleaning can convert it |
 | A time from another zone that does not say so, or only names it (`18:40 MSK`) | The first is taken for the shop's own time: nothing in the file shows it. The second stays text |
 | UTF-16 text; the letters қ, ғ and ҳ, which Windows-1251 does not have | Refused; or already lost as `?` when the file was saved |
 | One product written as Shakar, Шакар and Şakar | Three products. A question about sugar counts them together ([names](analyst.md#names-in-a-question)) |
@@ -95,7 +99,8 @@ Invented data only; no real shop file was at hand. The scripts are kept beside t
 | The same shops: an incomplete week called the weakest | 119 of 120 | 0 |
 
 A plain file is read as fast as before: 1.4 s for 300,000 rows, 4.6 s for 50 MB. Money or dates that
-have to be put into the standard form take 2.8 to 5.7 s for 300,000 rows.
+have to be put into the standard form take 2.8 to 5.7 s for 300,000 rows. Looking for names written in
+several ways takes a second of that (2026-12-27: 300,000 rows, four columns of text).
 
 ## Code
 
@@ -105,7 +110,8 @@ have to be put into the standard form take 2.8 to 5.7 s for 300,000 rows.
 | Numbers and dates of a column | `reading.py` |
 | Header and total rows | `layout.py` |
 | The money of a sale | `amounts.py` |
-| Putting it together while the index is made | `services/api/app/preview/index.py` |
+| Putting it together while the index is made; one name written in several ways | `services/api/app/preview/index.py` |
+| What every calculation reads, and by what name a filter asks | `services/api/app/analysis/source.py` |
 | Columns, sheet and notes of a report | `services/api/app/reports/detect.py`, `reading.py` |
 | "Rose" and "fell" | `services/api/app/reports/change.py` |
 

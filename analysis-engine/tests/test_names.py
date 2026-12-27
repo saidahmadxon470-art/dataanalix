@@ -3,7 +3,7 @@
 import pytest
 
 from dataanalix_engine import names
-from dataanalix_engine.letters import fold, has, words
+from dataanalix_engine.letters import fold, has, same, words
 
 
 @pytest.mark.parametrize("name", ["Do'kon", "Doʻkon", "DO`KON", "Дўкон", "Dökon", "dokon"])
@@ -15,6 +15,12 @@ def test_names_are_split_the_way_people_and_programs_join_words():
     for name in ("Sotuv narxi", "sotuv_narxi", "SotuvNarxi", " sotuv-narxi: "):
         assert words(name) == ["sotuv", "narxi"]
     assert words("№ чека") == ["no", "cheka"]
+
+
+def test_one_name_may_be_written_in_several_ways():
+    assert same("Yogʻ  1 l ") == same("YOG'\xa01 L") and same("Чай") == same("ЧАЙ")
+    for one, other in (("O't", "Ot"), ("Non 1", "Non 2"), ("Un", "Un.")):
+        assert same(one) != same(other)
 
 
 def test_a_short_stem_must_match_whole():

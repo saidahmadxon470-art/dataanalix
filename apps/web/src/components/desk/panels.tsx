@@ -33,7 +33,7 @@ export function Segments<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex shrink-0 rounded-full border border-line bg-canvas p-1"
+      className="flex max-w-full shrink-0 overflow-x-auto rounded-full border border-line bg-canvas p-1 [scrollbar-width:none]"
     >
       {options.map((option) => (
         <button
@@ -42,7 +42,7 @@ export function Segments<T extends string>({
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={`rounded-full font-medium whitespace-nowrap text-muted hover:text-ink aria-pressed:bg-solid aria-pressed:text-ink aria-pressed:shadow-sm ${
-            small ? "min-h-8 px-3 text-xs" : "min-h-9 px-3.5 text-sm sm:px-4"
+            small ? "min-h-8 px-3 text-xs" : "min-h-9 px-2.5 text-[0.8125rem] sm:px-4 sm:text-sm"
           }`}
         >
           {option.label}

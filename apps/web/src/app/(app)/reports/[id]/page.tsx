@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
 import { deleteReport } from "@/actions/reports";
 import { ActionForm } from "@/components/action-form";
@@ -70,9 +70,10 @@ export default async function ReportPage({
   await requireUser();
   const [{ id }, raw] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
-  const [t, format, result] = await Promise.all([
+  const [t, format, locale, result] = await Promise.all([
     getTranslations(),
     getFormatter(),
+    getLocale(),
     api<Report>(`/reports/${id}`),
   ]);
   if (!result.ok) {
@@ -163,7 +164,7 @@ export default async function ReportPage({
             <a
               href={file("pdf")}
               download
-              title={fileSize(format, report.pdf_bytes)}
+              title={fileSize(format, report.pdf_bytes, locale)}
               className={buttonClass("primary")}
             >
               <Icon name="download" className="size-4" />
@@ -174,7 +175,7 @@ export default async function ReportPage({
             <a
               href={file("xlsx")}
               download
-              title={fileSize(format, report.xlsx_bytes)}
+              title={fileSize(format, report.xlsx_bytes, locale)}
               className={buttonClass("secondary")}
             >
               <Icon name="download" className="size-4" />

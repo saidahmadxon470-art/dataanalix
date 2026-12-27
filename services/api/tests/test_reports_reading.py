@@ -136,12 +136,12 @@ def test_only_a_guess_is_told_from_numbers_that_were_not_confirmed():
     assert not reading.only_guessed([section([0], "partially_verified", "precision_limited")])
 
 
-def test_every_note_is_worded_in_both_languages():
+def test_every_note_is_worded_in_each_language():
     facts = {"written": "52.000", "read": "52000", "count": 14, "row": 7, "name": "Summa",
              "names": ["Oktabr", "Noyabr"], "role": "amount"}  # fmt: skip
-    codes = ("number", "date", "moment", "unclear", "not_number", "title", "totals", "maybe_total",
-             "joined", "multiplied", "chosen", "sheet")  # fmt: skip
-    for language in ("en", "uz"):
+    codes = ("number", "date", "moment", "unclear", "not_number", "spelling", "carried", "title",
+             "totals", "maybe_total", "joined", "multiplied", "chosen", "sheet")  # fmt: skip
+    for language in ("en", "uz", "ru"):
         words = Words(language)
         for sure in (True, False):
             told = {"reading": [{"code": code, "sure": sure} | facts for code in codes]}
@@ -154,6 +154,10 @@ def test_every_note_is_worded_in_both_languages():
             assert len(confirmed) == len(codes) + (not sure)
         assert "Oktabr, Noyabr, +12" in " ".join(text for text, _ in lines)
         assert words.how_read({}) == []  # a report made before notes were kept
+        # Neither was it counted, once, how many cells are words.
+        old = {"code": "not_number", "sure": False, "written": "qarz", "name": "Summa"}
+        [(line, _)] = words.how_read({"reading": [old]})
+        assert "qarz" in line and "None" not in line
 
 
 def test_the_mark_says_what_was_not_certain():

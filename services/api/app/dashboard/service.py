@@ -17,10 +17,9 @@ from collections import OrderedDict
 from dataanalix_engine import analytics
 
 from app.analysis import service as analysis
-from app.analysis.source import IndexSource
 from app.dashboard import columns as picking
 from app.dashboard import derive
-from app.dashboard.source import ProfitSource, per_item
+from app.dashboard.source import ProfitSource, with_profit
 from app.db.database import Row
 from app.errors import AnalysisRejected
 from app.preview import index
@@ -130,12 +129,12 @@ def make(
     if any(not 0 <= f.column < len(info["columns"]) for f in body.filters):
         return {"status": "failed", "error_code": "dashboard_bad_columns"}
 
-    source, profit = _source(path, number, info, roles)
+    source, profit = with_profit(path, number, info, roles)
     key = json.dumps([str(dataset["id"]), dataset["content_sha256"], number,
                       source.columns[profit].name if profit is not None else "",
                       roles if isinstance(source, ProfitSource) else None])  # fmt: skip
     ask = _Asker(path, number, source, key, memory, limits, seconds)
-    desk = _Desk(ask, info["columns"], roles, profit, body)
+    desk = _Desk(ask, info, roles, profit, body)
     made = desk.make()
     used = {at for at in roles.values() if at is not None}
     return {
@@ -164,26 +163,10 @@ def _reported(roles: dict) -> dict:
     return {role: roles[role] for role in detect.ROLES}
 
 
-def _source(path, number: int, info: dict, roles: dict) -> tuple[IndexSource, int | None]:
-    """The sheet, and the position of its profit: a column of the file, or one worked out here."""
-    plain = IndexSource(path, number, info)
-    if roles["profit"] is not None:
-        return plain, roles["profit"]
-    if roles["cost"] is None or roles["amount"] is None:
-        return plain, None
-    each = per_item(plain, info["columns"], roles)
-    if each is None:
-        return plain, None
-    made = ProfitSource(
-        path, number, info, amount=roles["amount"], cost=roles["cost"],
-        quantity=roles["quantity"] if each else None, name="Foyda / Profit",
-    )  # fmt: skip
-    return made, made.profit
-
-
 class _Desk:
-    def __init__(self, ask: _Asker, columns, roles: dict, profit, body: DashboardRequest):
-        self.ask, self.columns, self.roles, self.body = ask, columns, roles, body
+    def __init__(self, ask: _Asker, info: dict, roles: dict, profit, body: DashboardRequest):
+        self.ask, self.info, self.roles, self.body = ask, info, roles, body
+        self.columns = info["columns"]
         self.clicked = [
             {"column": f.column, "op": "is_missing"}
             if f.value is None
@@ -393,7 +376,7 @@ class _Desk:
 
     def _others(self, window) -> list[dict | None]:
         """For a file that is not about sales: its kinds of rows, the clearest few."""
-        free = picking.others(self.columns, self.roles)[:12]
+        free = picking.others(self.info, self.roles)[:12]
         data = self.ask("summary", {"columns": free}, []) if free else None
         if data is None:
             return []

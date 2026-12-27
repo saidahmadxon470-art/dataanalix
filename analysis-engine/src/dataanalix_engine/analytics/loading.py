@@ -128,6 +128,8 @@ def _compile(source: Source, spec) -> Filter:
         return index, holds
 
     what = kind(source, index)
+    if what == CATEGORY and (named := getattr(source, "named", None)):
+        given = [named(index, item) for item in given]  # "non" where the source says "Non"
     if what == CATEGORY and op in ORDERED:
         # "amount > 100" must still work when a stray "n/a" made the column text.
         what = NUMBER if parse(given[0], NUMBER, source.comma) is not None else TIME

@@ -8,11 +8,10 @@ import traceback
 
 from dataanalix_engine import analytics
 
-from app.analysis.source import IndexSource
+from app.analysis.sheet import open_sheet
 from app.db.database import Database, Row
 from app.errors import AnalysisRejected
 from app.models import Principal
-from app.preview import index
 from app.preview.cache import PreviewCache
 from app.preview.service import indexed
 
@@ -99,10 +98,9 @@ def execute(
 
 
 def _execute(path, sheet, operation, parameters, filters, limits) -> dict:
-    sheets = index.read_meta(path)
-    if sheet >= len(sheets) or not sheets[sheet]["columns"]:
+    source = open_sheet(path, sheet)
+    if source is None:
         raise analytics.AnalyticsError("analysis_bad_parameter")
-    source = IndexSource(path, sheet, sheets[sheet])
     return analytics.run(source, operation, parameters, filters, limits)
 
 

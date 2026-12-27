@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { isSignInProblem, loginWith, signInProblem } from "@/lib/auth/errors";
@@ -9,7 +11,12 @@ import { siteOrigin } from "@/lib/site-origin";
 import { hasSessionCookie, isSignInKey } from "@/lib/supabase/cookies";
 
 describe("redirectFor", () => {
-  it.each(["/dashboard", "/projects/abc", "/datasets", "/analyst", "/history", "/settings"])("sends a guest from %s to login", (path) => {
+  // Every page behind the login, so that none that is added later is forgotten.
+  const pages = readdirSync("src/app/(app)", { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `/${entry.name}`);
+
+  it.each([...pages, "/reports/abc"])("sends a guest from %s to login, and back afterwards", (path) => {
     expect(redirectFor(path, "", false, false)).toBe(`/login?next=${encodeURIComponent(path)}`);
   });
 

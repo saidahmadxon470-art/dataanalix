@@ -2,6 +2,8 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import type { AnalystCounted } from "@dataanalix/shared-types";
 
+import { mondayOf, useDeskWords } from "./desk/words";
+
 type Condition = AnalystCounted["conditions"][number];
 
 const NEXT = "; ";
@@ -28,12 +30,21 @@ export function CountedLine({
 }) {
   const t = useTranslations("analyst");
   const format = useFormatter();
+  const words = useDeskWords();
   const russian = useLocale() === "ru";
   const quoted = (value: string) => (russian ? `«${value}»` : `“${value}”`);
   const all = (items: string[]) => format.list(items, { type: "conjunction" });
   const any = (items: string[]) => format.list(items, { type: "disjunction" });
   const cut = (shown: string[], count: number) =>
     count > shown.length ? [...shown, t("countedMore", { count: count - shown.length })] : shown;
+
+  /** One side of a comparison, always with its year: the other side may be of another one. */
+  const side = (value: string, period: string | null | undefined) => {
+    if (!period) return quoted(value);
+    if (period === "day") return words.day(value, true);
+    if (period !== "week") return words.point(value, period);
+    return words.t("weekOf", { day: words.day(mondayOf(value), true) }).replace(/^./, (letter) => letter.toLowerCase());
+  };
 
   const measures = counted.measures.map(({ fn, columns }) =>
     fn === "count" && columns.length === 0
@@ -45,8 +56,8 @@ export function CountedLine({
     second !== undefined
       ? t("countedSides", {
           column,
-          from: period ? first : quoted(first),
-          to: period ? second : quoted(second),
+          from: side(first, period),
+          to: side(second, period),
         })
       : period
         ? t(`countedBy_${period}`, { column })

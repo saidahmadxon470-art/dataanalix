@@ -5,6 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataProfile } from "@/components/data-profile";
 
 import en from "../messages/en.json";
+import ru from "../messages/ru.json";
+import uz from "../messages/uz.json";
+
+const MESSAGES = { en, ru, uz };
 
 afterEach(() => {
   cleanup();
@@ -68,11 +72,13 @@ const sheet = {
   columns: [column, sales],
 };
 
-function show(...answers: object[]) {
+const show = (...answers: object[]) => showIn("en", ...answers);
+
+function showIn(language: keyof typeof MESSAGES, ...answers: object[]) {
   const fetch = vi.fn(async () => Response.json(answers.length > 1 ? answers.shift() : answers[0]));
   vi.stubGlobal("fetch", fetch);
   render(
-    <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Tashkent">
+    <NextIntlClientProvider locale={language} messages={MESSAGES[language]} timeZone="Asia/Tashkent">
       <DataProfile datasetId="abc" sizeBytes={2048} />
     </NextIntlClientProvider>,
   );
@@ -100,6 +106,22 @@ describe("data profile", () => {
     expect(screen.getByText("14.14")).toBeTruthy();
     expect(screen.getByText("Buxoro")).toBeTruthy();
     expect(screen.getByText(/1 other cell left out/)).toBeTruthy();
+  });
+
+  it.each([
+    ["en", "June 3, 2026", "June 28, 2026, 09:05"],
+    ["uz", "2026-yil 3-iyun", "2026-yil 28-iyun, 09:05"],
+    ["ru", "3 июня 2026", "28 июня 2026, 09:05"],
+  ] as const)("writes days in words, and how the file writes them: %s", async (language, ...days) => {
+    const date = {
+      min: "2026-06-03T00:00:00",
+      max: "2026-06-28T09:05:00",
+      formats: ["DD.MM.YYYY", "YYYY-MM-DD HH:MM"],
+    };
+    const when = { ...column, name: "date", read_as: "datetime", top: [], date };
+    showIn(language, { status: "ready", sheets: [{ ...sheet, columns: [when] }] });
+    expect(await screen.findByText("28.06.2026; 2026-06-28 09:05")).toBeTruthy();
+    for (const day of days) expect(document.body.textContent).toContain(day);
   });
 
   it("switches sheets and says when one is empty", async () => {

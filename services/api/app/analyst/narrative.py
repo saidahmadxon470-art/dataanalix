@@ -87,6 +87,10 @@ def _parts(value: Any) -> Iterator[int | float | str]:
         yield value
 
 
+def texts(value: Any) -> set[str]:
+    return {part for part in _parts(value) if isinstance(part, str)}
+
+
 def _numbers(value: Any) -> set[float]:
     found: set[float] = set()
     for part in _parts(value):

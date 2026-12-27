@@ -86,17 +86,19 @@ Phase 10 were approved and built on 2026-12-15.) Reasons and ratings are in
 | The numbers of an AI answer in plain words, instead of our engine's "totals" and "column 5" | Built on 2026-12-27, on the page of an answer and in the calculation log |
 | A word of the question that the table has and the plan forgot: the person is asked | After that |
 | Two or three real files of shop owners, with permission and without customers' names | Now, by the owner |
-| The sales report right after an upload, and profit | Now |
+| The sales report right after an upload, and profit | Built on 2026-12-27 as [the desk](dashboard.md), which has the profit; a report is one press from it |
+| A new site: one desk in plain words, glass, Russian, reports for chosen days | Asked for by the owner and built on 2026-12-27 ([decisions](DECISIONS.md#2026-12-27-a-new-site-one-desk-glass-russian-and-ai-switched-on)); no shop owner has seen it yet |
 | One product in three alphabets (column names in the new letters are done) | Now; the law takes effect on 2027-04-22 |
 | An open model connected and measured with the 90 cases, then trained on our own checked examples | Next; training after the measurement ([lab](ml-lab.md#an-open-model-of-our-own-proposed-2026-12-24)) |
-| A file sent to the Telegram bot, the report back in the chat | After the report |
-| Suggested charts: a few ready charts per dataset, chosen by fixed rules | Next |
-| Readable analysis results: tables and charts for a stored run instead of formatted data | Next, with suggested charts |
-| Open a saved chart or analysis on another version (a cleaned copy), matching columns by name | After suggested charts |
-| Typed columnar cache, so large files are parsed once | Before dashboards |
-| Dashboards: saved charts together, with shared filters (planned for 11, not in its scope) | After the cache |
-| A screen for analysis tables (planned for 11, not in its scope) | With dashboards |
-| Saved cleaning recipes and saved analyses | After dashboards |
+| A file sent to the Telegram bot, the desk and the report back in the chat | After the first owners have used the site |
+| A new file added to an old one, so that the months become one history | After that |
+| Suggested charts: a few ready charts per dataset, chosen by fixed rules | Built on 2026-12-27: [the desk](dashboard.md) |
+| Readable analysis results: tables and charts for a stored run instead of formatted data | Built on 2026-12-27, in the calculation log |
+| Open a saved chart or analysis on another version (a cleaned copy), matching columns by name | Later |
+| Typed columnar cache, so large files are parsed once | When big shops come: the desk of 200,000 rows takes half a minute |
+| Dashboards: saved charts together, with shared filters (planned for 11, not in its scope) | The desk has shared filters. A board that people build themselves: to be rejected ([why](DECISIONS.md#2026-12-27-a-new-site-one-desk-glass-russian-and-ai-switched-on)) |
+| A screen for analysis tables (planned for 11, not in its scope) | Partly: the desk and the log show them. No form to ask for one by hand |
+| Saved cleaning recipes and saved analyses | Later |
 | Background jobs for heavy work | With scheduled reports, or before allowing larger files |
 | Real-provider baseline: open models took it on 2026-12-25 ([results](ml-lab.md#the-exam-at-a-free-host)); then a host that may see real files | Next, before real users |
 | Embeddings for the knowledge base (the retrieval test set exists since Phase 18) | When more synonym misses than the one known appear |
@@ -138,8 +140,10 @@ A table or interface that exists is a starting point, not a working feature.
   settle the order of Phases 13 to 15.
   Proposed on 2026-12-24: an owner who keeps sales in Excel or 1C and has nobody to analyse them.
 - May column names, sample values or computed results be sent to an AI provider? (Before the
-  first AI feature that reads data. Phase 13 sends none: only a fixed connection check. This
-  stays open.)
+  first AI feature that reads data. Phase 13 sends none: only a fixed connection check.) Decided on
+  2026-12-27 for the owner's own site: names of columns and calculated results go to Google's free
+  service, sample values and rows do not ([ai.md](ai.md#googles-free-service)). For other people's files
+  it stays open, and needs a host with a no-training agreement.
 - Team workspaces: today it is one user per account. Business integrations (17 to 19) may
   need organisations, which is cheaper to add before API keys exist.
 - Data residency requirements (before choosing hosting).

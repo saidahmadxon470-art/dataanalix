@@ -17,7 +17,7 @@ const owner = person();
 const other = person();
 const CSV =
   "sold_on,product,city,revenue\n" +
-  "2026-01-05,Apple,Tashkent,100\n2026-01-20,Banana,Tashkent,200\n" +
+  "2026-01-02,Apple,Tashkent,100\n2026-01-20,Banana,Tashkent,200\n" +
   "2026-02-03,Apple,Samarkand,300\n2026-02-10,Cherry,Samarkand,400\n" +
   "2026-03-11,Apple,Bukhara,500\n2026-03-12,Banana,Bukhara,600\n";
 // As a shop keeps it: a title, thousands with a dot, and no column for the money of a sale.
@@ -156,7 +156,7 @@ describe("reports", () => {
     expect(made.status).toBe(303);
     const html = seen((await owner.browser.get(made.location!)).html);
     expect(html).toContain("2026-10-30T09:15:00Z was read as 30.10.2026 14:15:00");
-    expect(html).toContain("The best day: Nov 1, 2026, 310,000.");
+    expect(html).toContain("The best day: November 1, 2026, with 310,000.");
     await owner.browser.submit(`/datasets/${dataset}`, "Delete for good", {});
   });
 

@@ -34,9 +34,10 @@ beforeAll(async () => {
   await prepare(one);
   await prepare(two);
   const workspace = await api(one, "/workspaces", { name: MARKUP });
-  const project = await api(one, `/workspaces/${workspace.id}/projects`, { name: "Private" });
+  const name = `Private ${MARKUP}`;
+  const project = await api(one, `/workspaces/${workspace.id}/projects`, { name });
   projectId = project.id;
-  const csv = `city,sales\n${SECRET},10\nBukhara,20\n`;
+  const csv = `city,sales\n${SECRET},10\nBukhara,20\n"${MARKUP.replaceAll('"', '""')}",30\n`;
   const uploaded = await upload(one.browser, projectId, "private.csv", csv, {
     headers: { origin: APP },
   });
@@ -173,11 +174,12 @@ describe("signed-out and other users", () => {
 
 describe("text that comes from users", () => {
   it("is shown as text: a name that looks like markup does not become markup", async () => {
-    const page = await one.browser.get("/projects");
-    expect(page.html).not.toContain(MARKUP);
-    expect(page.html).toContain("&lt;img src=x onerror=");
-    const settings = await one.browser.get("/settings");
-    expect(settings.html).not.toContain("<img src=x");
+    const pages = ["/projects", `/projects/${projectId}`];
+    for (const path of [...pages, `/datasets/${datasetId}`, "/dashboard", "/settings"]) {
+      const { html } = await one.browser.get(path);
+      expect([path, html.includes("<img src=x")]).toEqual([path, false]);
+      if (pages.includes(path)) expect([path, html]).toEqual([path, expect.stringContaining("&lt;img src=x")]);
+    }
   });
 });
 

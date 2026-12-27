@@ -89,7 +89,7 @@ export function Uploader({ projects, maxBytes, welcome = false, open = "home" }:
   const message =
     problem === "oneFile" || problem === "cancelled"
       ? t(problem)
-      : problem && errors(problem, { max: fileSize(format, maxBytes) });
+      : problem && errors(problem, { max: fileSize(format, maxBytes, locale) });
 
   return (
     <div className="flex flex-col gap-4">
@@ -116,7 +116,7 @@ export function Uploader({ projects, maxBytes, welcome = false, open = "home" }:
             </span>
             <div>
               <p className={welcome ? "text-lg font-semibold" : "font-semibold"}>{t("drop")}</p>
-              <p className="text-sm text-muted">{t("hint", { size: fileSize(format, maxBytes) })}</p>
+              <p className="text-sm text-muted">{t("hint", { size: fileSize(format, maxBytes, locale) })}</p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               <button

@@ -6,10 +6,15 @@ const PROTECTED = [
   "/datasets",
   "/charts",
   "/analyst",
+  "/reports",
   "/history",
+  "/usage",
   "/settings",
   "/help",
   "/feedback",
+  "/knowledge",
+  "/evaluation",
+  // Old addresses, which lead to one of those above.
   "/workspaces",
   "/profile",
 ];

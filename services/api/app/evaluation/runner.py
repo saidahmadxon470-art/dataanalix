@@ -19,6 +19,7 @@ from pathlib import Path
 from dataanalix_engine import analytics, profiling, verification
 
 from app.analysis import service as analysis
+from app.analysis.sheet import open_sheet
 from app.analysis.source import IndexSource
 from app.analyst import context as dataset_context
 from app.analyst import matching, narrative, plan, planner, prompts
@@ -44,7 +45,7 @@ class Setup:
         target = folder / f"{table.stem}.sqlite"
         self.sheets = index.build(table, "csv", target)["sheets"]
         self.path = target
-        self.columns = self.sheets[0]["columns"]
+        self.columns = dataset_context.columns(self.source())
         self.names = [c["name"] for c in self.columns]
         self.look = matching.reader(self.source())
         content = table.read_bytes().replace(b"\r\n", b"\n")
@@ -58,7 +59,9 @@ class Setup:
             self.profile = {"status": "ready", **profiling_service.compute(target)}
         except Exception:
             self.profile = None
-        self.context = dataset_context.build(self.dataset, self.sheets, 0, self.profile)
+        self.context = dataset_context.build(
+            self.dataset, self.sheets, 0, self.columns, self.profile
+        )
         rows = self.sheets[0].get("rows") or 0
         self.stats = (
             [{"missing": c["missing"], "rows": rows} for c in self.profile["sheets"][0]["columns"]]
@@ -67,7 +70,7 @@ class Setup:
         )
 
     def source(self) -> IndexSource:
-        return IndexSource(self.path, 0, self.sheets[0])
+        return open_sheet(self.path, 0)
 
 
 def starter_corpus(path: Path = STARTER) -> list[dict]:

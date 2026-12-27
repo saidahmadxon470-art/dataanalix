@@ -115,11 +115,13 @@ describe("formatting", () => {
     expect(format("uz").dateTime(late, "date")).toContain("14");
   });
 
-  it.each(LOCALES)("%s writes file sizes with Latin units", (locale) => {
+  it.each([
+    ["en", "512 B", "3 KB", "1.5 MB"],
+    ["uz", "512 B", "3 KB", "1,5 MB"],
+    ["ru", "512 Б", "3 КБ", "1,5 МБ"],
+  ] as const)("%s writes file sizes with units of its own alphabet", (locale, ...sizes) => {
     const format = createFormatter({ locale, formats, timeZone: TIME_ZONE });
-    expect(fileSize(format, 512)).toBe("512 B");
-    expect(fileSize(format, 3072)).toBe("3 KB");
-    expect(fileSize(format, 5 * 1024 * 1024)).toBe("5 MB");
+    expect([512, 3072, 1.5 * 1024 * 1024].map((n) => fileSize(format, n, locale))).toEqual(sizes);
   });
 });
 

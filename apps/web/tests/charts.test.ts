@@ -121,6 +121,21 @@ describe("drawing a chart", () => {
     ]);
   });
 
+  it("writes months by name, with their year where it is needed", () => {
+    const period = (code: string, year: boolean) => `${code.slice(5)}${year ? `/${code.slice(0, 4)}` : ""}`;
+    const drawn = (...categories: (string | null)[]) => {
+      const { option, table } = draw(EXAMPLES[3][0], { ...split, categories }, { ...words, period });
+      return [(option.xAxis as { data: string[] }).data, table.rows.map(([name]) => name)];
+    };
+    expect(drawn("2026-01", "2026-02")).toEqual([["01", "02"], ["01/2026", "02/2026"]]);
+    expect(drawn("2025-12", "2026-01")).toEqual([["12/2025", "01/2026"], ["12/2025", "01/2026"]]);
+    expect(drawn("2026-01", null)).toEqual([["01", "(empty)"], ["01/2026", "(empty)"]]);
+    const share = draw(EXAMPLES[5][0], { ...series, categories: ["2026-01", "2026-02", null] }, { ...words, period });
+    expect((share.option.series as { data: { name: string }[] }[])[0].data.map((slice) => slice.name)).toEqual([
+      "01", "02", "(empty)", "Other",
+    ]);
+  });
+
   it("keeps a scatter plot to three colours and the rest together", () => {
     const drawing = draw(EXAMPLES[7][0], points, words);
     const names = (drawing.option.series as { name: string }[]).map((s) => s.name);

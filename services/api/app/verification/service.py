@@ -19,6 +19,7 @@ from collections.abc import Callable
 
 from dataanalix_engine import analytics, verification
 
+from app.analysis.sheet import open_sheet
 from app.analysis.source import IndexSource
 from app.config import get_settings
 from app.db.database import Database, Row, Session
@@ -118,7 +119,8 @@ def _guarded(job: Callable[[], dict], started: float, dataset: Row, rhash) -> di
         _slots.release()
 
 
-def _open(path, sheet: int) -> IndexSource | None:
+def _own_rows(path, sheet: int) -> IndexSource | None:
+    """The sheet with nothing but the columns of the file, which make its rows alike or not."""
     sheets = index.read_meta(path)
     if sheet >= len(sheets) or not sheets[sheet]["columns"]:
         return None
@@ -156,7 +158,7 @@ def verify_run(
         return _unavailable("file_not_ready", started, dataset, rhash)
 
     def job() -> dict:
-        source = _open(path, sheet)
+        source = open_sheet(path, sheet)
         if source is None:
             return _unavailable("sheet_unreadable", started, dataset, rhash)
         parameters = {k: v for k, v in run["parameters"].items() if k not in ("filters", "sheet")}
@@ -180,7 +182,7 @@ def verify_profile_step(
         return _unavailable("file_not_ready", started, dataset)
 
     def job() -> dict:
-        source = _open(path, sheet)
+        source = _own_rows(path, sheet)
         if source is None:
             return _unavailable("sheet_unreadable", started, dataset)
         return _finish(verification.verify_profile(source, shown, limits(seconds)), dataset, None)

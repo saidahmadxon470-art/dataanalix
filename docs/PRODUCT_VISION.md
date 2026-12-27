@@ -21,7 +21,7 @@ The principles in [PRD.md](PRD.md#principles) apply to every capability below:
 | AI Mode | Ask questions about data in natural language; get computed, explained answers |
 | Code Studio | Python and SQL editors over the user's own datasets |
 | Analytics engine | Operations built on Pandas, NumPy, DuckDB, Polars and other libraries where justified |
-| Guided analysis | Suggests what is worth asking of a dataset, for people who do not know where to start |
+| Guided analysis | Suggests what is worth asking of a dataset, for people who do not know where to start. Begun on 2026-12-27: [the desk](dashboard.md) tells what matters in a sales file before anything is asked |
 | Statistics and visualization | Descriptive and inferential methods with their assumptions; charts |
 | Machine learning | Later: forecasting, classification, clustering, with honest evaluation |
 | Public API and SDK | Use DATAANALIX from other websites and business systems |

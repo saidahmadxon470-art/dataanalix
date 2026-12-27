@@ -272,7 +272,7 @@ mind capital letters. In a column of dates with times a value without a time is 
 | `mad` outliers | modified z-score 0.6745 x (x - median) / MAD beyond 3.5 |
 | no outlier call | fewer than 4 values (`small_sample`), or IQR or MAD of 0 (`no_spread`) |
 | correlation | rows with both values; `null` below 3 rows or for a constant column; ties get average ranks |
-| categories | exact text; `similar_categories` when some differ only in capitals or spaces |
+| categories | exact text, but for names that differ only in capitals or spaces: those are one ([how a file is read](reading-files.md#what-is-understood)). `similar_categories` where they could not be joined, in codes and in columns of very many texts |
 
 ### Answer
 

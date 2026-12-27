@@ -41,6 +41,13 @@ Decisions:
 - A file's [profile](performance.md#the-profile-is-made-by-itself) is made by itself. Until today a report
   left out repeated rows, and the assistant knew little about a table, unless somebody had opened the page
   about its quality.
+- **A book kept by hand is read as its owner means it** ([the rules](reading-files.md#what-is-understood)). A
+  few words among the prices ("kelishilgan") used to leave a file without any money at all; now only those
+  rows are left out, and the desk says how many. A date written once a day counts for the whole day, `2 ta`
+  is two, and "Non" and "non" are one kind of bread. Nothing is changed in the file, and each of these is
+  told.
+- **What a model writes is put into the reader's own numbers**: `534380000` becomes `534 380 000`, and a week
+  is told by its days. The numbers are still checked first.
 
 | Weakness | Consequence | Recommendation | Status |
 | --- | --- | --- | --- |

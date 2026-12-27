@@ -11,7 +11,11 @@ type Item = { label: string | null; value: number | null; share?: number | null 
 type View =
   | { kind: "series"; points: { label: string | null; value: number | null }[]; total_points: number }
   | { kind: "ranking"; top: Item[]; bottom: Item[] }
-  | { kind: "groups"; rows: { key: (string | null)[]; values: (number | null)[] }[]; group_count: number }
+  | {
+      kind: "groups";
+      rows: { key: (string | null)[]; values: (number | null)[]; shares?: (number | null)[] }[];
+      group_count: number;
+    }
   | { kind: "stats"; columns: { name: string; count?: number; sum?: number; mean?: number; median?: number }[] }
   | {
       kind: "before";
@@ -94,7 +98,11 @@ export function ReportPreview({ view, now, before }: { view: View; now?: string;
     return bars(
       view.rows
         .slice(0, ROWS)
-        .map((row) => ({ label: row.key.map((part) => part ?? t("empty")).join(", "), value: row.values[0] })),
+        .map((row) => ({
+          label: row.key.map((part) => part ?? t("empty")).join(", "),
+          value: row.values[0],
+          share: row.shares?.[0],
+        })),
     );
   }
   if (view.kind === "stats") {

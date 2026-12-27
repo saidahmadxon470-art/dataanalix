@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import Input
+from app.schemas.preview import ReadingNote
 
 Position = Field(default=None, ge=0, le=999)
 
@@ -141,7 +142,7 @@ class Dashboard(BaseModel):
     columns: list[DashboardColumn] = []
     roles: DashboardColumns | None = None
     unsure: list[str] = []
-    notes: list[dict] = []
+    notes: list[ReadingNote] = []  # how the columns that were taken are written
     rows: int | None = None
     measure: Literal["money", "count"] | None = None
     span: DashboardDates | None = None

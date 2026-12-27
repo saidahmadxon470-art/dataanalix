@@ -22,9 +22,9 @@ from dataanalix_engine.reading import HOME
 from app.ai.base import CompletionRequest, Message
 from app.ai.service import AIService
 from app.analysis import service as analysis
-from app.analysis.source import IndexSource
+from app.analysis.sheet import open_sheet
 from app.analyst import context as dataset_context
-from app.analyst import matching, narrative, plan, planner, prompts
+from app.analyst import language, matching, narrative, plan, planner, prompts
 from app.db.database import Database, Row
 from app.errors import AIRejected, AnalysisRejected, AnalystRejected
 from app.knowledge import context as knowledge
@@ -33,6 +33,7 @@ from app.preview import index
 from app.preview.cache import PreviewCache
 from app.preview.service import indexed
 from app.profiling import service as profiling
+from app.reports import fmt
 from app.services import conversations
 from app.verification import service as verifying
 
@@ -161,14 +162,15 @@ class Prepared:
             raise AnalystRejected("analyst_unreadable_file")
         if path is None:
             raise AnalystRejected("analyst_not_ready")
-        sheets = index.read_meta(path)
-        if sheet >= len(sheets) or not sheets[sheet]["columns"]:
+        source = open_sheet(path, sheet)
+        if source is None:
             raise AnalystRejected("analyst_bad_sheet")
+        sheets = index.read_meta(path)
         self.sheet = sheet
-        self.look = matching.reader(IndexSource(path, sheet, sheets[sheet]))
+        self.look = matching.reader(source)
         self.profile = profiling.have(database, principal, cache, build, dataset)
-        self.context = dataset_context.build(dataset, sheets, sheet, self.profile)
-        self.columns = sheets[sheet]["columns"]
+        self.columns = dataset_context.columns(source)
+        self.context = dataset_context.build(dataset, sheets, sheet, self.columns, self.profile)
         self.version = self.context["dataset"]["version"]
         rows = sheets[sheet].get("rows") or 0
         found = []
@@ -349,6 +351,7 @@ def ask(
         ai, principal, dataset, prepared, history, question, review, guidance
     )
     message = dataset_context.clean(chosen.message, 2000)
+    message = _plan_in_words(planned, message, prepared.columns)
     title = dataset_context.clean(question, 80) or "-"
 
     if planned["status"] != "ready":  # nothing to run: a question back, or what is not possible
@@ -419,6 +422,7 @@ def confirm(
     planned = saved | {
         "steps": steps, "needs_confirmation": False, "choices": [], "synonyms": [],
     }  # fmt: skip
+    _plan_in_words(planned, "", prepared.columns)
     guidance = knowledge.lookup(database, principal, planned["question"])
     outcome = execute(database, ai, cache, build, principal, dataset, prepared, limits, planned,
                       explain, guidance)  # fmt: skip
@@ -493,4 +497,33 @@ def check_explanation(raw, guidance: dict, told: list, question: str) -> tuple[d
     if narrative.unverified(texts, told, question):
         logger.warning("Explanation withheld: it held numbers that are not in the results")
         return None, "withheld"
+    parts["answer"], parts["method"], *parts["assumptions"] = _in_words(texts, question, told)
     return parts, "written"
+
+
+def _in_words(texts: list[str], question: str, known: Any) -> list[str]:
+    """A model's sentences with numbers and dates as people write them in that language. `known`
+    holds the names of the table, which stay as they are."""
+    spoken = language.of(" ".join(texts)) or language.of(question)
+    if spoken is None:
+        return texts
+    names = narrative.texts([known, question])
+    return [fmt.sentence(text, spoken[:2], names, latin=spoken != "uzc") for text in texts]
+
+
+def _plan_in_words(planned: dict, message: str, columns: list[dict]) -> str:
+    """The same for what a plan tells the person, in place. Returns the message."""
+    steps = planned["steps"]
+    known = [
+        [column["name"] for column in columns],
+        [planned["dataset"], planned["choices"], planned["synonyms"]],
+        [step.get("counted") for step in steps],
+    ]
+    told = [message, planned["objective"], *planned["assumptions"]]
+    told += [step[key] for step in steps for key in ("title", "why")]
+    texts = iter(_in_words(told, planned["question"], known))
+    message, planned["objective"] = next(texts), next(texts)
+    planned["assumptions"] = [next(texts) for _ in planned["assumptions"]]
+    for step in steps:
+        step["title"], step["why"] = next(texts), next(texts)
+    return message

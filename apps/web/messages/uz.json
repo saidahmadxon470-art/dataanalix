@@ -1040,7 +1040,7 @@
       "same_month": "Savdo bir tekis: so'nggi {periods} oyda aniq o'zgarish yo'q.",
       "margin": "Har 100 so'mlik savdodan {percent} so'm foyda qolyapti.",
       "marginLoss": "Mollar tannarxidan arzonga ketyapti: jami {value} zarar.",
-      "loss": "{label} zararga sotilyapti: {value}.",
+      "loss": "{label} zararga sotilyapti: {value} yo'qotildi.",
       "lossMany": "{count, number} ta mol zararga sotilyapti: jami {value}. Eng yomoni {label}.",
       "best": "Eng ko'p pul keltirgani {label}: butun savdoning {percent}.",
       "pareto": "{goods, number} ta moldan {count, number} tasi savdoning 80% ini beryapti.",
@@ -1069,7 +1069,8 @@
       "forecast": "O'tgan haftalarga qarab taxmin. Ma'lum haftalarda sinalganda o'rtacha {error} adashgan."
     },
     "wasNow": "{before} edi, {now} bo'ldi",
-    "quarterOf": "{year}-yil {quarter}-chorak"
+    "quarterOf": "{year}-yil {quarter}-chorak",
+    "leftOut": "Faylning {count, number} ta qatorida “{name}” o'rnida so'z yozilgan, masalan “{written}”. Ular bu pulga qo'shilmagan."
   },
   "datasets": {
     "title": "Fayllar",
@@ -1685,13 +1686,15 @@
       "date": "“{name}” ustunidagi sanalar: {written} yozuvi {read} deb o'qildi (kun, oy, yil).",
       "moment": "“{name}” ustunidagi vaqtlar Toshkent vaqti bilan olindi: {written} yozuvi {read} deb o'qildi (kun, oy, yil).",
       "unclear": "“{name}” ustuni matn deb qoldirildi, chunki {written} yozuvi ikki xil sonni bildirishi mumkin.",
-      "not_number": "“{name}” ustunida son bo'lmagan yozuvlar bor, masalan: {written}.",
+      "not_number": "“{name}” ustunida {count, number} ta katakda son o'rnida so'z bor, masalan “{written}”. Ular hisobga kirmaydi.",
       "title": "Jadval ustidagi {count, plural, other {# ta qator}} olinmadi.",
       "totals": "{count, plural, other {# ta jami qatori}} va ularning ostidagi yozuvlar olinmadi, aks holda savdo ikki marta qo'shilardi. Birinchisi: {written}.",
       "maybe_total": "{count, plural, other {# ta qator}} jami qatoriga o'xshaydi, lekin ma'lumot sifatida qoldirildi. Birinchisi {row}-qator: {written}.",
       "joined": "Bu varaqda ustunlari bir xil bo'lgan hamma varaqlarning qatorlari bor: {names}.",
       "multiplied": "“{name}” ustuni faylingizda yo'q. Faylda savdo summasi ustuni bo'lmagani uchun u shulardan hisoblandi: {names}. Chegirmalar hisobga olinmagan.",
-      "sheet": "Hisobotga faqat “{name}” varag'i kiradi. Kirmaydigan varaqlar: {names}."
+      "sheet": "Hisobotga faqat “{name}” varag'i kiradi. Kirmaydigan varaqlar: {names}.",
+      "spelling": "“{name}” ustunida “{written}” va “{read}” bitta nom deb olindi. Faqat katta-kichik harfi yoki bo'sh joyi boshqacha yozilgan nomlar birga hisoblanadi.",
+      "carried": "“{name}” faqat har kunning birinchi qatorida yozilgan. Tagidagi {count, number} ta bo'sh katakka tepasidagi sana olindi."
     },
     "unsure": {
       "number": "“{name}” ustunidagi sonlar. {written} yozuvi {read} deb o'qildi, lekin u boshqa sonni bildirishi ham mumkin.",

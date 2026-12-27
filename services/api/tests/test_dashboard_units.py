@@ -9,9 +9,12 @@ import time
 import pytest
 from dataanalix_engine import analytics
 
+from app.analysis import service as analysis
+from app.analysis.sheet import open_sheet
 from app.dashboard import columns, derive, service, source
 from app.preview import index
 from app.schemas.dashboard import Dashboard, DashboardRequest
+from app.verification import service as verifying
 
 DAY = dt.timedelta(days=1)
 MONDAY = dt.date(2026, 10, 5)
@@ -295,6 +298,41 @@ def test_a_sale_without_a_known_cost_is_left_out_of_the_profit(desk):
     content = table(*rows, header=["Sana", "Mahsulot", "Soni", "Summa", "Tannarx"])
     made = desk(content)
     assert card(made, "sales")["value"] == 44000 and card(made, "profit")["value"] == 5000
+
+
+def test_a_question_about_profit_finds_the_same_profit_as_the_desk(tmp_path):
+    content = shop()
+    path, target = tmp_path / "file.csv", tmp_path / "file.sqlite"
+    path.write_bytes(content)
+    index.build(path, "csv", target)
+    sheet = open_sheet(target, 0)
+    assert [c.name for c in sheet.columns][6:] == ["To'lov", "Foyda (Summa − Tannarx × Soni)"]
+    asked = {"measures": [{"fn": "sum", "column": 7}], "group_by": [{"column": 1}]}
+    done = analysis.execute(target, 0, "aggregate", asked, [], analytics.Limits())
+    found = {group["key"][0]: group["values"][0] for group in done["data"]["groups"]}
+    assert found == {name: by_hand(content, Mahsulot=name)["profit"] for name in GOODS}
+    assert found["Choy"] < 0  # sold for less than it cost
+    status = verifying.check_result(
+        sheet, "aggregate", asked, [], done, seconds=30, wait=1
+    )  # fmt: skip
+    assert status == "verified"
+    # What makes two rows alike is only what the file itself holds.
+    assert len(verifying._own_rows(target, 0).columns) == 7
+    assert open_sheet(target, 1) is None
+
+
+def test_a_profit_that_was_worked_out_is_named_in_the_language_of_the_file():
+    def named(*names, quantity=None):
+        rows = [{"name": name, "type": "integer"} for name in names]
+        return source._named(rows, 0, 1, quantity)
+
+    assert named("Summa", "Kelish narxi", "Soni", quantity=2) == (
+        "Foyda (Summa − Kelish narxi × Soni)"
+    )
+    assert named("Сумма", "Себестоимость") == "Прибыль (Сумма − Себестоимость)"
+    assert named("Сумма", "Таннархи", "Маҳсулот") == "Фойда (Сумма − Таннархи)"
+    assert named("Amount", "Unit cost") == "Profit (Amount − Unit cost)"
+    assert named("Summa " * 20, "Tannarx") == "Foyda"  # too long to be shown whole
 
 
 def test_a_file_that_is_not_about_sales(desk):

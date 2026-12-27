@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { deleteDataset, renameDataset } from "@/actions/datasets";
@@ -146,9 +146,9 @@ export default async function DatasetPage({
                 {t("datasets.ask")}
               </Link>
             )}
-            <Menu label={t("datasets.more")} closeLabel={t("common.close")} items={items} />
           </>
         }
+        menu={<Menu label={t("datasets.more")} closeLabel={t("common.close")} items={items} />}
       />
       {one(raw, "download") === "failed" && (
         <ErrorState message={t("datasets.downloadFailed")} />
@@ -189,9 +189,10 @@ export default async function DatasetPage({
 }
 
 async function About({ dataset, hasFile }: { dataset: Dataset; hasFile: boolean }) {
-  const [t, format, project, versions, runs, parent] = await Promise.all([
+  const [t, format, locale, project, versions, runs, parent] = await Promise.all([
     getTranslations(),
     getFormatter(),
+    getLocale(),
     api<Project>(`/projects/${dataset.project_id}`),
     api<Dataset[]>(`/datasets/${dataset.id}/versions`),
     api<Page<AnalysisRun>>(`/datasets/${dataset.id}/analysis-runs?limit=20`),
@@ -205,7 +206,10 @@ async function About({ dataset, hasFile }: { dataset: Dataset; hasFile: boolean 
     [t("datasets.rowCount"), hasFile ? count(dataset.row_count) : null],
     [t("datasets.columnCount"), hasFile ? count(dataset.column_count) : null],
     [t("datasets.format"), hasFile ? dataset.source_format.toUpperCase() : null],
-    [t("datasets.size"), dataset.size_bytes === null ? null : fileSize(format, dataset.size_bytes)],
+    [
+      t("datasets.size"),
+      dataset.size_bytes === null ? null : fileSize(format, dataset.size_bytes, locale),
+    ],
     [t("datasets.uploaded"), date(dataset.uploaded_at)],
     [t("datasets.added"), hasFile ? null : date(dataset.created_at)],
   ];

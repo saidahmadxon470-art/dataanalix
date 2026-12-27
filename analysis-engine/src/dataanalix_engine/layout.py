@@ -7,7 +7,7 @@ its label and its empty cells, or its own number. What was left out is always to
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from dataanalix_engine.names import (
@@ -44,6 +44,31 @@ DOUBT = "doubt"  # kept, but it may be a total
 
 def blank(cell: str | None) -> bool:
     return cell is None or not cell or cell.isspace()
+
+
+def once_a_day(days: Iterable[str | None]) -> bool:
+    """Whether each date of a column stands only on the first row of its day, so that the empty
+    cells under it belong to it as well. Then many cells are empty, the first is not, and the
+    dates follow one another without being repeated. In any other column an empty cell is a date
+    that is not known: those of a sorted sheet are all at its end."""
+    rows = filled = later = earlier = repeated = between = waiting = 0
+    last = above = None
+    for day in days:
+        rows += 1
+        if day is None:
+            if rows == 1:
+                return False
+            above = None
+            waiting += 1
+            continue
+        filled += 1
+        between, waiting = between + waiting, 0
+        repeated += day == above
+        if last is not None:
+            later, earlier = later + (day > last), earlier + (day < last)
+        last = above = day
+    empty, odd = rows - filled, repeated + min(later, earlier)
+    return between > 1 and between * 4 >= empty and empty * 3 >= rows and odd * 20 <= filled
 
 
 def header_at(rows: list[Cells]) -> int:

@@ -19,7 +19,7 @@ from pathlib import Path
 
 from dataanalix_engine import amounts, layout, names
 from dataanalix_engine import values as types
-from dataanalix_engine.letters import words
+from dataanalix_engine.letters import same, words
 from dataanalix_engine.reading import Judge, Reading
 
 from app.errors import FileRejected
@@ -27,7 +27,7 @@ from app.preview.readers import MAX_SHEETS, Row, Sheet, open_sheets
 from app.uploads import validation
 
 # Part of the name of an index: one made by other rules is never used again.
-VERSION = "3"
+VERSION = "4"
 BATCH = 2000
 # The last rows of a sheet, where a total and the signatures under it are found.
 TAIL = 10
@@ -36,6 +36,9 @@ TAIL = 10
 MAX_HELD = 5000
 MAX_SUMMED = 20
 MAX_WRITTEN = 40
+# A column with more different texts than this holds remarks or people, not kinds of something.
+MAX_NAMES = 5000
+MAX_NAMED = 40  # so many columns of kinds are looked at
 SHEET_COLUMN = "Varaq / Sheet"
 _SEPARATOR = "\x1f"
 NUMBERS = ("integer", "decimal")
@@ -57,6 +60,7 @@ def build(source: Path, file_format: str, target: Path, *, standard: bool = Fals
         _join_alike(db, sheets)
         for number, info in enumerate(sheets):
             _find_money(db, f"sheet{number}", info)
+            _find_same(db, f"sheet{number}", info)
         db.execute("create table meta (sheets text)")
         db.execute("insert into meta values (?)", (json.dumps(sheets),))
         db.commit()
@@ -89,6 +93,7 @@ class _Table:
         self._keep(self._ordinary(tail, held, end=True))
         self._settle(held)
         columns = self._standardise()
+        self._carry_date(columns)
         info = {"name": self.sheet.name, "rows": self.count, "columns": columns}
         info["comma"] = self.comma
         if self.sheet.delimiter:  # CSV only: a cleaned copy is written the same way
@@ -271,9 +276,32 @@ class _Table:
                            sure=reading.sure)  # fmt: skip
                 if reading.kind == "unclear":  # "text", so that it is not added up by mistake
                     kinds[at] = "text"
-            if not self.standard and kinds[at] == "text" and judge.odd:
-                self._note("not_number", column=at, written=judge.odd, sure=False)
+            if not self.standard and kinds[at] == "text" and (odd := judge.odd):
+                self._note("not_number", column=at, written=odd[0], count=odd[1], sure=False)
         return [{"name": name, "type": kind} for name, kind in zip(self.names, kinds, strict=True)]
+
+    def _carry_date(self, columns: list[dict]) -> None:
+        """Fills the empty cells under a date where a day's sales have it only on their first row,
+        as in many cash books, or in cells that were merged. Beside another date, an empty one
+        says something: not delivered, not paid."""
+        dates = [at for at, column in enumerate(columns) if column["type"] in ("date", "datetime")]
+        if self.standard or len(dates) != 1 or columns[dates[0]]["type"] != "date":
+            return
+        at = dates[0]
+        cells = f"select n, c{at} from {self.table} order by n"
+        if not layout.once_a_day(types.date_key(cell) for _, cell in self.db.execute(cells)):
+            return
+        last, empty = None, []
+        for n, cell in self.db.execute(cells):
+            if layout.blank(cell):
+                empty.append((last, n))
+            else:
+                last = cell
+        self.db.executemany(
+            f"update {self.table} set c{at} = ?1, search = search || char(31) || ?1 where n = ?2",
+            empty,
+        )
+        self._note("carried", column=at, count=len(empty), sure=False)
 
     def _define(self, at: int, reading: Reading) -> None:
         """Makes the standard form of one column's cells something SQLite can ask for."""
@@ -380,7 +408,7 @@ def _common_notes(notes: list[list[dict]]) -> list[dict]:
             continue
         kept = found[key]
         kept["sure"] = kept["sure"] and note["sure"]
-        if note["code"] in ("title", "totals"):
+        if note["code"] in ("title", "totals", "not_number", "carried"):
             kept["count"] += note["count"]
             if note.get("agrees") is not None:
                 kept["agrees"] = note["agrees"] and kept.get("agrees") is not False
@@ -392,9 +420,11 @@ def _common_notes(notes: list[list[dict]]) -> list[dict]:
 
 def _find_money(db: sqlite3.Connection, table: str, info: dict) -> None:
     """Notes which columns are shown by their numbers to be the money of a sale. When there is a
-    price and a quantity but no column for their product, adds one, the last of the sheet."""
-    columns, comma = info["columns"], info["comma"]
-    kinds = amounts.kinds(columns)
+    price and a quantity but no column for their product, adds one, the last of the sheet. So it
+    does when the money's own column has a few words among its numbers ("qarz"): the numbers of
+    it."""
+    columns, comma, odd, mostly = info["columns"], info["comma"], odd_numbers(info), _mostly(info)
+    kinds = amounts.kinds(mostly)
     if not info["rows"] or not kinds:
         return
     cells = ", ".join(f"c{at}" for at in kinds)
@@ -406,33 +436,127 @@ def _find_money(db: sqlite3.Connection, table: str, info: dict) -> None:
         }
         for found in db.execute(f"select {cells} from {table} order by n limit {amounts.SAMPLE}")
     ]
-    if shown := amounts.proven(columns, rows):
-        info["money"] = shown
+    shown = amounts.proven(mostly, rows)
+    if clean := [at for at in shown if at not in odd]:
+        info["money"] = clean
+    if len(columns) >= validation.MAX_COLUMNS:
         return
-    pair = amounts.price_and_quantity(columns)
-    if names.AMOUNT in kinds.values() or pair is None or len(columns) >= validation.MAX_COLUMNS:
+    chosen = amounts.choose(mostly, shown, unread=_unclear(info)).at
+    if chosen in odd:
+        name = f"{columns[chosen]['name'].strip()} (123)"
+        _add_column(db, table, info, name, [chosen], lambda cell: _number_of(cell, comma))
+        if chosen in shown:
+            info["money"] = [info["made"], *clean]
         return
-    price, quantity = pair
+    pair = amounts.price_and_quantity(mostly)
+    if shown or names.AMOUNT in kinds.values() or pair is None:
+        return
     if any(_guessed(note) for note in info.get("notes", []) if note.get("column") in pair):
         return
-    at, detector = len(columns), types.Detector(comma)
-    db.create_function("product", 2, lambda p, q: amounts.product(p, q, comma), deterministic=True)
+    parts = [columns[at]["name"] for at in pair]
+    name = " × ".join(part.strip() for part in parts)
+    _add_column(db, table, info, name, list(pair), lambda p, q: amounts.product(p, q, comma))
+    info.setdefault("notes", []).append(
+        {"code": "multiplied", "sure": False, "column": info["made"], "names": parts}
+    )
+
+
+def _add_column(db: sqlite3.Connection, table: str, info: dict, name: str, of: list[int], rule):
+    """One more column, worked out from the cells of the columns `of`."""
+    at, detector = len(info["columns"]), types.Detector(info["comma"])
+    db.create_function("made", len(of), rule, deterministic=True)
     db.execute(f"alter table {table} add column c{at} text")
-    db.execute(f"update {table} set c{at} = product(c{price:d}, c{quantity:d})")
+    db.execute(f"update {table} set c{at} = made({', '.join(f'c{column:d}' for column in of)})")
     for (value,) in db.execute(f"select c{at} from {table}"):
         detector.add(value)
-    parts = [columns[price]["name"], columns[quantity]["name"]]
-    columns.append({"name": " × ".join(part.strip() for part in parts), "type": detector.result})
-    info["made"], info["made_of"] = at, [price, quantity]
-    info.setdefault("notes", []).append(
-        {"code": "multiplied", "sure": False, "column": at, "names": parts}
-    )
+    info["columns"].append({"name": name, "type": detector.result})
+    info["made"], info["made_of"] = at, of
+
+
+def _number_of(cell: str | None, comma: bool) -> str | None:
+    return cell if cell and types.number_key(cell, comma) is not None else None
+
+
+def odd_numbers(info: dict) -> set[int]:
+    """The columns of numbers with a few words among them, which makes them text."""
+    return {note["column"] for note in info.get("notes", ()) if note["code"] == "not_number"}
+
+
+def _mostly(info: dict) -> list[dict]:
+    """The file's own columns, as if there were no such words."""
+    odd = odd_numbers(info)
+    return [
+        column | {"type": "decimal"} if at in odd else column
+        for at, column in enumerate(own_columns(info))
+    ]
 
 
 def _guessed(note: dict) -> bool:
     """Whether "5.565" was taken for 5.565 though it may be 5565: too wide a guess to multiply."""
     same = note["written"].replace(",", ".") == note.get("read", "").replace(",", ".")
     return same and not note["sure"]
+
+
+# --- one name written in several ways ----------------------------------------------------------
+
+
+def _find_same(db: sqlite3.Connection, table: str, info: dict) -> None:
+    """Notes which texts of a column are one name: "Non", "non" and "NON " are one kind of bread.
+    The cells stay as they are in the file. What is calculated reads the commonest of them, kept
+    in a column beside."""
+    odd, found = odd_numbers(info), {}
+    kinds_of_something = [
+        at
+        for at, column in enumerate(own_columns(info))
+        if column["type"] == "text"
+        and at not in odd
+        and names.number_kind(column["name"]) != names.CODE
+    ]
+    for at in kinds_of_something[:MAX_NAMED]:
+        some = f"select c{at} from {table} limit {MAX_NAMES * 10}"
+        few = f"select count(distinct c{at}) from ({some})"
+        if db.execute(few).fetchone()[0] > MAX_NAMES:
+            continue
+        cells = db.execute(
+            f"select c{at}, count(*), min(n) from {table} group by c{at} limit {MAX_NAMES + 1}"
+        ).fetchall()
+        if len(cells) > MAX_NAMES:
+            continue
+        written: dict[str, list[tuple[str, int, int]]] = {}
+        for text, count, first in cells:
+            if text and not text.isspace():
+                written.setdefault(same(text), []).append((text, count, first))
+        read, told = {}, []
+        for ways in written.values():
+            if len(ways) < 2:
+                continue
+            commonest = min(ways, key=lambda way: (-way[1], way[2]))[0]
+            shown = " ".join(commonest.split())
+            read |= {text: shown for text, _, _ in ways if text != shown}
+            told += [  # a space too many is nothing to tell about
+                (count, tidy, shown)
+                for text, count, _ in ways
+                if (tidy := " ".join(text.split())) != shown
+            ]
+        if read:
+            found[at] = read
+        if told:
+            _, text, shown = max(told)
+            info.setdefault("notes", []).append(
+                {"code": "spelling", "sure": True, "column": at, "written": text[:MAX_WRITTEN],
+                 "read": shown[:MAX_WRITTEN], "count": sum(count for count, _, _ in told)}
+            )  # fmt: skip
+    if not found:
+        return
+    for at, read in found.items():
+        db.create_function(f"one{at}", 1, _reader(read), deterministic=True)
+        db.execute(f"alter table {table} add column one{at} text")
+    db.execute(f"update {table} set {', '.join(f'one{at} = one{at}(c{at})' for at in found)}")
+    info["same"] = {str(at): read for at, read in found.items()}
+
+
+def _reader(read: dict[str, str]):
+    return lambda text: read.get(text, text)
 
 
 # --- reading an index --------------------------------------------------------------------------
@@ -450,13 +574,16 @@ def own_columns(info: dict) -> list[dict]:
 
 def money(info: dict) -> amounts.Choice:
     """The column of a sheet that holds the money of its sales, as far as can be told."""
-    columns = info["columns"]
-    unread = [
-        note["column"]
-        for note in info.get("notes", ())
-        if note["code"] in ("not_number", "unclear") and columns[note["column"]]["type"] == "text"
-    ]
-    return amounts.choose(columns, info.get("money", ()), info.get("made"), unread)
+    known, unread = info.get("money", ()), _unclear(info)
+    if len(info.get("made_of", ())) == 1 and not known:  # the numbers of the likeliest column
+        return amounts.Choice(info["made"], amounts.choose(_mostly(info), unread=unread).sure)
+    unread |= odd_numbers(info) - set(info.get("made_of", ()))
+    return amounts.choose(info["columns"], known, info.get("made"), unread)
+
+
+def _unclear(info: dict) -> set[int]:
+    """The columns whose numbers can be read in two ways, and were left as text."""
+    return {note["column"] for note in info.get("notes", ()) if note["code"] == "unclear"}
 
 
 def read_page(

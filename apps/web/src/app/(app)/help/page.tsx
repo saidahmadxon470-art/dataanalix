@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { AINotice } from "@/components/ai-notice";
@@ -22,9 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Questions as people ask them, one tap from each answer. */
 export default async function HelpPage() {
   await requireUser();
-  const [t, format, result, ai] = await Promise.all([
+  const [t, format, locale, result, ai] = await Promise.all([
     getTranslations(),
     getFormatter(),
+    getLocale(),
     api<Usage>("/usage"),
     getAIStatus(),
   ]);
@@ -36,7 +37,7 @@ export default async function HelpPage() {
       key: `${l.metric}:${l.period}`,
       name: t(`usage.metrics.${l.metric}.title`),
       period: t(`usage.periodsInline.${l.period}`),
-      value: l.unit === "bytes" ? fileSize(format, l.limit!) : format.number(l.limit!),
+      value: l.unit === "bytes" ? fileSize(format, l.limit!, locale) : format.number(l.limit!),
     }));
   const email = supportEmail();
 

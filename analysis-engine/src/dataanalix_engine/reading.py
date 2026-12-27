@@ -20,7 +20,7 @@ from typing import NamedTuple
 
 from dataanalix_engine import values
 from dataanalix_engine.letters import fold
-from dataanalix_engine.names import CODE, MEASURED, MONEY, PRICE, month
+from dataanalix_engine.names import CODE, MEASURE, MEASURED, MONEY, PRICE, QUANTITY, month
 
 # A column is read in a loose form when at least this share of its filled cells allows it.
 USUAL = 0.9
@@ -56,6 +56,14 @@ _CURRENCIES = {"": None} | {
     }.items()
     for sign in signs.split()
 }
+
+# What goods are counted or weighed in, as `fold` spells it: "2 ta", "1,5 кг", "3 шт.". Grams are
+# not here: beside kilograms their numbers would be a thousand times too large.
+_UNITS = frozenset(
+    "ta dona sht shtuk shtuki pcs pc piece pieces item items kg kilo l litr litre liter m metr qop"
+    " quti qadoq pochka korobka karobka pachka upak upakovka meshok blok juft para rulon".split()
+)
+_COUNTED = re.compile(r"(.*\d)\s*([^\W\d_]{1,9})\.?")
 
 _ZONE = r"(?: ?(Z|UTC|GMT|[+\-]\d{2}(?::?\d{2})?))?"
 _TIME = (
@@ -100,6 +108,7 @@ class Judge:
 
     def __init__(self, comma: bool = False, kind: str | None = None):
         self._comma, self._kind = comma, kind
+        self._units = kind in (QUANTITY, MEASURE)
         self._strict = values.Detector(comma)
         self._known: dict[str, int] = {}  # what the first different texts were taken for
         self._cells = [0, 0, 0, 0]  # how many are empty, a number, a date or something else
@@ -121,11 +130,13 @@ class Judge:
         return self._strict.result
 
     @property
-    def odd(self) -> str | None:
-        """The first text that is no number in a column that otherwise holds numbers."""
-        if self._kind == CODE or not self._cells[_OTHER] or not self._mostly(_NUMBER):
+    def odd(self) -> tuple[str, int] | None:
+        """The first text that is no number in a column that otherwise holds numbers, and how many
+        cells hold such texts."""
+        others = self._cells[_OTHER]
+        if self._kind == CODE or not others or not self._mostly(_NUMBER):
             return None
-        return self._example["other"]
+        return self._example["other"], others
 
     def add(self, cells: Iterable[str | None]) -> None:
         """Some more cells of the column. Counted first: most columns repeat their values."""
@@ -203,7 +214,7 @@ class Judge:
     # --- numbers ---------------------------------------------------------------------------
 
     def _number(self, text: str) -> bool:
-        parts = _parts(text)
+        parts = _parts(without_unit(text) if self._units else text)
         if parts is None:
             return False
         _, body, currency = parts
@@ -240,6 +251,8 @@ class Judge:
             example = "currency"
         else:
             self._bare += 1
+            if self._units and not text[-1].isdecimal():
+                self._example.setdefault("unit", text)
         self._example.setdefault(example, text)
         return True
 
@@ -276,12 +289,14 @@ class Judge:
                 mixed = self._gaps or self._big * 10 >= cells  # 52000 beside 13.500
                 sure = sure and money and round_ones and not mixed
         foreign = "," in decimals and not self._comma
-        loose = self._gaps or self._currencies or groups or foreign or "dash" in shown
-        if not loose and sure:
+        loose = self._gaps or self._currencies or groups or foreign
+        if not loose and sure and not shown.keys() & {"dash", "unit"}:
             return None
-        order = ("currency", "gaps", "groups", *sorted(groups), *sorted(decimals), "decimals,")
+        order = ("currency", "gaps", "groups", *sorted(groups), *sorted(decimals), "unit",
+                 "decimals,")  # fmt: skip
         written = next((shown[key] for key in (*order, "dash") if key in shown), "")
-        standard = _number_standard(groups, decimals, "," if self._comma else ".")
+        mark = "," if self._comma else "."
+        standard = _number_standard(groups, decimals, mark, self._units)
         return Reading("number", written, sure, standard)
 
     # --- dates -----------------------------------------------------------------------------
@@ -332,6 +347,12 @@ def is_value(text: str) -> bool:
     return _moment(text, True) is not None or _moment(text, False) is not None
 
 
+def without_unit(text: str) -> str:
+    """The number of "2 ta" or "1,5 kg"; any other text as it is."""
+    found = _COUNTED.fullmatch(text)
+    return found[1] if found and fold(found[2]) in _UNITS else text
+
+
 def _unclear(written: str) -> Reading:
     return Reading("unclear", written, False, lambda cell: cell)
 
@@ -356,7 +377,9 @@ def _parts(text: str) -> tuple[str, str, str | None] | None:
     return "-" if negative else "", body.translate(_ONE_GAP), _CURRENCIES[currency]
 
 
-def _number_standard(groups: set[str], decimals: set[str], mark: str) -> Callable[[str], str]:
+def _number_standard(
+    groups: set[str], decimals: set[str], mark: str, units: bool
+) -> Callable[[str], str]:
     between = re.escape("".join(sorted(groups)) + " ")
     fraction = f"(?:[{re.escape(''.join(sorted(decimals)))}](\\d+))?" if decimals else "()"
     pattern = re.compile(rf"([1-9]\d{{0,2}}(?:[{between}]\d{{3}})+|0|[1-9]\d*){fraction}")
@@ -368,7 +391,7 @@ def _number_standard(groups: set[str], decimals: set[str], mark: str) -> Callabl
             return cell
         if text in DASHES:
             return ""
-        parts = _parts(text)
+        parts = _parts(without_unit(text) if units else text)
         found = parts and pattern.fullmatch(parts[1])
         if not found:
             return cell

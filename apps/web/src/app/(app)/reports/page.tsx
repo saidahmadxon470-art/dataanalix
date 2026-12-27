@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
 import { buttonClass } from "@/components/button";
@@ -34,9 +34,10 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   const offset = offsetOf(raw);
   const filters = { q, dataset_id: datasetId, project_id: projectId };
 
-  const [t, format, reports, datasets] = await Promise.all([
+  const [t, format, locale, reports, datasets] = await Promise.all([
     getTranslations(),
     getFormatter(),
+    getLocale(),
     api<Page<ReportListItem>>(`/reports${query({ limit: PAGE_SIZE, offset, ...filters })}`),
     getDatasets(),
   ]);
@@ -146,7 +147,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
                             key={kind}
                             href={`/api/reports/${report.id}/file?format=${kind}`}
                             download
-                            title={fileSize(format, bytes)}
+                            title={fileSize(format, bytes, locale)}
                             className={buttonClass("secondary")}
                           >
                             <Icon name="download" className="size-4" />

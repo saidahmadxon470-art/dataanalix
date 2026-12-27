@@ -477,7 +477,7 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
               type="button"
               disabled={disabled}
               onClick={() => change({ page: target })}
-              className={buttonClass("secondary", label === "first" || label === "last" ? "hidden sm:inline-flex" : "")}
+              className={buttonClass("secondary", label === "first" || label === "last" ? "max-sm:!hidden" : "")}
             >
               {t(label)}
             </button>

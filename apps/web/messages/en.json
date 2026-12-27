@@ -1040,14 +1040,14 @@
       "same_month": "Sales are steady: no clear change over the last {periods} months.",
       "margin": "Out of every 100 of sales, {percent} is profit.",
       "marginLoss": "Goods are sold for less than they cost: {value} lost in all.",
-      "loss": "{label} sells at a loss: {value}.",
-      "lossMany": "{count, number} goods sell at a loss: {value} in all. The worst is {label}.",
-      "best": "{label} brings in the most: {percent} of all sales.",
+      "loss": "Sold at a loss: {label}, {value} lost.",
+      "lossMany": "{count, number} goods sell at a loss: {value} in all. The worst: {label}.",
+      "best": "The top seller: {label}, {percent} of all sales.",
       "pareto": "{count, number} of the {goods, number} goods bring in 80% of the sales.",
       "asleep": "Stopped selling: {names}.",
       "asleepMany": "{count, number} goods stopped selling: {names} and others.",
-      "mover_up": "{label} sells {percent} better than before.",
-      "mover_down": "{label} sells {percent} worse than before.",
+      "mover_up": "{label}: sales are up {percent}.",
+      "mover_down": "{label}: sales are down {percent}.",
       "weekday": "The busiest day is {strong}, the quietest is {weak}.",
       "unusual_high": "{day} was unusually strong: {value}, when {usual} is usual.",
       "unusual_low": "{day} was unusually weak: {value}, when {usual} is usual.",
@@ -1069,7 +1069,8 @@
       "forecast": "An estimate from the past weeks. When tried on weeks already known, it was {error} off on average."
     },
     "wasNow": "{before} before, {now} now",
-    "quarterOf": "quarter {quarter} of {year}"
+    "quarterOf": "quarter {quarter} of {year}",
+    "leftOut": "{count, plural, one {# row of the file has} other {# rows of the file have}} words instead of a number in “{name}”, such as “{written}”. They are not in this sum."
   },
   "datasets": {
     "title": "Files",
@@ -1685,13 +1686,15 @@
       "date": "Dates in “{name}”: {written} was read as {read} (day, month, year).",
       "moment": "Times in “{name}” are told in Tashkent time: {written} was read as {read} (day, month, year).",
       "unclear": "“{name}” was left as text, because {written} can be two different numbers.",
-      "not_number": "“{name}” has entries that are not numbers, such as {written}.",
+      "not_number": "“{name}”: {count, plural, one {# cell holds} other {# cells hold}} words instead of a number, such as “{written}”. They are left out of the calculations.",
       "title": "{count, plural, one {# line} other {# lines}} above the table left out.",
       "totals": "{count, plural, one {# total row} other {# total rows}} left out, with what is written under them, so that nothing is added up twice. The first one: {written}.",
       "maybe_total": "{count, plural, one {# row looks like a total, but was} other {# rows look like totals, but were}} kept as data. The first one is row {row}: {written}.",
       "joined": "This sheet holds the rows of all the sheets with the same columns: {names}.",
       "multiplied": "“{name}” is not in your file. It was calculated from {names}, because the file has no column for the amount of a sale. Discounts are not counted.",
-      "sheet": "Only the sheet “{name}” goes into the report. Not included: {names}."
+      "sheet": "Only the sheet “{name}” goes into the report. Not included: {names}.",
+      "spelling": "“{name}”: “{written}” and “{read}” are counted as one. Names that differ only in capitals or spaces are the same name.",
+      "carried": "“{name}” is written only on the first row of each day. {count, plural, one {# empty cell under it took} other {# empty cells under it took}} the date above."
     },
     "unsure": {
       "number": "numbers in “{name}”. {written} was read as {read}, but it could mean another number.",

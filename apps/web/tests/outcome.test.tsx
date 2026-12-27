@@ -80,6 +80,25 @@ describe("a result of the engine", () => {
     expect(of("few in order").lists).toHaveLength(1);
   });
 
+  it("tells no parts of a whole where one of them is a loss", () => {
+    const shares = (operation: string, data: object) =>
+      outcomeOf(operation, data, say)!.lists.flatMap((list) => list.bars.map((bar) => bar.share));
+    const row = (value: string, result: number, share: number) => ({ value, result, share });
+    const ranked = (last: number) => ({
+      measure: { fn: "sum", column: 3 }, categories: 9, total: 90,
+      top: [row("Non", 60, 66.7)], bottom: [row("Choy", last, last / 0.9)],
+    });
+    expect(shares("ranking", ranked(9))).toEqual([66.7, 10]);
+    expect(shares("ranking", ranked(-9))).toEqual([null, null]);
+    const grouped = (last: number) => ({
+      measures: [{ fn: "sum", column: 3 }], group_by: [{ column: 1, period: null }], totals: [90], group_count: 2,
+      groups: [{ key: ["Non"], values: [60], shares: [66.7] }, { key: ["Choy"], values: [last], shares: [1] }],
+    });
+    expect(shares("aggregate", grouped(30))).toEqual([66.7, 1]);
+    expect(shares("aggregate", grouped(-30))).toEqual([null, null]);
+    expect(outcomeOf("aggregate", grouped(-30), say)!.table!.head).toEqual(["Mahsulot", "sum Summa"]);
+  });
+
   it("tells dates as days", () => {
     const [, , dates] = of("columns").table!.rows;
     expect(dates).toContain("day 2026-01-03");

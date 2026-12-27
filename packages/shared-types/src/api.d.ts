@@ -1327,7 +1327,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Upload Limits */
+        /**
+         * Upload Limits
+         * @description The largest file that is taken from this person: what the server bears, or their plan.
+         */
         get: operations["getUploadLimits"];
         put?: never;
         post?: never;
@@ -2727,9 +2730,7 @@ export interface components {
              * Notes
              * @default []
              */
-            notes: {
-                [key: string]: unknown;
-            }[];
+            notes: components["schemas"]["ReadingNote"][];
             /**
              * Panels
              * @default []
@@ -4822,7 +4823,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "number" | "date" | "moment" | "unclear" | "not_number" | "title" | "totals" | "maybe_total" | "joined" | "multiplied" | "sheet";
+            code: "number" | "date" | "moment" | "unclear" | "not_number" | "spelling" | "carried" | "title" | "totals" | "maybe_total" | "joined" | "multiplied" | "sheet";
             /** Column */
             column?: number | null;
             /** Count */

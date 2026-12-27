@@ -37,7 +37,7 @@ export default async function ChartPage({ params }: PageProps<"/charts/[id]">) {
       <PageHeader
         title={chart.name}
         description={dataset.ok ? dataset.data.name : undefined}
-        actions={
+        menu={
           <Menu
             label={t("datasets.more")}
             closeLabel={t("common.close")}

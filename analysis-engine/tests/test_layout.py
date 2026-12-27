@@ -159,3 +159,34 @@ def test_an_average_is_left_out_but_proves_nothing():
 def test_a_short_table_of_nothing_but_goods_called_total():
     rows = [["Total Quartz", "90000"], ["Colgate Total", "15000"], [None, "Jami: 105000"]]
     assert layout.goods_among(rows) == [0, 1]
+
+
+# --- a date written once for all the sales of a day ---------------------------------------------
+
+
+def days(pattern: str) -> list[str | None]:
+    """A letter is a day, the later the letter the later the day, and a dot an empty cell."""
+    return [None if letter == "." else f"2026-12-{ord(letter) - 96:02d}" for letter in pattern]
+
+
+@pytest.mark.parametrize("pattern", ["a..b..", "a...b.c....d..", "ab..c.d..e...", "f..d...b.."])
+def test_a_date_on_the_first_row_of_its_day_is_the_date_of_the_day(pattern):
+    assert layout.once_a_day(days(pattern))
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        "",
+        "abcdef",  # nothing is empty
+        "ab.",  # too little to go by
+        "a.....",  # one date, which may be of the first sale alone
+        "abcdefgh......",  # sorted: the sales whose date is not known come last
+        ".a..b..c..",  # the first has none, so the date may stand under its day
+        "aab..bc..cdd..",  # repeated for each sale: an empty one is not known
+        "a..f..b..g..c..",  # in no order: birthdays, not days of sale
+        "abcd.efgh.ijkl",  # few are empty
+    ],
+)
+def test_an_empty_cell_is_otherwise_a_date_that_is_not_known(pattern):
+    assert not layout.once_a_day(days(pattern))

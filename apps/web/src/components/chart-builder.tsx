@@ -31,6 +31,7 @@ import { buttonClass, fieldClass } from "./button";
 import { Card } from "./card";
 import { ChartKind } from "./chart-kind";
 import { ChartView } from "./chart-view";
+import { mondayOf, useDeskWords } from "./desk/words";
 import { Icon } from "./icons";
 import { EmptyState, ErrorState, Skeleton } from "./states";
 import { Fold } from "./ui";
@@ -72,6 +73,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
   const errors = useTranslations("errors");
   const format = useFormatter();
   const locale = useLocale();
+  const desk = useDeskWords();
   const router = useRouter();
 
   const [sheetNumber, setSheetNumber] = useState(chart?.config.sheet ?? 0);
@@ -165,6 +167,11 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
 
   const columnName = (index: number) =>
     columns?.[index]?.name || t("columnNumber", { number: index + 1 });
+  const periodNames = (period: Period) => (code: string, year: boolean) => {
+    if (period === "day") return desk.day(code, year);
+    if (period === "week") return desk.day(mondayOf(code), year);
+    return year ? desk.point(code, period) : desk.tick(code, period);
+  };
 
   const make = useCallback(
     (look: Look, narrow = false) => {
@@ -191,6 +198,7 @@ export function ChartBuilder({ datasetId, chart }: { datasetId: string; chart?: 
         max: t("max"),
         outliers: t("outliers"),
         format: (value) => format.number(value, { maximumFractionDigits: 2 }),
+        period: "period" in c && c.period ? periodNames(c.period) : undefined,
       };
       return draw(c, (drawn!.answer as { data: unknown }).data, words);
     },

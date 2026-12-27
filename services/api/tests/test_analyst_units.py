@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from app.analyst import context, narrative, plan, prompts
+from app.analyst import context, narrative, plan, prompts, service
 from app.analyst.service import check_explanation
 
 
@@ -378,12 +378,43 @@ def test_a_mended_answer_is_shown_and_an_invented_number_in_it_is_still_caught()
         "domain_notes": [],
     }
     parts, state = check_explanation(raw, {"items": []}, TOTALS, "қанча?")
-    assert state == "written" and parts["answer"] == "Жами 6 660 000 сўм."
-    assert parts["method"] == "summa устуни қўшилди: 6 660 000."
-    assert parts["assumptions"] == ["Ўртача 45 600 сўм."]
+    shown = [parts["answer"], parts["method"], *parts["assumptions"]]
+    assert state == "written" and [text.replace("\u00a0", " ") for text in shown] == [
+        "Жами 6 660 000 сўм.", "summa устуни қўшилди: 6 660 000.", "Ўртача 45 600 сўм.",
+    ]  # fmt: skip
+
+    # Bare numbers are written as the language of the answer writes them.
+    raw["answer"] = "Жами 6660000 сўм сотилди."
+    assert check_explanation(raw, {"items": []}, TOTALS, "?")[0]["answer"].split()[1:4] == [
+        "6", "660", "000",
+    ]  # fmt: skip
 
     raw["assumptions"].append("Сентябрда 5 100 000 сўм эди.")
     assert check_explanation(raw, {"items": []}, TOTALS, "қанча?") == (None, "withheld")
+
+
+def test_a_plan_is_told_in_words():
+    step = {
+        "title": "Savdo 2026-10 va 2026-11 oylarda",
+        "why": "5000000 dan katta savdolar uchun",
+        "counted": {"conditions": [{"values": ["Kola 1.5 l", "2026-10-01"]}]},
+    }
+    planned = {
+        "question": "Oktabr va noyabrni solishtir", "dataset": {"name": "Do'kon 2026-10"},
+        "choices": [], "synonyms": [], "steps": [step], "objective": "Kola 1.5 l savdosi 12.5%",
+        "assumptions": ["Oktabr: 2026-10-01 dan 2026-10-31 gacha."],
+    }  # fmt: skip
+    message = service._plan_in_words(planned, "Faylda 2026-12-24 gacha savdo bor.", [])
+    assert message == "Faylda 2026-yil 24-dekabrgacha savdo bor."
+    assert step["title"] == "Savdo 2026-yil oktabr va 2026-yil noyabr oylarda"
+    assert step["why"].replace("\u00a0", " ") == "5 000 000 dan katta savdolar uchun"
+    assert planned["objective"] == "Kola 1.5 l savdosi 12,5%"
+    assert planned["assumptions"] == ["Oktabr: 2026-yil 1-oktabrdan 2026-yil 31-oktabrgacha."]
+    # Our names of months are in Latin letters: a text in Cyrillic ones keeps its dates.
+    planned["assumptions"] = ["Октябрда 2026-10-01 дан қанча сотилди."]
+    planned["objective"], step["title"], step["why"] = "Ойлар қанча сотди", "Савдо", ""
+    service._plan_in_words(planned, "", [])
+    assert planned["assumptions"] == ["Октябрда 2026-10-01 дан қанча сотилди."]
 
 
 def test_results_for_the_model_are_bounded():
@@ -420,7 +451,8 @@ def test_the_context_has_structure_and_summaries_but_no_values():
             }
         ],
     }
-    built = context.build({"name": "a.csv", "parent_id": "p"}, sheets, 0, profile)
+    known = sheets[0]["columns"]
+    built = context.build({"name": "a.csv", "parent_id": "p"}, sheets, 0, known, profile)
     text = json.dumps(built)
     assert "SECRET" not in text
     assert "\n" not in built["columns"][0]["name"] and len(built["columns"][1]["name"]) <= 80
@@ -429,10 +461,8 @@ def test_the_context_has_structure_and_summaries_but_no_values():
 
 
 def test_a_missing_profile_still_gives_the_columns():
+    known = [{"name": "a", "type": "text"}]
     built = context.build(
-        {"name": "a.csv", "parent_id": None},
-        [{"columns": [{"name": "a", "type": "text"}]}],
-        0,
-        None,
+        {"name": "a.csv", "parent_id": None}, [{"columns": known}], 0, known, None
     )
     assert built["profile_ready"] is False and built["columns"][0]["name"] == "a"

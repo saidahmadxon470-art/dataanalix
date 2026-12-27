@@ -21,7 +21,15 @@ def _number(value: Any) -> Any:
     return value if isinstance(value, int | float) else None
 
 
-def build(dataset: dict, sheets: list[dict], sheet: int, profile: dict | None) -> dict:
+def columns(source) -> list[dict]:
+    """The columns of a sheet as it is read for a question, with a profit that was worked out."""
+    return [{"name": column.name, "type": column.type} for column in source.columns]
+
+
+def build(
+    dataset: dict, sheets: list[dict], sheet: int, known: list[dict], profile: dict | None
+) -> dict:
+    """`known` are the columns that a plan may use."""
     info = sheets[sheet]
     stats: list[dict] = []
     duplicates = None
@@ -29,8 +37,8 @@ def build(dataset: dict, sheets: list[dict], sheet: int, profile: dict | None) -
         shown = profile["sheets"][sheet]
         stats = shown["columns"]
         duplicates = {"rows": shown["duplicate_rows"], "percent": shown["duplicate_percent"]}
-    columns = []
-    for index, column in enumerate(info["columns"][:MAX_COLUMNS]):
+    told = []
+    for index, column in enumerate(known[:MAX_COLUMNS]):
         entry: dict[str, Any] = {
             "index": index,
             "name": clean(column["name"]),
@@ -50,7 +58,7 @@ def build(dataset: dict, sheets: list[dict], sheet: int, profile: dict | None) -
                 } | {"min": numeric["min"], "max": numeric["max"]}
             if found.get("date"):
                 entry["date"] = {"min": found["date"]["min"], "max": found["date"]["max"]}
-        columns.append(entry)
+        told.append(entry)
     return {
         "dataset": {
             "name": clean(dataset["name"], 120),
@@ -58,8 +66,8 @@ def build(dataset: dict, sheets: list[dict], sheet: int, profile: dict | None) -
             "sheet": clean(info.get("name", ""), 60),
             "rows": info.get("rows"),
         },
-        "columns": columns,
-        "columns_omitted": max(0, len(info["columns"]) - MAX_COLUMNS),
+        "columns": told,
+        "columns_omitted": max(0, len(known) - MAX_COLUMNS),
         "duplicates": duplicates,
         "profile_ready": bool(stats),
     }

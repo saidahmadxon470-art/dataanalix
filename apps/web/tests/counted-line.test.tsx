@@ -53,7 +53,7 @@ const inBoth = (over: Partial<AnalystCounted>, part: (text: string) => string) =
 const beginning = (text: string) => text.slice(text.indexOf(": ") + 2).split("; ")[0];
 const measured = (...measures: Measure[]) => inBoth({ measures }, beginning);
 const grouped = (group: Group, ...compared: string[]) =>
-  inBoth({ groups: [group], compared }, (text) => beginning(text).split(", ")[1]);
+  inBoth({ groups: [group], compared }, (text) => beginning(text).replace(/^.*?, /, ""));
 const narrowed = (...conditions: Condition[]) =>
   inBoth({ conditions }, (text) => text.slice(text.indexOf("; ") + 2));
 
@@ -152,8 +152,24 @@ describe("the line that says what was counted", () => {
     expect(grouped({ column: "tolov", period: null }, "naqd", "karta")).toEqual([
       "“naqd” against “karta” (tolov)", "“naqd” va “karta” solishtiruvi (tolov)",
     ]);
-    expect(grouped({ column: "sana", period: "month" }, "2026-10", "2026-11")).toEqual([
-      "2026-10 against 2026-11 (sana)", "2026-10 va 2026-11 solishtiruvi (sana)",
+    // Months, weeks and days by name, each with its year: the two may be of different ones.
+    const sides = {
+      month: ["2025-12", "2026-12"], week: ["2026-W01", "2026-W48"], day: ["2025-12-31", "2026-12-24"],
+      quarter: ["2026-Q3", "2026-Q4"], year: ["2025", "2026"],
+    } as const;
+    const told = Object.entries(sides).map(([period, two]) =>
+      line({ groups: [{ column: "sana", period: period as "month" }], compared: [...two] }, "ru"),
+    );
+    expect(told.map((text) => text.split("сравнение: ")[1].split(" (sana)")[0])).toEqual([
+      "декабрь 2025 и декабрь 2026",
+      "неделя с 29 декабря 2025 и неделя с 23 ноября 2026",
+      "31 декабря 2025 и 24 декабря 2026",
+      "3 квартал 2026 и 4 квартал 2026",
+      "2025 и 2026",
+    ]);
+    expect(grouped({ column: "sana", period: "day" }, ...sides.day)).toEqual([
+      "December 31, 2025 against December 24, 2026 (sana)",
+      "2025-yil 31-dekabr va 2026-yil 24-dekabr solishtiruvi (sana)",
     ]);
     // Two months are not all the rows.
     const compared: Partial<AnalystCounted> = {
@@ -161,7 +177,7 @@ describe("the line that says what was counted", () => {
       whole: ["mahsulot"],
     };
     expect(line(compared)).toBe(
-      "Calculated: sum of Сумма, 2026-10 against 2026-11 (sana); mahsulot: all",
+      "Calculated: sum of Сумма, October 2026 against November 2026 (sana); mahsulot: all",
     );
   });
 

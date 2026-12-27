@@ -158,6 +158,27 @@ describe("the desk of a file", () => {
     expect(asked()[0].columns.date).toBe(desk().roles!.date);
   });
 
+  it.each(Object.keys(LANGUAGES) as Language[])(
+    "says under the sum which rows are not in it: %s",
+    (language) => {
+      const found = desk("all", language);
+      const at = found.roles!.amount!;
+      const words = { code: "not_number", sure: false, column: at, written: "qarz", count: 1234, names: [] };
+      const spelling = { code: "spelling", sure: true, column: 1, written: "non", read: "Non", names: [] };
+      found.notes = [words, spelling] as Dashboard["notes"];
+      show({ first: found }, language);
+      const sum = page().indexOf(language === "en" ? "534,380,000" : "534 380 000");
+      const line = page().indexOf("qarz");
+      expect(line).toBeGreaterThan(sum);
+      expect(page()).toContain(language === "en" ? "1,234 rows" : "1 234");
+      expect(page()).toContain(found.columns.find((column) => column.index === at)!.name);
+      cleanup();
+      // Without money there is no sum that they could be missing from.
+      show({ first: { ...found, measure: "count" } }, language);
+      expect(page()).not.toContain("qarz");
+    },
+  );
+
   it("is only a picture on the first page of the site: nothing is asked", () => {
     const canned = Object.fromEntries((["7", "30", "90", "all"] as const).map((d) => [d, desk(d)]));
     show({ canned });

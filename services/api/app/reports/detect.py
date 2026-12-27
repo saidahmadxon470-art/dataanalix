@@ -138,8 +138,12 @@ def asked_by(columns: list[dict]) -> list[list[int]]:
 
 def is_price(info: dict, at: int | None) -> bool:
     """Whether a column is the price of one item: summed up, it is not what was sold."""
-    if at is None or at == info.get("made") or at in info.get("money", ()):
+    if at is None or at in info.get("money", ()):
         return False
+    if at == info.get("made"):
+        if len(of := info.get("made_of", ())) != 1:
+            return False
+        at = of[0]  # its numbers, without the words among them
     return number_kind(info["columns"][at]["name"]) == PRICE
 
 

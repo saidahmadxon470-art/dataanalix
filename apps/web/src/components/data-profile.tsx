@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
@@ -10,12 +10,15 @@ import type { DataProfile as Profile } from "@dataanalix/shared-types";
 import { Badge } from "./badge";
 import { buttonClass, fieldClass } from "./button";
 import { Card, Section } from "./card";
+import { useDeskWords } from "./desk/words";
 import { Icon } from "./icons";
 import { Skeleton } from "./states";
 
 const POLL_MS = 1500;
 /** A very wide file shows this many columns and findings until asked for the rest. */
 const FIRST = 50;
+/** A cell of the table of columns, which is a line of a card on a phone. */
+const CELL = "max-sm:block sm:px-6 sm:py-3";
 
 type Sheet = NonNullable<Profile["sheets"]>[number];
 type Column = Sheet["columns"][number];
@@ -142,6 +145,7 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
   const t = useTranslations("profile");
   const types = useTranslations("preview");
   const format = useFormatter();
+  const locale = useLocale();
   const [allFindings, setAllFindings] = useState(false);
   const [allColumns, setAllColumns] = useState(false);
 
@@ -170,7 +174,7 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
     [t("columns"), format.number(sheet.columns.length)],
     [t("complete"), sheet.complete_percent === null ? NOTHING : percent(sheet.complete_percent)],
     [t("duplicates"), format.number(sheet.duplicate_rows)],
-    [t("fileSize"), sizeBytes === null ? NOTHING : fileSize(format, sizeBytes)],
+    [t("fileSize"), sizeBytes === null ? NOTHING : fileSize(format, sizeBytes, locale)],
   ];
 
   if (sheet.columns.length === 0) {
@@ -255,28 +259,36 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
       </Card>
 
       <section className="glass flex min-w-0 flex-col gap-2 overflow-hidden rounded-card pb-2">
-        <h3 className="px-4 pt-5 text-lg font-semibold sm:px-6">{t("columnTable")}</h3>
+        <h3 className="px-5 pt-5 text-lg font-semibold sm:px-6">{t("columnTable")}</h3>
         <div tabIndex={0} role="region" aria-label={t("columnTable")} className="overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-left text-sm">
-            <thead className="text-muted">
+          {/* On a phone each column is a small card: the roles say that it is still a table. */}
+          <table role="table" className="w-full text-left text-sm max-sm:block sm:min-w-[44rem]">
+            <thead className="text-muted max-sm:hidden">
               <tr>
                 {(["column", "type", "missing", "unique", "statistics"] as const).map((label) => (
-                  <th key={label} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap sm:px-6">
+                  <th key={label} scope="col" className="px-6 py-2.5 font-medium whitespace-nowrap">
                     {t(label)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="max-sm:block">
               {sheet.columns.slice(0, allColumns ? undefined : FIRST).map((column, i) => (
-                <tr key={i} className="border-t border-line align-top">
-                  <th scope="row" className="max-w-48 px-4 py-3 font-medium break-words sm:px-6">
+                <tr
+                  key={i}
+                  role="row"
+                  className="border-t border-line align-top max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-4 max-sm:gap-y-1.5 max-sm:px-5 max-sm:py-4"
+                >
+                  <th scope="row" className={`font-semibold break-words sm:max-w-48 ${CELL}`}>
                     {name(column, i)}
                   </th>
-                  <td className="px-4 py-3 sm:px-6">{types(`types.${column.type}`)}</td>
-                  <td className="figure px-4 py-3 sm:px-6">
+                  <td role="cell" className={`max-sm:text-muted ${CELL}`}>
+                    {types(`types.${column.type}`)}
+                  </td>
+                  <td role="cell" className={`figure ${CELL}`}>
+                    <span className="text-muted sm:hidden">{t("missing")}: </span>
                     {format.number(column.missing)} ({percent(column.missing_percent)})
-                    <span aria-hidden="true" className="mt-1.5 block h-1.5 w-28 overflow-hidden rounded-full bg-mark-soft">
+                    <span aria-hidden="true" className="mt-1.5 block h-1.5 w-28 overflow-hidden rounded-full bg-mark-soft max-sm:hidden">
                       <span
                         className="block h-full rounded-full bg-mark"
                         style={{ width: `${column.missing_percent}%` }}
@@ -295,8 +307,11 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
                       </span>
                     )}
                   </td>
-                  <td className="figure px-4 py-3 sm:px-6">{format.number(column.unique)}</td>
-                  <td className="px-4 py-3 sm:px-6">
+                  <td role="cell" className={`figure ${CELL}`}>
+                    <span className="text-muted sm:hidden">{t("unique")}: </span>
+                    {format.number(column.unique)}
+                  </td>
+                  <td role="cell" className={`max-sm:col-span-2 ${CELL}`}>
                     <Statistics column={column} number={number} />
                   </td>
                 </tr>
@@ -318,10 +333,25 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
   );
 }
 
+/** "DD.MM.YYYY" by an example, which needs no letters for a day or a year in any language. */
+function asWritten(pattern: string, iso: string) {
+  const [year, month, day, hour = "00", minute = "00"] = iso.split(/[-T:]/);
+  return pattern
+    .replace("YYYY", year)
+    .replace("DD", day)
+    .replace("HH:MM", `${hour}:${minute}`)
+    .replace("MM", month);
+}
+
 function Statistics({ column, number }: { column: Column; number: (value: number) => string }) {
   const t = useTranslations("profile");
   const types = useTranslations("preview");
+  const { day } = useDeskWords();
   const { numeric, date } = column;
+  const moment = (iso: string) => {
+    const [date, time] = iso.split("T");
+    return time ? `${day(date, true)}, ${time.slice(0, 5)}` : day(date, true);
+  };
   const value = (stat: number | null) => (stat === null ? NOTHING : number(stat));
   /** Kept as text, for it may have more digits than a number can hold. */
   const exact = (text: string) =>
@@ -337,9 +367,9 @@ function Statistics({ column, number }: { column: Column; number: (value: number
       ]
     : date
       ? [
-          [t("dateFormat"), date.formats.join(", ")],
-          [t("earliest"), date.min.replace("T", " ")],
-          [t("latest"), date.max.replace("T", " ")],
+          [t("dateFormat"), date.formats.map((pattern) => asWritten(pattern, date.max)).join("; ")],
+          [t("earliest"), moment(date.min)],
+          [t("latest"), moment(date.max)],
         ]
       : [];
 

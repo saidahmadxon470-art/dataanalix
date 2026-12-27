@@ -178,9 +178,35 @@ TEXTS: dict[str, tuple[str, str, str]] = {
         "«{name}» оставлен текстом: {written} может означать два разных числа.",
     ),
     "n_not_number": (
-        "“{name}” has entries that are not numbers, such as {written}.",
-        "“{name}” ustunida son bo'lmagan yozuvlar bor, masalan: {written}.",
-        "В «{name}» есть записи, которые не являются числами, например {written}.",
+        "“{name}” has entries that are not numbers, such as “{written}”. They are not counted.",
+        "“{name}” ustunida son o'rnida so'z yozilgan joylar bor, masalan “{written}”. Ular hisobga "
+        "kirmagan.",
+        "В «{name}» местами вместо числа написано слово, например «{written}». Такие записи не "
+        "учтены.",
+    ),
+    "n_not_number_many": (  # reports made before this was counted have the sentence above
+        "Rows with a word instead of a number in “{name}”: {count}, such as “{written}”. They are "
+        "not counted.",
+        "{count} ta qatorda “{name}” o'rnida so'z yozilgan, masalan “{written}”. Ular hisobga "
+        "kirmagan.",
+        "Строк, где в «{name}» вместо числа написано слово: {count}, например «{written}». Они не "
+        "учтены.",
+    ),
+    "n_spelling": (
+        "In “{name}”, “{written}” and “{read}” were counted as one: names that differ only in "
+        "capitals or spaces are the same name.",
+        "“{name}” ustunida “{written}” va “{read}” bitta nom deb olindi: faqat katta-kichik harfi "
+        "yoki bo'sh joyi boshqacha yozilgan nomlar birga hisoblandi.",
+        "В «{name}» записи «{written}» и «{read}» посчитаны как одно название: разница только в "
+        "больших буквах или пробелах не учитывается.",
+    ),
+    "n_carried": (
+        "“{name}” is written only on the first row of each day, so the empty cells under it took "
+        "the date above: {count}.",
+        "“{name}” faqat har kunning birinchi qatorida yozilgan, shuning uchun tagidagi {count} ta "
+        "bo'sh katakka tepasidagi sana olindi.",
+        "«{name}» указана только в первой строке каждого дня, поэтому пустые ячейки под ней "
+        "получили дату сверху: {count}.",
     ),
     "n_title": (
         "Lines above the table that were left out: {count}.",
@@ -277,44 +303,44 @@ TEXTS: dict[str, tuple[str, str, str]] = {
         "В среднем за день продаётся на {value}. Дней с продажами: {count}.",
     ),
     "f_best_period_day": (
-        "The best day: {label}, {value}.",
-        "Eng yaxshi kun: {label}, {value}.",
-        "Лучший день: {label}, {value}.",
+        "The best day: {label}, with {value}.",
+        "Eng yaxshi kun: {label}, savdo {value}.",
+        "Лучший день: {label}, продано на {value}.",
     ),
     "f_best_period_week": (
-        "The best week: {label}, {value}.",
-        "Eng yaxshi hafta: {label}, {value}.",
-        "Лучшая неделя: {label}, {value}.",
+        "The best week: {label}, with {value}.",
+        "Eng yaxshi hafta: {label}, savdo {value}.",
+        "Лучшая неделя: {label}, продано на {value}.",
     ),
     "f_best_period_month": (
-        "The best month: {label}, {value}.",
-        "Eng yaxshi oy: {label}, {value}.",
-        "Лучший месяц: {label}, {value}.",
+        "The best month: {label}, with {value}.",
+        "Eng yaxshi oy: {label}, savdo {value}.",
+        "Лучший месяц: {label}, продано на {value}.",
     ),
     "f_best_period_quarter": (
-        "The best quarter: {label}, {value}.",
-        "Eng yaxshi chorak: {label}, {value}.",
-        "Лучший квартал: {label}, {value}.",
+        "The best quarter: {label}, with {value}.",
+        "Eng yaxshi chorak: {label}, savdo {value}.",
+        "Лучший квартал: {label}, продано на {value}.",
     ),
     "f_worst_period_day": (
-        "The weakest day: {label}, {value}.",
-        "Eng sust kun: {label}, {value}.",
-        "Самый слабый день: {label}, {value}.",
+        "The weakest day: {label}, with {value}.",
+        "Eng sust kun: {label}, savdo {value}.",
+        "Самый слабый день: {label}, продано на {value}.",
     ),
     "f_worst_period_week": (
-        "The weakest week: {label}, {value}.",
-        "Eng sust hafta: {label}, {value}.",
-        "Самая слабая неделя: {label}, {value}.",
+        "The weakest week: {label}, with {value}.",
+        "Eng sust hafta: {label}, savdo {value}.",
+        "Самая слабая неделя: {label}, продано на {value}.",
     ),
     "f_worst_period_month": (
-        "The weakest month: {label}, {value}.",
-        "Eng sust oy: {label}, {value}.",
-        "Самый слабый месяц: {label}, {value}.",
+        "The weakest month: {label}, with {value}.",
+        "Eng sust oy: {label}, savdo {value}.",
+        "Самый слабый месяц: {label}, продано на {value}.",
     ),
     "f_worst_period_quarter": (
-        "The weakest quarter: {label}, {value}.",
-        "Eng sust chorak: {label}, {value}.",
-        "Самый слабый квартал: {label}, {value}.",
+        "The weakest quarter: {label}, with {value}.",
+        "Eng sust chorak: {label}, savdo {value}.",
+        "Самый слабый квартал: {label}, продано на {value}.",
     ),
     "f_trend_up": (
         "Sales are growing: the last {periods} brought {percent} more than the same time before.",
@@ -861,6 +887,8 @@ class Words:
 
     def _note(self, note: dict) -> str:
         key = f"n_{note['code']}"
+        if note.get("count") and self.maybe(f"{key}_many"):
+            key += "_many"
         if not note["sure"] and self.maybe(f"{key}_unsure"):
             key += "_unsure"
         between = " × " if note["code"] == "multiplied" else ", "

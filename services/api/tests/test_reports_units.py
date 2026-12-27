@@ -574,6 +574,52 @@ def test_ai_text_is_shown_only_when_every_number_is_in_the_results():
     assert state == "withheld"
 
 
+def test_ai_text_names_periods_and_writes_numbers_as_people_read_them():
+    trend = {"kind": "series", "period": "week", "points": [{"label": "2026-W48", "value": 7}]}
+    [point] = report_ai._named(trend, "uz")["points"]
+    assert point == {"label": "2026-yil 23–29-noyabr", "value": 7}
+    params = {"label": "2026-11", "period": "month", "value": 5}
+    assert report_ai._named_finding(params, "ru")["label"] == "ноябрь 2026"
+    assert report_ai._named_finding({"total": 5}, "ru") == {"total": 5}
+
+    said = (
+        "Savdo 534380000 so'm, 1200 ta chek, o'rtacha 282441.860465. Kola 1.5 l ulushi 48.72%, "
+        "2026-12-24 da 0.125, 24.12.2026 da 3.50."
+    )
+    assert fmt.sentence(said, "uz", {"Kola 1.5 l", "2026-12-24"}).replace("\u00a0", " ") == (
+        "Savdo 534 380 000 so'm, 1200 ta chek, o'rtacha 282 442. Kola 1.5 l ulushi 48,72%, "
+        "2026-yil 24-dekabrda 0,125, 24.12.2026 da 3,5."
+    )
+    # Days, weeks, months and quarters; not a code, a wrong date or a time.
+    said = "с 2026-10-01 по 2026-10-31, 2026-W48, 2026-10, 2026-Q4; 2026-13, 2026-02-30, AB-2026-10"
+    assert fmt.sentence(said, "ru") == (
+        "с 1 октября 2026 по 31 октября 2026, 23–29 ноября 2026, октябрь 2026, 4 квартал 2026; "
+        "2026-13, 2026-02-30, AB-2026-10"
+    )
+    said = "2026-10-01 dan 2026-10-31gacha, 2026-11 dagi savdo"
+    told = "2026-yil 1-oktabrdan 2026-yil 31-oktabrgacha, 2026-yil noyabrdagi savdo"
+    assert fmt.sentence(said, "uz") == told and fmt.sentence(told, "uz") == told
+    assert fmt.sentence("2026-10-01T09:30:00 and 12:40", "en") == "2026-10-01T09:30:00 and 12:40"
+    assert fmt.sentence("In 2026: 1234567.891, 48.7% and 12 450 000.", "en") == (
+        "In 2026: 1,234,568, 48.7% and 12,450,000."
+    )
+    # A number is not broken over two lines; two that stand side by side stay two.
+    said = "2026 100 000 dan 1 250 000,50 gacha, 12 45 000"
+    assert fmt.sentence(said, "uz") == (
+        "2026 100\u00a0000 dan 1\u00a0250\u00a0001 gacha, 12 45\u00a0000"
+    )
+    assert fmt.sentence("a loss of -1274000, -1 274 000 and -0.5; AB-12345", "en") == (
+        "a loss of -1,274,000, -1,274,000 and -0.5; AB-12345"
+    )
+    # A word that a model wrote with letters of two alphabets, but not a name of the table.
+    said = "Noyabr ойidagi savdo эsa Шакарning йиғindisidan ko'p, Кофеin ham, SMS ham"
+    assert fmt.sentence(said, "uz", {"Шакар оқ", "Кофеin"}) == (
+        "Noyabr oyidagi savdo esa Шакарning yig'indisidan ko'p, Кофеin ham, SMS ham"
+    )
+    assert fmt.sentence("SMSни, Excelда", "ru") == "SMSни, Excelда"
+    assert fmt.sentence("SMSни", "uz", latin=False) == "SMSни"
+
+
 def test_a_malformed_ai_answer_is_treated_as_unavailable():
     for raw in ({}, {"summary": ""}, {"summary": "x"}, None, "text", {"summary": 5, "caveats": 1}):
         assert report_ai.check(raw, [], [])[0] in ("unavailable",)

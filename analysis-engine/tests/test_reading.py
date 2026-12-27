@@ -93,8 +93,30 @@ def test_a_dash_is_a_cell_without_a_value():
 
 def test_a_few_words_do_not_make_a_column_text_but_are_told():
     found = judge(["5 000"] * 19 + ["bepul"])
-    assert found.reading().standard("bepul") == "bepul" and found.odd == "bepul"
+    assert found.reading().standard("bepul") == "bepul" and found.odd == ("bepul", 1)
     assert judge(["5 000", "bepul"]).reading() is None
+
+
+@pytest.mark.parametrize(
+    "cells, standard",
+    [
+        (["2 ta", "3", "10ta"], ["2", "3", "10"]),
+        (["1,5 kg", "2 кг", "0,250 kg"], ["1,5", "2", "0,250"]),
+        (["3 шт.", "1 200 шт", "4 ШТ"], ["3", "1200", "4"]),
+    ],
+)
+def test_a_quantity_may_be_written_with_what_it_is_counted_in(cells, standard):
+    assert read(cells, names.QUANTITY) == (standard, True)
+
+
+def test_grams_beside_kilograms_are_not_read_as_kilograms():
+    found = judge(["2 kg"] * 19 + ["500 g"], names.MEASURE)
+    assert found.reading().standard("500 g") == "500 g" and found.odd == ("500 g", 1)
+
+
+def test_a_unit_is_read_only_in_a_quantity():
+    assert judge(["2 ta", "3 ta"], names.CODE).reading() is None
+    assert judge(["2 xona", "3 xona"], names.QUANTITY).reading() is None  # rooms: a name
 
 
 def test_numbers_a_workbook_stores_are_taken_as_they_are():

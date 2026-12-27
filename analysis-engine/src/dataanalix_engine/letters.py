@@ -24,6 +24,16 @@ def fold(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", plain) if not unicodedata.combining(c))
 
 
+_APOSTROPHES = str.maketrans(dict.fromkeys("ʻʼ‘’`´", "'"))
+
+
+def same(name: str) -> str:
+    """What is left of a name without its capitals, spaces and kinds of apostrophe: "Yogʻ " and
+    "yog'" are one name, while "o't" and "ot" are two."""
+    plain = unicodedata.normalize("NFC", name).translate(_APOSTROPHES)
+    return " ".join(plain.split()).casefold()
+
+
 def words(name: str) -> list[str]:
     """The words of a name: "Sotuv narxi", "sotuv_narxi" and "SotuvNarxi" have the same ones."""
     return [word for word in _NOT_WORD.split(fold(_CAPITAL_INSIDE.sub(" ", name))) if word]

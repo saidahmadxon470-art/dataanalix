@@ -190,6 +190,15 @@ def small_api(publishable_key, **settings):
     )
 
 
+def test_a_person_is_told_the_largest_file_that_their_plan_takes(publishable_key, make_tree):
+    tree = make_tree()
+    with small_api(publishable_key) as api:
+        told = api.get("/api/v1/uploads/limits", headers=tree.user.headers).json()["max_bytes"]
+        usage = api.get("/api/v1/usage", headers=tree.user.headers).json()
+    [plan] = [item["limit"] for item in usage["limits"] if item["metric"] == "file_bytes"]
+    assert told == plan == 26214400  # the server itself would take 50 MB
+
+
 def test_oversized_files_are_refused_before_they_are_sent(publishable_key, make_tree):
     tree = make_tree()
     with small_api(publishable_key, max_upload_mb=1) as api:

@@ -5,6 +5,7 @@ from dataanalix_engine.letters import has, words
 from dataanalix_engine.names import AMOUNT, CODE, FIGURE, SHARE, STOCK, number_kind
 
 from app.dashboard import source
+from app.preview import index
 from app.reports import detect
 
 # Everything a desk can be made from. The first six are the roles of a sales report.
@@ -83,14 +84,14 @@ def bad(columns: list[dict], roles: dict) -> str | None:
     return None
 
 
-def others(columns: list[dict], roles: dict) -> list[int]:
+def others(info: dict, roles: dict) -> list[int]:
     """Text columns that no role took and that may still sort the rows into kinds: for files that
-    are not about sales. Never what tells about a person."""
-    used = {at for at in roles.values() if at is not None}
+    are not about sales. Never what tells about a person, nor numbers with words among them."""
+    skipped = {at for at in roles.values() if at is not None} | index.odd_numbers(info)
     return [
         at
-        for at, column in enumerate(columns)
-        if at not in used
+        for at, column in enumerate(info["columns"])
+        if at not in skipped
         and column["type"] in ("text", "boolean")
         and not has(words(column["name"]), detect.ABOUT_SOMEONE | detect.CODE_WORDS)
     ]

@@ -19,6 +19,7 @@ from app.analyst import context as dataset_context
 from app.analyst import narrative
 from app.errors import AIRejected
 from app.models import Principal
+from app.reports import fmt
 
 logger = logging.getLogger("dataanalix.reports")
 
@@ -60,7 +61,34 @@ SCHEMA = {
 }
 
 
-def _sections(sections: list[dict]) -> list[dict]:
+def _named(view: dict, language: str) -> dict:
+    """Periods by their names: a code such as "2026-W48" would get into the sentences."""
+    kind, period = view["kind"], view.get("period")
+    if kind == "series":
+        points = [p | {"label": fmt.period(p["label"], period, language)} for p in view["points"]]
+        return view | {"points": points}
+    if kind == "comparison" and period:
+        sides = {
+            side: view[side] | {"label": fmt.period(view[side]["label"], period, language)}
+            for side in ("first", "second")
+        }
+        return view | sides
+    if kind == "groups" and any(view["periods"]):
+        rows = [
+            row
+            | {
+                "key": [
+                    fmt.period(key, of, language) if of else key
+                    for key, of in zip(row["key"], view["periods"], strict=True)
+                ]
+            }
+            for row in view["rows"]
+        ]
+        return view | {"rows": rows}
+    return view
+
+
+def _sections(sections: list[dict], language: str = "en") -> list[dict]:
     """What the model may see: sections with numbers that did not fail verification."""
     shown = []
     for section in sections:
@@ -73,7 +101,7 @@ def _sections(sections: list[dict]) -> list[dict]:
                 "status": section["verification"]["status"],
                 "columns": section.get("columns", []),
                 "rows_used": section.get("rows_used"),
-                "data": section["view"],
+                "data": _named(section["view"], language),
             }
         )
     return shown
@@ -93,14 +121,17 @@ def write(
     """`(state, text)`: written, withheld (it broke the number rule) or unavailable."""
     if not ai.available:
         return "unavailable", None
-    results = _sections(sections)
+    results = _sections(sections, language)
     if not results:
         return "unavailable", None
     report = {
         "kind": kind,
         "dataset": dataset_context.clean(dataset_name, 120),
         "sections": results,
-        "findings": [{"code": f["code"], "status": f["status"], **f["params"]} for f in findings],
+        "findings": [
+            {"code": f["code"], "status": f["status"], **_named_finding(f["params"], language)}
+            for f in findings
+        ],
     }
     request = CompletionRequest(
         messages=[
@@ -117,7 +148,22 @@ def write(
         raw = json.loads(answer.text)
     except (AIRejected, ValueError):
         return "unavailable", None
-    return check(raw, results, report["findings"])
+    state, text = check(raw, results, report["findings"])
+    if text is None:
+        return state, None
+    names = narrative.texts([dataset_name, results, report["findings"]])
+    return state, {
+        part: fmt.sentence(said, language, names)
+        if isinstance(said, str)
+        else [fmt.sentence(line, language, names) for line in said]
+        for part, said in text.items()
+    }
+
+
+def _named_finding(params: dict, language: str) -> dict:
+    if "label" not in params or "period" not in params:
+        return params
+    return params | {"label": fmt.period(params["label"], params["period"], language)}
 
 
 def check(raw, results: list[dict], findings: list[dict]) -> tuple[str, dict | None]:

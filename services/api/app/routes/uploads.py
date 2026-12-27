@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from app.dependencies import AccessToken, get_database, get_principal
+from app.dependencies import AccessToken, get_database, get_meter, get_principal
 from app.errors import FileRejected, NotFound, ServiceUnavailable
 from app.file_cleanup import CleansUpFiles
 from app.models import Principal
@@ -37,9 +37,15 @@ Files = Annotated[Storage, Depends(get_storage)]
 
 
 @router.get("/uploads/limits", response_model=UploadLimits, operation_id="getUploadLimits")
-def upload_limits(request: Request, _: Caller):
-    settings = request.app.state.settings
-    return {"max_bytes": settings.max_upload_bytes, "formats": list(validation.FORMATS)}
+def upload_limits(request: Request, principal: Caller):
+    """The largest file that is taken from this person: what the server bears, or their plan."""
+    allowed = [
+        item["limit"]
+        for item in get_meter(request).overview(principal)["limits"]
+        if item["metric"] == "file_bytes" and item["limit"] is not None
+    ]
+    largest = min(request.app.state.settings.max_upload_bytes, *allowed)
+    return {"max_bytes": largest, "formats": list(validation.FORMATS)}
 
 
 @router.post(

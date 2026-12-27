@@ -63,7 +63,7 @@ _RECEIPT = _stems("chek check receipt order buyurtma zakaz nakladn faktura invoi
 _PRICE = _stems("narx price tsen cena ceny bahosi")
 _PAID = _stems("tolov tolan oplat oplach paid payment naqd nalich cash plastik karta card terminal")
 _QUANTITY = _stems(
-    "son soni miqdor dona qty quantity count units pieces pcs kol kolvo kolich sht shtuk"
+    "son soni nechta miqdor dona qty quantity count units pieces pcs kol kolvo kolich sht shtuk"
 )
 _MEASURE = _stems("kg kilogram gram litr metr vazn ogirlik ves weight hajm obem obyom volume")
 _WORTH = _stems("qiymat stoimost value cost som uzs usd $ eur rub")

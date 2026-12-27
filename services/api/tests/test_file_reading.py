@@ -9,7 +9,7 @@ import datetime as dt
 import io
 
 import pytest
-from dataanalix_engine import analytics, verification
+from dataanalix_engine import analytics, values, verification
 from openpyxl import Workbook
 
 from app.analysis import service as analysis
@@ -279,6 +279,98 @@ def test_many_rows_that_look_like_totals_are_not_all_kept_in_memory(read, monkey
         row[1] = "Colgate Total"
     file = read(csv_file([NAMES, *rows]))
     assert file.total == TOTAL and file.info["rows"] == len(SALES)
+
+
+# --- books kept by hand ------------------------------------------------------------------------
+
+
+def with_words(at: int, *others: str) -> list[list]:
+    """The sales, with every twentieth or so cell of a column holding a word instead."""
+    rows = table()
+    for place, word in zip((7, 21), others, strict=False):
+        rows[place][at] = word
+    return rows
+
+
+def counted(rows, *without: int) -> int:
+    return sum(price * count for i, (*_, price, count) in enumerate(SALES) if i not in without)
+
+
+def test_a_few_words_among_the_prices_leave_out_only_their_rows(read):
+    rows = [row[:4] for row in with_words(2, "kelishilgan", "bepul")]
+    file = read(csv_file([NAMES[:4], *rows]))
+    assert file.amount == "Narx × Soni" and file.total == counted(rows, 7, 21)
+    told = file.note("not_number")
+    assert (told["written"], told["count"], told["sure"]) == ("kelishilgan", 2, False)
+    assert file.column("Narx")[7] == "kelishilgan"  # the file is shown as it is
+
+
+def test_a_few_words_in_the_sum_leave_out_only_their_rows(read):
+    rows = with_words(4, "qarz")
+    file = read(csv_file([NAMES, *rows]))
+    assert file.amount == "Summa (123)" and file.total == counted(rows, 7)
+    assert file.found["unsure"] == [] and not file.found["amount_is_price"]
+    # Alone it could be anything's price, so the user is asked, as with numbers only.
+    prices = [[row[1], row[2]] for row in with_words(2, "qarz")]
+    file = read(csv_file([["Mahsulot", "Narx"], *prices]))
+    assert file.amount == "Narx (123)" and file.found["amount_is_price"]
+
+
+def test_as_many_words_as_numbers_are_no_money(read):
+    rows = [[name, price if i % 3 else "qarz"] for i, (_, name, price, _) in enumerate(SALES)]
+    file = read(csv_file([["Mahsulot", "Summa"], *rows]))
+    assert file.amount is None and file.note("not_number") is None
+
+
+def test_a_quantity_may_say_what_is_counted(read):
+    rows = [[*row[:3], f"{row[3]} ta"] for row in table()]
+    file = read(csv_file([NAMES[:4], *rows]))
+    assert file.total == TOTAL and file.column("Soni")[:3] == ["1", "2", "3"]
+
+
+@pytest.mark.parametrize("make", [csv_file, lambda rows: book(Kassa=rows)])
+def test_a_date_written_once_a_day_is_the_date_of_every_sale_of_it(read, make):
+    rows, wanted = [], []
+    for i, row in enumerate(table()):
+        on = day(dt.date(2026, 11, 1 + i // 4))
+        rows.append([on if i % 4 == 0 else None, *row[1:]])
+        wanted.append(on)
+    file = read(make([NAMES, *rows]))
+    assert file.total == TOTAL
+    assert [values.date_key(cell) for cell in file.column("Sana")] == [
+        values.date_key(on) for on in wanted
+    ]
+    assert (file.note("carried")["count"], file.note("carried")["sure"]) == (30, False)
+    # Beside the day of the order, an empty day of payment means that nobody has paid.
+    rows = [[on, *row] for on, row in zip(wanted, rows, strict=True)]
+    file = read(make([["Sana", "To'langan sana", *NAMES[1:]], *rows]))
+    assert file.note("carried") is None and file.column("To'langan sana")[1] in (None, "")
+
+
+def test_one_name_written_in_several_ways_is_counted_once(read):
+    ways = ["Non", "non ", "Non", "NON", "Choy", "choy", "Choy", "Sut"]
+    rows = [[way, 1000 * (i + 1), "Aa" if i % 2 else "aA"] for i, way in enumerate(ways)]
+    file = read(csv_file([["Mahsulot", "Summa", "Kod"], *rows]))
+    source = IndexSource(file.path, 0, file.info)
+
+    def ask(operation, parameters, filters=()):
+        found = analytics.run(source, operation, parameters, list(filters))
+        checked = verification.verify(source, operation, parameters, list(filters), found)
+        assert checked["status"] == "verified"
+        return found["data"]
+
+    goods = ask("aggregate", {"group_by": [0], "measures": [{"fn": "sum", "column": 1}]})
+    assert {g["key"][0]: g["values"][0] for g in goods["groups"]} == {
+        "Non": 10000, "Choy": 18000, "Sut": 8000,
+    }  # fmt: skip
+    for asked in ("Non", "non ", "NON"):
+        only = [{"column": 0, "op": "eq", "value": asked}]
+        assert ask("summary", {"columns": [1]}, only)["columns"][0]["sum"] == 10000
+    assert file.column("Mahsulot") == ways  # the file is shown as it is
+    told = file.note("spelling")
+    assert (told["count"], told["written"], told["read"]) == (3, "non", "Non")
+    codes = ask("aggregate", {"group_by": [2], "measures": [{"fn": "count"}]})
+    assert codes["group_count"] == 2  # a code is not a name
 
 
 # --- which column, and which sheet -------------------------------------------------------------

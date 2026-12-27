@@ -39,7 +39,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
       <PageHeader
         title={data.name}
         description={data.description ?? undefined}
-        actions={<ProjectActions project={data} />}
+        menu={<ProjectActions project={data} />}
       />
       <Card>
         <UploadPanel projects={[data]} open="file" />
