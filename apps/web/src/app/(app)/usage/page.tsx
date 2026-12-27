@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/badge";
 import { Card, PageHeader, Section } from "@/components/card";
@@ -25,9 +25,8 @@ function grouped(limits: UsageLimit[], kind: UsageLimit["kind"]) {
 
 export default async function UsagePage() {
   await requireUser();
-  const [t, format, usage] = await Promise.all([
+  const [t, usage] = await Promise.all([
     getTranslations(),
-    getFormatter(),
     api<Usage>("/usage"),
   ]);
 
