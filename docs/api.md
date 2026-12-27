@@ -43,6 +43,9 @@ Every endpoint except health and the two for a Telegram code needs
 | GET `/datasets/{id}/profile` | missing values, duplicates, column statistics, quality findings |
 | POST `/datasets/{id}/cleaning/preview` | what cleaning steps would change; saves nothing |
 | POST `/datasets/{id}/cleaning` | apply previewed steps: a new dataset (201) |
+| POST `/combinations/preview` | what several files would be as one; saves nothing |
+| POST `/combinations` | make them into a new dataset (201) |
+| PUT `/datasets/{id}/day-notes` | what the owner knows of certain days |
 | GET `/datasets/{id}/versions` | cleaned datasets made from this one |
 | POST `/datasets/{id}/analysis` | calculate one analysis operation |
 | GET, PATCH, DELETE `/datasets/{id}` | one dataset |
@@ -207,6 +210,28 @@ which nothing is left are not saved. Refused with `clean_no_change`, `clean_empt
 The web app uses `POST /api/datasets/{id}/cleaning/preview` and `POST /api/datasets/{id}/cleaning`
 (same-origin only).
 
+## Combining files
+
+What it does and how it chooses: [combining](combining.md). Both calls take the same body:
+
+```json
+{ "datasets": ["…", "…"], "mode": "stack", "by_meaning": true, "once": null, "source_column": "Fayl" }
+{ "datasets": ["…", "…"], "mode": "lookup", "order": [1, 0], "keys": [2, 0], "add": [1] }
+```
+
+`datasets` are 2 to 12 files of the person; the rest may be left out, and the site chooses. `once` says whether
+rows that are in two files are kept once. `order` says which file has the sales (its place in `datasets`) and
+which is the list, `keys` the column of each that ties them (needs `order`), `add` the columns of the list to add.
+
+A preview answers `preparing` (ask again), `failed` with an `error_code`, or `ready` with a `summary`: the parts,
+the columns and how each was matched, repeated rows, names found, missing and unclear, and a few example rows.
+Saving needs `mode` and a `name`, and answers with the `dataset`, whose `combined_from` lists what it was made
+from. Refused with `combine_empty`, `combine_bad_column`, `combine_two_files`, `combine_nothing_common`,
+`combine_too_wide`, `combine_too_large`, `combine_not_ready` or `combine_busy`.
+
+The web app uses `POST /api/combinations/preview`, `POST /api/combinations` and
+`PUT /api/datasets/{id}/day-notes` (same-origin only).
+
 ## Web: GET /api/health
 
 Served by Next.js on port 3000. Liveness of the web server only.
@@ -316,7 +341,12 @@ parts are still being calculated: ask again, and what is ready comes from memory
 `measure` says what is added up: `money`, `pieces` where the file has no prices, or `count`, the rows.
 `monthly` is true for a file that has one date for each month. `rows` of a point or a bar is null where a row
 is not a sale ([why](reading-files.md#days-side-by-side)).
-Apart from that choice nothing is stored, and nothing is added to the calculation log.
+With `why: true` and a time that has as many days before it (`comparable`), the answer has `why`: the `parts`,
+`kinds`, `goods` and `places` of the change with their `effect`, the `events` beside it, and the days without a sale
+([what they mean](dashboard.md#why-it-changed)). `day_notes` are the owner's notes. `PUT /datasets/{id}/day-notes`
+replaces them all: `{ "notes": [{ "first": "2026-12-01", "last": "2026-12-10", "text": "Ta'mirlash" }] }`, at most 50.
+
+Apart from that choice and the notes nothing is stored, and nothing is added to the calculation log.
 
 ## Charts
 

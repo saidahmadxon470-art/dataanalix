@@ -20,6 +20,7 @@ from dataanalix_engine.months import month
 from app.analysis import service as analysis
 from app.dashboard import choice, derive
 from app.dashboard import columns as picking
+from app.dashboard import why as reasons
 from app.dashboard.source import ProfitSource, with_profit
 from app.db.database import Row
 from app.errors import AnalysisRejected
@@ -143,6 +144,7 @@ def make(
                       roles if isinstance(source, ProfitSource) else None])  # fmt: skip
     ask = _Asker(path, number, source, key, memory, limits, seconds)
     desk = _Desk(ask, info, roles, profit, body, dataset.get("created_at"))
+    desk.notes = dataset.get("day_notes") or []
     made = desk.make()
     used = {at for at in roles.values() if at is not None}
     return {
@@ -163,6 +165,7 @@ def make(
                                sheet_sure=clear),
         "rows": info["rows"],
         "checks": ask.counts,
+        "day_notes": desk.notes,
     } | made  # fmt: skip
 
 
@@ -211,6 +214,7 @@ class _Desk:
         self.names = [name for name, measure in wanted if measure]
         self.measures = [measure for _, measure in wanted if measure]
         self.told: list[dict] = []
+        self.notes: list[dict] = []  # what the owner wrote about certain days
 
     # --- questions -------------------------------------------------------------------------
 
@@ -279,6 +283,13 @@ class _Desk:
         if not self.selling or not any(self.roles[role] is not None for role in DIMENSIONS):
             panels += self._others(window)
         cards = self._cards(whole, early if before else None, seen)
+        if span and window and not before and window[1] == span[1]:
+            # Less time before it than was picked: the last weeks can still be explained, and the
+            # answer says which days it is about.
+            times = self._lately(*span)
+            if self.body.why and times and times[1]:
+                late, early = (self.by(product, time) for time in times)
+        comparable = bool(times and times[1])
         self._insights(whole, moved, asleep, seen, daily, window)
         return {
             "measure": "money" if self.money else "pieces" if self.pieces else "count",
@@ -290,6 +301,49 @@ class _Desk:
             "cards": cards,
             "panels": [panel for panel in panels if panel],
             "insights": self.told,
+            "comparable": comparable,
+            "why": self._why(late, early, times, daily) if self.body.why and comparable else None,
+        }
+
+    def _why(self, late, early, times, daily: derive.Daily) -> dict | None:
+        if late is None or early is None:
+            return None
+        now, past = late["totals"], early["totals"]
+        delta = (now["value"] or 0) - (past["value"] or 0)
+        count = "receipts" if now.get("receipts") and past.get("receipts") else "rows"
+        # Where a row is not a sale of its own, how many there are says nothing.
+        parts = [] if self.unfolded or not self.money else reasons.split(now, past, count)
+        goods, kinds = [], []
+        if self.roles["product"] is not None:
+            goods = reasons.changed(late["rows"], early["rows"], delta, reasons.MOST_GOODS)
+            # Only when all the goods are known does what they brought add up to the change.
+            if self.money and all(one["count"] <= len(one["rows"]) for one in (late, early)):
+                kinds = reasons.by_goods(late["rows"], early["rows"])
+        places = []
+        for role in DIMENSIONS:
+            if self.roles[role] is None:
+                continue
+            a, b = (self.by(self.roles[role], time) for time in times)
+            if a and b and max(a["count"], b["count"]) > 1:
+                rows = reasons.changed(a["rows"], b["rows"], delta, reasons.MOST_VALUES)
+                if rows:
+                    places.append({"role": role, "name": self._name(self.roles[role]),
+                                   "rows": rows})  # fmt: skip
+        # First where one branch or seller alone explains the most.
+        places.sort(key=lambda place: -abs(place["rows"][0]["effect"]))
+        shut = [0, 0] if self.monthly else reasons.closed(daily, *times)
+        return {
+            "late": _dates(times[0]),
+            "early": _dates(times[1]),
+            "value": now["value"] or 0,
+            "before": past["value"] or 0,
+            "parts": parts,
+            "kinds": kinds,
+            "goods": goods,
+            "places": places[: reasons.MOST_PLACES],
+            "events": reasons.beside(self.notes, *times, daily, self.monthly),
+            "closed": shut[0],
+            "closed_before": shut[1],
         }
 
     def _daily(self) -> tuple[derive.Daily, tuple[dt.date, dt.date] | None]:

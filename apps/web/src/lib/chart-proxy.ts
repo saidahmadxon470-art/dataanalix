@@ -11,7 +11,7 @@ const MAX_BODY = 200_000;
 export async function forwardChart(
   request: Request,
   path: string,
-  method: "POST" | "PATCH",
+  method: "POST" | "PUT" | "PATCH",
   status = 200,
 ) {
   // Only this site's own pages may act with the visitor's cookie.

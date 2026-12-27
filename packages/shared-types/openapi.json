@@ -2617,6 +2617,651 @@
         "title": "ColumnProfile",
         "type": "object"
       },
+      "CombineApply": {
+        "additionalProperties": false,
+        "properties": {
+          "add": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "Column position, from 0",
+                  "maximum": 999.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lookup: columns of the list to add",
+            "title": "Add"
+          },
+          "by_meaning": {
+            "default": true,
+            "description": "Also take for one column two that mean the same (Summa, Jami)",
+            "title": "By Meaning",
+            "type": "boolean"
+          },
+          "datasets": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Datasets",
+            "type": "array"
+          },
+          "keys": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "description": "Column position, from 0",
+                    "maximum": 999.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "description": "Column position, from 0",
+                    "maximum": 999.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lookup: the column of each by which rows are found",
+            "title": "Keys"
+          },
+          "mode": {
+            "enum": [
+              "stack",
+              "lookup"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "once": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rows that two files have: leave them in once, or as they are",
+            "title": "Once"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lookup: [sales, list], positions",
+            "title": "Order"
+          },
+          "source_column": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of a column that says which file a row is from",
+            "title": "Source Column"
+          }
+        },
+        "required": [
+          "datasets",
+          "mode",
+          "name"
+        ],
+        "title": "CombineApply",
+        "type": "object"
+      },
+      "CombineColumn": {
+        "properties": {
+          "by": {
+            "description": "Why columns were taken for one",
+            "enum": [
+              "name",
+              "meaning"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "mixed": {
+            "description": "Numbers in one file and words in another",
+            "title": "Mixed",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "names": {
+            "description": "What each file calls it; null: it has none",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "by",
+          "mixed",
+          "names"
+        ],
+        "title": "CombineColumn",
+        "type": "object"
+      },
+      "CombineFileColumn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "CombineFileColumn",
+        "type": "object"
+      },
+      "CombineFound": {
+        "properties": {
+          "empty": {
+            "title": "Empty",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "missing_count": {
+            "title": "Missing Count",
+            "type": "integer"
+          },
+          "missing_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Names",
+            "type": "array"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "unclear_count": {
+            "title": "Unclear Count",
+            "type": "integer"
+          },
+          "unclear_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unclear Names",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "empty",
+          "missing",
+          "missing_names",
+          "missing_count",
+          "unclear_names",
+          "unclear_count"
+        ],
+        "title": "CombineFound",
+        "type": "object"
+      },
+      "CombinePart": {
+        "properties": {
+          "first": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "sheet",
+          "rows"
+        ],
+        "title": "CombinePart",
+        "type": "object"
+      },
+      "CombinePreview": {
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "preparing",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombineSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CombinePreview",
+        "type": "object"
+      },
+      "CombineRepeated": {
+        "properties": {
+          "dropped": {
+            "title": "Dropped",
+            "type": "integer"
+          },
+          "likely": {
+            "description": "So many that it must be the same sales twice",
+            "title": "Likely",
+            "type": "boolean"
+          },
+          "rows": {
+            "description": "Rows that a file before had too",
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "likely",
+          "dropped"
+        ],
+        "title": "CombineRepeated",
+        "type": "object"
+      },
+      "CombineRequest": {
+        "additionalProperties": false,
+        "description": "What to make one file from, and how. What is left out the server decides, and says.",
+        "properties": {
+          "add": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "Column position, from 0",
+                  "maximum": 999.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lookup: columns of the list to add",
+            "title": "Add"
+          },
+          "by_meaning": {
+            "default": true,
+            "description": "Also take for one column two that mean the same (Summa, Jami)",
+            "title": "By Meaning",
+            "type": "boolean"
+          },
+          "datasets": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Datasets",
+            "type": "array"
+          },
+          "keys": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "description": "Column position, from 0",
+                    "maximum": 999.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "description": "Column position, from 0",
+                    "maximum": 999.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lookup: the column of each by which rows are found",
+            "title": "Keys"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stack",
+                  "lookup"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "stack: rows one under another. lookup: columns of the second file, by a name",
+            "title": "Mode"
+          },
+          "once": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rows that two files have: leave them in once, or as they are",
+            "title": "Once"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lookup: [sales, list], positions",
+            "title": "Order"
+          },
+          "source_column": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of a column that says which file a row is from",
+            "title": "Source Column"
+          }
+        },
+        "required": [
+          "datasets"
+        ],
+        "title": "CombineRequest",
+        "type": "object"
+      },
+      "CombineResult": {
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/Dataset"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CombineSummary"
+          }
+        },
+        "required": [
+          "dataset",
+          "summary"
+        ],
+        "title": "CombineResult",
+        "type": "object"
+      },
+      "CombineSummary": {
+        "properties": {
+          "add": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add"
+          },
+          "alike": {
+            "description": "False: the files have little in common",
+            "title": "Alike",
+            "type": "boolean"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/CombineColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "examples": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "files": {
+            "description": "The columns of each file, as sent",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/CombineFileColumn"
+              },
+              "type": "array"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "found": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombineFound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keys"
+          },
+          "mode": {
+            "enum": [
+              "stack",
+              "lookup"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "order": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Order",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/CombinePart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "repeated": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombineRepeated"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "parts",
+          "order",
+          "files",
+          "columns",
+          "alike",
+          "rows",
+          "names",
+          "examples"
+        ],
+        "title": "CombineSummary",
+        "type": "object"
+      },
       "CompareRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3424,6 +4069,12 @@
             "title": "Columns",
             "type": "array"
           },
+          "comparable": {
+            "default": false,
+            "description": "There is as much time before to compare",
+            "title": "Comparable",
+            "type": "boolean"
+          },
           "complete": {
             "default": false,
             "description": "False: ask again for what is still missing",
@@ -3434,6 +4085,14 @@
             "format": "uuid",
             "title": "Dataset Id",
             "type": "string"
+          },
+          "day_notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DayNote"
+            },
+            "title": "Day Notes",
+            "type": "array"
           },
           "error_code": {
             "anyOf": [
@@ -3569,6 +4228,16 @@
             },
             "title": "Unsure",
             "type": "array"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardWhy"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "window": {
             "anyOf": [
@@ -4224,6 +4893,12 @@
               }
             ],
             "title": "Sheet"
+          },
+          "why": {
+            "default": false,
+            "description": "Also split the change since the time before",
+            "title": "Why",
+            "type": "boolean"
           }
         },
         "title": "DashboardRequest",
@@ -4375,6 +5050,83 @@
         "title": "DashboardSheet",
         "type": "object"
       },
+      "DashboardWhy": {
+        "properties": {
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "closed": {
+            "description": "Days without a sale, now and in the time before",
+            "title": "Closed",
+            "type": "integer"
+          },
+          "closed_before": {
+            "title": "Closed Before",
+            "type": "integer"
+          },
+          "early": {
+            "$ref": "#/components/schemas/DashboardDates"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/WhyEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "goods": {
+            "items": {
+              "$ref": "#/components/schemas/WhyRow"
+            },
+            "title": "Goods",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/WhyPart"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "late": {
+            "$ref": "#/components/schemas/DashboardDates"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/WhyPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/WhyPlace"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "late",
+          "early",
+          "value",
+          "before",
+          "parts",
+          "kinds",
+          "goods",
+          "places",
+          "events",
+          "closed",
+          "closed_before"
+        ],
+        "title": "DashboardWhy",
+        "type": "object"
+      },
       "DataProfile": {
         "description": "While `status` is not `ready`, only it and `error_code` are meaningful.",
         "properties": {
@@ -4439,6 +5191,20 @@
               }
             ],
             "title": "Column Names"
+          },
+          "combined_from": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Source"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Combined From"
           },
           "content_sha256": {
             "anyOf": [
@@ -4712,6 +5478,20 @@
             ],
             "title": "Column Names"
           },
+          "combined_from": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Source"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Combined From"
+          },
           "content_sha256": {
             "anyOf": [
               {
@@ -4949,6 +5729,53 @@
           "max"
         ],
         "title": "DateStats",
+        "type": "object"
+      },
+      "DayNote": {
+        "additionalProperties": false,
+        "description": "What the owner knows of some days and no file tells: repairs, a sale, a new shop near.",
+        "properties": {
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "text"
+        ],
+        "title": "DayNote",
+        "type": "object"
+      },
+      "DayNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/DayNote"
+            },
+            "maxItems": 50,
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "notes"
+        ],
+        "title": "DayNotes",
         "type": "object"
       },
       "Decision": {
@@ -10318,6 +11145,26 @@
         "title": "SheetProfile",
         "type": "object"
       },
+      "Source": {
+        "description": "A file that another was made from, as it was called then. It may be deleted since.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Source",
+        "type": "object"
+      },
       "SourceIn": {
         "additionalProperties": false,
         "properties": {
@@ -11423,6 +12270,206 @@
           "outcome"
         ],
         "title": "VerificationCheck",
+        "type": "object"
+      },
+      "WhyEvent": {
+        "description": "What went on in these days. Not a cause: only the two figures beside each other.",
+        "properties": {
+          "about": {
+            "description": "By the moon, and not announced yet",
+            "title": "About",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "days_before": {
+            "title": "Days Before",
+            "type": "integer"
+          },
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "inside": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a day brought during it, and on other days",
+            "title": "Inside"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "outside": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "code",
+          "first",
+          "last",
+          "about",
+          "days",
+          "days_before",
+          "inside",
+          "outside"
+        ],
+        "title": "WhyEvent",
+        "type": "object"
+      },
+      "WhyPart": {
+        "description": "A part of the change, in what is added up. The parts of one list add up to all of it.",
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "code": {
+            "enum": [
+              "receipts",
+              "rows",
+              "average",
+              "price",
+              "pieces",
+              "new",
+              "gone",
+              "other"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "number"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "code",
+          "effect"
+        ],
+        "title": "WhyPart",
+        "type": "object"
+      },
+      "WhyPlace": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/WhyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "role",
+          "name",
+          "rows"
+        ],
+        "title": "WhyPlace",
+        "type": "object"
+      },
+      "WhyRow": {
+        "properties": {
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "number"
+          },
+          "is_gone": {
+            "title": "Is Gone",
+            "type": "boolean"
+          },
+          "is_new": {
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "before",
+          "effect",
+          "is_new",
+          "is_gone"
+        ],
+        "title": "WhyRow",
         "type": "object"
       },
       "Workspace": {
@@ -13314,6 +14361,160 @@
         ]
       }
     },
+    "/api/v1/combinations": {
+      "post": {
+        "description": "Saves it as a new file in the project of the first. The files it is from stay as they are.",
+        "operationId": "saveCombination",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CombineApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombineResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Combination",
+        "tags": [
+          "combining"
+        ]
+      }
+    },
+    "/api/v1/combinations/preview": {
+      "post": {
+        "description": "What these files would be as one. Nothing is saved. Ask again while `preparing`.",
+        "operationId": "previewCombination",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CombineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombinePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Combination",
+        "tags": [
+          "combining"
+        ]
+      }
+    },
     "/api/v1/conversations": {
       "get": {
         "operationId": "listConversations",
@@ -15112,6 +16313,95 @@
           }
         ],
         "summary": "Dataset Dashboard",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/day-notes": {
+      "put": {
+        "description": "What the owner knows of certain days, all of it at once: what is not sent is forgotten.",
+        "operationId": "keepDayNotes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayNotes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Keep Day Notes",
         "tags": [
           "dashboard"
         ]

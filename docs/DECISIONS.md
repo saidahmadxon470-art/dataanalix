@@ -8,6 +8,41 @@ when that is justified. Nothing from a future phase is built without the owner's
 Status: **proposed** (waits for the owner), **approved**, **done**, **rejected**. A
 recommendation to reject stays proposed until the owner agrees.
 
+## 2026-12-28, several files in one, and why sales changed
+
+The owner was told two things that an analyst does and the site did not: put separate files together, and
+name reasons that are not in the file. They asked for both. They also said what this is: a site for data
+analytics, not a rival of a shop program such as BILLZ. It is compared with Excel, Power BI, ChatGPT and Julius.
+
+Decisions:
+
+- **[Combining](combining.md) shows before it saves.** The site chooses rows or columns, and says what it joined by
+  meaning, which rows are in two files and which names were not found. The old files stay.
+- **A look-up never makes more rows.** In Excel and SQL a list that names a thing twice doubles its sales in
+  silence. Here such a name gets nothing and is named.
+- **[Why it changed](dashboard.md#why-it-changed) is arithmetic.** The parts add up to the change. No model guesses.
+- **Reasons outside the file are only set beside it.** The calendar and the owner's notes, with what a day sold then
+  and otherwise. The page says that this proves no cause, because it does not.
+- No weather, news or prices of others: each needs an outside service, and would sound like a reason by chance.
+
+| Weakness | Consequence | Recommendation | Status |
+| --- | --- | --- | --- |
+| Both tried on invented files only | Real names are spelt in more ways than was thought of | The files of the first owners | First of all, proposed |
+| Names must be the same but for capitals, spaces and apostrophes | "Coca-Cola 1L" does not find "Coca Cola 1 l" | The second idea below | proposed |
+| The dates of the hayits end with 2027, and those of 2027 can move by a day | From 2028 Ramazon and the hayits are not shown | One line in `calendar.py` each year | Later, small, proposed |
+| The report does not have the reasons yet | They are read on the desk only | The first idea below | proposed |
+
+| Idea | User value | Complexity | Business potential | Recommendation | Status |
+| --- | --- | --- | --- | --- | --- |
+| "Why it changed" with the notes in the report (page, PDF, Excel) | High: what a boss asks first | Middle: the parts are there | An analyst can send it as it is | Next | proposed |
+| "Did you mean?" for names that nearly match when a list is added | High for real files | Middle; the person must confirm each | Fewer empty costs, so more profits shown | Next | proposed |
+| Next month's file added to the same combined file with one press | High every month | Middle | A reason to come back | Later | proposed |
+| AI that names the cause of a fall | It would look clever | Low | It would invent reasons | Reject | proposed |
+
+What sets the site apart (the code calculates and a second way checks it, an answer without a question, three
+languages, no invented values) is there today, and is tested. That people want it is not proven: it takes 5 to 10
+of them with their own files.
+
 ## 2026-12-27, empty cells, and whether anybody wants this
 
 The owner asked whether the site also cleans null values as an analyst does, and if not, to add it. It could

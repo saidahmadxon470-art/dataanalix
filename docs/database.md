@@ -44,7 +44,9 @@ RLS is on for all tables (the reports table and its private `reports` bucket are
 is first previewed, from its first sheet. `owner_id` is set by a trigger from the
 workspace, so it cannot be chosen by anyone. `desk_choice` is what the owner set right on the desk
 (the sheet, and the column of each role with its name): the API writes it after checking that the columns can
-be used that way.
+be used that way. `day_notes`, what the owner wrote about certain days, is written the same way.
+`combined_from` (id and name of each file that a [combined](combining.md) one was made from) is set once, when it is
+made. It is text and not a key: the new file stays when one of them is deleted.
 
 ## Roles
 

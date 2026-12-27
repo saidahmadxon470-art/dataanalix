@@ -42,7 +42,7 @@ export function FileList({ files }: { files: Dataset[] }) {
           <Row
             key={file.id}
             href={`/datasets/${file.id}`}
-            icon={file.parent_id ? "broom" : "table"}
+            icon={file.parent_id ? "broom" : file.combined_from ? "copy" : "table"}
             title={file.name}
             note={
               file.parent_name
@@ -56,6 +56,11 @@ export function FileList({ files }: { files: Dataset[] }) {
                 {file.parent_id && (
                   <span className="max-sm:hidden">
                     <Badge tone="brand">{t("cleaned")}</Badge>
+                  </span>
+                )}
+                {file.combined_from && (
+                  <span className="max-sm:hidden">
+                    <Badge tone="brand">{t("combined")}</Badge>
                   </span>
                 )}
                 {file.status !== "ready" && (

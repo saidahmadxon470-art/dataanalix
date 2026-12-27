@@ -16,6 +16,10 @@ The shop in the pictures is invented.
   `52 000,00 so'm`, a sheet for each month ([how](docs/reading-files.md)).
 - **[The desk](docs/dashboard.md)**: sales, profit, growing or falling, the best goods, goods sold at a loss,
   goods that stopped selling, the best day of the week, the week to come. Without AI, for every file.
+- **[Why it changed](docs/dashboard.md#why-it-changed)**: a fall or a rise split into receipts, prices, pieces and
+  goods, with the holidays and the owner's own notes about those days beside it.
+- **[Several files in one](docs/combining.md)**: months under one another, or the costs of a price list added to the
+  sales. Repeated rows and names that were not found are told before anything is saved.
 - **[AI assistant](docs/analyst.md)**: a question in the person's own words. The model only plans and words;
   our engine calculates, a second calculation checks it, and one line says what was counted. It needs a
   provider: [several models in turn](docs/ai.md), also open ones and free ones

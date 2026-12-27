@@ -322,6 +322,46 @@ export interface paths {
         patch: operations["updateChart"];
         trace?: never;
     };
+    "/api/v1/combinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Combination
+         * @description Saves it as a new file in the project of the first. The files it is from stay as they are.
+         */
+        post: operations["saveCombination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/combinations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Combination
+         * @description What these files would be as one. Nothing is saved. Ask again while `preparing`.
+         */
+        post: operations["previewCombination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations": {
         parameters: {
             query?: never;
@@ -568,6 +608,26 @@ export interface paths {
          *     while `preparing`, and while `complete` is false.
          */
         post: operations["datasetDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/day-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep Day Notes
+         * @description What the owner knows of certain days, all of it at once: what is not sent is forgotten.
+         */
+        put: operations["keepDayNotes"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2380,6 +2440,226 @@ export interface components {
             /** Unique */
             unique: number;
         };
+        /** CombineApply */
+        CombineApply: {
+            /**
+             * Add
+             * @description lookup: columns of the list to add
+             */
+            add?: number[] | null;
+            /**
+             * By Meaning
+             * @description Also take for one column two that mean the same (Summa, Jami)
+             * @default true
+             */
+            by_meaning: boolean;
+            /** Datasets */
+            datasets: string[];
+            /**
+             * Keys
+             * @description lookup: the column of each by which rows are found
+             */
+            keys?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "stack" | "lookup";
+            /** Name */
+            name: string;
+            /**
+             * Once
+             * @description Rows that two files have: leave them in once, or as they are
+             */
+            once?: boolean | null;
+            /**
+             * Order
+             * @description lookup: [sales, list], positions
+             */
+            order?: number[] | null;
+            /**
+             * Source Column
+             * @description Name of a column that says which file a row is from
+             */
+            source_column?: string | null;
+        };
+        /** CombineColumn */
+        CombineColumn: {
+            /**
+             * By
+             * @description Why columns were taken for one
+             * @enum {string}
+             */
+            by: "name" | "meaning";
+            /**
+             * Mixed
+             * @description Numbers in one file and words in another
+             */
+            mixed: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Names
+             * @description What each file calls it; null: it has none
+             */
+            names: (string | null)[];
+            /** Type */
+            type: string;
+        };
+        /** CombineFileColumn */
+        CombineFileColumn: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
+        /** CombineFound */
+        CombineFound: {
+            /** Empty */
+            empty: number;
+            /** Missing */
+            missing: number;
+            /** Missing Count */
+            missing_count: number;
+            /** Missing Names */
+            missing_names: string[];
+            /** Rows */
+            rows: number;
+            /** Unclear Count */
+            unclear_count: number;
+            /** Unclear Names */
+            unclear_names: string[];
+        };
+        /** CombinePart */
+        CombinePart: {
+            /** First */
+            first?: string | null;
+            /** Last */
+            last?: string | null;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Sheet */
+            sheet: string;
+        };
+        /** CombinePreview */
+        CombinePreview: {
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "preparing" | "failed";
+            summary?: components["schemas"]["CombineSummary"] | null;
+        };
+        /** CombineRepeated */
+        CombineRepeated: {
+            /** Dropped */
+            dropped: number;
+            /**
+             * Likely
+             * @description So many that it must be the same sales twice
+             */
+            likely: boolean;
+            /**
+             * Rows
+             * @description Rows that a file before had too
+             */
+            rows: number;
+        };
+        /**
+         * CombineRequest
+         * @description What to make one file from, and how. What is left out the server decides, and says.
+         */
+        CombineRequest: {
+            /**
+             * Add
+             * @description lookup: columns of the list to add
+             */
+            add?: number[] | null;
+            /**
+             * By Meaning
+             * @description Also take for one column two that mean the same (Summa, Jami)
+             * @default true
+             */
+            by_meaning: boolean;
+            /** Datasets */
+            datasets: string[];
+            /**
+             * Keys
+             * @description lookup: the column of each by which rows are found
+             */
+            keys?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Mode
+             * @description stack: rows one under another. lookup: columns of the second file, by a name
+             */
+            mode?: ("stack" | "lookup") | null;
+            /**
+             * Once
+             * @description Rows that two files have: leave them in once, or as they are
+             */
+            once?: boolean | null;
+            /**
+             * Order
+             * @description lookup: [sales, list], positions
+             */
+            order?: number[] | null;
+            /**
+             * Source Column
+             * @description Name of a column that says which file a row is from
+             */
+            source_column?: string | null;
+        };
+        /** CombineResult */
+        CombineResult: {
+            dataset: components["schemas"]["Dataset"];
+            summary: components["schemas"]["CombineSummary"];
+        };
+        /** CombineSummary */
+        CombineSummary: {
+            /** Add */
+            add?: number[] | null;
+            /**
+             * Alike
+             * @description False: the files have little in common
+             */
+            alike: boolean;
+            /** Columns */
+            columns: components["schemas"]["CombineColumn"][];
+            /** Examples */
+            examples: (string | null)[][];
+            /**
+             * Files
+             * @description The columns of each file, as sent
+             */
+            files: components["schemas"]["CombineFileColumn"][][];
+            found?: components["schemas"]["CombineFound"] | null;
+            /** Keys */
+            keys?: number[] | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "stack" | "lookup";
+            /** Names */
+            names: string[];
+            /** Order */
+            order: number[];
+            /** Parts */
+            parts: components["schemas"]["CombinePart"][];
+            repeated?: components["schemas"]["CombineRepeated"] | null;
+            /** Rows */
+            rows: number;
+        };
         /** CompareRequest */
         CompareRequest: {
             /**
@@ -2734,6 +3014,12 @@ export interface components {
              */
             columns: components["schemas"]["DashboardColumn"][];
             /**
+             * Comparable
+             * @description There is as much time before to compare
+             * @default false
+             */
+            comparable: boolean;
+            /**
              * Complete
              * @description False: ask again for what is still missing
              * @default false
@@ -2744,6 +3030,11 @@ export interface components {
              * Format: uuid
              */
             dataset_id: string;
+            /**
+             * Day Notes
+             * @default []
+             */
+            day_notes: components["schemas"]["DayNote"][];
             /** Error Code */
             error_code?: string | null;
             /**
@@ -2792,6 +3083,7 @@ export interface components {
              * @default []
              */
             unsure: string[];
+            why?: components["schemas"]["DashboardWhy"] | null;
             window?: components["schemas"]["DashboardDates"] | null;
         };
         /**
@@ -2980,6 +3272,12 @@ export interface components {
             remember?: boolean | null;
             /** Sheet */
             sheet?: number | null;
+            /**
+             * Why
+             * @description Also split the change since the time before
+             * @default false
+             */
+            why: boolean;
         };
         /**
          * DashboardRow
@@ -3016,6 +3314,32 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DashboardWhy */
+        DashboardWhy: {
+            /** Before */
+            before: number;
+            /**
+             * Closed
+             * @description Days without a sale, now and in the time before
+             */
+            closed: number;
+            /** Closed Before */
+            closed_before: number;
+            early: components["schemas"]["DashboardDates"];
+            /** Events */
+            events: components["schemas"]["WhyEvent"][];
+            /** Goods */
+            goods: components["schemas"]["WhyRow"][];
+            /** Kinds */
+            kinds: components["schemas"]["WhyPart"][];
+            late: components["schemas"]["DashboardDates"];
+            /** Parts */
+            parts: components["schemas"]["WhyPart"][];
+            /** Places */
+            places: components["schemas"]["WhyPlace"][];
+            /** Value */
+            value: number;
+        };
         /**
          * DataProfile
          * @description While `status` is not `ready`, only it and `error_code` are meaningful.
@@ -3040,6 +3364,8 @@ export interface components {
             column_count: number | null;
             /** Column Names */
             column_names: string[] | null;
+            /** Combined From */
+            combined_from?: components["schemas"]["Source"][] | null;
             /** Content Sha256 */
             content_sha256: string | null;
             /**
@@ -3142,6 +3468,8 @@ export interface components {
             column_count: number | null;
             /** Column Names */
             column_names: string[] | null;
+            /** Combined From */
+            combined_from?: components["schemas"]["Source"][] | null;
             /** Content Sha256 */
             content_sha256: string | null;
             /**
@@ -3221,6 +3549,29 @@ export interface components {
             max: string;
             /** Min */
             min: string;
+        };
+        /**
+         * DayNote
+         * @description What the owner knows of some days and no file tells: repairs, a sale, a new shop near.
+         */
+        DayNote: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Text */
+            text: string;
+        };
+        /** DayNotes */
+        DayNotes: {
+            /** Notes */
+            notes: components["schemas"]["DayNote"][];
         };
         /** Decision */
         Decision: {
@@ -5410,6 +5761,19 @@ export interface components {
             /** Text Bytes */
             text_bytes: number;
         };
+        /**
+         * Source
+         * @description A file that another was made from, as it was called then. It may be deleted since.
+         */
+        Source: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** SourceIn */
         SourceIn: {
             /** Author */
@@ -5850,6 +6214,83 @@ export interface components {
              * @enum {string}
              */
             outcome: "passed" | "failed" | "skipped";
+        };
+        /**
+         * WhyEvent
+         * @description What went on in these days. Not a cause: only the two figures beside each other.
+         */
+        WhyEvent: {
+            /**
+             * About
+             * @description By the moon, and not announced yet
+             */
+            about: boolean;
+            /** Code */
+            code: string;
+            /** Days */
+            days: number;
+            /** Days Before */
+            days_before: number;
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Inside
+             * @description What a day brought during it, and on other days
+             */
+            inside: number | null;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Outside */
+            outside: number | null;
+            /** Text */
+            text?: string | null;
+        };
+        /**
+         * WhyPart
+         * @description A part of the change, in what is added up. The parts of one list add up to all of it.
+         */
+        WhyPart: {
+            /** Before */
+            before?: number | null;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "receipts" | "rows" | "average" | "price" | "pieces" | "new" | "gone" | "other";
+            /** Effect */
+            effect: number;
+            /** Value */
+            value?: number | null;
+        };
+        /** WhyPlace */
+        WhyPlace: {
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Rows */
+            rows: components["schemas"]["WhyRow"][];
+        };
+        /** WhyRow */
+        WhyRow: {
+            /** Before */
+            before: number;
+            /** Effect */
+            effect: number;
+            /** Is Gone */
+            is_gone: boolean;
+            /** Is New */
+            is_new: boolean;
+            /** Label */
+            label: string | null;
+            /** Value */
+            value: number;
         };
         /** Workspace */
         Workspace: {
@@ -7023,6 +7464,126 @@ export interface operations {
             };
         };
     };
+    saveCombination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombineApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombineResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    previewCombination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombinePreview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     listConversations: {
         parameters: {
             query?: {
@@ -8082,6 +8643,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    keepDayNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayNotes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayNotes"];
                 };
             };
             /** @description Unauthorized */

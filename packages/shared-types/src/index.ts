@@ -104,3 +104,12 @@ export type DashboardPoint = Schemas["DashboardPoint"];
 export type DashboardRow = Schemas["DashboardRow"];
 export type DashboardInsight = Schemas["DashboardInsight"];
 export type DashboardRoles = Schemas["DashboardColumns"];
+export type DashboardWhy = Schemas["DashboardWhy"];
+export type WhyEvent = Schemas["WhyEvent"];
+export type WhyPart = Schemas["WhyPart"];
+export type WhyRow = Schemas["WhyRow"];
+export type DayNote = Schemas["DayNote"];
+
+export type CombineRequest = Schemas["CombineRequest"];
+export type CombinePreview = Schemas["CombinePreview"];
+export type CombineSummary = Schemas["CombineSummary"];

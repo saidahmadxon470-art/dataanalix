@@ -25,6 +25,13 @@ class DatasetUpdate(Patch):
     description: Description | None = None
 
 
+class Source(BaseModel):
+    """A file that another was made from, as it was called then. It may be deleted since."""
+
+    id: UUID
+    name: str
+
+
 class Dataset(BaseModel):
     id: UUID
     workspace_id: UUID
@@ -33,6 +40,7 @@ class Dataset(BaseModel):
     description: str | None
     owner_id: UUID
     parent_id: UUID | None = None  # set for a cleaned version
+    combined_from: list[Source] | None = None  # set for a file made from several
     source_format: Literal["csv", "xlsx"]
     original_filename: str | None
     size_bytes: int | None

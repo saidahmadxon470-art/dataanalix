@@ -1,8 +1,8 @@
 import datetime as dt
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.schemas.common import Input
 from app.schemas.preview import ReadingNote
@@ -46,6 +46,8 @@ class DashboardRequest(Input):
         description="true: keep this sheet and these columns for the file, for its reports and the"
         " assistant too. false: forget what was kept",
     )
+
+    why: bool = Field(default=False, description="Also split the change since the time before")
 
     @model_validator(mode="after")
     def _one_time(self):
@@ -132,6 +134,76 @@ class DashboardInsight(BaseModel):
     facts: dict
 
 
+class DayNote(Input):
+    """What the owner knows of some days and no file tells: repairs, a sale, a new shop near."""
+
+    first: dt.date
+    last: dt.date
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+    @model_validator(mode="after")
+    def _in_order(self):
+        if self.first > self.last:
+            raise ValueError("first is after last")
+        return self
+
+
+class DayNotes(Input):
+    notes: list[DayNote] = Field(max_length=50)
+
+
+class WhyPart(BaseModel):
+    """A part of the change, in what is added up. The parts of one list add up to all of it."""
+
+    code: Literal["receipts", "rows", "average", "price", "pieces", "new", "gone", "other"]
+    effect: float
+    value: float | None = None  # how many, or how large one was
+    before: float | None = None
+
+
+class WhyRow(BaseModel):
+    label: str | None
+    value: float
+    before: float
+    effect: float
+    is_new: bool
+    is_gone: bool
+
+
+class WhyPlace(BaseModel):
+    role: str
+    name: str
+    rows: list[WhyRow]
+
+
+class WhyEvent(BaseModel):
+    """What went on in these days. Not a cause: only the two figures beside each other."""
+
+    code: str
+    text: str | None = None  # the owner's own words
+    first: dt.date
+    last: dt.date
+    about: bool = Field(description="By the moon, and not announced yet")
+    days: int
+    days_before: int
+    inside: float | None = Field(description="What a day brought during it, and on other days")
+    outside: float | None
+
+
+class DashboardWhy(BaseModel):
+    late: DashboardDates
+    early: DashboardDates
+    value: float
+    before: float
+    parts: list[WhyPart]
+    kinds: list[WhyPart]
+    goods: list[WhyRow]
+    places: list[WhyPlace]
+    events: list[WhyEvent]
+    closed: int = Field(description="Days without a sale, now and in the time before")
+    closed_before: int
+
+
 class DashboardChecks(BaseModel):
     """How many of the questions behind the page the independent verifier agreed with."""
 
@@ -164,3 +236,6 @@ class Dashboard(BaseModel):
     panels: list[DashboardPanel] = []
     insights: list[DashboardInsight] = []
     checks: DashboardChecks | None = None
+    comparable: bool = Field(default=False, description="There is as much time before to compare")
+    why: DashboardWhy | None = None
+    day_notes: list[DayNote] = []

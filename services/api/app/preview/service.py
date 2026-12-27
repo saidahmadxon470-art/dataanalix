@@ -37,8 +37,9 @@ def builder(database: Database, principal: Principal, token: str, storage: Stora
                 raise SourceUnavailable(str(exc)) from exc
             if digest != dataset["content_sha256"]:
                 raise SourceUnavailable("The stored file does not match its checksum.")
-            # A cleaned copy was written by us, in the standard form already.
-            standard, sent = dataset["parent_id"] is not None, dataset.get("created_at")
+            # A cleaned or combined file was written by us, in the standard form already.
+            standard = dataset["parent_id"] is not None or bool(dataset.get("combined_from"))
+            sent = dataset.get("created_at")
             meta = index.build(
                 source, dataset["source_format"], target, standard=standard,
                 name=dataset.get("original_filename") or "", sent=sent and sent.date(),

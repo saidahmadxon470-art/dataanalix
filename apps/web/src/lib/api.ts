@@ -6,7 +6,7 @@ import { apiUrl } from "@/lib/env";
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
 
 type Options = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   /** Of someone else than the signed-in user; null while nobody has signed in yet. */
   token?: string | null;

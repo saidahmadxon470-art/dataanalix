@@ -101,6 +101,26 @@ class CleanRejected(AppError):
         super().__init__(message)
 
 
+# Why files could not be made into one. The web app has a message for each code.
+_COMBINING: dict[str, tuple[int, str]] = {
+    "combine_empty": (422, "One of the files has no rows."),
+    "combine_bad_column": (422, "A file has no such column."),
+    "combine_two_files": (422, "Columns can be looked up between two files only."),
+    "combine_nothing_common": (422, "The files have no names in common."),
+    "combine_too_wide": (422, "The new file would have too many columns."),
+    "combine_too_large": (413, "The new file is larger than the allowed size."),
+    "combine_not_ready": (409, "Look at the files again before saving."),
+    "combine_busy": (503, "Too many files are being combined. Try again shortly."),
+}
+
+
+class CombineRejected(AppError):
+    def __init__(self, code: str):
+        self.code = code
+        self.status_code, message = _COMBINING[code]
+        super().__init__(message)
+
+
 # Why an analysis could not be run. Most are returned as a failed result, not as an HTTP
 # error. The web app has a message for each code.
 _ANALYSIS: dict[str, tuple[int, str]] = {

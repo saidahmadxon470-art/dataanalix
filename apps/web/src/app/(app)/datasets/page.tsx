@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
+import { buttonClass } from "@/components/button";
 import { Card, PageHeader, Section } from "@/components/card";
 import { FileList } from "@/components/cards";
 import { ListFilters, Pager } from "@/components/list-tools";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Fold } from "@/components/ui";
+import { Icon } from "@/components/icons";
 import { UploadPanel } from "@/components/upload-panel";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
@@ -64,7 +67,17 @@ export default async function DatasetsPage({ searchParams }: PageProps<"/dataset
       ) : datasets.data.items.length === 0 && !filtered ? (
         <EmptyState icon="table" title={t("datasets.emptyTitle")} body={t("datasets.emptyBody")} />
       ) : (
-        <Section title={t("datasets.yours")}>
+        <Section
+          title={t("datasets.yours")}
+          action={
+            (datasets.data.total ?? 0) > 1 && (
+              <Link href="/datasets/combine" className={buttonClass("secondary")}>
+                <Icon name="copy" className="size-5" />
+                {t("datasets.combine")}
+              </Link>
+            )
+          }
+        >
           {(active || (datasets.data.total ?? 0) > FEW) && (
             <Fold label={t("datasets.filters")} open={active}>
               <ListFilters

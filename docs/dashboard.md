@@ -32,6 +32,33 @@ kinds of rows.
 A question typed on the desk is about the sheet that the desk shows, and the ready questions under the box
 are those that the file has the columns for.
 
+## Why it changed
+
+A button under the main figure asks "Why less?", "Why more?" or "What changed?". The time that was picked is
+set beside as many days before it. For the whole file, or when it has too few days before the time that was
+picked, the last weeks are set beside those before them; the answer says which days it is about. The answer has two halves that are never mixed (`dashboard/why.py`).
+
+**From the file, by arithmetic.** Each list splits the same change, and the first two add up to it exactly:
+
+| List | Parts |
+| --- | --- |
+| Fewer purchases, or smaller ones? | The number of receipts (or sales), and the average one |
+| Prices, quantities or goods? | Goods sold in both times: dearer or cheaper, and more or fewer pieces. New goods, and goods that no longer sell |
+| Which goods, branches, sellers … | What each brought more or less, the largest first, and a few that went the other way |
+
+**What no file tells.** Beside it stands what went on in those days:
+
+- Uzbekistan's calendar (`dashboard/calendar.py`): the public holidays with the days of buying before them,
+  Ramazon and the two hayits. Those follow the moon: 2024 to 2026 as announced, 2027 marked as approximate,
+  and no later year is known.
+- Days without a single sale, in this time and in the one before.
+- **What the owner writes**: repairs, a promotion, a new shop next door. A note has a first and a last day and
+  is kept with the file (`datasets.day_notes`, at most 50). A cleaned copy and a combined file take the notes along.
+
+Where a holiday or a note covers at least three days, and as many are left outside it, the page also says what
+a day sold inside and outside. It never says that one caused the other, and a line under it says that it does not
+prove it. Weather, prices of others and the news are not looked up.
+
 ## How it is made
 
 1. The columns that matter are found by what stands in them and what they are called
@@ -54,7 +81,7 @@ desk says how many there are, and then shows no percentage of the sales and no c
 two sums are not about the same sales. The AI assistant answers questions with
 [the same column](analyst.md#profit).
 
-Nothing is stored. Answers are kept in the server's memory for a while, by the content of the file.
+Apart from the choice of columns and the notes, nothing is stored. Answers are kept in the server's memory for a while, by the content of the file.
 
 ## The rules
 
@@ -88,6 +115,6 @@ months they are about: "November 2026, compared with October 2026".
 
 ## Tests
 
-`services/api/tests/test_dashboard_units.py` (the columns, the rules, the profit),
+`services/api/tests/test_dashboard_units.py` (the columns, the rules, the profit), `tests/test_why.py` (why it changed),
 `tests/integration/test_dashboard_api.py` (whole files, a file of somebody else),
-`apps/web/tests/desk*.test.tsx` and `apps/web/e2e/workspace.e2e.ts` (the page).
+`apps/web/tests/desk*.test.tsx`, `apps/web/tests/why.test.tsx` and `apps/web/e2e/workspace.e2e.ts` (the page).

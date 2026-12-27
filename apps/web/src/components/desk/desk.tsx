@@ -31,6 +31,7 @@ import { ListPane, Segments } from "./panels";
 import { ShareButton } from "./share-button";
 import { OnDesk } from "./sheet";
 import { Trend } from "./trend";
+import { wayOf, Why } from "./why";
 import { useDeskWords, type DeskWords } from "./words";
 
 type Props = {
@@ -64,6 +65,7 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
   const [desk, setDesk] = useState(first);
   const [problem, setProblem] = useState<ErrorKey | null>(refused);
   const [busy, setBusy] = useState(!ready(first) && !refused && first?.status !== "failed");
+  const [explained, setExplained] = useState(false);
   const answered = useRef(!busy);
 
   useEffect(() => {
@@ -183,6 +185,23 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
       onPick={panel.column != null && !canned ? (label) => pick(panel.column, label) : undefined}
     />
   );
+  const main = desk.cards[0];
+  const ask =
+    desk.comparable && !canned && !explained ? (
+      <button type="button" className={buttonClass("secondary")} onClick={() => setExplained(true)}>
+        <Icon name="help" className="size-5" />
+        {t(`why.ask_${main?.before == null ? "changed" : wayOf(main.value, main.before)}`)}
+      </button>
+    ) : null;
+  const why = explained && !canned && (
+    <Why
+      dataset={dataset}
+      query={query}
+      words={words}
+      monthly={desk.monthly}
+      onClose={() => setExplained(false)}
+    />
+  );
   const waiting = busy ? "opacity-60 transition-opacity delay-150" : "transition-opacity";
 
   return (
@@ -217,18 +236,21 @@ export function Desk({ dataset, first, problem: refused = null, query: given, mo
 
       {full ? (
         <div className={`flex min-w-0 flex-col gap-4 sm:gap-5 ${waiting}`} aria-busy={busy}>
-          <Hero desk={desk} words={words} full />
+          <Hero desk={desk} words={words} ask={ask} full />
+          {why}
           {told.length > 0 && <Attention told={told} words={words} wide />}
         </div>
       ) : (
         <div className={`grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-3 ${waiting}`} aria-busy={busy}>
-          <Hero desk={desk} words={words} className="lg:col-span-2" />
+          <Hero desk={desk} words={words} ask={ask} className="lg:col-span-2" />
           <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
             <Attention told={told} words={words} />
             <OnDesk value={{ sheet: desk.sheet ?? null, questions: questions(desk) }}>{aside}</OnDesk>
           </div>
         </div>
       )}
+
+      {!full && why}
 
       {shownLists.length > 0 && (
         <div className={waiting}>
@@ -373,11 +395,14 @@ const cardName = (card: DashboardCard, all: DashboardCard[], words: DeskWords) =
 function Hero({
   desk,
   words,
+  ask,
   full = false,
   className = "",
 }: {
   desk: Dashboard;
   words: DeskWords;
+  /** The button that explains the change. */
+  ask?: ReactNode;
   full?: boolean;
   className?: string;
 }) {
@@ -438,6 +463,7 @@ function Hero({
               <span className="text-muted">{t("wasBefore", { value: words.number(main.before ?? 0) })}</span>
             </p>
           )}
+          {ask && <div className="mt-3">{ask}</div>}
           {left.map((note) => (
             <LeftOut key={note.column}>
               {t("leftOut", {

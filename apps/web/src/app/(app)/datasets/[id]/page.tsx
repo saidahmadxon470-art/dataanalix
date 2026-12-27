@@ -69,6 +69,7 @@ export default async function DatasetPage({
       ? ([
           { label: t("datasets.ownChart"), icon: "chart", href: `/datasets/${id}/charts/new` },
           { label: t("datasets.clean"), icon: "broom", href: `/datasets/${id}/clean` },
+          { label: t("datasets.combineWith"), icon: "copy", href: `/datasets/combine?file=${id}` },
           {
             label: t(dataset.parent_id ? "datasets.downloadCleaned" : "datasets.download"),
             icon: "download",
@@ -220,9 +221,26 @@ async function About({ dataset, hasFile }: { dataset: Dataset; hasFile: boolean 
           <Badge tone={DATASET_TONE[dataset.status]}>
             {t(`datasets.status.${dataset.status}`)}
           </Badge>
-          <Badge tone={dataset.parent_id ? "brand" : "neutral"}>
-            {t(dataset.parent_id ? "datasets.cleaned" : "datasets.original")}
+          <Badge tone={dataset.parent_id || dataset.combined_from ? "brand" : "neutral"}>
+            {t(
+              dataset.parent_id
+                ? "datasets.cleaned"
+                : dataset.combined_from
+                  ? "datasets.combined"
+                  : "datasets.original",
+            )}
           </Badge>
+          {dataset.combined_from && (
+            <span className="text-sm text-muted">
+              {t("datasets.combinedFrom")}{" "}
+              {dataset.combined_from.map((file, n) => (
+                <span key={file.id}>
+                  {n > 0 && ", "}
+                  <TextLink href={`/datasets/${file.id}`}>{file.name}</TextLink>
+                </span>
+              ))}
+            </span>
+          )}
           {parent?.ok && (
             <span className="text-sm text-muted">
               {t("cleaning.madeFrom")}{" "}

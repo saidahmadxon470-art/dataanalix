@@ -50,9 +50,21 @@ def forget(database: Database, principal: Principal, dataset: Row) -> None:
 
 
 def hand_on(database: Database, principal: Principal, dataset: Row, sheet: int, copy: Row) -> None:
-    """To a cleaned copy of one sheet, what was chosen for that sheet."""
+    """To a copy made of one sheet, what was chosen for that sheet and written about its days."""
+    if dataset.get("day_notes"):
+        note(database, principal, copy, dataset["day_notes"])
     if columns := (_kept(dataset).get("columns") or {}).get(str(sheet)):
         _write(database, principal, copy, {"sheet": 0, "columns": {"0": columns}})
+
+
+def note(database: Database, principal: Principal, dataset: Row, notes: list[dict]) -> None:
+    """Keeps what the owner wrote about certain days of the file."""
+    with database.session(principal) as db, db.writer():
+        db.all(
+            "update public.datasets set day_notes = cast(:notes as jsonb) where id = :id",
+            id=dataset["id"],
+            notes=json.dumps(notes, ensure_ascii=False) if notes else None,
+        )
 
 
 def _kept(dataset: Row) -> dict:

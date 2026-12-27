@@ -57,6 +57,7 @@ in Phase 24).
 | Upload, preview, profiling, cleaning, access | `test_uploads`, `test_upload_validation`, `test_preview*`, `test_profiling_api`, `test_cleaning_api`; + 18 unusual files through the whole chain, an exact-to-the-byte upload limit, a 13 MB / 300,000-row file (`test_reliability_api`) |
 | Analytics, charts, history, verification | engine tests (379), `test_analysis_api`, `test_charts_api`, `test_verification_api` |
 | AI (understanding, planning, names, explanation, knowledge, errors) | `test_analyst*`, `test_planner*`, `test_matching*`, `answer-view.test.tsx`, `test_ai_*`, `test_knowledge*`, `test_evaluation*`; scripted models only |
+| Combining files, why sales changed, notes about days (2026-12-28) | `test_combining`, `test_combining_api`, `test_why`, `combine-workspace.test.tsx`, `why.test.tsx`, `combine.e2e` |
 | Reports (PDF, Excel, download, permissions) | `test_reports_api`, `test_reports_units`; + the size limit of a stored report (see Bugs found) |
 | Usage and limits | `test_usage_api` (parallel reservations, settling, caps), `test_usage_units`; + simultaneous uploads, deletes, edits, reports and account deletion (`test_reliability_api`) |
 | Security | `test_security_api`, `test_security_units`, `test_isolation`, `test_tokens`, `security.test.ts`, `security.e2e` |

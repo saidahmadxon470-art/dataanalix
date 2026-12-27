@@ -113,12 +113,13 @@ def store(
     quota_bytes: int,
     *,
     name: str,
-    parent_id: UUID,
+    **made_from: object,
 ) -> Row:
-    """Saves a file that the API made itself as a version of another dataset."""
+    """Saves a file that the API made itself: `made_from` is the `parent_id` of a cleaned version,
+    or the files that were `combined_from`."""
     row = _register(
         database, principal, project_id, quota_bytes, file.filename, file.format, file.size,
-        name=name, parent_id=parent_id,
+        name=name, **made_from,
     )  # fmt: skip
     with _all_or_nothing(database, principal, token, storage, row["id"]):
         content_type = validation.FORMATS[file.format][0]

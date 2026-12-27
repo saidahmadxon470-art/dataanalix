@@ -9,7 +9,7 @@ from app.dependencies import AccessToken, get_principal
 from app.models import Principal
 from app.profiling import service as profiling
 from app.routes.preview import indexed_file
-from app.schemas.dashboard import Dashboard, DashboardRequest
+from app.schemas.dashboard import Dashboard, DashboardRequest, DayNotes
 
 router = APIRouter(tags=["dashboard"])
 
@@ -40,3 +40,20 @@ def dataset_dashboard(
     if desk["status"] == "ready" and desk["complete"]:
         profiling.prepare(database, principal, state.previews, build, dataset)
     return {"dataset_id": dataset_id} | desk
+
+
+@router.put(
+    "/datasets/{dataset_id}/day-notes", response_model=DayNotes, operation_id="keepDayNotes"
+)
+def keep_day_notes(
+    dataset_id: UUID,
+    body: DayNotes,
+    request: Request,
+    principal: Annotated[Principal, Depends(get_principal)],
+    token: AccessToken,
+):
+    """What the owner knows of certain days, all of it at once: what is not sent is forgotten."""
+    database, dataset, _ = indexed_file(request, principal, token, dataset_id)
+    notes = sorted(body.model_dump(mode="json")["notes"], key=lambda n: (n["first"], n["last"]))
+    choice.note(database, principal, dataset, notes)
+    return {"notes": notes}
