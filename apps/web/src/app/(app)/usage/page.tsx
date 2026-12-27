@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/states";
 import { Fold } from "@/components/ui";
 import { MetricCard, ReachedList } from "@/components/usage-view";
 import { api } from "@/lib/api";
+import { NOTHING } from "@/lib/format";
 import { requireUser } from "@/lib/auth/session";
 import type { Usage, UsageLimit } from "@dataanalix/shared-types";
 
@@ -142,14 +143,14 @@ export default async function UsagePage() {
                   {ai.models.map((m) => (
                     <tr key={`${m.provider}/${m.model}`} className="border-t border-line">
                       <td className="py-2 pr-3 break-all">
-                        {m.model || m.provider || "—"}
+                        {m.model || m.provider || NOTHING}
                       </td>
                       <td className="figure py-2 pr-3 text-right">{format.number(m.requests)}</td>
                       <td className="figure py-2 pr-3 text-right">
                         {format.number(m.input_tokens + m.output_tokens)}
                       </td>
                       <td className="figure py-2 text-right">
-                        {m.cost_micros > 0 ? `≈ ${money(m.cost_micros)}` : "—"}
+                        {m.cost_micros > 0 ? `≈ ${money(m.cost_micros)}` : NOTHING}
                       </td>
                     </tr>
                   ))}

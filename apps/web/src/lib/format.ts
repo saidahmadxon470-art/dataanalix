@@ -1,3 +1,6 @@
+/** Written where there is no value. */
+export const NOTHING = "–";
+
 const UNITS = ["B", "KB", "MB"] as const;
 
 /**

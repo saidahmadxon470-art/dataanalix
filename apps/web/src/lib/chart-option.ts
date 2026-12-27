@@ -4,6 +4,8 @@
  */
 import type { ChartConfig } from "@dataanalix/shared-types";
 
+import { NOTHING } from "@/lib/format";
+
 type Value = number | null;
 type Name = string | null;
 
@@ -147,7 +149,7 @@ function base(config: ChartConfig, words: Words) {
       backgroundColor: surface,
       borderColor: grid,
       textStyle: { color: ink },
-      valueFormatter: (value: unknown) => (typeof value === "number" ? words.format(value) : "—"),
+      valueFormatter: (value: unknown) => (typeof value === "number" ? words.format(value) : NOTHING),
     },
   };
 }
@@ -254,7 +256,7 @@ function categories(
       head: [xName, ...series.map((s) => s.name)],
       rows: names.map((name, at) => [
         name,
-        ...series.map((s) => (s.values[at] === null ? "—" : words.format(s.values[at]!))),
+        ...series.map((s) => (s.values[at] === null ? NOTHING : words.format(s.values[at]!))),
       ]),
     },
   };
@@ -304,7 +306,7 @@ function shares(
     },
     table: {
       head: [config.x_label || words.column(config.x), config.y_label || words.measure],
-      rows: slices.map((s) => [s.name, s.value === null ? "—" : words.format(s.value)]),
+      rows: slices.map((s) => [s.name, s.value === null ? NOTHING : words.format(s.value)]),
     },
   };
 }
@@ -516,7 +518,7 @@ function heatmap(
           const pair = data.pairs.find(
             (p) => (p.a === a && p.b === b) || (p.a === b && p.b === a),
           );
-          return pair?.r == null ? "—" : words.format(pair.r);
+          return pair?.r == null ? NOTHING : words.format(pair.r);
         }),
       ]),
     },

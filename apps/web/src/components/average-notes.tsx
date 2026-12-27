@@ -1,5 +1,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 
+import { NOTHING } from "@/lib/format";
+
 type Average = {
   key?: (string | null)[];
   per: string;
@@ -34,7 +36,7 @@ export function AverageNotes({ data }: { data: unknown }) {
     <ul className="flex flex-col gap-0.5 break-words">
       {averages.map((item, n) => (
         <li key={meant[n]}>
-          {item.key && <strong className="font-medium">{item.key.map((k) => k ?? "–").join(", ")}: </strong>}
+          {item.key && <strong className="font-medium">{item.key.map((k) => k ?? NOTHING).join(", ")}: </strong>}
           {t(`average_${item.per}` as "average_day", { value: written(item), count: item.periods })}
         </li>
       ))}

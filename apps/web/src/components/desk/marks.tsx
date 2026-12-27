@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Icon } from "@/components/icons";
+import { NOTHING } from "@/lib/format";
 import type { DashboardPanel, DashboardRow } from "@dataanalix/shared-types";
 
 import type { DeskWords } from "./words";
@@ -54,7 +55,7 @@ export function Bars({
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate font-medium">{words.name(row.label)}</span>
               <span className="figure shrink-0 font-semibold">
-                {row.value == null ? "–" : write(row.value)}
+                {row.value == null ? NOTHING : write(row.value)}
                 {row.share != null && (
                   <span className="ml-2 inline-block w-11 text-right font-normal text-muted">
                     {words.percent(row.share)}
@@ -236,7 +237,7 @@ export function RowsTable({
               </th>
               {columns.map(([key, , write]) => (
                 <td key={key} className="px-3 py-2 text-right whitespace-nowrap">
-                  {row[key] == null ? "–" : write(Number(row[key]))}
+                  {row[key] == null ? NOTHING : write(Number(row[key]))}
                 </td>
               ))}
             </tr>

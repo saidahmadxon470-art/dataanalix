@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LimitRow, MetricCard, ReachedList, fill, toneOf } from "@/components/usage-view";
+import { formats, TIME_ZONE } from "@/i18n/formats";
 import type { UsageLimit } from "@dataanalix/shared-types";
 
 import en from "../messages/en.json";
@@ -29,7 +30,8 @@ const shown = (ui: ReactNode, locale: "en" | "uz" = "en") =>
     <NextIntlClientProvider
       locale={locale}
       messages={{ usage: (locale === "en" ? en : uz).usage }}
-      timeZone="UTC"
+      timeZone={TIME_ZONE}
+      formats={formats}
     >
       {ui}
     </NextIntlClientProvider>,
@@ -56,27 +58,27 @@ describe("how full a limit is", () => {
 });
 
 describe("one period of a limit", () => {
-  it("says used, left and when it resets (in UTC), with an accessible bar", () => {
+  it("says used, left and when it starts again (in Tashkent), with an accessible bar", () => {
     shown(<LimitRow item={limit({})} />);
     expect(screen.getByText("12 of 30")).toBeTruthy();
     expect(screen.getByText("18 left")).toBeTruthy();
-    expect(screen.getByText(/Resets .*00:00 UTC/)).toBeTruthy();
-    const bar = screen.getByRole("progressbar", { name: /AI requests · Today/ });
+    expect(screen.getByText(/Starts again on Dec 21, 2026, 5:00.AM/)).toBeTruthy();
+    const bar = screen.getByRole("progressbar", { name: "Requests to the AI: Today" });
     expect(bar.getAttribute("aria-valuenow")).toBe("40");
     expect(bar.getAttribute("aria-valuetext")).toBe("40% used");
-    expect(screen.queryByText("Limit reached")).toBeNull();
+    expect(screen.queryByText("Used up")).toBeNull();
   });
 
   it("names a full limit in words, not only in colour", () => {
     shown(<LimitRow item={limit({ used: 30, remaining: 0 })} />);
-    expect(screen.getByText("Limit reached")).toBeTruthy();
+    expect(screen.getByText("Used up")).toBeTruthy();
     expect(screen.getByText("0 left")).toBeTruthy();
   });
 
   it("warns when almost used up and marks a limit an administrator set", () => {
     shown(<LimitRow item={limit({ used: 25, remaining: 5, source: "override" })} />);
     expect(screen.getByText("Almost used up")).toBeTruthy();
-    expect(screen.getByText("Custom limit")).toBeTruthy();
+    expect(screen.getByText("Set for you")).toBeTruthy();
   });
 
   it("writes sizes in bytes the readable way", () => {
@@ -136,8 +138,8 @@ describe("a metric and its explanation when stopped", () => {
         items={[limit({}), limit({ period: "month", used: 100, limit: 400, remaining: 300 })]}
       />,
     );
-    expect(screen.getByRole("heading", { name: "AI requests" })).toBeTruthy();
-    expect(screen.getByText(/Questions to the AI analyst/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Requests to the AI" })).toBeTruthy();
+    expect(screen.getByText(/One question to the assistant/)).toBeTruthy();
     expect(screen.getByText("Today")).toBeTruthy();
     expect(screen.getByText("This month")).toBeTruthy();
   });
@@ -160,7 +162,7 @@ describe("a metric and its explanation when stopped", () => {
         ]}
       />,
     );
-    expect(screen.getByText(/Daily limit of 30 reached\. It resets .*UTC\./)).toBeTruthy();
+    expect(screen.getByText(/Daily limit of 30\. It starts again on Dec 21, 2026, 5:00.AM\./)).toBeTruthy();
     expect(screen.getByText(/You have 20 already\. Delete one/)).toBeTruthy();
   });
 });

@@ -51,6 +51,14 @@ const wrap = (ui: React.ReactNode, locale: "en" | "uz" = "en") =>
     </NextIntlClientProvider>,
   );
 
+const TOTAL = {
+  measures: [{ fn: "count", column: null }],
+  group_by: [],
+  totals: [4321],
+  groups: [],
+  group_count: 0,
+};
+
 const message = (status: string, verification: Verification | null, overall: string | null) =>
   ({
     id: "33333333-3333-4333-8333-333333333333",
@@ -63,12 +71,13 @@ const message = (status: string, verification: Verification | null, overall: str
       steps: [
         {
           kind: "aggregate",
+          operation: "aggregate",
           title: "Sales by city",
           status: "succeeded",
           columns: ["city"],
           names: [],
           empty: false,
-          result: { data: { columns: [], groups: [] }, rows_used: 6 },
+          result: { data: TOTAL, rows_used: 6 },
           run_id: "22222222-2222-4222-8222-222222222222",
           verification,
         },
@@ -96,7 +105,7 @@ describe("verification status", () => {
 
   it("lists the checks, the traceability facts and how it was done", () => {
     wrap(<VerificationDetails verification={record()} />);
-    expect(screen.getByText(en.verification.methodTitle)).toBeTruthy();
+    expect(screen.getByText(en.verification.method)).toBeTruthy();
     expect(screen.getByText(en.verification.check_run_succeeded)).toBeTruthy();
     expect(screen.getByText(en.verification.check_recompute_aggregate)).toBeTruthy();
     expect(screen.getByText("a".repeat(12))).toBeTruthy(); // dataset fingerprint
@@ -151,13 +160,14 @@ describe("an answer's results section", () => {
     wrap(<AnswerView message={message("ok", record(), "verified")} conversationId="c" latest />);
     expect(screen.getByRole("heading", { name: new RegExp(en.verification.heading_verified) })).toBeTruthy();
     expect(screen.getByText(en.verification.note_verified)).toBeTruthy();
+    expect(screen.getByText("4,321")).toBeTruthy();
   });
 
   it("is never called verified when a check could not be made", () => {
     const unverified = record({ status: "unverified", reason: "too_large", checks: [] });
     wrap(<AnswerView message={message("ok", unverified, "unverified")} conversationId="c" latest />);
     expect(screen.queryByText(en.verification.heading_verified)).toBeNull();
-    expect(screen.getByText(en.verification.heading_unverified, { exact: false })).toBeTruthy();
+    expect(screen.getAllByText(en.verification.heading_unverified).length).toBeGreaterThan(0);
   });
 
   it("treats an answer made before verification as not verified", () => {
@@ -169,7 +179,8 @@ describe("an answer's results section", () => {
   it("hides the numbers of a failed step and says why there is no explanation", () => {
     const failed = record({ status: "failed", reason: "mismatch" });
     wrap(<AnswerView message={message("failed", failed, "failed")} conversationId="c" latest />);
-    expect(screen.getByText(en.verification.heading_failed, { exact: false })).toBeTruthy();
+    expect(screen.getAllByText(en.verification.heading_failed).length).toBeGreaterThan(0);
+    expect(screen.queryByText("4,321")).toBeNull();
     expect(screen.getByText(en.verification.stepFailedHidden)).toBeTruthy();
     expect(screen.getByText(en.analyst.blocked)).toBeTruthy();
   });

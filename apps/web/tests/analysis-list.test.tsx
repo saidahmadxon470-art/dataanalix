@@ -38,9 +38,9 @@ describe("history", () => {
         <AnalysisList runs={["trend", "clean", "later"].map(run)} />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByRole("link", { name: uz.history.operations.trend })).toBeTruthy();
-    expect(screen.getByRole("link", { name: uz.history.cleaning })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "later" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: new RegExp(`^${uz.history.operations.trend}`) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: new RegExp(`^${uz.history.cleaning}`) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^later/ })).toBeTruthy();
     // Each run opens its own stored result.
     expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
       "/history/trend",

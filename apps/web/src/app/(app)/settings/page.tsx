@@ -16,6 +16,7 @@ import { ErrorState } from "@/components/states";
 import { Fold } from "@/components/ui";
 import { LOCALE_NAMES, LOCALES } from "@/i18n/config";
 import { api } from "@/lib/api";
+import { NOTHING } from "@/lib/format";
 import { providerNames } from "@/lib/auth/providers";
 import { requireUser } from "@/lib/auth/session";
 import { getKnowledgeAccess, getAIStatus, getProfile } from "@/lib/data";
@@ -125,9 +126,9 @@ export default async function SettingsPage() {
                 </>
               )}
               <dt className="text-muted">{t("settings.signInMethod")}</dt>
-              <dd>{providerNames(authUser?.app_metadata.providers ?? []) || "—"}</dd>
+              <dd>{providerNames(authUser?.app_metadata.providers ?? []) || NOTHING}</dd>
               <dt className="text-muted">{t("settings.lastSignIn")}</dt>
-              <dd>{authUser?.last_sign_in_at ? when(authUser.last_sign_in_at) : "—"}</dd>
+              <dd>{authUser?.last_sign_in_at ? when(authUser.last_sign_in_at) : NOTHING}</dd>
             </dl>
             <div className="flex flex-col gap-3">
               <p className="text-sm text-muted">{t("settings.sessionsHint")}</p>

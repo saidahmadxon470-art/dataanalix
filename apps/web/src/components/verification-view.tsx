@@ -45,7 +45,6 @@ function checkName(t: Translate, name: string) {
 
 function Check({ check }: { check: VerificationCheck }) {
   const t = useTranslations("verification");
-  const format = useFormatter();
   const { icon, tone } = MARK[check.outcome];
   return (
     <li className="flex min-w-0 gap-2.5">
@@ -59,7 +58,7 @@ function Check({ check }: { check: VerificationCheck }) {
           {check.compared > 1 && (
             <span className="text-muted">
               {" "}
-              {t("compared", { count: format.number(check.compared) })}
+              {t("compared", { count: check.compared })}
             </span>
           )}
         </p>

@@ -1,4 +1,4 @@
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import type { AnalystCounted } from "@dataanalix/shared-types";
 
@@ -9,14 +9,13 @@ const NEXT = "; ";
 const LISTED = 5;
 const DAY = { dateStyle: "long", timeZone: "UTC" } as const;
 
-const quoted = (value: string) => `“${value}”`;
 /** A day or a moment, as the table has it: it is in no time zone, so none may move it. */
 const moment = (value: string) => new Date(value.length === 10 ? value : `${value}Z`);
 /** Codes are numbers too, and may be longer than a number can hold. */
 const number = (value: string) => (/^-?\d+$/.test(value) ? BigInt(value) : Number(value));
 
 /**
- * What was counted, in one line above the number: what was added up, every condition on the rows,
+ * What was counted, in one line under the number: what was added up, every condition on the rows,
  * and what was taken whole. It is read from the request that the engine ran. The title and the
  * explanation are the words of a model, and may name a condition that was never set.
  */
@@ -29,6 +28,8 @@ export function CountedLine({
 }) {
   const t = useTranslations("analyst");
   const format = useFormatter();
+  const russian = useLocale() === "ru";
+  const quoted = (value: string) => (russian ? `«${value}»` : `“${value}”`);
   const all = (items: string[]) => format.list(items, { type: "conjunction" });
   const any = (items: string[]) => format.list(items, { type: "disjunction" });
   const cut = (shown: string[], count: number) =>

@@ -1,5 +1,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 
+import { NOTHING } from "@/lib/format";
+
 import { Line } from "./desk/line";
 import { Bars } from "./desk/marks";
 import { useDeskWords } from "./desk/words";
@@ -42,7 +44,7 @@ export function ReportPreview({ view, now, before }: { view: View; now?: string;
   const format = useFormatter();
   const words = useDeskWords();
   const n = (value: number | null | undefined, digits = 0) =>
-    value === null || value === undefined ? "–" : format.number(value, { maximumFractionDigits: digits });
+    value === null || value === undefined ? NOTHING : format.number(value, { maximumFractionDigits: digits });
   const bars = (rows: { label: string | null; value: number | null; share?: number | null }[]) => (
     <Bars
       words={words}
@@ -65,7 +67,8 @@ export function ReportPreview({ view, now, before }: { view: View; now?: string;
       label !== null && value !== null ? [{ label, value, rows: 0, partial: false }] : [],
     );
     const period = PERIODS.find(([shape]) => shape.test(points[0]?.label ?? ""))?.[1];
-    return period && points.length > 2 ? <Line points={points} period={period} /> : bars(points);
+    if (period && points.length > 2) return <Line points={points} period={period} />;
+    return bars(points.map((p) => ({ ...p, label: period ? words.point(p.label, period) : p.label })));
   }
   if (view.kind === "before") {
     return bars([

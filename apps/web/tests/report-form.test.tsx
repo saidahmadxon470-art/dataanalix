@@ -52,8 +52,8 @@ function show(changed: Partial<SalesColumnsGuess> = {}, sheetChosen = false) {
   return () => Object.fromEntries(new FormData(container.querySelector("form")!));
 }
 
-const amount = () => screen.getByLabelText(/^Sales amount/);
-const confirm = () => screen.queryByRole("checkbox", { name: /I looked at this/ });
+const amount = () => screen.getByLabelText(new RegExp(`^${en.reports.role_amount}`));
+const confirm = () => screen.queryByRole("checkbox", { name: new RegExp(en.reports.confirm) });
 
 describe("report form", () => {
   it("leaves the sheet and the columns to the server until they are changed", () => {

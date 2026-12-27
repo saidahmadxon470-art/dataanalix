@@ -3,7 +3,7 @@ import * as echarts from "echarts";
 import { describe, expect, it, vi } from "vitest";
 
 import { fromConfig, initial, reconcile, toConfig, type Column } from "@/lib/chart-config";
-import { draw, type Words } from "@/lib/chart-option";
+import { draw, LOOKS, type Words } from "@/lib/chart-option";
 import type { ChartConfig } from "@dataanalix/shared-types";
 
 const columns: Column[] = [
@@ -112,11 +112,11 @@ describe("drawing a chart", () => {
   it("shows exactly the values it was given, and the rest as one bar", () => {
     const drawing = draw(EXAMPLES[0][0], series, words);
     const [bar] = drawing.option.series as { data: unknown[] }[];
-    expect(bar.data).toEqual([300, 20, null, { value: 55, itemStyle: { color: "#c2c2c2" } }]);
+    expect(bar.data).toEqual([300, 20, null, { value: 55, itemStyle: { color: LOOKS.light.other } }]);
     expect(drawing.table.rows).toEqual([
       ["Tashkent", "300"],
       [HOSTILE, "20"],
-      ["(empty)", "—"],
+      ["(empty)", "–"],
       ["Other", "55"],
     ]);
   });

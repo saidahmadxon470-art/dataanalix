@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
+import { NOTHING } from "@/lib/format";
 import type {
   CleaningPreview,
   CleaningStep,
@@ -723,7 +724,9 @@ function Impact({
   const number = (value: number) => format.number(value);
   const value = (text: string | null) =>
     text === null ? (
-      <span className="text-muted">{types("null")}</span>
+      <span title={types("null")} className="text-muted">
+        {NOTHING}
+      </span>
     ) : text === "" ? (
       <span className="text-muted italic">{types("blank")}</span>
     ) : (

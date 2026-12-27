@@ -93,11 +93,11 @@ describe("data profile", () => {
     show({ status: "preparing" }, { status: "ready", sheets: [sheet] });
     expect(await screen.findByText(en.profile.preparing)).toBeTruthy();
     expect(await screen.findByText("87.5%", {}, { timeout: 4000 })).toBeTruthy();
-    expect(screen.getByText("1 (25%)", { selector: "dd" })).toBeTruthy();
-    expect(screen.getByText(/at least 90% reads as “Whole number”/)).toBeTruthy();
+    expect(screen.getByText("1", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText(/almost all is of the kind “Whole number”, but 1 cell is not/)).toBeTruthy();
     expect(screen.getByText('row 3: "ten"')).toBeTruthy();
-    expect(screen.getByText("Many missing")).toBeTruthy();
-    expect(screen.getByText("14.1421")).toBeTruthy();
+    expect(screen.getByText("Much is empty")).toBeTruthy();
+    expect(screen.getByText("14.14")).toBeTruthy();
     expect(screen.getByText("Buxoro")).toBeTruthy();
     expect(screen.getByText(/1 other cell left out/)).toBeTruthy();
   });

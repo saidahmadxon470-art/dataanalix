@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
+import { NOTHING } from "@/lib/format";
 import { visibleWindow } from "@/lib/table-window";
 import type { Preview } from "@dataanalix/shared-types";
 
@@ -433,8 +434,8 @@ export function DataViewer({ datasetId, counted }: { datasetId: string; counted:
                         className={`h-9 truncate border-r border-b border-line px-2 whitespace-pre ${numeric ? "text-right tabular-nums" : ""}`}
                       >
                         {value === null || value === undefined ? (
-                          <span className="rounded bg-canvas px-1 text-xs text-muted">
-                            {t("null")}
+                          <span title={t("null")} className="text-muted">
+                            {NOTHING}
                           </span>
                         ) : value === "" ? (
                           <span className="text-xs text-muted italic">{t("blank")}</span>

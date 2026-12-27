@@ -1,6 +1,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import { outcomeOf, type Cell, type Column, type Measure, type OutcomeWord } from "@/lib/outcome";
+import { NOTHING } from "@/lib/format";
 
 import { Line } from "./desk/line";
 import { Bars, Change } from "./desk/marks";
@@ -10,6 +11,15 @@ import { Fold } from "./ui";
 const FUNCTIONS = ["count", "unique", "sum", "mean", "median", "min", "max", "variance", "std_dev"] as const;
 /** As many bars as are read at a glance; the table has the rest. */
 const SHOWN = 12;
+
+/** A result is stored for years, and may be older than what is read here: then it says so. */
+function readable<T>(read: () => T): T | null {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
+}
 
 /** Names for a result in the reader's language, with the file's own names of columns. */
 function useNaming(columns: Column[]) {
@@ -54,12 +64,12 @@ export function Outcome({
   columns: Column[];
 }) {
   const { t, words, exact, say } = useNaming(columns);
-  const outcome = outcomeOf(operation, data, say);
-  if (!outcome) return null;
+  const outcome = readable(() => outcomeOf(operation, data, say));
+  if (!outcome) return data ? <p className="text-muted">{t("unreadable")}</p> : null;
   const { figures, line, lists, table } = outcome;
   const write = (cell: Cell, kind: string) =>
     cell === null || cell === undefined
-      ? "–"
+      ? NOTHING
       : typeof cell === "string"
         ? cell
         : kind === "percent"
@@ -82,7 +92,7 @@ export function Outcome({
               <dt className="text-sm break-words text-muted">{figure.label}</dt>
               <dd className={`figure font-bold break-words ${n === 0 ? "text-4xl" : "text-2xl"}`}>
                 {figure.value === null ? (
-                  "–"
+                  NOTHING
                 ) : figure.kind === "change" ? (
                   <Change percent={figure.value} words={words} />
                 ) : (

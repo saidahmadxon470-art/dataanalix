@@ -131,9 +131,9 @@ describe("an average day", () => {
       { ...day, key: [null], average: 0.0125 },
     ]);
     expect(lines.map((line) => line?.split(" (")[0])).toEqual([
-      "Malika · An average day: 607,071.43",
-      "Malika · An average day: 2 rows",
-      "– · An average day: 0.0125",
+      "Malika: An average day: 607,071.43",
+      "Malika: An average day: 2 rows",
+      "–: An average day: 0.0125",
     ]);
   });
 
@@ -236,18 +236,18 @@ describe("a name in the question that the table writes otherwise", () => {
     ];
     view(answered(names), "uz");
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "“Online” jadvalda: “online”",
-      "“dokon” jadvalda: “Do'kon”, “ДЎКОН”, “Dokon” va yana 2 ta",
-      "“telefon” jadvalda: nomida “Телефон”, “Telefon” bor 30 ta nom",
-      "“do'kon” jadvalda: “Do'kon” Boshqacha yozilgani hisobga kirmadi: “ДЎКОН”",
+      "“Online” faylda: “online”",
+      "“dokon” faylda: “Do'kon”, “ДЎКОН”, “Dokon” va yana 2 ta",
+      "“telefon” faylda: nomida “Телефон”, “Telefon” bor 30 ta nom",
+      "“do'kon” faylda: “Do'kon” Boshqacha yozilgani hisobga kirmadi: “ДЎКОН”",
     ]);
     cleanup();
     view(answered(names), "en");
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "“Online” in the table: “online”",
-      "“dokon” in the table: “Do'kon”, “ДЎКОН”, “Dokon” and 2 more",
-      "“telefon” in the table: 30 names with “Телефон”, “Telefon” in them",
-      "“do'kon” in the table: “Do'kon” Not counted in, as it is written otherwise: “ДЎКОН”",
+      "“Online” in the file: “online”",
+      "“dokon” in the file: “Do'kon”, “ДЎКОН”, “Dokon” and 2 more",
+      "“telefon” in the file: 30 names with “Телефон”, “Telefon” in them",
+      "“do'kon” in the file: “Do'kon” Not counted, as it is written otherwise: “ДЎКОН”",
     ]);
   });
 });

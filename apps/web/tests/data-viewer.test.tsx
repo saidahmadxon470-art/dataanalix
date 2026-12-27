@@ -48,11 +48,11 @@ describe("data viewer", () => {
   it("shows rows, types, and tells NULL from an empty field", async () => {
     show(ready);
     expect(await screen.findByText("Tashkent")).toBeTruthy();
-    expect(screen.getByText("NULL")).toBeTruthy();
+    expect(screen.getByTitle(en.preview.null)).toBeTruthy();
     expect(screen.getByText("empty")).toBeTruthy();
     expect(screen.getAllByText("Column 2").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Whole number").length).toBeGreaterThan(0);
-    expect(screen.getByText("120 rows · 2 columns")).toBeTruthy();
+    expect(screen.getByText("120 rows, 2 columns")).toBeTruthy();
     expect(router.refresh).toHaveBeenCalledOnce();
   });
 
@@ -89,7 +89,7 @@ describe("data viewer", () => {
     show({ ...ready, notes: [title, guess], made: 1 });
     expect((await summary()).closest("details")?.open).toBe(true);
     expect(screen.getByText(/numbers in “Column 2”. 52.000 was read as 52000/)).toBeTruthy();
-    expect(screen.getByText("Calculated")).toBeTruthy(); // in the header of that column
+    expect(screen.getByText(en.preview.made)).toBeTruthy(); // in the header of that column
     cleanup();
 
     show(ready);

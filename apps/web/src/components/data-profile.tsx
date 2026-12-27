@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { apiErrorKey, type ErrorKey } from "@/lib/api-errors";
-import { fileSize } from "@/lib/format";
+import { NOTHING, fileSize } from "@/lib/format";
 import type { DataProfile as Profile } from "@dataanalix/shared-types";
 
 import { Badge } from "./badge";
@@ -145,7 +145,8 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
   const [allFindings, setAllFindings] = useState(false);
   const [allColumns, setAllColumns] = useState(false);
 
-  const number = (value: number) => format.number(value, { maximumFractionDigits: 4 });
+  const number = (value: number) =>
+    format.number(value, { maximumFractionDigits: Math.abs(value) < 1 ? 4 : 2 });
   const percent = (value: number) =>
     format.number(value / 100, { style: "percent", maximumFractionDigits: 2 });
   const name = (column: Column, index: number) =>
@@ -167,12 +168,9 @@ function Report({ sheet, sizeBytes }: { sheet: Sheet; sizeBytes: number | null }
   const overview: [string, string][] = [
     [t("rows"), format.number(sheet.rows)],
     [t("columns"), format.number(sheet.columns.length)],
-    [t("complete"), sheet.complete_percent === null ? "—" : percent(sheet.complete_percent)],
-    [
-      t("duplicates"),
-      format.number(sheet.duplicate_rows),
-    ],
-    [t("fileSize"), sizeBytes === null ? "—" : fileSize(format, sizeBytes)],
+    [t("complete"), sheet.complete_percent === null ? NOTHING : percent(sheet.complete_percent)],
+    [t("duplicates"), format.number(sheet.duplicate_rows)],
+    [t("fileSize"), sizeBytes === null ? NOTHING : fileSize(format, sizeBytes)],
   ];
 
   if (sheet.columns.length === 0) {
@@ -324,14 +322,17 @@ function Statistics({ column, number }: { column: Column; number: (value: number
   const t = useTranslations("profile");
   const types = useTranslations("preview");
   const { numeric, date } = column;
-  const value = (stat: number | null) => (stat === null ? "—" : number(stat));
+  const value = (stat: number | null) => (stat === null ? NOTHING : number(stat));
+  /** Kept as text, for it may have more digits than a number can hold. */
+  const exact = (text: string) =>
+    Math.abs(Number(text)) <= Number.MAX_SAFE_INTEGER ? number(Number(text)) : text;
 
   const facts: [string, string][] = numeric
     ? [
         [t("mean"), value(numeric.mean)],
         [t("median"), value(numeric.median)],
-        [t("min"), numeric.min],
-        [t("max"), numeric.max],
+        [t("min"), exact(numeric.min)],
+        [t("max"), exact(numeric.max)],
         [t("stddev"), value(numeric.stddev)],
       ]
     : date

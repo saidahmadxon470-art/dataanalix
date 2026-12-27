@@ -8,13 +8,15 @@ import { AnswerView } from "@/components/answer-view";
 import { CountedLine } from "@/components/counted-line";
 
 import en from "../messages/en.json";
+import ru from "../messages/ru.json";
 import uz from "../messages/uz.json";
 
 vi.mock("@/actions/analyst", () => ({ confirmPlan: vi.fn() }));
 
 afterEach(cleanup);
 
-type Locale = "en" | "uz";
+const MESSAGES = { en, uz, ru };
+type Locale = keyof typeof MESSAGES;
 type Condition = AnalystCounted["conditions"][number];
 type Measure = AnalystCounted["measures"][number];
 type Group = AnalystCounted["groups"][number];
@@ -24,7 +26,7 @@ const plain = (text: string | null) => (text ?? "").replace(/[\u00a0\u2009\u202f
 
 const page = (node: React.ReactNode, locale: Locale, timeZone = "Asia/Tashkent") => {
   const { container } = render(
-    <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : uz} timeZone={timeZone}>
+    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]} timeZone={timeZone}>
       {node}
     </NextIntlClientProvider>,
   );
@@ -48,12 +50,12 @@ const condition = (
 /** One part of the line in both languages: what was measured, by what groups, or the conditions. */
 const inBoth = (over: Partial<AnalystCounted>, part: (text: string) => string) =>
   (["en", "uz"] as const).map((locale) => part(line(over, locale)));
-const beginning = (text: string) => text.slice(text.indexOf(": ") + 2).split(" · ")[0];
+const beginning = (text: string) => text.slice(text.indexOf(": ") + 2).split("; ")[0];
 const measured = (...measures: Measure[]) => inBoth({ measures }, beginning);
 const grouped = (group: Group, ...compared: string[]) =>
   inBoth({ groups: [group], compared }, (text) => beginning(text).split(", ")[1]);
 const narrowed = (...conditions: Condition[]) =>
-  inBoth({ conditions }, (text) => text.slice(text.indexOf(" · ") + 3));
+  inBoth({ conditions }, (text) => text.slice(text.indexOf("; ") + 2));
 
 describe("the line that says what was counted", () => {
   // Two real models counted all the goods sold on credit, and called them telephones.
@@ -64,22 +66,38 @@ describe("the line that says what was counted", () => {
       whole: ["Товар", "Сана"],
     };
     expect(line(counted)).toBe(
-      "Calculated: sum of Дона · Тўлов: only “Бўлиб тўлаш” · Товар and Сана: all",
+      "Calculated: sum of Дона; Тўлов: only “Бўлиб тўлаш”; Товар and Сана: all",
     );
     expect(line(counted, "uz")).toBe(
-      "Hisoblandi: Дона yig'indisi · Тўлов: faqat “Бўлиб тўлаш” · Товар va Сана: hammasi",
+      "Hisoblandi: Дона yig'indisi; Тўлов: faqat “Бўлиб тўлаш”; Товар va Сана: hammasi",
     );
-    expect(line(counted, "en", true)).toMatch(/^To be calculated: sum of Дона/);
+    expect(line(counted, "en", true)).toMatch(/^Will be calculated: sum of Дона/);
     expect(line(counted, "uz", true)).toMatch(/^Hisoblanadi: Дона yig'indisi/);
+  });
+
+  it("speaks Russian too", () => {
+    const counted: Partial<AnalystCounted> = {
+      groups: [{ column: "Филиал", period: null }],
+      conditions: [
+        condition("Товар", "text", "in", "Телефон", "Планшет"),
+        condition("Сумма", "number", "gte", "100000.5"),
+        condition("Дата", "date", "between", "2026-12-01", "2026-12-31"),
+      ],
+      whole: ["Оплата"],
+    };
+    expect(line(counted, "ru")).toBe(
+      "Посчитано: сумма «Сумма», по каждому «Филиал»; Товар: только «Телефон» и «Планшет»; " +
+        "Сумма: не меньше 100 000,5; Дата: 1–31 декабря 2026 г.; Оплата: все",
+    );
   });
 
   it("says so when no row was left out", () => {
     const counted = { whole: ["Номенклатура", "Дата", "Вид оплаты"] };
     expect(line(counted)).toBe(
-      "Calculated: sum of Сумма; all rows · Номенклатура, Дата, and Вид оплаты: all",
+      "Calculated: sum of Сумма; all rows; Номенклатура, Дата, and Вид оплаты: all",
     );
     expect(line(counted, "uz")).toBe(
-      "Hisoblandi: Сумма yig'indisi · hamma qatorlar · Номенклатура, Дата va Вид оплаты: hammasi",
+      "Hisoblandi: Сумма yig'indisi; hamma qatorlar; Номенклатура, Дата va Вид оплаты: hammasi",
     );
     expect(line({})).toBe("Calculated: sum of Сумма; all rows"); // a table with other names
   });
@@ -143,7 +161,7 @@ describe("the line that says what was counted", () => {
       whole: ["mahsulot"],
     };
     expect(line(compared)).toBe(
-      "Calculated: sum of Сумма, 2026-10 against 2026-11 (sana) · mahsulot: all",
+      "Calculated: sum of Сумма, 2026-10 against 2026-11 (sana); mahsulot: all",
     );
   });
 
@@ -170,7 +188,7 @@ describe("the line that says what was counted", () => {
     ]);
     // All must hold, so all are told.
     const two = [condition("a", "text", "in", "x"), condition("b", "text", "ne", "y")];
-    expect(narrowed(...two)[0]).toBe("a: only “x” · b: all but “y”");
+    expect(narrowed(...two)[0]).toBe("a: only “x”; b: all but “y”");
   });
 
   it("tells conditions on numbers, and leaves a year and a code as they are", () => {
@@ -232,10 +250,13 @@ describe("the line that says what was counted", () => {
 });
 
 const counted = { ...NOTHING, whole: ["Товар"] };
+const TOTAL = {
+  measures: [{ fn: "sum", column: 0 }], group_by: [], totals: [777], groups: [], group_count: 0,
+};
 const step = (over: object = {}) => ({
-  n: 1, kind: "aggregate", title: "Telephones sold on credit", why: "", status: "succeeded",
+  n: 1, kind: "aggregate", operation: "aggregate", title: "Telephones sold on credit", why: "", status: "succeeded",
   columns: ["Сумма", "Тўлов"], names: [], issues: [], counted,
-  result: { rows_used: 1, rows_total: 1, data: { totals: [777], groups: [] } },
+  result: { rows_used: 1, rows_total: 1, data: TOTAL },
   verification: {
     status: "verified", checks: [], dataset_sha256: "a", engine_version: "4",
     verifier_version: "2", duration_ms: 1, created_at: "2026-12-26T10:00:00Z",
@@ -258,7 +279,6 @@ describe("the line on the page", () => {
     for (const [locale, words] of [["en", en.analyst], ["uz", uz.analyst]] as const) {
       const text = shown(answered(), locale);
       const at = text.indexOf(`${words.countedDone}: `);
-      expect(at).toBeGreaterThan(text.indexOf("Telephones sold on credit"));
       expect(at).toBeGreaterThan(text.indexOf("777"));
       expect(text).not.toContain(words.columnsUsed);
     }
@@ -291,8 +311,8 @@ describe("the line on the page", () => {
         limitations: [], needs_confirmation: true, confirmation_reason: "requested", choices: [],
       },
     });
-    expect(shown(plan({}))).toContain("To be calculated: sum of Сумма; all rows · Товар: all");
-    expect(shown(plan({}), "uz")).toContain("Hisoblanadi: Сумма yig'indisi · hamma qatorlar");
+    expect(shown(plan({}))).toContain("Will be calculated: sum of Сумма; all rows; Товар: all");
+    expect(shown(plan({}), "uz")).toContain("Hisoblanadi: Сумма yig'indisi; hamma qatorlar");
     expect(shown(plan({ counted: null }))).toContain(`${en.analyst.columnsUsed}: Сумма, Тўлов`);
   });
 });
