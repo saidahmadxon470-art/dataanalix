@@ -395,7 +395,14 @@ class _Desk:
         before = (window[0] - length * derive.DAY, window[0] - derive.DAY)
         if self.monthly:
             before = (month(window[0], round(length / MONTH))[0], before[1])
-        fits = before[0] >= first and self._is_over(window[1])
+        slack = 0
+        asked = self.body.first, self.body.last
+        if not self.monthly and asked[0] and asked == month(asked[0]):
+            # A month is set beside the month before it, as in a report. A day off at its
+            # start is not a lack of it.
+            before = month(asked[0], 1)
+            slack = ((before[1] - before[0]).days + 1) // 15
+        fits = (first - before[0]).days <= slack and self._is_over(window[1])
         return window, before if fits else None
 
     def _lately(self, first: dt.date, last: dt.date):

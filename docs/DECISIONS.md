@@ -45,12 +45,12 @@ The explanation is in every sales report, when all behind it was verified: [repo
 
 | Weakness | Consequence | Recommendation | Status |
 | --- | --- | --- | --- |
-| A report of the whole file compares only its last weeks | "Why did sales grow?" may be read as about all of it | The first idea below; the section names the days | proposed |
+| A report of the whole file compared only its last weeks | "Why did sales grow?" could be read as about all of it | The first idea below | done |
 | It is long: several lists before the charts | A boss may stop before the end | The second idea below | proposed |
 
 | Idea | User value | Complexity | Business potential | Recommendation | Status |
 | --- | --- | --- | --- | --- | --- |
-| For a whole file, compare month with month and say so in the title | High with files of several months | Small to middle | A monthly report worth sending on | Next | proposed |
+| For a whole file, compare month with month and say so in the title | High with files of several months | Small to middle | A monthly report worth sending on | Next | done |
 | One sentence above the lists: what moved the sales most | High for owners | Small; a fixed rule, no AI | Read on a phone in a minute | Next | proposed |
 | Sending the report to the owner's Telegram each week | High | Middle; needs next week's file | A reason to come back | Later | proposed |
 

@@ -881,6 +881,36 @@ TEXTS |= {
         "Nima o'zgardi?",
         "Что изменилось?",
     ),
+    "why_fell_month": (
+        "Why did sales fall in the last full month?",
+        "Oxirgi to'liq oyda savdo nega kamaydi?",
+        "Почему продажи упали за последний полный месяц?",
+    ),
+    "why_rose_month": (
+        "Why did sales grow in the last full month?",
+        "Oxirgi to'liq oyda savdo nega ko'paydi?",
+        "Почему продажи выросли за последний полный месяц?",
+    ),
+    "why_changed_month": (
+        "What changed in the last full month?",
+        "Oxirgi to'liq oyda nima o'zgardi?",
+        "Что изменилось за последний полный месяц?",
+    ),
+    "why_fell_lately": (
+        "Why did sales fall lately?",
+        "Oxirgi kunlarda savdo nega kamaydi?",
+        "Почему продажи упали в последнее время?",
+    ),
+    "why_rose_lately": (
+        "Why did sales grow lately?",
+        "Oxirgi kunlarda savdo nega ko'paydi?",
+        "Почему продажи выросли в последнее время?",
+    ),
+    "why_changed_lately": (
+        "What changed lately?",
+        "Oxirgi kunlarda nima o'zgardi?",
+        "Что изменилось в последнее время?",
+    ),
     "why_sheet": (
         "Why it changed",
         "Nega o'zgardi",

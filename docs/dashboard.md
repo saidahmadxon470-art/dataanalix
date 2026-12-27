@@ -99,6 +99,9 @@ Apart from the choice of columns and the notes, nothing is stored. Answers are k
 Where a file is too short for a rule, nothing is said. A first or last week that the file covers in part is
 left out of comparisons.
 
+When a whole calendar month is picked, it is set beside the month before it, as in a report, and not beside as
+many days. Up to two days off at the start of that month do not make it a part of a month.
+
 A file kept by months is compared by whole months. If the last one had not ended when the file was sent, the
 two before it are set side by side, and goods that sold in it are not called asleep. The panes say which
 months they are about: "November 2026, compared with October 2026".

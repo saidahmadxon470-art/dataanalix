@@ -364,7 +364,7 @@ def _content(
         budget = collector.budget
         explained, unexplained = explanation.build(
             cache, build, dataset, source.number, chosen,
-            (body.first, body.last), limits, budget,
+            (body.first, body.last), days, limits, budget,
         )  # fmt: skip
         if unexplained:
             limitations.append("why_left_out")

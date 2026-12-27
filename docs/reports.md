@@ -63,8 +63,9 @@ a part of a month like any other.
 
 A sales report has the desk's [explanation](dashboard.md#why-it-changed) after the key findings: on the page, in
 the PDF and on a sheet of its own in Excel (`reports/why.py`). The numbers are asked and checked as on the desk,
-for the report's days, or for the file's last weeks when the whole file is reported; the section says which days
-it compares. It has the owner's notes about days, lists goods, kinds and branches, and names no seller or
+for the report's days; a month is set beside the month before it. A report of a whole file compares its last whole
+month with the month before, or its last weeks where the file has no two such months. The title and the first line
+say which. It has the owner's notes about days, lists goods, kinds and branches, and names no seller or
 customer. It is not sent to the AI summary.
 
 It is in the report only when the independent verifier agreed with every answer behind it. When one could not be

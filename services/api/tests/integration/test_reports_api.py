@@ -9,6 +9,7 @@ the owner can make, read, download or delete one; failures leave nothing behind.
 
 import io
 import json
+from datetime import date, timedelta
 
 import httpx2
 import pytest
@@ -923,9 +924,9 @@ def two_weeks() -> bytes:
 @pytest.mark.parametrize(
     ("language", "sheet", "title"),
     [
-        ("en", "Why it changed", "Why did sales fall?"),
-        ("uz", "Nega o'zgardi", "Savdo nega kamaydi?"),
-        ("ru", "Почему изменилось", "Почему продажи упали?"),
+        ("en", "Why it changed", "Why did sales fall lately?"),
+        ("uz", "Nega o'zgardi", "Oxirgi kunlarda savdo nega kamaydi?"),
+        ("ru", "Почему изменилось", "Почему продажи упали в последнее время?"),
     ],
 )
 def test_a_report_says_why_the_sales_changed(api, make_tree, language, sheet, title):
@@ -960,3 +961,35 @@ def test_a_report_without_a_time_before_says_nothing_of_it(api, make_tree):
     report = made(api, tree, dataset, first="2026-11-02", last="2026-11-08")
     assert report["content"]["why"] is None
     assert "why_left_out" not in report["content"]["limitations"]
+
+
+def months(*days: tuple[str, str]) -> bytes:
+    """A shop that sells bread every day of the given stretches, less in each next one."""
+    rows = ["sold_on,product,qty,revenue"]
+    for at, (first, last) in enumerate(days):
+        day, end = date.fromisoformat(first), date.fromisoformat(last)
+        while day <= end:
+            rows.append(f"{day},Bread,{9 - at},{(9 - at) * 4000}")
+            day += timedelta(days=1)
+    return ("\n".join(rows) + "\n").encode()
+
+
+def test_a_whole_files_report_compares_its_last_whole_month(api, make_tree):
+    tree = make_tree()
+    data = months(
+        ("2026-09-02", "2026-09-30"), ("2026-10-01", "2026-10-31"), ("2026-11-01", "2026-11-12")
+    )
+    dataset = upload(api, tree, data, name="months.csv")["id"]
+    report = made(api, tree, dataset)
+    why = report["content"]["why"]
+    # November has only begun, and a day off does not make September a part of a month.
+    assert why["late"] == {"first": "2026-10-01", "last": "2026-10-31"}
+    assert why["early"] == {"first": "2026-09-01", "last": "2026-09-30"}
+    assert (why["value"], why["before"]) == (31 * 32000, 29 * 36000)
+    detail = api.get(f"/api/v1/reports/{report['id']}", headers=tree.user.headers).json()
+    assert detail["outline"]["why"]["title"] == "Why did sales fall in the last full month?"
+
+    # A month that was picked is set beside the month before it, not beside as many days.
+    picked = made(api, tree, dataset, first="2026-10-01", last="2026-10-31")
+    assert picked["content"]["why"]["early"] == why["early"]
+    assert "over" not in picked["content"]["why"]
