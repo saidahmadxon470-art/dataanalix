@@ -35,6 +35,14 @@ names the column, and advises to leave it empty. The person may choose otherwise
 value, the usual value of the same good, the most frequent one, the one above, "Unknown", or no such rows at
 all. Every one of them but the last is a guess, and the page says that too.
 
+## All at once, the analyst's way
+
+One button fills every column that is left (`gaps.advised` says how, `cleaning-workspace.tsx` adds the steps):
+rows without a sum, amount or payment are removed, since an invented sum would be money nobody paid; a
+discount gets 0, other numbers the middle value, text "Unknown", a date the one above. Columns of codes are
+left empty. These are habits and not facts: the preview shows them before anything is saved, and the original
+file does not change.
+
 ## Measured
 
 A made-up file of 100,000 sales with 1 in 100 cells emptied in five columns (2026-12-27, on a busy laptop):

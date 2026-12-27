@@ -6886,6 +6886,25 @@
       "Gap": {
         "description": "The empty cells of one column, after the steps.",
         "properties": {
+          "advised": {
+            "anyOf": [
+              {
+                "enum": [
+                  "drop",
+                  "median",
+                  "zero",
+                  "unknown",
+                  "previous"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The usual way of an analyst, when nothing in the file tells the value",
+            "title": "Advised"
+          },
           "column": {
             "title": "Column",
             "type": "integer"

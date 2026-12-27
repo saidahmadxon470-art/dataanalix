@@ -416,6 +416,8 @@
     "removedNote": "Ulardan bir nechtasi, saqlashdan oldin ko'rib oling.",
     "byWhich": "Nomlar qaysi ustunda",
     "gaps": {
+      "all": "Hammasini tahlilchidek to'ldirish",
+      "allNote": "Summasi yo'q qatorlar olib tashlanadi; boshqa sonlarga o'rtadagi qiymat (chegirmaga 0), matnga “Noma'lum”, sanaga yuqoridagi sana yoziladi. Bular taxmin: saqlashdan oldin ko'rib oling. Asl faylingiz o'zgarmaydi.",
       "title": "Bo'sh kataklar",
       "note": "Bu yerda nima bo'lishi kerakligi fayldan bilinmaydi. Bo'sh qolsa ham bo'ladi: jami va o'rtacha ularsiz hisoblanadi. Boshqa narsa yozilsa, u taxmin bo'ladi.",
       "count": "“{column}”: {count, number} ta bo'sh katak",

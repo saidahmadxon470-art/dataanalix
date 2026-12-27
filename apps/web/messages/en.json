@@ -416,6 +416,8 @@
     "removedNote": "A few of them, to check before saving.",
     "byWhich": "Names are in",
     "gaps": {
+      "all": "Fill them all the way an analyst would",
+      "allNote": "Rows without the sum are removed; other numbers get the middle value (a discount gets 0), text gets “Unknown”, a date is taken from the cell above. These are guesses: look before you save. Your own file does not change.",
       "title": "Empty cells",
       "note": "The file does not say what belongs here. You can leave them empty: sums and averages go without them. Anything written in is a guess.",
       "count": "“{column}”: {count, plural, one {# empty cell} other {# empty cells}}",

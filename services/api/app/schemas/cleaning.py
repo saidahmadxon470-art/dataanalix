@@ -114,6 +114,9 @@ class Gap(BaseModel):
     column: int
     missing: int
     restored: int = Field(description="How many of them `step` fills")
+    advised: Literal["drop", "median", "zero", "unknown", "previous"] | None = Field(
+        None, description="The usual way of an analyst, when nothing in the file tells the value"
+    )
     step: Fill | None = Field(
         description="What the filled rows of the file prove. Null: nothing does, and the cells"
         " stay empty unless the user decides"

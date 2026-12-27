@@ -279,7 +279,7 @@ describe("cleaning workspace", () => {
   });
 
   it("leaves to the person what the file does not tell", async () => {
-    const gaps = [0, 1].map((at) => ({ column: at, missing: 1, restored: 0, step: null }));
+    const gaps = [0, 1].map((at) => ({ column: at, missing: 1, restored: 0, step: null, advised: null }));
     const sent = show(
       { ...ready, summary: { ...summary, gaps } },
       { duplicate_rows: 0, columns: [column("city", "text"), column("sales", "integer")] },
@@ -297,6 +297,24 @@ describe("cleaning workspace", () => {
     expect(sent[1].body.steps).toEqual([
       { op: "fill", column: 0, method: "value", value: "Unknown", of: [] },
       { op: "drop_missing", columns: [1] },
+    ]);
+  });
+
+  it("fills everything the analyst's way with one press, removing rows first", async () => {
+    const gaps = (["unknown", "drop", null] as const).map((advised, at) => ({
+      column: at, missing: 1, restored: 0, step: null, advised,
+    }));
+    const sent = show(
+      { ...ready, summary: { ...summary, gaps } },
+      { duplicate_rows: 0, columns: [column("city", "text"), column("sales", "integer"), column("code", "integer")] },
+    );
+    const all = () => screen.findByRole<HTMLButtonElement>("button", { name: t.gaps.all });
+    await waitFor(async () => expect((await all()).disabled).toBe(false));
+    fireEvent.click(await all());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body.steps).toEqual([
+      { op: "drop_missing", columns: [1] },
+      { op: "fill", column: 0, method: "value", value: "Unknown", of: [] },
     ]);
   });
 });

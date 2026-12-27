@@ -10,7 +10,7 @@ import itertools
 import math
 from collections import Counter, defaultdict
 
-from dataanalix_engine import cleaning, values
+from dataanalix_engine import cleaning, names, values
 
 NUMBERS = ("integer", "decimal")
 SAMPLE = 20_000  # rows that a rule is proven on
@@ -25,6 +25,23 @@ def calculated(way: str, first: float | None, second: float | None) -> float | N
         return None
     found = first * second if way == "product" else first / second
     return found if math.isfinite(found) else None
+
+
+def advised(name: str, kind: str) -> str | None:
+    """What an analyst would usually do with empty cells that nothing in the file tells. It is a
+    habit and not a fact, so it is only taken when the person asks for it. None: leave them."""
+    if kind in ("date", "datetime"):
+        return "previous"  # sales are written one after another
+    if kind == "text":
+        return "unknown"
+    if kind not in NUMBERS:
+        return None
+    holds = names.number_kind(name)
+    if holds == names.CODE:
+        return None  # a made-up number would be taken for someone's
+    if holds in (names.AMOUNT, names.WORTH, names.PAID):
+        return "drop"  # an invented sum would be money that nobody paid
+    return "zero" if holds == names.DISCOUNT else "median"
 
 
 def find(work, types: list[str], missing: list[int], rows: int) -> list[dict]:
@@ -48,7 +65,11 @@ def find(work, types: list[str], missing: list[int], rows: int) -> list[dict]:
             step, count = _by_numbers(work, at, types[at], keys)
         if not count and missing[at] < rows and types[at] not in ("date", "datetime"):
             step, count = _by_name(work, at, cells, names[:MOST_COLUMNS])
-        found.append({"column": at, "missing": missing[at], "restored": count, "step": step})
+        advice = advised(work.names[at], types[at])
+        found.append(
+            {"column": at, "missing": missing[at], "restored": count, "step": step,
+             "advised": advice}
+        )  # fmt: skip
     return found
 
 

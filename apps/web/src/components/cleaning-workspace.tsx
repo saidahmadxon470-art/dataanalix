@@ -457,7 +457,7 @@ function Editor({
               steps={steps}
               title={title}
               disabled={busy !== null || full}
-              onAdd={(step) => edit([...steps, step])}
+              onAdd={(...added) => edit([...steps, ...added].slice(0, MOST_STEPS))}
             />
           )}
           {steps.length > 0 && (
@@ -578,21 +578,30 @@ function Unknown({
   steps: CleaningStep[];
   title: (index: number) => string;
   disabled: boolean;
-  onAdd: (step: CleaningStep) => void;
+  onAdd: (...steps: CleaningStep[]) => void;
 }) {
   const t = useTranslations("cleaning");
   const [all, setAll] = useState(false);
   const shown = all ? gaps : gaps.slice(0, FIRST_GAPS);
 
-  function choose(column: number, choice: string) {
-    if (choice === "drop") onAdd({ op: "drop_missing", columns: [column] });
-    else if (choice === "unknown") {
-      onAdd({ op: "fill", column, method: "value", value: t("gaps.unknownValue"), of: [] });
-    } else if (choice === "zero") {
-      onAdd({ op: "fill", column, method: "value", value: "0", of: [] });
-    } else if (choice) {
-      onAdd({ op: "fill", column, method: choice as "previous", value: null, of: [] });
+  function stepFor(column: number, choice: string): CleaningStep {
+    if (choice === "drop") return { op: "drop_missing", columns: [column] };
+    if (choice === "unknown") {
+      return { op: "fill", column, method: "value", value: t("gaps.unknownValue"), of: [] };
     }
+    if (choice === "zero") return { op: "fill", column, method: "value", value: "0", of: [] };
+    return { op: "fill", column, method: choice as "previous", value: null, of: [] };
+  }
+
+  /** Every column the analyst's usual way at once. Rows go first, so that they count in nothing. */
+  function fillAll() {
+    const drop = gaps.filter((gap) => gap.advised === "drop").map((gap) => gap.column);
+    onAdd(
+      ...(drop.length ? [{ op: "drop_missing" as const, columns: drop }] : []),
+      ...gaps.flatMap(({ column, advised }) =>
+        advised && advised !== "drop" ? [stepFor(column, advised)] : [],
+      ),
+    );
   }
 
   return (
@@ -601,6 +610,19 @@ function Unknown({
         <h2 className="text-lg font-semibold">{t("gaps.title")}</h2>
         <p className="mt-1 text-sm text-muted">{t("gaps.note")}</p>
       </div>
+      {gaps.some((gap) => gap.advised) && (
+        <div className="flex flex-col gap-1.5">
+          <button
+            type="button"
+            disabled={disabled}
+            className={buttonClass("primary", "self-start")}
+            onClick={fillAll}
+          >
+            {t("gaps.all")}
+          </button>
+          <p className="text-sm text-muted">{t("gaps.allNote")}</p>
+        </div>
+      )}
       <ul className="flex flex-col divide-y divide-line">
         {shown.map(({ column, missing }) => {
           const kind = typeAfter(columns[column], column, steps);
@@ -619,7 +641,7 @@ function Unknown({
                 value=""
                 disabled={disabled}
                 aria-label={t("gaps.choose", { column: title(column) })}
-                onChange={(event) => choose(column, event.target.value)}
+                onChange={(event) => event.target.value && onAdd(stepFor(column, event.target.value))}
                 className={`${fieldClass} w-full sm:w-72`}
               >
                 <option value="">{t("gaps.leave")}</option>

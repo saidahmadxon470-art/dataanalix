@@ -4022,6 +4022,11 @@ export interface components {
          * @description The empty cells of one column, after the steps.
          */
         Gap: {
+            /**
+             * Advised
+             * @description The usual way of an analyst, when nothing in the file tells the value
+             */
+            advised?: ("drop" | "median" | "zero" | "unknown" | "previous") | null;
             /** Column */
             column: number;
             /** Missing */

@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.cleaning import engine
+from app.cleaning import engine, gaps
 from app.errors import CleanRejected
 from app.preview import index
 
@@ -145,3 +145,20 @@ def test_decimal_commas_stay_decimal_commas(clean, tmp_path):
     [gap] = clean(table, head=head)["gaps"]
     summary = clean(table, gap["step"], head=head)
     assert [cell["after"] for cell in summary["changed_examples"]] == [wanted.rstrip("0")]
+
+
+@pytest.mark.parametrize(
+    ("name", "kind", "expected"),
+    [
+        ("Sana", "date", "previous"),
+        ("Filial", "text", "unknown"),
+        ("Jami summa", "decimal", "drop"),
+        ("Narxi", "decimal", "median"),
+        ("Soni", "integer", "median"),
+        ("Chegirma", "decimal", "zero"),
+        ("Telefon raqami", "integer", None),
+        ("Tayyor", "boolean", None),
+    ],
+)
+def test_what_an_analyst_would_do_with_an_empty_cell(name, kind, expected):
+    assert gaps.advised(name, kind) == expected
