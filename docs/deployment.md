@@ -25,7 +25,7 @@ Two roads are prepared:
 ```
 
 Both parts are one Vercel project ([Services](https://vercel.com/docs/services), beta on all plans)
-in Frankfurt, where the database is. Only the web app has a public address.
+in Sydney (`syd1`), where the database of the chosen project is. Only the web app has a public address.
 
 ### What changed for it
 
