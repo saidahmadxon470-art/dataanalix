@@ -68,6 +68,8 @@ def _message(row: dict, runs: dict, checked: dict) -> dict:
                     "rows_used": run["result"].get("rows_used"),
                     "rows_total": run["result"].get("rows_total"),
                 }
+            if result and step.get("operation") == "rows" and step.get("data"):
+                result["data"] = step["data"]
             elif step.get("operation") == "profile":
                 result = {"data": step.get("data")}
             told = planned.get(step.get("n"), {})  # an older answer has its `names` itself

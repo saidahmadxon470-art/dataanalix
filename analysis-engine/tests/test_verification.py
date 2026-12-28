@@ -447,7 +447,6 @@ def test_a_ratio_that_is_not_among_the_best_is_found():
     [
         ("crosstab", {"rows": CITY, "columns": PRODUCT}),
         ("outliers", {"column": SALES}),
-        ("rows", {"columns": [CITY]}),
     ],
 )
 def test_an_operation_without_a_second_implementation_is_unverified(operation, parameters):
@@ -520,3 +519,14 @@ def test_duplicate_rows_are_counted_again_and_a_wrong_count_fails():
     empty = MemorySource(["k"], [])
     zero = {"rows": 0, "duplicate_rows": 0, "duplicate_percent": 0.0}
     assert verification.verify_profile(empty, zero)["status"] == "verified"
+
+
+def test_how_many_rows_a_list_found_is_counted_again():
+    source = shop()
+    result = analytics.run(source, "rows", {"columns": [CITY]})
+    totals = {k: result[k] for k in ("rows_total", "rows_used")}
+    kept = {"columns": result["data"]["columns"], "matched": result["data"]["matched"]}
+    stored = json.loads(json.dumps(totals | {"data": kept}))
+    assert verify(source, "rows", {"columns": [CITY]}, stored)["status"] == "verified"
+    stored["data"]["matched"] += 1
+    assert verify(source, "rows", {"columns": [CITY]}, stored)["status"] == "failed"

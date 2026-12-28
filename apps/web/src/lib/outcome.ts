@@ -362,6 +362,18 @@ export function outcomeOf(
       return relation(data, say);
     case "series":
       return charted(data, say);
+    case "rows":
+      return {
+        figures: facts([[word("matching"), data.matched]]),
+        lists: [],
+        table: {
+          head: [word("row"), ...data.columns.map((column: number) => say.column(column))],
+          kinds: ["text", ...data.columns.map(() => "text" as const)],
+          // The cells are told as the file writes them; an empty one is shown as such.
+          rows: data.rows.map((row: Data) => [String(row.row), ...row.values.map((value: Cell) => value ?? "—")]),
+          left: data.matched - data.rows.length,
+        },
+      };
     case "frequency":
       return {
         figures: facts([[word("different"), data.distinct]]),

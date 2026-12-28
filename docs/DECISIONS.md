@@ -1629,3 +1629,10 @@ Google may read what anyone asks there and learn from it. Undo: `AI_PROVIDER=non
 again. Weakness: one small free limit for everybody. Later: a paid key with a no-training agreement
 before the site is given to strangers (now: no; the owner does not want to pay). Rejected: hiding
 the sentence about Google from the notice.
+
+## 2026-12-28: "which ones?" lists the rows
+
+Asked "which rows have no name?", the analyst could only fail. It now lists at most 30 rows of 6 columns,
+with the number found. The rows are kept with the answer (the log of calculations keeps none) and are
+never sent to the model. Weakness: no sorting, and no way to see more than 30. Later: sort by a column,
+download the whole list (now: no). Rejected: letting the model write a query.

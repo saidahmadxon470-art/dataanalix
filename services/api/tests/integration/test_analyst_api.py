@@ -299,6 +299,30 @@ def test_correlation_and_missing_values(api, make_tree, use):
     assert summary["result"]["data"]["columns"][0]["missing"] == 1
 
 
+def test_which_rows_are_listed_and_never_shown_to_the_model(api, make_tree, use):
+    tree = make_tree()
+    dataset = upload(api, tree, b"goods,note\nolma,aaa\n,qx-first\nnok,bbb\n,qx-second\n")
+    empty = [{"column": 0, "op": "is_missing", "values": []}]
+    model = use(Model(plan=ready(step("rows", title="No name", filters=empty)),
+                      explain=explained("Two rows have no name.")))  # fmt: skip
+    started = start(api, tree, dataset["id"]).json()
+    found = started["assistant"]["answer"]["steps"][0]
+    assert found["status"] == "succeeded", found
+    assert found["result"]["data"]["matched"] == 2
+    assert [row["values"] for row in found["result"]["data"]["rows"]] == [
+        [None, "qx-first"],
+        [None, "qx-second"],
+    ]
+    assert found["verification"]["status"] == "verified"
+    assert "qx-" not in str([r.messages for r in model.seen])
+    # Reopened, the list is still there: the log of calculations keeps no rows.
+    saved = api.get(
+        f"/api/v1/conversations/{started['conversation']['id']}", headers=tree.user.headers
+    ).json()
+    step_ = saved["messages"][-1]["answer"]["steps"][0]
+    assert step_["result"]["data"]["rows"] == found["result"]["data"]["rows"]
+
+
 def test_duplicate_rows_come_from_the_profile(api, make_tree, use):
     tree = make_tree()
     dataset = upload(api, tree, b"a,b\n1,x\n1,x\n2,y\n")
@@ -377,7 +401,7 @@ def test_a_step_that_is_not_an_engine_operation_never_runs(api, make_tree, use):
     tree = make_tree()
     dataset = upload(api, tree, DATA)
     use(Model(plan=ready(step("python", title="import os; os.system('x')"),
-                         step("rows", title="Dump rows")), explain=explained("n/a")))  # fmt: skip
+                         step("dump", title="Dump rows")), explain=explained("n/a")))  # fmt: skip
     answer = start(api, tree, dataset["id"]).json()["assistant"]["answer"]
     assert [s["status"] for s in answer["steps"]] == ["failed", "failed"]
     assert answer["status"] == "no_result"

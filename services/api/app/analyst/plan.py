@@ -22,6 +22,7 @@ KINDS = (
     "correlation",
     "distribution",
     "duplicates",
+    "rows",
 )
 _PERIODS = ["day", "week", "month", "quarter", "year"]
 _FUNCTIONS = ["count", "unique", "sum", "mean", "median", "min", "max", "variance", "std_dev"]
@@ -247,6 +248,10 @@ def to_request(step: dict, sheet: int) -> dict | None:
         body |= {"operation": "correlation", "columns": step.get("columns") or []}
     elif kind == "distribution":
         body |= {"operation": "distribution", "column": column}
+    elif kind == "rows":
+        body |= {"operation": "rows", "columns": step.get("columns") or []}
+        if limit:
+            body["limit"] = limit
     else:
         raise Rejected("unsupported_kind")
     return body

@@ -50,7 +50,10 @@ OUTPUT = {
     "correlation": "correlations",
     "distribution": "distribution",
     "duplicates": "duplicate_count",
+    "rows": "row_list",
 }
+# A list of rows is kept with the answer, so it stays small: so many rows of so many columns.
+ROWS_SHOWN, ROW_COLUMNS = 30, 6
 
 
 # How the sides of a comparison are written when they are periods.
@@ -97,7 +100,7 @@ class StepSpec(BaseModel):
 
     kind: Literal[
         "summary", "frequency", "aggregate", "ranking", "compare", "trend", "correlation",
-        "distribution", "duplicates",
+        "distribution", "duplicates", "rows",
     ]  # fmt: skip
     title: str = Field(default="", max_length=400)
     why: str = Field(default="", max_length=1000)
@@ -317,6 +320,9 @@ def step_from(
     _on_its_date(spec, columns, stats)
     for mend in mends:
         mend(spec)
+    if spec.kind == "rows":
+        spec.columns = (spec.columns or list(range(len(columns))))[:ROW_COLUMNS]
+        spec.limit = min(spec.limit or ROWS_SHOWN, ROWS_SHOWN)
     names = [clean(c["name"]) for c in columns]
     issues = check(spec, columns, stats, profile)
     request: dict | None = None

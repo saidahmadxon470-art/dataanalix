@@ -25,7 +25,7 @@ _WHOLE_ROWS = {"operation": "duplicates"}
 # What a question can ask for. Charts have operations of their own, told by the chart itself.
 _ASKED = {
     "summary", "frequency", "aggregate", "ratio", "ranking", "compare", "trend", "distribution",
-    "correlation",
+    "correlation", "rows",
 }  # fmt: skip
 _NOT_A_NUMBER = {None, math.inf, -math.inf}  # 1e400 is more than a number can hold
 _NEEDS_A_NUMBER = {"sum", "per", "mean", "median", "min", "max", "variance", "std_dev"}

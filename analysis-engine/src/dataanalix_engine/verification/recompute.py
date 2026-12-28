@@ -245,6 +245,8 @@ def _keys(params: dict) -> list:
 
 def needs(operation: str, params: dict) -> list[int]:
     """The columns an operation reads, or Unsupported."""
+    if operation == "rows":
+        return list(params["columns"])
     if operation in ("summary", "correlation"):
         return list(params["columns"])
     if operation in ("frequency", "distribution"):
@@ -639,7 +641,13 @@ def distribution(table: Table, params: dict, data: dict, parts: dict) -> None:
         part.check(f"histogram[{i}].from", b["from"], float(low) + i * width)
 
 
+def rows(table: Table, params: dict, data: dict, parts: dict) -> None:
+    """How many rows were found. The log keeps no copy of them, so there is nothing else in it."""
+    parts.setdefault("rows", Part("rows")).same("matched", data["matched"], len(table))
+
+
 OPERATIONS = {
+    "rows": rows,
     "summary": summary,
     "frequency": frequency,
     "aggregate": aggregate,

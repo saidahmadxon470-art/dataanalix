@@ -151,16 +151,25 @@ def _run_step(database, principal, cache, build, dataset, sheet, limits, step, p
             database, principal, cache, build, dataset, done["run_id"],
             seconds=seconds, requested=asked,
         )  # fmt: skip
+    data = done["data"]
+    if operation == "rows":
+        data = data | {"rows": [_shortened(row) for row in data["rows"]]}
     return outcome | {
         "verification": checked,
         "status": "succeeded",
-        "data": done["data"],
+        "data": data,
         "warnings": done["warnings"],
         "left_out": counted.left_out(request, done),
         "rows_used": done["rows_used"],
         "rows_total": done["rows_total"],
         "empty": done["rows_used"] == 0,  # nothing matched: no data, which is not a result of 0
     }
+
+
+def _shortened(row: dict) -> dict:
+    """A listed row with cells that are short enough to be kept with the answer."""
+    cells = [None if v is None else dataset_context.clean(str(v), 40) for v in row["values"]]
+    return row | {"values": cells}
 
 
 class Prepared:
@@ -307,7 +316,8 @@ def _metadata(dataset, prepared, planned, outcome, limitation: str) -> dict:
         "plan": planned,
         "steps": [
             {k: v for k, v in s.items() if k not in ("data", "warnings", "verification")}
-            | ({"data": s["data"]} if s.get("operation") == "profile" else {})
+            # The log of calculations keeps no rows, so a list of them is kept here.
+            | ({"data": s["data"]} if s.get("operation") in ("profile", "rows") else {})
             for s in outcome["steps"]
         ],  # fmt: skip
         "explanation": outcome["explanation"],
@@ -469,6 +479,8 @@ def _for_model(step: dict, counted: dict | None = None) -> dict:
     if step["verification"]["status"] == "failed":  # numbers that did not survive the check
         return {"title": step["title"], "failed": "verification_failed"}
     data = narrative.without_parts_of_a_loss(step.get("data"))
+    if step.get("operation") == "rows":  # the rows of a file never go to the model
+        data = {"matched": data["matched"]}
     if (counted or {}).get("average") == "receipt":
         data = receipts.for_model(data)
     if told := data.get("averages"):

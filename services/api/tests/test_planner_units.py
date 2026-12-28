@@ -77,7 +77,7 @@ def test_a_valid_step_carries_its_columns_operation_and_expected_output():
         ),
         (sum_sales(measures=[{"fn": "sum", "column": 3}]), "no_data"),
         (raw("filters_only", column=0), "unsupported_kind"),
-        (raw("rows"), "unsupported_kind"),
+        (raw("forecast"), "unsupported_kind"),
         (raw("frequency", column=0, limit=99999), "invalid_step"),
         (raw("frequency", column="0; drop table"), "invalid_step"),
         (raw("frequency", column=True), "invalid_step"),
