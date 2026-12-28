@@ -157,7 +157,7 @@ def test_a_step_that_does_not_fit_the_data_is_blocked_before_the_engine(api, mak
     ("bad", "issue"),
     [
         (step("run_python", title="x"), "unsupported_kind"),
-        (step("rows", title="Show everything"), "unsupported_kind"),
+        (step("dump", title="Show everything"), "unsupported_kind"),
         (step("frequency", title="x", column=0, limit=100000), "invalid_step"),
         (step("frequency", title="x", column="0 OR 1=1"), "invalid_step"),
         (step("frequency", title="x", column=-1), "invalid_step"),

@@ -176,8 +176,13 @@ def test_an_experiment_records_what_ran_and_on_what(monkeypatch):
 def test_memory_of_a_process_can_be_read():
     if os.name != "nt" and not Path("/proc/self/status").exists():
         pytest.skip("No way to read memory here")
-    child = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    child = subprocess.Popen(
+        [sys.executable, "-c", "print(flush=True); input()"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    )
     try:
+        child.stdout.readline()  # just started, a process holds next to nothing
         assert monitor.process_memory_mb(child.pid) > 1
     finally:
         child.communicate(b"\n", timeout=10)

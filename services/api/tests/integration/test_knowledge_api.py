@@ -10,7 +10,7 @@ import json
 
 import httpx2
 import pytest
-from helpers import SUPABASE_URL
+from helpers import API_DB_URL, SUPABASE_URL
 from pg8000.exceptions import DatabaseError
 from test_analyst_api import DATA, Model, explained, ready, start, step, sum_by_city, use  # noqa: F401
 from test_planner_api import withplan
@@ -393,6 +393,7 @@ def test_import_lands_unapproved_and_reports_what_it_skipped(api, team):
 def test_the_starter_collection_loads_for_review_and_can_be_approved(api, team, admin, monkeypatch):
     alice, bob, carol = team
     monkeypatch.setenv("KNOWLEDGE_SELF_APPROVAL", "true")
+    monkeypatch.setenv("DATABASE_URL", API_DB_URL)  # a machine without a .env has none
     from app.config import get_settings
 
     get_settings.cache_clear()
