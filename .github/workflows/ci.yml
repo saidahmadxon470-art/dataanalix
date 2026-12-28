@@ -2,6 +2,7 @@
 name: ci
 
 on:
+  workflow_dispatch: # by hand: gh workflow run ci
   pull_request:
   push:
     branches: [main]
