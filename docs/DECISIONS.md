@@ -1622,3 +1622,10 @@ Details, commands and numbers: [testing.md](testing.md). No commit was made.
 - Ambiguous values (`03/04/2026`, `1,200`, numbers with leading zeros) are never guessed.
 - No Pandas for cleaning: the steps run on a throwaway copy of the preview index.
 
+## 2026-12-28: the published site uses Google's free service
+
+The owner chose this over a paid key and over AI for their own account only, after being told that
+Google may read what anyone asks there and learn from it. Undo: `AI_PROVIDER=none` on Vercel, publish
+again. Weakness: one small free limit for everybody. Later: a paid key with a no-training agreement
+before the site is given to strangers (now: no; the owner does not want to pay). Rejected: hiding
+the sentence about Google from the notice.

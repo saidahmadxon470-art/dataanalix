@@ -12,8 +12,8 @@ from app.ai.several import SeveralModels
 from app.config import Settings
 
 # What is sent to a free service people may read, and models learn from it. The exam goes there with
-# invented tables. A site goes there only when its owner says so for themselves
-# (OPEN_MODEL_FREE_OF_CHARGE): never one that serves other people.
+# invented tables. A site goes there only when its owner says so (OPEN_MODEL_FREE_OF_CHARGE), and
+# its pages then tell each person that Google may read what they ask.
 FREE_OF_CHARGE = "generativelanguage.googleapis.com"
 # One model that is stuck must not use up the time of those after it.
 SECONDS_BEFORE_THE_NEXT = 20.0
@@ -39,13 +39,11 @@ def _open_model(settings: Settings) -> AIProvider:
     missing = [name.upper() for name in needed if not getattr(settings, name)]
     if missing:
         raise ValueError(f"AI_PROVIDER=open_model also needs {', '.join(missing)}.")
-    if is_free_service(settings) and (
-        not settings.open_model_free_of_charge or settings.app_env == "production"
-    ):
+    if is_free_service(settings) and not settings.open_model_free_of_charge:
         raise ValueError(
             "OPEN_MODEL_BASE_URL is a free service, where people may read what is sent and models"
-            " learn from it. It is for the exam (docs/ml-lab.md), and for a site that its owner"
-            " alone uses, with OPEN_MODEL_FREE_OF_CHARGE=true (docs/ai.md)."
+            " learn from it. It is for the exam (docs/ml-lab.md) and for a site whose owner takes"
+            " that on, with OPEN_MODEL_FREE_OF_CHARGE=true (docs/ai.md)."
         )
     models = _models(settings.open_model_name)
     adapters = [

@@ -230,10 +230,9 @@ def test_a_free_service_that_learns_from_questions_is_used_only_when_the_owner_s
         create_provider("open_model", configured(**google))
     accepted = google | {"open_model_free_of_charge": True}
     assert create_provider("open_model", configured(**accepted)).model == "m-1"
-    # A site for other people never sends what they ask to such a service.
+    # The published site too, since the owner decided so on 2026-12-28.
     public = configured(**accepted).model_copy(update={"app_env": "production"})
-    with pytest.raises(ValueError, match="alone uses"):
-        create_provider("open_model", public)
+    assert create_provider("open_model", public).model == "m-1"
 
 
 def test_several_models_are_asked_in_the_order_of_their_names():

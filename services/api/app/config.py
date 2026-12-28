@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     # "name@low" sets how much that model may think.
     open_model_name: str | None = None
     # The owner of the site accepts that the host is a free service: people may read what is sent
-    # and models learn from it. Only for a site that serves nobody else; refused in production.
+    # and models learn from it. The pages say so to whoever asks.
     open_model_free_of_charge: bool = False
     # How much the model may think before it answers, in the host's own words ("none", "minimal").
     # Not set: nothing is sent, and the host decides.

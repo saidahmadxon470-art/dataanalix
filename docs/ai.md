@@ -89,8 +89,10 @@ the checks cannot catch is a question that was understood wrongly, and there a w
 What is sent to Google's unpaid services (`generativelanguage.googleapis.com` with a key without billing)
 [people may read](https://aistudio.google.com/docs/terms) and its products learn from. So the API refuses
 to start with that address, unless the owner of the site says that it is for themselves alone:
-`OPEN_MODEL_FREE_OF_CHARGE=true`. With `APP_ENV=production` it is refused in any case: a site that other
-people use needs a paid host with a no-training agreement.
+`OPEN_MODEL_FREE_OF_CHARGE=true`. Until 2026-12-28 it was also refused with `APP_ENV=production`; the
+owner removed that for the published site, knowing that what **other people** ask there goes to Google
+too. The notice over the question box says where it goes. A paid host with a no-training agreement is
+still the better choice for strangers.
 
 The always-on site on the owner's computer (`npm run site:start`) uses it since 2026-12-27, by the owner's
 decision. The settings are in `infrastructure/home.env`; `HOME_AI=none` there switches it off. The page of
