@@ -178,7 +178,7 @@
   },
   "upload": {
     "drop": "Перетащите файл сюда",
-    "hint": "Excel (.xlsx) или CSV, до {size}",
+    "hint": "Excel (.xlsx) до {size}, CSV до {csv}",
     "choose": "Выбрать файл",
     "project": "Папка",
     "cancel": "Остановить",

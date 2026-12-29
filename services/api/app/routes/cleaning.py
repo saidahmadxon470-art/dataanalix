@@ -64,7 +64,8 @@ def apply_cleaning(
         steps=_steps(body),
         confirmed=body.token,
         name=body.name,
-        max_bytes=state.settings.max_upload_bytes,
+        # What the API writes is a CSV file, which may be kept compressed.
+        max_bytes=state.settings.max_upload_bytes * 2,
         quota_bytes=state.settings.user_storage_quota_mb * MB,
     )
 

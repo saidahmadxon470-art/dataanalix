@@ -1,0 +1,51 @@
+"""A large CSV file is stored compressed, and everything that reads it sees the file itself."""
+
+import gzip
+
+import pytest
+
+from app.errors import FileRejected
+from app.uploads import packing
+
+TEXT = "".join(f"2026-10-01;Non;{i}\n" for i in range(20_000)).encode()
+
+
+def test_what_is_packed_comes_back_byte_for_byte(tmp_path):
+    path = tmp_path / "file"
+    path.write_bytes(TEXT)
+    packed, size, digest = packing.pack(path)
+    assert size == packed.stat().st_size < len(TEXT) / 3 and len(digest) == 64
+    packing.unpack(packed)
+    assert packed.read_bytes() == TEXT
+
+
+def test_a_file_that_is_not_compressed_stays_as_it_is(tmp_path):
+    for content in (b"", b"a", TEXT):
+        path = tmp_path / "file"
+        path.write_bytes(content)
+        packing.unpack(path)
+        assert path.read_bytes() == content
+        pieces = (content[i : i + 1] for i in range(min(len(content), 3)))
+        assert b"".join(packing.unpacked(pieces)) == content[:3]
+
+
+def test_it_is_unpacked_however_it_arrives():
+    small = gzip.compress(TEXT)
+    for step in (1, 7, 100_000):
+        pieces = (small[i : i + step] for i in range(0, len(small), step))
+        assert b"".join(packing.unpacked(pieces)) == TEXT
+
+
+@pytest.mark.parametrize(
+    ("content", "code"),
+    [
+        (gzip.compress(b"0" * 2000), "file_too_large"),
+        (gzip.compress(TEXT[:900])[:-4], "unsupported_type"),
+        (gzip.compress(b"a;b\n") + b"more", "unsupported_type"),
+        (b"\x1f\x8b" + b"not compressed at all", "unsupported_type"),
+    ],
+)
+def test_a_broken_or_endless_file_is_refused(content, code):
+    with pytest.raises(FileRejected) as refused:
+        b"".join(packing.unpacked([content], limit=1000))
+    assert refused.value.code == code

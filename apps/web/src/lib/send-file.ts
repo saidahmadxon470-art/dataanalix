@@ -1,6 +1,7 @@
 import type { Dataset, UploadRequest, UploadStart } from "@dataanalix/shared-types";
 
 import { apiErrorKey, type ErrorKey } from "./api-errors";
+import { largest } from "./upload";
 
 type Address = UploadStart & { url: string };
 type Outcome = { dataset: Dataset } | { problem: ErrorKey | "cancelled" };
@@ -68,6 +69,15 @@ async function deliver(to: Address, file: File, stop: AbortSignal, onSent: Progr
   }
 }
 
+/** A CSV file that is too large to send as it is goes compressed: the server unpacks it. */
+async function fitted(file: File, maxBytes: number): Promise<File> {
+  if (file.size <= maxBytes || largest(file.name, maxBytes) === maxBytes) return file;
+  const packed = file.stream().pipeThrough(new CompressionStream("gzip"));
+  const small = new File([await new Response(packed).blob()], file.name, { type: file.type });
+  if (small.size > maxBytes) throw new Refused("fileTooLarge");
+  return small;
+}
+
 /** How much of the file has been sent, from 0 to 1. */
 type Progress = (part: number) => void;
 
@@ -80,18 +90,20 @@ export async function sendFile(
   projectId: string,
   stop: AbortSignal,
   onSent: Progress,
+  maxBytes = Infinity,
 ): Promise<Outcome> {
   let id: string | null = null;
   try {
+    const body = await fitted(file, maxBytes);
     const about: UploadRequest = {
       filename: file.name,
-      size_bytes: file.size,
+      size_bytes: body.size,
       content_type: file.type,
     };
     const to = await call<Address>("POST", `/api/uploads/${projectId}`, about);
     id = to.dataset_id;
     stop.throwIfAborted();
-    await deliver(to, file, stop, onSent);
+    await deliver(to, body, stop, onSent);
     onSent(1);
     return { dataset: await call<Dataset>("POST", `/api/datasets/${id}/upload`) };
   } catch (error) {

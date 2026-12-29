@@ -20,7 +20,7 @@ from app.db.database import Database, Row
 from app.errors import Conflict, FileRejected, NotFound, ServiceUnavailable
 from app.models import Principal
 from app.services import projects
-from app.uploads import validation
+from app.uploads import packing, validation
 from app.uploads.storage import Storage, StorageError
 from app.usage.meter import UPLOAD, Meter
 
@@ -86,6 +86,8 @@ def finish(
             size = path.stat().st_size
             if size != row["size_bytes"]:  # the database refuses such a file as it arrives
                 raise StorageError(f"A file has {size} bytes instead of {row['size_bytes']}")
+            if row["source_format"] == "csv":
+                packing.unpack(path)
             validation.check(path, row["source_format"])
         # Counted once it is a dataset; a file that was refused does not count.
         details = {"format": row["source_format"]}
@@ -117,6 +119,9 @@ def store(
 ) -> Row:
     """Saves a file that the API made itself: `made_from` is the `parent_id` of a cleaned version,
     or the files that were `combined_from`."""
+    if file.format == "csv" and file.size > packing.PACK_OVER_BYTES:
+        path, size, sha256 = packing.pack(file.path)
+        file = Received(path, file.filename, file.format, size, sha256)
     row = _register(
         database, principal, project_id, quota_bytes, file.filename, file.format, file.size,
         name=name, **made_from,

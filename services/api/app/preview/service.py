@@ -11,6 +11,7 @@ from app.db.database import Database, Row
 from app.models import Principal
 from app.preview import index
 from app.preview.cache import PreviewCache
+from app.uploads import packing
 from app.uploads.storage import Storage, StorageError
 
 logger = logging.getLogger("dataanalix.api")
@@ -37,6 +38,8 @@ def builder(database: Database, principal: Principal, token: str, storage: Stora
                 raise SourceUnavailable(str(exc)) from exc
             if digest != dataset["content_sha256"]:
                 raise SourceUnavailable("The stored file does not match its checksum.")
+            if dataset["source_format"] == "csv":
+                packing.unpack(source)
             # A cleaned or combined file was written by us, in the standard form already.
             standard = dataset["parent_id"] is not None or bool(dataset.get("combined_from"))
             sent = dataset.get("created_at")

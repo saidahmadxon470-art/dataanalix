@@ -51,6 +51,7 @@ def save_combination(body: CombineApply, request: Request, principal: Caller, to
         _files(request, principal, token, body),
         _options(body),
         name=body.name,
-        max_bytes=state.settings.max_upload_bytes,
+        # What the API writes is a CSV file, which may be kept compressed.
+        max_bytes=state.settings.max_upload_bytes * 2,
         quota_bytes=state.settings.user_storage_quota_mb * MB,
     )

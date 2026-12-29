@@ -109,7 +109,7 @@ it.
 | Code | Status | Meaning |
 | --- | --- | --- |
 | `unsupported_type` | 415 | not `.csv`/`.xlsx`, or the content type contradicts it |
-| `file_too_large` | 413 | over `MAX_UPLOAD_MB` (at most 50) |
+| `file_too_large` | 413 | over `MAX_UPLOAD_MB` (at most 50). A larger CSV file, up to 100 MB, is sent gzipped: the size that counts is then that of the gzip |
 | `quota_exceeded` | 409 | over `USER_STORAGE_QUOTA_MB` (default 500) |
 | `empty_file`, `not_utf8`, `malformed_csv`, `too_many_columns` | 422 | CSV checks; UTF-8 or Windows-1251 only, at most 1,000 columns, no row longer than the header |
 | `invalid_xlsx`, `protected_workbook`, `unsafe_workbook`, `archive_too_large` | 422 | damaged, encrypted or `.xls`, macros or embedded objects, expands too far |

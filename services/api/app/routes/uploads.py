@@ -19,7 +19,7 @@ from app.file_cleanup import CleansUpFiles
 from app.models import Principal
 from app.schemas.dataset import Dataset, UploadLimits, UploadRequest, UploadStart
 from app.services import datasets
-from app.uploads import service, validation
+from app.uploads import packing, service, validation
 from app.uploads.storage import Storage, StorageError
 
 router = APIRouter(tags=["uploads"])
@@ -129,6 +129,8 @@ def download_dataset(
         raise NotFound()
     try:
         chunks = storage.download(token, dataset["storage_path"])
+        if dataset["source_format"] == "csv":
+            chunks = packing.unpacked(chunks)
     except StorageError as exc:
         raise ServiceUnavailable("The file could not be read.") from exc
     name = quote(dataset["original_filename"], safe="")

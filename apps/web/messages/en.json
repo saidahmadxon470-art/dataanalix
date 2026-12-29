@@ -178,7 +178,7 @@
   },
   "upload": {
     "drop": "Drop the file here",
-    "hint": "Excel (.xlsx) or CSV, up to {size}",
+    "hint": "Excel (.xlsx) up to {size}, CSV up to {csv}",
     "choose": "Choose a file",
     "project": "Folder",
     "cancel": "Stop",

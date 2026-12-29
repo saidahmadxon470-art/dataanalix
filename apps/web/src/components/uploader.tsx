@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import type { ErrorKey } from "@/lib/api-errors";
 import { fileSize } from "@/lib/format";
 import { sendFile } from "@/lib/send-file";
-import { EXTENSIONS, fileProblem } from "@/lib/upload";
+import { EXTENSIONS, fileProblem, largest } from "@/lib/upload";
 
 import { buttonClass, fieldClass } from "./button";
 import { Icon } from "./icons";
@@ -51,9 +51,8 @@ export function Uploader({ projects, maxBytes, welcome = false, open = "home" }:
     upload.current = stop;
     setProblem(null);
     setPhase({ name: "sending", percent: 0, file: file.name });
-    const outcome = await sendFile(file, projectId, stop.signal, (percent) =>
-      setPhase({ name: "sending", percent, file: file.name }),
-    );
+    const sent = (percent: number) => setPhase({ name: "sending", percent, file: file.name });
+    const outcome = await sendFile(file, projectId, stop.signal, sent, maxBytes);
     if (input.current) input.current.value = "";
     if ("problem" in outcome) {
       setPhase({ name: "idle" });
@@ -116,7 +115,10 @@ export function Uploader({ projects, maxBytes, welcome = false, open = "home" }:
             </span>
             <div>
               <p className={welcome ? "text-lg font-semibold" : "font-semibold"}>{t("drop")}</p>
-              <p className="text-sm text-muted">{t("hint", { size: fileSize(format, maxBytes, locale) })}</p>
+              <p className="text-sm text-muted">{t("hint", {
+                  size: fileSize(format, maxBytes, locale),
+                  csv: fileSize(format, largest("a.csv", maxBytes), locale),
+                })}</p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               <button

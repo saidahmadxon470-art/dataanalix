@@ -178,7 +178,7 @@
   },
   "upload": {
     "drop": "Faylni shu yerga tashlang",
-    "hint": "Excel (.xlsx) yoki CSV, ko'pi bilan {size}",
+    "hint": "Excel (.xlsx) {size} gacha, CSV {csv} gacha",
     "choose": "Fayl tanlash",
     "project": "Papka",
     "cancel": "To'xtatish",

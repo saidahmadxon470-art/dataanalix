@@ -1,3 +1,5 @@
+// @vitest-environment node
+// jsdom has no File.stream(), which compressing needs; browsers and Node have it.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sendFile } from "@/lib/send-file";
@@ -92,6 +94,25 @@ describe("sending a file", () => {
     expect([request, headers]).toEqual([`PUT ${address.url}`, { "Content-Type": "text/csv" }]);
     expect(body).toBe(file);
     expect(sent.mock.calls).toEqual([[0.5], [1]]);
+  });
+
+  it("compresses a CSV file that is too large to send as it is", async () => {
+    const big = new File(["a,b\n" + "1,2\n".repeat(1000)], "big.csv", { type: "text/csv" });
+    Sender.answers = false;
+    const outcome = sendFile(big, "p1", new AbortController().signal, vi.fn(), 200);
+    const xhr = await vi.waitFor(() => (Sender.last?.body ? Sender.last : Promise.reject()));
+    const sent = xhr.body as File;
+    expect(JSON.parse(site.mock.calls[0][1].body).size_bytes).toBe(sent.size);
+    expect(sent.size).toBeLessThan(200);
+    const back = sent.stream().pipeThrough(new DecompressionStream("gzip"));
+    expect(await new Response(back).text()).toBe(await big.text());
+    xhr.finish(200);
+    expect(await outcome).toHaveProperty("dataset");
+
+    // Still too large when compressed: nothing is asked of the server.
+    site.mockClear();
+    const refused = await sendFile(big, "p1", new AbortController().signal, vi.fn(), 10);
+    expect([refused, asked()]).toEqual([{ problem: "fileTooLarge" }, []]);
   });
 
   it("says why a file was refused, before or after it was sent", async () => {

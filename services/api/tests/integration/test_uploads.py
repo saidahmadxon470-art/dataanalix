@@ -1,5 +1,6 @@
 """Uploads against the real local Supabase database and Storage."""
 
+import gzip
 import hashlib
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -492,3 +493,31 @@ def test_without_a_key_uploads_say_so(make_tree):
         response = send(api, tree.user, tree.project["id"])
     assert response.status_code == 503
     assert "SUPABASE_PUBLISHABLE_KEY" in response.json()["error"]["message"]
+
+
+def test_a_csv_sent_compressed_is_read_and_given_back_as_itself(api, make_tree):
+    tree = make_tree()
+    small = gzip.compress(CSV)
+    response = send(api, tree.user, tree.project["id"], content=small)
+    assert response.status_code == 200, response.text
+    dataset = response.json()
+    # The size and the checksum are those of what is stored.
+    assert (dataset["size_bytes"], dataset["status"]) == (len(small), "ready")
+    assert dataset["content_sha256"] == hashlib.sha256(small).hexdigest()
+
+    back = api.get(f"/api/v1/datasets/{dataset['id']}/file", headers=tree.user.headers)
+    assert back.status_code == 200 and back.content == CSV
+
+    for _ in range(100):
+        page = api.get(f"/api/v1/datasets/{dataset['id']}/preview", headers=tree.user.headers)
+        if page.json().get("status") != "preparing":
+            break
+        time.sleep(0.2)
+    assert page.json()["status"] == "ready", page.text
+
+
+def test_compressed_nonsense_is_refused_and_leaves_nothing(api, make_tree, stored):
+    tree = make_tree()
+    response = send(api, tree.user, tree.project["id"], content=b"\x1f\x8b" + b"nonsense" * 4)
+    assert response.status_code == 415, response.text
+    assert stored(tree.user) == [] and ids(api, tree.user) == {tree.dataset["id"]}
