@@ -71,6 +71,7 @@ export function Trend({
     setAt((now) => Math.min(points.length - 1, Math.max(0, (now ?? points.length - 1) + by)));
   };
 
+  const years = points[0]?.label.slice(0, 4) !== points[points.length - 1]?.label.slice(0, 4);
   const top = points.reduce((best, p) => (p.value > best.value ? p : best), points[0]);
   const whole = points.slice(start, end + 1);
   const low = whole.reduce((least, p) => (p.value < least.value ? p : least), whole[0]);
@@ -128,7 +129,7 @@ export function Trend({
             textAnchor={place === marks.length - 1 ? "end" : place === 0 ? "start" : "middle"}
             className="fill-muted text-[12px]"
           >
-            {words.tick(points[n].label, period)}
+            {words.tick(points[n].label, period, years)}
           </text>
         ))}
         {end > start && (

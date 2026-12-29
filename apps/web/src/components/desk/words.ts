@@ -88,11 +88,14 @@ export function useDeskWords() {
     return t("range", { first: day(first, years), last: day(last, years) });
   };
 
-  const tick = (label: string, period: string) =>
+  /** A mark under the line; `years` where it runs over more than one, to tell them apart. */
+  const tick = (label: string, period: string, years = false) =>
     period === "month"
-      ? monthName(label)
+      ? years
+        ? point(label, period)
+        : monthName(label)
       : period === "day" || period === "week"
-        ? day(period === "week" ? mondayOf(label) : label)
+        ? day(period === "week" ? mondayOf(label) : label, years)
         : point(label, period);
 
   const weekday = (number: number) => t(`weekdays.${`d${number}` as "d1"}`);
