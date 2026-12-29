@@ -1,6 +1,6 @@
 /** Which pages need a session. Pure functions, so the rules can be tested directly. */
 
-const PROTECTED = [
+export const PROTECTED = [
   "/dashboard",
   "/projects",
   "/datasets",
