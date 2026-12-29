@@ -7,6 +7,8 @@ memory use does not grow with the number of rows.
 
 import codecs
 import csv
+import gzip
+import io
 import re
 import zipfile
 import zlib
@@ -15,6 +17,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from itertools import chain, islice
 from pathlib import Path, PurePosixPath
+from typing import BinaryIO, TextIO
 from xml.parsers import expat
 
 from dataanalix_engine import layout
@@ -111,7 +114,7 @@ def open_csv(path: Path, *, unknown: bool = False) -> Iterator[tuple[Iterator[li
     """The lines of a CSV file as lists of cells, and what separates its columns. An `unknown`
     file, not checked before, is refused when it holds control characters."""
     try:
-        with path.open(encoding=_encoding(path), newline="") as text:
+        with _text(path, _encoding(path)) as text:
             lines = [text.readline(MAX_FIELD_CHARS) for _ in range(_SNIFFED_LINES)]
             if lines[0].lstrip().lower().startswith(_MARKUP):
                 raise FileRejected("unsupported_type")
@@ -128,6 +131,18 @@ def open_csv(path: Path, *, unknown: bool = False) -> Iterator[tuple[Iterator[li
         raise FileRejected("malformed_csv") from None
 
 
+def _bytes(path: Path) -> BinaryIO:
+    """A CSV file as it was written, though it may lie here compressed. It is read as it is
+    unpacked, with no second copy on a disk that may be small."""
+    with path.open("rb") as file:
+        packed = file.read(2) == b"\x1f\x8b"
+    return gzip.open(path, "rb") if packed else path.open("rb")
+
+
+def _text(path: Path, encoding: str) -> TextIO:
+    return io.TextIOWrapper(_bytes(path), encoding=encoding, newline="")
+
+
 def _encoding(path: Path) -> str:
     """UTF-8, unless the bytes cannot be that and make sense in Windows' old encoding, in which
     Excel still saves an ordinary CSV file: as Russian words, or as signs beside plain letters."""
@@ -135,7 +150,7 @@ def _encoding(path: Path) -> str:
         return "utf-8-sig"
     words: Counter[bool] = Counter()
     signs: set[str] = set()
-    with path.open("rb") as file:
+    with _bytes(path) as file:
         while (chunk := file.read(MB)) and words.total() < 1000:
             text = chunk.decode("cp1251", "replace")
             signs |= {sign for sign in set(text) if not sign.isascii()}
@@ -148,7 +163,7 @@ def _encoding(path: Path) -> str:
 def _is_utf8(path: Path) -> bool:
     decoder = codecs.getincrementaldecoder("utf-8")()
     try:
-        with path.open("rb") as file:
+        with _bytes(path) as file:
             while chunk := file.read(MB):
                 decoder.decode(chunk)
         decoder.decode(b"", final=True)

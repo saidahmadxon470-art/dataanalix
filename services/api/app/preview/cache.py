@@ -6,6 +6,7 @@ The state is per process: several API workers would each build their own copy.
 """
 
 import logging
+import shutil
 import threading
 import time
 from collections.abc import Callable
@@ -20,6 +21,8 @@ from app.preview import index
 logger = logging.getLogger("dataanalix.api")
 
 MAX_AGE_SECONDS = 24 * 3600
+# With less free than this, only what is being built is kept.
+ROOM_BYTES = 350 * 1024 * 1024
 
 
 class PreviewCache:
@@ -97,6 +100,11 @@ class PreviewCache:
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
             self._sweep()
+            free = shutil.disk_usage(self.folder).free
+            if free < ROOM_BYTES:
+                self._sweep(limit=0)
+                free = shutil.disk_usage(self.folder).free
+            logger.info("Scratch disk before an index: %d MB free", free // (1024 * 1024))
             build(partial)
             partial.replace(path)  # readers only ever see a finished index
             self._sweep(keep=path)
@@ -114,7 +122,7 @@ class PreviewCache:
             del self._failed[key]
         return code
 
-    def _sweep(self, keep: Path | None = None) -> None:
+    def _sweep(self, keep: Path | None = None, limit: int | None = None) -> None:
         """Drops what has not been used for a day, then the oldest until within the limit."""
         entries = []
         for path in self.folder.glob("*.sqlite"):
@@ -124,7 +132,7 @@ class PreviewCache:
         total = sum(size for _, size, _ in entries)
         for used, size, path in sorted(entries):
             expired = time.time() - used > MAX_AGE_SECONDS
-            if path != keep and (expired or total > self._max_bytes):
+            if path != keep and (expired or total > (self._max_bytes if limit is None else limit)):
                 _unlink(path)
                 total -= size
 

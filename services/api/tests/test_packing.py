@@ -1,10 +1,13 @@
 """A large CSV file is stored compressed, and everything that reads it sees the file itself."""
 
 import gzip
+import sqlite3
+from contextlib import closing
 
 import pytest
 
 from app.errors import FileRejected
+from app.preview import index
 from app.uploads import packing
 
 TEXT = "".join(f"2026-10-01;Non;{i}\n" for i in range(20_000)).encode()
@@ -49,3 +52,17 @@ def test_a_broken_or_endless_file_is_refused(content, code):
     with pytest.raises(FileRejected) as refused:
         b"".join(packing.unpacked([content], limit=1000))
     assert refused.value.code == code
+
+
+def test_a_compressed_file_is_indexed_without_a_copy_of_it(tmp_path):
+    for encoding in ("utf-8", "cp1251"):
+        content = "Sana;Mahsulot;Summa\n2026-10-01;Нон;1000\n2026-10-02;Чой;2000\n".encode(encoding)
+        made = []
+        for name, stored in (("plain", content), ("packed", gzip.compress(content))):
+            (tmp_path / name).write_bytes(stored)
+            target = tmp_path / f"{name}-{encoding}.sqlite"
+            index.build(tmp_path / name, "csv", target)
+            with closing(sqlite3.connect(target)) as db:
+                made.append(db.execute("select * from sheet0").fetchall())
+        assert made[0] == made[1] and len(made[0]) == 2
+    assert not list(tmp_path.glob("*.plain"))
