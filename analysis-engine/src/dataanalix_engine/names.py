@@ -106,6 +106,12 @@ def number_kind(name: str) -> str | None:
     return WORTH if has(found, _WORTH) else None
 
 
+def is_receipt(name: str) -> bool:
+    """Whether a column numbers receipts or orders: its lines were written at one time and place.
+    "Chek summasi" is money, not such a number."""
+    return has(words(name), _RECEIPT) and number_kind(name) in (None, CODE)
+
+
 def amount_rank(name: str) -> int:
     """Among columns that all hold an amount, the lowest is the likeliest to be the sale's."""
     found = words(name)

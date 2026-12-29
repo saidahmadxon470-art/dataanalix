@@ -57,14 +57,25 @@ def find(work, types: list[str], missing: list[int], rows: int) -> list[dict]:
         at: [values.number_key(row[at], work.comma) if row[at] else None for row in cells]
         for at in numbers[:MOST_COLUMNS]
     }
-    names = [at for at, kind in enumerate(types) if kind == "text" and missing[at] < rows]
+    texts = [at for at, kind in enumerate(types) if kind == "text" and missing[at] < rows]
+    receipts = [
+        at
+        for at, kind in enumerate(types)
+        if kind not in ("date", "datetime")
+        and missing[at] < rows
+        and names.is_receipt(work.names[at])
+    ]
     found = []
     for at in gaps:
         step, count = None, 0
         if at in keys:
             step, count = _by_numbers(work, at, types[at], keys)
         if not count and missing[at] < rows and types[at] not in ("date", "datetime"):
-            step, count = _by_name(work, at, cells, names[:MOST_COLUMNS])
+            step, count = _by_name(work, at, cells, texts[:MOST_COLUMNS])
+        if types[at] not in NUMBERS and missing[at] < rows:
+            step, count = max(
+                (step, count), _by_receipt(work, at, cells, receipts), key=lambda way: way[1]
+            )
         advice = advised(work.names[at], types[at])
         found.append(
             {"column": at, "missing": missing[at], "restored": count, "step": step,
@@ -92,6 +103,26 @@ def _by_numbers(work, at: int, kind: str, keys: dict[int, list]) -> tuple[dict |
             step = {"op": "fill", "column": at, "method": way, "of": [first, second]}
             return _worth(step, work.fillable(at, kind, way, first, second))
     return None, 0
+
+
+def _by_receipt(work, at: int, cells: list[list[str]], receipts: list[int]):
+    """The day, the branch or the way of paying, from the other lines of the same receipt. Only a
+    receipt whose lines all agree gives a value."""
+    best: tuple[dict | None, int] = (None, 0)
+    for by in receipts:
+        if by == at:
+            continue
+        groups = defaultdict(list)
+        for row in cells:
+            if row[at] and row[by]:
+                groups[row[by]].append(row[at])
+        several = [group for group in groups.values() if len(group) > 1]
+        one = sum(len(set(group)) == 1 for group in several)
+        if len(several) < PROOF or one < len(several) * AGREE:
+            continue
+        step = {"op": "fill", "column": at, "method": "same", "of": [by]}
+        best = max(best, _worth(step, work.known(at, by)), key=lambda way: way[1])
+    return best
 
 
 def _by_name(work, at: int, cells: list[list[str]], names: list[int]) -> tuple[dict | None, int]:

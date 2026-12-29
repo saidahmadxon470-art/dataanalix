@@ -20,6 +20,7 @@ itself can tell** (`gaps.py`):
 | --- | --- | --- |
 | Sum | price × pieces | the rule holds in 98 of 100 filled rows, and at least 5 different values follow it |
 | Price or pieces | sum ÷ the other one | the same; half a piece among whole ones is not written |
+| Day, branch, way of paying | the other lines of the same receipt or order | at least 5 receipts have 2 or more filled lines and 98 of 100 of them agree with themselves; a receipt whose lines differ gives nothing |
 | Kind of a good, its unit, its supplier | other rows of the same good | 98 of 100 repeated names always have one value, and it is not a column that says nearly the same everywhere |
 
 The first 20,000 rows are the proof; at most 12 columns of numbers and 12 of text are looked at. One value can
@@ -30,7 +31,7 @@ one put back is without the discount.
 
 ## What is left to the person
 
-Nothing tells which day or which branch a sale was, or its price when the sum is missing too. The page says so,
+Without a receipt number nothing tells which day or which branch a sale was, nor its price when the sum is missing too. The page says so,
 names the column, and advises to leave it empty. The person may choose otherwise: 0, the average, the middle
 value, the usual value of the same good, the most frequent one, the one above, "Unknown", or no such rows at
 all. Every one of them but the last is a guess, and the page says that too.

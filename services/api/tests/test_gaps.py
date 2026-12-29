@@ -78,6 +78,42 @@ def test_what_nothing_proves_is_left_to_the_person(clean):
     assert all(gap["step"] is None and gap["restored"] == 0 for gap in gaps.values())
 
 
+RECEIPT_HEAD = "Sana;Chek;Filial;Mahsulot"
+
+
+def receipts(count=12):
+    return [
+        [f"2026-10-{1 + r:02d}", str(1000 + r), ("Chilonzor", "Sergeli")[r % 2], good]
+        for r in range(count)
+        for good in ("Non", "Choy")
+    ]
+
+
+def test_the_day_and_the_branch_come_from_the_same_receipt(clean, tmp_path):
+    table = receipts()
+    whole = [list(row) for row in table]
+    table[2][0] = table[7][2] = ""
+    found = clean(table, head=RECEIPT_HEAD)["gaps"]
+    assert [(gap["column"], gap["restored"], gap["step"]["of"]) for gap in found] == [
+        (0, 1, [1]),
+        (2, 1, [1]),
+    ]
+    output = tmp_path / "out.csv"
+    clean(table, *[gap["step"] for gap in found], head=RECEIPT_HEAD, output=output)
+    assert output.read_text(encoding="utf-8-sig").splitlines()[1:] == [";".join(r) for r in whole]
+
+
+def test_a_receipt_with_nothing_filled_or_numbers_that_start_again_give_nothing(clean):
+    table = receipts()
+    table[2][2] = table[3][2] = ""  # no line of this receipt says the branch
+    assert clean(table, head=RECEIPT_HEAD)["gaps"][0]["step"] is None
+    table = receipts()
+    for row in table:
+        row[1] = str(int(row[1]) % 3)  # one number for receipts of many days
+    table[2][0] = ""
+    assert clean(table, head=RECEIPT_HEAD)["gaps"][0]["step"] is None
+
+
 def test_a_column_that_nearly_always_says_the_same_proves_nothing(clean):
     table = [[*row[:3], "Chilonzor", *row[4:]] for row in rows(60)]
     table[7][3], table[9][3] = "Sergeli", ""
