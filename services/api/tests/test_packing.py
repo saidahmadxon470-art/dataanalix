@@ -8,7 +8,7 @@ import pytest
 
 from app.errors import FileRejected
 from app.preview import index
-from app.uploads import packing
+from app.uploads import packing, validation
 
 TEXT = "".join(f"2026-10-01;Non;{i}\n" for i in range(20_000)).encode()
 
@@ -18,16 +18,11 @@ def test_what_is_packed_comes_back_byte_for_byte(tmp_path):
     path.write_bytes(TEXT)
     packed, size, digest = packing.pack(path)
     assert size == packed.stat().st_size < len(TEXT) / 3 and len(digest) == 64
-    packing.unpack(packed)
-    assert packed.read_bytes() == TEXT
+    assert b"".join(packing.unpacked([packed.read_bytes()])) == TEXT
 
 
-def test_a_file_that_is_not_compressed_stays_as_it_is(tmp_path):
+def test_a_file_that_is_not_compressed_stays_as_it_is():
     for content in (b"", b"a", TEXT):
-        path = tmp_path / "file"
-        path.write_bytes(content)
-        packing.unpack(path)
-        assert path.read_bytes() == content
         pieces = (content[i : i + 1] for i in range(min(len(content), 3)))
         assert b"".join(packing.unpacked(pieces)) == content[:3]
 
@@ -65,4 +60,14 @@ def test_a_compressed_file_is_indexed_without_a_copy_of_it(tmp_path):
             with closing(sqlite3.connect(target)) as db:
                 made.append(db.execute("select * from sheet0").fetchall())
         assert made[0] == made[1] and len(made[0]) == 2
-    assert not list(tmp_path.glob("*.plain"))
+    assert (
+        len(list(tmp_path.iterdir())) == 6
+    )  # the two files, written twice, and an index of each in each encoding
+
+
+def test_a_compressed_upload_is_checked_without_a_copy_of_it(tmp_path):
+    path = tmp_path / "file"
+    path.write_bytes(gzip.compress(b"Sana;Summa\n2026-10-01;1000\n"))
+    packing.check(path)
+    validation.check(path, "csv")
+    assert list(tmp_path.iterdir()) == [path]

@@ -87,7 +87,7 @@ def finish(
             if size != row["size_bytes"]:  # the database refuses such a file as it arrives
                 raise StorageError(f"A file has {size} bytes instead of {row['size_bytes']}")
             if row["source_format"] == "csv":
-                packing.unpack(path)
+                packing.check(path)
             validation.check(path, row["source_format"])
         # Counted once it is a dataset; a file that was refused does not count.
         details = {"format": row["source_format"]}

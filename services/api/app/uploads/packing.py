@@ -1,6 +1,6 @@
 """A large CSV file is kept compressed: the storage takes no more than 50 MB of one file, and text
 shrinks to a fraction. The browser compresses what its owner sends, the API what it makes itself.
-Everything that reads a stored CSV unpacks it here, so the rest of the API sees the file itself.
+What reads a stored CSV unpacks it as it goes, without writing the whole of it to disk.
 
 The size and the checksum of a dataset are those of what is stored.
 """
@@ -23,7 +23,8 @@ _PIECE = 64 * 1024
 
 
 def unpacked(chunks: Iterable[bytes], limit: int = MAX_CSV_BYTES) -> Iterator[bytes]:
-    """The bytes of a stored CSV file, whether it is compressed or not."""
+    """The bytes of a stored CSV file, whether it is compressed or not. A file that is not
+    compressed has no limit here: the storage gave it one."""
     chunks = iter(chunks)
     head = b""
     while len(head) < len(_GZIP) and (chunk := next(chunks, b"")):
@@ -61,16 +62,12 @@ def unpacked(chunks: Iterable[bytes], limit: int = MAX_CSV_BYTES) -> Iterator[by
         raise FileRejected("unsupported_type")
 
 
-def unpack(path: Path, limit: int = MAX_CSV_BYTES) -> None:
-    """Replaces a compressed file with what is in it. Another file is left as it is."""
+def check(path: Path, limit: int = MAX_CSV_BYTES) -> None:
+    """Refuses a compressed file that is broken or holds too much. Nothing is written: the disk
+    may be too small for the file as it was."""
     with path.open("rb") as file:
-        if file.read(len(_GZIP)) != _GZIP:
-            return
-    plain = path.with_name(f"{path.name}.plain")
-    with path.open("rb") as file, plain.open("wb") as out:
-        for piece in unpacked(iter(lambda: file.read(_PIECE), b""), limit):
-            out.write(piece)
-    plain.replace(path)
+        for _ in unpacked(iter(lambda: file.read(_PIECE), b""), limit):
+            pass
 
 
 def pack(path: Path) -> tuple[Path, int, str]:

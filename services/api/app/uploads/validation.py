@@ -83,7 +83,7 @@ def format_of(filename: str, content_type: str) -> str:
 
 def check(path: Path, file_format: str) -> None:
     """Raises FileRejected unless the file is a sound CSV or XLSX."""
-    with path.open("rb") as file:
+    with _bytes(path) if file_format == "csv" else path.open("rb") as file:
         head = file.read(8)
     if not head:
         raise FileRejected("empty_file")
