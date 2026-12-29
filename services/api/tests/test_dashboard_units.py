@@ -614,3 +614,17 @@ def test_the_profit_goes_by_the_cost_that_was_chosen(tmp_path):
     asked = {"group_by": [], "measures": [{"fn": "sum", "column": 4}]}
     done = analysis.execute(target, 0, "aggregate", asked, [], analytics.Limits(), dataset=dataset)
     assert done["data"]["totals"] == [sum(count * (p - c) for _, count, (p, c) in sold)]
+
+
+def test_a_pharmacy_is_not_the_goods_and_an_empty_sum_is_not_in_the_average(desk):
+    header = ["Sana", "Apteka_nomi", "Dori_nomi", "Jami_summa"]
+    rows = [
+        [f"2026-10-{1 + i % 28:02d}", ("Omad", "Shifo")[i % 2], ("Analgin", "Vizin")[i % 2], "1000"]
+        for i in range(40)
+    ]
+    for row in rows[:10]:
+        row[3] = ""
+    made = desk(table(*rows, header=header))
+    assert made["roles"]["product"] == 2
+    cards = {card["id"]: card["value"] for card in made["cards"]}
+    assert cards["sales"] == 30_000 and cards["average"] == 1000

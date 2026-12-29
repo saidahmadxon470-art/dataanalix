@@ -206,7 +206,8 @@ class _Desk:
             ("quantity", quantity is not None and self.money
              and {"fn": "sum", "column": quantity}),
             ("profit", profit is not None and {"fn": "sum", "column": profit}),
-            ("priced", profit is not None and self.money and {"fn": "count", "column": amount}),
+            # Rows that have a sum: an average is not divided by those without one.
+            ("priced", self.money and {"fn": "count", "column": amount}),
             ("costed", profit is not None and self.money and {"fn": "count", "column": profit}),
             ("receipts", roles["receipt"] is not None
              and {"fn": "unique", "column": roles["receipt"]}),
@@ -437,7 +438,13 @@ class _Desk:
             cards.append(found | more)
 
         def ratio(found: dict, below: str):
-            return found["value"] / found[below] if found.get(below) and self.money else None
+            if not found.get(below) or not self.money:
+                return None
+            count = found[below]
+            # Where each row is a sale of its own, one without a sum is not part of the average.
+            if count == found.get("rows") and found.get("priced"):
+                count = found["priced"]
+            return found["value"] / count
 
         if self.selling:
             card("sales" if self.money else "quantity", now["value"], past.get("value"))

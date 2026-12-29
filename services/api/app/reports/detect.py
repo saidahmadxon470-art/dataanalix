@@ -38,15 +38,20 @@ _LOCATION = _stems(
     "city shahar gorod store shop dokon magazin branch filial podrazdelen outlet nuqta tochka"
     " bozor sklad ombor warehouse region viloyat hudud tuman rayon location"
 )
+# The shop, not what it sells: "dorixona" begins like "dori".
+_PHARMACY = _stems("apteka dorixona pharmacy")
 _NAME = _stems("nom nomi nomlar name naimenovan nazvan title")
 # For each role, what its name says and what it must not say, the clearest first.
 _TEXTS = {
     "product": (
         (
-            _stems("mahsulot maxsulot tovar mol mollar product produkt item nomenklatur"),
-            _CATEGORY | CODE_WORDS | PEOPLE,
+            _stems(
+                "mahsulot maxsulot tovar mol mollar product produkt item nomenklatur"
+                " dori dorilar lekarstv drug medicine"
+            ),
+            _CATEGORY | CODE_WORDS | PEOPLE | _PHARMACY,
         ),
-        (_NAME, _CATEGORY | PEOPLE | _LOCATION | _stems("fayl file hujjat dokument")),
+        (_NAME, _CATEGORY | PEOPLE | _LOCATION | _PHARMACY | _stems("fayl file hujjat dokument")),
         (_stems("sku artikul"), frozenset()),
     ),
     "category": ((_CATEGORY, _PAYMENT | PEOPLE),),
