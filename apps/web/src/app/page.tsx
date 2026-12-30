@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -6,9 +7,19 @@ import { Desk } from "@/components/desk/desk";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { getUser } from "@/lib/auth/session";
+import { SITE_URL } from "@/lib/site";
 import type { Dashboard } from "@dataanalix/shared-types";
 
 const REASONS = ["checked", "ask", "file"] as const;
+
+// What search engines show. In three languages at once, because a robot asks for none and would
+// otherwise see only the English page.
+export const metadata: Metadata = {
+  title: { absolute: "DATAANALIX: data analitika, savdo tahlili, анализ продаж" },
+  description:
+    "Excel yoki CSV faylni yuklang: savdo, foyda va tovarlar tahlili. Анализ продаж из Excel и CSV. Sales data analytics from your file.",
+  alternates: { canonical: `${SITE_URL}/` },
+};
 
 /** What the product is, shown by the product: the desk of an invented shop, to be tried at once. */
 export default async function LandingPage() {
