@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
+import { Snow } from "@/components/snow";
 import { VisitPing } from "@/components/visit-ping";
 import { BrowserNumbers } from "@/i18n/browser-numbers";
 import { resolveTheme } from "@/lib/theme-server";
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </NextIntlClientProvider>
         </BrowserNumbers>
+        <Snow />
         <VisitPing />
       </body>
     </html>
