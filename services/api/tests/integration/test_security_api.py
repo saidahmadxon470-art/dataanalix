@@ -303,10 +303,13 @@ def test_the_data_api_agrees_after_the_account_is_gone(api, make_user):
 # --- the database as migrations leave it ------------------------------------------------------
 
 # Functions a signed-in user may call through the Data API; each answers only about the caller.
+# admin_stats refuses anyone who is not an administrator; site_ping only counts a visit.
 CALLABLE_BY_USERS = {"is_knowledge_admin", "is_usage_admin", "usage_overview", "beta_invite_only"}
+CALLABLE_BY_USERS |= {"admin_stats", "site_ping"}
 # Callable without signing in: the sign-up page asks whether an invitation is needed. It returns
-# that one boolean and nothing about who is invited.
-CALLABLE_WITHOUT_SESSION = {"beta_invite_only"}
+# that one boolean and nothing about who is invited. site_ping answers nothing: it counts a
+# visit, within a limit of its own.
+CALLABLE_WITHOUT_SESSION = {"beta_invite_only", "site_ping"}
 
 
 def test_privileged_functions_are_pinned_and_not_callable_by_the_public(admin):
@@ -401,3 +404,17 @@ def test_temporary_copies_of_uploads_are_removed_whether_the_file_is_accepted_or
         response = upload_as(api, tree.user, tree.project["id"], "a.csv", content)
         assert response.status_code == status
     assert folders() - before == set()
+
+
+def test_made_up_visitors_are_slowed(admin):
+    made = [str(uuid4()) for _ in range(70)]
+    try:
+        for visitor in made:
+            admin.run("select public.site_ping(cast(:v as uuid))", v=visitor)
+        kept = admin.run(
+            "select count(*) from public.site_visits where visitor = any(cast(:v as uuid[]))",
+            v=made,
+        )[0][0]
+        assert 0 < kept <= 60
+    finally:
+        admin.run("delete from public.site_visits where visitor = any(cast(:v as uuid[]))", v=made)
