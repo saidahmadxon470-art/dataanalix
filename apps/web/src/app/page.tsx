@@ -10,6 +10,7 @@ import { getUser } from "@/lib/auth/session";
 import { SITE_URL } from "@/lib/site";
 import type { Dashboard } from "@dataanalix/shared-types";
 
+const ABOUT = ["for", "problem"] as const;
 const REASONS = ["checked", "ask", "file"] as const;
 
 // What search engines show. In three languages at once, because a robot asks for none and would
@@ -50,6 +51,15 @@ export default async function LandingPage() {
               {t("landing.look")}
             </a>
           </div>
+        </section>
+
+        <section className="grid gap-x-10 gap-y-8 px-1 md:grid-cols-2">
+          {ABOUT.map((part) => (
+            <div key={part}>
+              <h2 className="text-2xl font-bold tracking-tight">{t(`landing.${part}Title`)}</h2>
+              <p className="mt-1.5 max-w-prose text-muted">{t(`landing.${part}Body`)}</p>
+            </div>
+          ))}
         </section>
 
         <section id="sample" className="flex scroll-mt-4 flex-col gap-4">

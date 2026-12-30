@@ -1602,7 +1602,11 @@
     "fileBody": "1C'dan, kassa dasturidan yoki Excel'da qo'lda yuritilgan bo'lsin. Sarlavha, jami qatorlari va har xil yozilgan sanalar tushuniladi.",
     "analystTitle": "Data analitik uchun ham",
     "analystBody": "Ma'lumotni qadam-baqadam tozalang, o'z grafigingizni chizing, har bir hisobning aniq usuli va filtrlarini ko'ring, natijani Excel yoki PDF qilib oling.",
-    "privacy": "Fayllaringizni faqat siz ko'rasiz, istagan paytda o'chirasiz."
+    "privacy": "Fayllaringizni faqat siz ko'rasiz, istagan paytda o'chirasiz.",
+    "forTitle": "Kim uchun",
+    "forBody": "Do'kon va dorixona egalari, ulgurji savdo, kichik ishlab chiqarish va xizmat ko'rsatish: savdosini Excel, 1C yoki kassa dasturida yuritadigan har bir biznes. Data analitik bo'lish shart emas.",
+    "problemTitle": "Qaysi muammoni yechadi",
+    "problemBody": "Ma'lumot bor, lekin undan xulosa chiqarishga vaqt ham, mutaxassis ham yo'q. Hisobotni qo'lda yig'ish o'rniga faylni yuklaysiz va nima foyda keltirayotganini, nima zarar berayotganini, qaysi mahsulot turib qolganini ko'rasiz."
   },
   "login": {
     "title": "Kirish",

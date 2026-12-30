@@ -1602,7 +1602,11 @@
     "fileBody": "From 1C, a till program or kept by hand in Excel. Titles, total rows and dates written in different ways are understood.",
     "analystTitle": "For data analysts too",
     "analystBody": "Clean the data step by step, build your own charts, see the exact method and filters of every calculation, and take the result away as Excel or PDF.",
-    "privacy": "Your files are visible only to you, and you can delete them at any time."
+    "privacy": "Your files are visible only to you, and you can delete them at any time.",
+    "forTitle": "Who it is for",
+    "forBody": "Owners of shops and pharmacies, wholesalers, small producers and service businesses: anyone who keeps sales in Excel, 1C or a till program. You do not need to be a data analyst.",
+    "problemTitle": "What problem it solves",
+    "problemBody": "You have the data, but no time and nobody to draw conclusions from it. Instead of putting a report together by hand, you upload the file and see what makes money, what loses it and which goods are sitting still."
   },
   "login": {
     "title": "Log in",
