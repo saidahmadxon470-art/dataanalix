@@ -22,7 +22,7 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "services" / "api"))
 TARGET = ROOT / "apps" / "web" / "public"
 DESKS = ROOT / "apps" / "web" / "src" / "components" / "desk" / "sample"
-PERIODS = (7, 30, 90, None)
+PERIODS = (1, 7, 30, 90, None)
 FIRST, LAST = dt.date(2026, 6, 28), dt.date(2026, 12, 24)
 LANGUAGES = ("uz", "ru", "en")
 

@@ -4,7 +4,7 @@ import type { Dashboard, DashboardInsight, DashboardPanel, DashboardRequest } fr
 import { apiErrorKey, type ErrorKey } from "./api-errors";
 
 /** Lengths of time an owner thinks in. Those as long as the file itself are not offered. */
-export const PERIODS = [7, 30, 90] as const;
+export const PERIODS = [1, 7, 30, 90] as const;
 const MONTH = 30.4; // days
 
 export const ROLES = [

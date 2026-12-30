@@ -267,11 +267,13 @@ class _Desk:
         if times and times[1]:
             late = whole if window else self.by(product, times[0])
             early = self.by(product, times[1])
-            moved = self._movers(late, early, times)
-            # What sold since then, in a month that is not over yet too, did not stop selling.
-            since = (times[0][0], window[1] if window else span[1])
-            lately = late if since == times[0] else self.by(product, since)
-            asleep = self._asleep(lately, early if window else whole, since)
+            # A few days are too few to say that something is selling less or has stopped.
+            if (times[0][1] - times[0][0]).days + 1 >= 7:
+                moved = self._movers(late, early, times)
+                # What sold since then, in a month not over yet too, did not stop selling.
+                since = (times[0][0], window[1] if window else span[1])
+                lately = late if since == times[0] else self.by(product, since)
+                asleep = self._asleep(lately, early if window else whole, since)
         seen = derive.between(daily, *(window or span)) if daily and span else {}
         panels = [
             self._trend(seen),
