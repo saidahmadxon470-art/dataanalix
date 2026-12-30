@@ -24,6 +24,8 @@ VERSION = f"{analytics.VERSION}.{index.VERSION}"
 
 # Each run may use hundreds of megabytes: a few at a time are enough for one server.
 _slots = threading.BoundedSemaphore(2)
+# A question that finds every slot taken waits its turn this long before it is turned away.
+QUEUE_SECONDS = 25.0
 
 
 def set_parallel(count: int) -> None:
@@ -62,7 +64,9 @@ def run(
         return answer | {"status": "failed", "error_code": failure}
     if path is None:
         return answer | {"status": "preparing"}
-    answer |= execute(path, sheet, operation, parameters, filters, limits, dataset=dataset)
+    answer |= execute(
+        path, sheet, operation, parameters, filters, limits, dataset=dataset, wait=QUEUE_SECONDS
+    )  # fmt: skip
     answer["run_id"] = _record(database, principal, dataset, answer)
     return answer
 

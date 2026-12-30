@@ -238,6 +238,7 @@ def test_too_many_at_once(api, make_tree, monkeypatch):  # noqa: F811
             return False
 
     monkeypatch.setattr(service, "_slots", Full())
+    monkeypatch.setattr(service, "QUEUE_SECONDS", 0)
     response = ask(api, tree.user, dataset["id"], {"operation": "summary", "columns": [0]})
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "analysis_busy"

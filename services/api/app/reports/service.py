@@ -51,6 +51,8 @@ MAX_FILE_BYTES = 19 * 1024 * 1024
 WAIT_FOR_INDEX = 25.0
 # Rendering and checking use memory and a CPU: a few reports at a time are enough for one server.
 _slots = threading.BoundedSemaphore(2)
+# A report that finds every slot taken waits its turn this long before it is turned away.
+QUEUE_SECONDS = 60.0
 
 
 def set_parallel(count: int) -> None:
@@ -186,7 +188,7 @@ def generate(
 ) -> Row:
     if storage is None:
         raise ServiceUnavailable("File storage is not configured (SUPABASE_PUBLISHABLE_KEY).")
-    if not _slots.acquire(blocking=False):
+    if not _slots.acquire(timeout=QUEUE_SECONDS):
         raise ReportRejected("report_busy")  # before anything is counted
     try:
         if meter is None:

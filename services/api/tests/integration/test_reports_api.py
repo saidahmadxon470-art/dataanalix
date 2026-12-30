@@ -490,8 +490,9 @@ def test_a_report_that_is_too_slow_skips_the_rest_and_says_so(api, shop, monkeyp
     assert fetch(api, tree, report["id"]).content.startswith(b"%PDF-")
 
 
-def test_too_many_reports_at_once_are_turned_away(api, shop):
+def test_too_many_reports_at_once_are_turned_away(api, shop, monkeypatch):
     tree, dataset = shop
+    monkeypatch.setattr(reports, "QUEUE_SECONDS", 0)
     reports._slots.acquire()
     reports._slots.acquire()
     try:
