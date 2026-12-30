@@ -63,6 +63,12 @@ export function Uploader({ projects, maxBytes, welcome = false, open = "home" }:
     setPhase({ name: "done", id, dataset: name });
     router.push(open === "home" ? `/dashboard?file=${id}` : `/datasets/${id}`);
     router.refresh();
+    // The file can open on the very page this window stands on, which would leave it open.
+    const dialog = input.current?.closest("dialog");
+    if (dialog) {
+      dialog.close();
+      setPhase({ name: "idle" });
+    }
   }
 
   function choose(files: FileList | null) {
