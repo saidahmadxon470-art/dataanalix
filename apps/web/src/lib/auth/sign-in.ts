@@ -9,6 +9,7 @@ import { inviteOnly } from "@/lib/supabase/beta";
 import { isSignInKey } from "@/lib/supabase/cookies";
 import type { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@dataanalix/shared-types";
+import type { Session } from "@supabase/supabase-js";
 
 import { loginWith, signInProblem, type SignInProblem } from "./errors";
 import { PROVIDERS, type Provider } from "./providers";
@@ -66,9 +67,13 @@ export async function finishSignIn(
   if (!result) return loginWith(signInProblem(answer, await inviteOnly(supabase)), next);
   const { data, error } = result;
   if (error) return loginWith(error.status ? "failed" : "unavailable", next);
+  return welcome(data.session, next);
+}
 
+/** What follows every successful sign-in: the account's language, then the page asked for. */
+export async function welcome(session: Session, next: string): Promise<string> {
   // A new account starts in the language of this browser; an older one brings its own.
-  const { user, access_token: token } = data.session;
+  const { user, access_token: token } = session;
   const age = Date.parse(user.last_sign_in_at ?? user.created_at) - Date.parse(user.created_at);
   const profile =
     age < 60_000

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 
 import { loginWith } from "@/lib/auth/errors";
+import { googleAddress, googleClient } from "@/lib/auth/google";
 import { rememberNextPage } from "@/lib/auth/next-page";
 import { beginSignIn } from "@/lib/auth/sign-in";
 import { siteOrigin } from "@/lib/site-origin";
@@ -13,7 +14,10 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function GET(request: NextRequest) {
   const next = await rememberNextPage(request.nextUrl.searchParams.get("next"));
-  const google = await beginSignIn(await createClient(), "google", siteOrigin(request.headers), {
+  const origin = siteOrigin(request.headers);
+  const client = googleClient();
+  if (client) redirect(await googleAddress(client.id, origin));
+  const google = await beginSignIn(await createClient(), "google", origin, {
     // Always let people choose the account. Otherwise Google silently reuses the last one, and
     // someone who picked the wrong account could never pick another.
     prompt: "select_account",
