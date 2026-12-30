@@ -12,14 +12,17 @@ import { welcome } from "./sign-in";
 /**
  * Signing in with Google from our own address, so that Google shows this site's name and not the
  * address of the database. Google hands us a signed identity token, which Supabase checks.
- * Without the two variables the flow through Supabase is used (lib/auth/sign-in).
+ * Needs GOOGLE_SIGN_IN_HERE=1 and the client's two values; otherwise the flow through Supabase is
+ * used (lib/auth/sign-in).
  */
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const COOKIE = "dataanalix-google";
 const PATH = "/auth";
 
+/** Off until switched on: Google must first know this site's return address. */
 export function googleClient(): { id: string; secret: string } | null {
+  if (process.env.GOOGLE_SIGN_IN_HERE?.trim() !== "1") return null;
   const id = process.env.GOOGLE_CLIENT_ID?.trim();
   const secret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   return id && secret ? { id, secret } : null;
